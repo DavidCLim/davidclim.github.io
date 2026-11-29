@@ -1,19 +1,19 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=276';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=276';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=276';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=276';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=276';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=276';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=276';
-import { drawMalfAir, limpPose } from './malf.js?v=276';
-import { drawShieldAir } from './shield.js?v=276';
-import { drawDrillGround, drawDrillAir, heap } from './drill.js?v=276';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=276';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=276';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=276';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=276';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=276';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=276';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=277';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=277';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=277';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=277';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=277';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=277';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=277';
+import { drawMalfAir, limpPose } from './malf.js?v=277';
+import { drawShieldAir } from './shield.js?v=277';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=277';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=277';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=277';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=277';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=277';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=277';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=277';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -833,15 +833,8 @@ function drawDriller(ctx, dpr, sprites, u) {
   if (u.born === undefined) u.born = clock;
   const age = dead ? 9 : clock - u.born;
 
-  // underground there is only the heap he pushes up as he goes
-  if (u.buried && !dead) {
-    placeUnit(ctx, dpr, u, 0);
-    const heave = Math.sin(t * 19);
-    heap(ctx, Math.sin(t * 13) * 0.8, FEET + 1, 11 + heave * 0.9, 6.4 + Math.sin(t * 23) * 0.8);
-    heap(ctx, -9, FEET + 2, 4.6, 2.8 - heave * 0.5);
-    heap(ctx, 8.5, FEET + 2.4, 3.8, 2.4 + heave * 0.4);
-    return;
-  }
+  // underground he isn't drawn at all: the mound over him and the ridge running up to it are one piece (drill.js)
+  if (u.buried && !dead) return;
 
   const state = dead ? null : u.digState;
   const q = state ? Math.min(1, u.digT / (state === 'dig' ? d.dig.time : d.dig.popTime)) : 0;
@@ -859,10 +852,9 @@ function drawDriller(ctx, dpr, sprites, u) {
   placeUnit(ctx, dpr, u, u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
   ctx.save();
   if (state) {
-    ctx.fillStyle = 'rgba(48, 32, 20, 0.92)';
-    ctx.beginPath();
-    ctx.ellipse(0, FEET + 0.6, 12, 4.2, 0, 0, TAU);
-    ctx.fill();
+    // (the hole grows under him as the bit goes in)
+    earth(ctx, holeRim(0, FEET, state === 'dig' ? Math.min(1, 0.3 + q * 1.6) : 1).back);
+    holeDark(ctx, 0, FEET, state === 'dig' ? Math.min(1, 0.3 + q * 1.6) : 1);
     // whatever of him is below the ground is out of sight
     ctx.beginPath();
     ctx.rect(-60, FEET - 100, 120, 101.6);
@@ -950,8 +942,8 @@ function drawDriller(ctx, dpr, sprites, u) {
   }
   ctx.restore();
   ctx.restore();
-  // loose earth heaped round the hole, in front of him
-  if (state) heap(ctx, 0, FEET + 3.2, 13, 3.8);
+  // the lumps round the front of the hole, in front of him
+  if (state) earth(ctx, holeRim(0, FEET, state === 'dig' ? Math.min(1, 0.3 + q * 1.6) : 1).front);
   if (!dead && u.hp < d.hp * 0.4 && Math.sin(t * 7.3) > 0.9) drawZaps(ctx, 2);
 }
 

@@ -2,14 +2,14 @@
 // Trooper), drills down into the ground, tunnels there where nothing can touch him, and bursts up behind them, throwing
 // whoever is close onto their backs. Then he drills whoever is in front of him while the drill cools off, before he can
 // dig again. He can't tunnel under water.
-import { TAU, FEET } from './config.js?v=276';
-import { WATER, WALL } from './terrain.js?v=276';
+import { TAU, FEET } from './config.js?v=277';
+import { WATER, WALL } from './terrain.js?v=277';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function resetDrillFx(world) {
   world.soil = []; // clods thrown up
-  world.furrows = []; // the ridge of earth he leaves as he tunnels
+  world.tunnels = []; // the ridges of earth they raise as they tunnel, each one running up to whoever is making it
   world.drillHoles = []; // where he went down and came up
 }
 
@@ -19,6 +19,32 @@ function throwSoil(world, x, y, n, speed, lift) {
     const a = Math.random() * TAU;
     const sp = speed * rand(0.3, 1);
     world.soil.push({ x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 1.6, z: 1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.4, vz: lift * rand(0.4, 1), age: 0, life: rand(0.5, 0.95), size: rand(1.2, 2.8), turn: rand(0, TAU), spin: rand(-10, 10) });
+  }
+}
+
+// the ridge starts where he went down (x, y: on the ground)
+function openTunnel(world, u, x, y) {
+  u.tunnel = { owner: u, pts: [{ x, y, age: 0, seed: Math.random() }], px: x, py: y, run: 0, dx: u.facing, dy: 0 };
+  world.tunnels.push(u.tunnel);
+}
+
+// the ridge follows him, a point every couple of paces, snaking a little from side to side as a mole's does
+function digOn(world, u) {
+  const t = u.tunnel;
+  if (!t) return;
+  const x = u.x;
+  const y = u.y + FEET;
+  let gap = Math.hypot(x - t.px, y - t.py);
+  while (gap >= 3.6) {
+    t.dx = (x - t.px) / gap;
+    t.dy = (y - t.py) / gap;
+    t.px += t.dx * 3.6;
+    t.py += t.dy * 3.6;
+    t.run += 3.6;
+    const side = Math.sin(t.run * 0.17) * 1.7;
+    t.pts.push({ x: t.px - t.dy * side, y: t.py + t.dx * side * 0.6, age: 0, seed: Math.random() });
+    if (Math.random() < 0.14) throwSoil(world, x + t.dx * 7, y + t.dy * 4, 1, 34, 80);
+    gap = Math.hypot(x - t.px, y - t.py);
   }
 }
 
@@ -85,7 +111,13 @@ function surface(world, u) {
   u.digState = 'pop';
   u.digT = 0;
   const gy = u.y + FEET;
-  world.drillHoles.push({ x: u.x, y: gy, age: 0, life: 3.2 });
+  // the ridge stops where he came out, and settles from there
+  digOn(world, u);
+  if (u.tunnel) {
+    u.tunnel.owner = null;
+    u.tunnel = null;
+  }
+  world.drillHoles.push({ x: u.x, y: gy, age: 0, life: 3.2, burst: true, seed: Math.random() * TAU });
   throwSoil(world, u.x, gy, 22, 75, 150);
   dustRing(world, u.x, gy, 14, 22);
   // everyone around is thrown: the light ones onto their backs
@@ -132,8 +164,8 @@ export function stepDrill(world, u, dt) {
     if (u.digT >= a.time) {
       u.digState = 'under';
       u.digT = 0;
-      u.trailX = u.x;
-      u.trailY = u.y;
+      world.drillHoles.push({ x: u.x, y: gy, age: 0, life: 3.2, burst: false, seed: Math.random() * TAU });
+      openTunnel(world, u, u.x, gy);
       bury(world, u);
     }
     return;
@@ -170,12 +202,7 @@ export function stepDrill(world, u, dt) {
     u.x = nx;
     u.y = ny;
     if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
-    if (Math.hypot(u.x - u.trailX, u.y - u.trailY) >= 5) {
-      u.trailX = u.x;
-      u.trailY = u.y;
-      world.furrows.push({ x: u.x, y: u.y + FEET, age: 0, life: 1.5, size: rand(3.4, 5), turn: rand(-0.4, 0.4) });
-      if (Math.random() < 0.5) throwSoil(world, u.x, u.y + FEET, 1, 30, 70);
-    }
+    digOn(world, u);
     return;
   }
 
@@ -234,7 +261,14 @@ export function stepDrill(world, u, dt) {
 }
 
 export function stepDrillFx(world, dt) {
-  for (const list of [world.soil, world.furrows, world.drillHoles]) for (const e of list) e.age += dt;
+  for (const list of [world.soil, world.drillHoles]) for (const e of list) e.age += dt;
+  for (const t of world.tunnels) {
+    // (one who was rubbed out, or killed, leaves his ridge to settle)
+    if (t.owner && (t.owner.dead || !t.owner.buried || t.owner.tunnel !== t)) t.owner = null;
+    for (const p of t.pts) p.age += dt;
+    while (t.pts.length && t.pts[0].age > GONE) t.pts.shift();
+  }
+  if (world.tunnels.some((t) => !t.owner && !t.pts.length)) world.tunnels = world.tunnels.filter((t) => t.owner || t.pts.length);
   for (const e of world.soil) {
     e.x += e.vx * dt;
     e.y += e.vy * dt;
@@ -250,45 +284,244 @@ export function stepDrillFx(world, dt) {
     e.turn += e.spin * dt;
   }
   const live = (o) => o.age < o.life;
-  for (const key of ['soil', 'furrows', 'drillHoles']) if (!world[key].every(live)) world[key] = world[key].filter(live);
+  for (const key of ['soil', 'drillHoles']) if (!world[key].every(live)) world[key] = world[key].filter(live);
 }
 
-// a low heap of turned earth
-export function heap(ctx, x, y, w, h, alpha = 1) {
-  ctx.fillStyle = `rgba(128, 94, 62, ${alpha})`;
-  ctx.strokeStyle = `rgba(58, 40, 26, ${alpha})`;
-  ctx.lineWidth = 0.8;
+// ---------------------------------------------------------------- the earth he turns up
+// Everything he raises is painted together a coat at a time, so that it all comes out as one piece of earth with one line
+// round it. humps: rounded lumps [x, y (on the ground), half width, height]. runs: stretches of ridge, each a list of the
+// same along its way, painted as one smooth shape (far quicker than a lump at every step) with its two ends rounded off
+const tall = (r, h) => r * 0.52 + h * 0.46;
+const COATS = [
+  ['rgba(70, 46, 28, 0.2)', (x, y, r) => [x + 1, y + 1.6, r * 1.28, r * 0.68]],
+  ['#3d2a1b', (x, y, r, h) => [x, y - h * 0.46, r + 1, tall(r, h) + 1]],
+  ['#7f5737', (x, y, r, h) => [x, y - h * 0.46, r, Math.max(2.2, tall(r, h))]],
+  ['#9f754b', (x, y, r, h) => [x - r * 0.06, y - h * 0.72, r * 0.76, Math.max(1.8, tall(r, h) * 0.6)]],
+  // (the shine is left off wherever it has slumped low)
+  ['#bf9366', (x, y, r, h) => (h < 2.8 ? [x, y, 0, 0] : [x - r * 0.18, y - h * 1.02, r * 0.36, Math.max(1.3, tall(r, h) * 0.26)])],
+];
+
+// the outline of a stretch whose cross section at each step is the oval (rx, ry): as wide either side as that oval reaches
+// square to the way the stretch is going
+function sweep(path, ovals) {
+  const n = ovals.length;
+  const left = [];
+  const right = [];
+  for (let i = 0; i < n; i++) {
+    const [x, y, rx, ry] = ovals[i];
+    const a = ovals[Math.max(0, i - 1)];
+    const b = ovals[Math.min(n - 1, i + 1)];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / d;
+    const ny = (b[0] - a[0]) / d;
+    const reach = Math.hypot(rx * nx, ry * ny);
+    left.push([x + nx * reach, y + ny * reach]);
+    right.push([x - nx * reach, y - ny * reach]);
+  }
+  // (round the same way as the ovals are, or where they overlap they would cancel out)
+  path.moveTo(right[0][0], right[0][1]);
+  for (let i = 1; i < n; i++) path.lineTo(right[i][0], right[i][1]);
+  for (let i = n - 1; i >= 0; i--) path.lineTo(left[i][0], left[i][1]);
+  path.closePath();
+}
+
+export function earth(ctx, humps, runs = []) {
+  if (!humps.length && !runs.length) return;
+  for (const [colour, shape] of COATS) {
+    ctx.fillStyle = colour;
+    const lumps = new Path2D();
+    const lump = ([x, y, rx, ry]) => {
+      if (rx <= 0 || ry <= 0) return;
+      lumps.moveTo(x + rx, y);
+      lumps.ellipse(x, y, rx, ry, 0, 0, TAU);
+    };
+    for (const run of runs) {
+      const ovals = run.map((step) => shape(...step));
+      lump(ovals[0]);
+      lump(ovals[ovals.length - 1]);
+      const solid = ovals.filter((o) => o[2] > 0);
+      if (solid.length > 1) sweep(lumps, solid);
+    }
+    for (const hump of humps) lump(shape(...hump));
+    ctx.fill(lumps);
+  }
+}
+
+// the lumps ringing a hole at (x, y): those behind it, and those in front
+export function holeRim(x, y, k = 1) {
+  const back = [];
+  const front = [];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + 0.12;
+    const lump = [x + Math.cos(a) * 11.4 * (0.4 + 0.6 * k), y + Math.sin(a) * 4.6 * (0.4 + 0.6 * k), (2.9 + ((i * 7) % 3) * 0.55) * k, (3 + ((i * 5) % 4) * 0.5) * k];
+    (Math.sin(a) < 0.05 ? back : front).push(lump);
+  }
+  return { back, front };
+}
+
+export function holeDark(ctx, x, y, k = 1) {
+  ctx.fillStyle = '#241710';
   ctx.beginPath();
-  ctx.moveTo(x - w, y);
-  ctx.quadraticCurveTo(x - w * 0.7, y - h * 0.9, x - w * 0.25, y - h * 0.8);
-  ctx.quadraticCurveTo(x, y - h * 1.35, x + w * 0.35, y - h * 0.75);
-  ctx.quadraticCurveTo(x + w * 0.8, y - h * 0.7, x + w, y);
-  ctx.quadraticCurveTo(x, y + h * 0.55, x - w, y);
-  ctx.closePath();
+  ctx.ellipse(x, y - 0.4, 9.6 * k, 3.5 * k, 0, 0, TAU);
   ctx.fill();
+}
+
+const GONE = 2.6; // how long a stretch of ridge lasts, the crack it settles into and all
+// how much of its height a stretch still has at this age: full while fresh, then it slumps
+const standing = (age) => {
+  const q = Math.max(0, Math.min(1, (age - 0.55) / 1.25));
+  return 1 - q * q * (3 - 2 * q);
+};
+
+// the mound right over him: it heaves as he claws forward, its nose pushing on ahead of it
+function moundHumps(t, run, humps) {
+  const u = t.owner;
+  const x = u.x;
+  const y = u.y + FEET;
+  const beat = u.breath * 15;
+  const heave = Math.sin(beat);
+  const dx = t.dx;
+  const dy = t.dy;
+  // the ridge swells up into it
+  const last = t.pts[t.pts.length - 1] || { x, y };
+  const n = Math.max(2, Math.ceil(Math.hypot(x - last.x, y - last.y) / 2.4));
+  for (let i = 1; i <= n; i++) {
+    const q = i / n;
+    run.push([last.x + (x - last.x) * q, last.y + (y - last.y) * q, 5.4 + 2.6 * q, 4.6 + 2.4 * q]);
+  }
+  humps.push([x - dx * 5 - dy * 3.6, y - dy * 3 + dx * 2.2, 6.2, 4.6 - heave * 0.6]);
+  humps.push([x - dx * 5 + dy * 3.6, y - dy * 3 - dx * 2.2, 6.2, 4.6 + heave * 0.6]);
+  humps.push([x, y, 10.4 + heave * 0.5, 8.4 + heave * 1.1]);
+  humps.push([x + dx * (7.4 + Math.sin(beat * 0.5) * 1.3), y + dy * (4.6 + Math.sin(beat * 0.5)), 5.8, 4.4 - heave * 0.9]);
+}
+
+// cracks splitting the top of the mound, opening and closing as it heaves
+function moundCracks(ctx, t) {
+  const u = t.owner;
+  const x = u.x;
+  const top = u.y + FEET - 8.6 - Math.sin(u.breath * 15) * 1.1;
+  const open = 0.75 + 0.25 * Math.sin(u.breath * 15);
+  ctx.strokeStyle = '#3d2a1b';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const [ax, ay, bx, by, cx, cy] of [[0, -1.2, -3, 0.8, -6.4, 0.2], [0, -1.2, 2.6, 1.4, 3.4, 4.2], [0, -1.2, 3.2, -2.2, 6.6, -1.4]]) {
+    ctx.moveTo(x + ax, top + ay);
+    ctx.lineTo(x + bx * open, top + by * open);
+    ctx.lineTo(x + cx * open, top + cy * open);
+  }
   ctx.stroke();
 }
 
-// under the units: the holes he makes and the ridge he leaves
+// under the units: the holes he makes, and the ridge running from where he went down right up to the mound over him
 export function drawDrillGround(ctx, world) {
-  if (!world.furrows.length && !world.drillHoles.length) return;
+  if (!world.tunnels.length && !world.drillHoles.length) return;
   ctx.save();
   ctx.lineJoin = 'round';
-  for (const h of world.drillHoles) {
-    const fade = Math.min(1, (h.life - h.age) / 1.2);
-    ctx.fillStyle = `rgba(120, 88, 58, ${0.85 * fade})`;
-    ctx.beginPath();
-    ctx.ellipse(h.x, h.y, 11, 4.2, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = `rgba(38, 26, 18, ${0.9 * fade})`;
-    ctx.beginPath();
-    ctx.ellipse(h.x, h.y - 0.3, 7.4, 2.6, 0, 0, TAU);
-    ctx.fill();
+  ctx.lineCap = 'round';
+
+  // what is left where it has slumped: one crack along the way he went
+  for (const t of world.tunnels) {
+    for (let i = 1; i < t.pts.length; i++) {
+      const p = t.pts[i];
+      const alpha = Math.min(1, Math.max(0, p.age - 0.9) * 2) * Math.min(1, Math.max(0, GONE - p.age) * 1.6);
+      if (alpha <= 0.02) continue;
+      ctx.strokeStyle = `rgba(86, 60, 40, ${0.75 * alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(t.pts[i - 1].x, t.pts[i - 1].y + (t.pts[i - 1].seed - 0.5) * 2.4);
+      ctx.lineTo(p.x, p.y + (p.seed - 0.5) * 2.4);
+      ctx.stroke();
+    }
   }
-  for (const f of world.furrows) {
-    const fade = Math.min(1, (f.life - f.age) / 0.8);
-    heap(ctx, f.x, f.y, f.size, f.size * 0.55, 0.9 * fade);
+
+  const humps = [];
+  const holes = [];
+  const rims = world.drillHoles.map((h) => {
+    const k = Math.min(1, (h.life - h.age) / 1.1);
+    return { h, k, ...holeRim(h.x, h.y, k) };
+  });
+  earth(ctx, rims.flatMap((r) => r.back));
+  for (const { h, k, front } of rims) {
+    holeDark(ctx, h.x, h.y, k);
+    humps.push(...front);
+    holes.push(h);
+    // bursting out splits the ground all round, and a ring of dirt runs outward
+    if (h.burst) {
+      const fade = Math.min(1, (h.life - h.age) / 1.4);
+      ctx.strokeStyle = `rgba(66, 44, 28, ${0.8 * fade})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const a = h.seed + (i / 7) * TAU;
+        const len = (21 + ((i * 11) % 5) * 2.4) * Math.min(1, h.age * 9);
+        ctx.moveTo(h.x + Math.cos(a) * 12, h.y + Math.sin(a) * 4.8);
+        ctx.lineTo(h.x + Math.cos(a + 0.17) * len * 0.78, h.y + Math.sin(a + 0.17) * len * 0.3);
+        ctx.lineTo(h.x + Math.cos(a - 0.05) * len, h.y + Math.sin(a - 0.05) * len * 0.42);
+      }
+      ctx.stroke();
+      const q = h.age / 0.45;
+      if (q < 1) {
+        ctx.strokeStyle = `rgba(150, 112, 76, ${0.85 * (1 - q)})`;
+        ctx.lineWidth = 4 * (1 - q) + 0.6;
+        ctx.beginPath();
+        ctx.ellipse(h.x, h.y, 12 + 30 * (1 - (1 - q) ** 2), (12 + 30 * (1 - (1 - q) ** 2)) * 0.4, 0, 0, TAU);
+        ctx.stroke();
+      }
+    }
   }
+
+  const clearOfHoles = (p) => holes.every((h) => (p.x - h.x) ** 2 + ((p.y - h.y) * 2) ** 2 > 74);
+  const runs = [];
+  for (const t of world.tunnels) {
+    let run = [];
+    for (const p of t.pts) {
+      const k = standing(p.age);
+      if (k > 0.04 && clearOfHoles(p)) run.push([p.x, p.y, (4.5 + (p.seed - 0.5) * 1.5) * (0.4 + 0.6 * k), (4.4 + (p.seed - 0.5) * 1.6) * k]);
+      else if (run.length) {
+        runs.push(run);
+        run = [];
+      }
+    }
+    if (t.owner) moundHumps(t, run, humps);
+    if (run.length) runs.push(run);
+  }
+  earth(ctx, humps, runs);
+
+  // ---- the broken surface along it, and loose stones beside it
+  ctx.strokeStyle = '#4a3321';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  for (const t of world.tunnels) {
+    for (let i = 2; i < t.pts.length - 2; i += 3) {
+      const p = t.pts[i];
+      const k = standing(p.age);
+      if (k < 0.35 || !clearOfHoles(p)) continue;
+      const y = p.y - 4.6 * k;
+      const lean = (p.seed - 0.5) * 3.4;
+      ctx.moveTo(p.x - 2.2, y + lean * 0.4);
+      ctx.lineTo(p.x + 0.2, y - 1.2 + lean * 0.2);
+      ctx.lineTo(p.x + 2.4, y + 0.6 - lean * 0.4);
+    }
+  }
+  ctx.stroke();
+  ctx.lineWidth = 0.6;
+  ctx.strokeStyle = '#3d2a1b';
+  const stones = new Path2D();
+  for (const t of world.tunnels) {
+    for (let i = 2; i < t.pts.length; i += 3) {
+      const p = t.pts[i];
+      const k = standing(p.age);
+      if (k < 0.1) continue;
+      const x = p.x + (p.seed - 0.5) * 6;
+      const y = p.y + (i % 2 ? 1 : -1) * (4.6 + p.seed * 2.4);
+      stones.moveTo(x + (0.9 + p.seed) * k, y);
+      stones.ellipse(x, y, (0.9 + p.seed) * k, (0.7 + p.seed * 0.7) * k, 0, 0, TAU);
+    }
+  }
+  ctx.fillStyle = '#8d6641';
+  ctx.fill(stones);
+  ctx.stroke(stones);
+  for (const t of world.tunnels) if (t.owner) moundCracks(ctx, t);
   ctx.restore();
 }
 
