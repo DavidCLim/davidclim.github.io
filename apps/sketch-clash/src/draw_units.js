@@ -1,18 +1,18 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=273';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=273';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=273';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=273';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=273';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=273';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=273';
-import { drawMalfAir, limpPose } from './malf.js?v=273';
-import { drawShieldAir } from './shield.js?v=273';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=273';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=273';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=273';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=273';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=273';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=273';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=274';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=274';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=274';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=274';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=274';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=274';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=274';
+import { drawMalfAir, limpPose } from './malf.js?v=274';
+import { drawShieldAir } from './shield.js?v=274';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=274';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=274';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=274';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=274';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=274';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=274';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -756,25 +756,18 @@ function drawShieldBot(ctx, dpr, sprites, u) {
 // his one good eye is cracked
 function malfCrack(ctx) {
   ctx.lineCap = 'round';
-  for (const [colour, wide] of [['rgba(16, 20, 28, 0.9)', 1], ['rgba(255, 255, 255, 0.75)', 0.45]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = wide;
-    ctx.beginPath();
-    ctx.moveTo(15.4, -9.2);
-    ctx.lineTo(12.2, -6.4);
-    ctx.lineTo(13, -3.6);
-    ctx.lineTo(9, -0.6);
-    ctx.moveTo(12.2, -6.4);
-    ctx.lineTo(8.6, -7.6);
-    ctx.moveTo(13, -3.6);
-    ctx.lineTo(15.8, -2);
-    ctx.stroke();
-  }
+  ctx.strokeStyle = 'rgba(16, 20, 28, 0.9)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(15.4, -9.2);
+  ctx.lineTo(11.6, -5.4);
+  ctx.lineTo(13, -2.6);
+  ctx.stroke();
 }
 
-// two cut wires hanging out of the hole, swinging as he lurches
+// a cut wire hanging out of the hole, swinging as he lurches
 function malfWires(ctx, swing, t) {
-  const hang = [['#8c9bbd', [-17, 8], [-26, 16], 1], ['#b4ced8', [-13, 17], [-18, 28], 1.7]];
+  const hang = [['#8c9bbd', [-15, 14], [-22, 24], 1.2]];
   ctx.lineCap = 'round';
   for (const [colour, [x0, y0], [x1, y1], k] of hang) {
     const sw = swing * 5 * k + Math.sin(t * 2.3 + k * 3) * 1.1;
@@ -929,8 +922,8 @@ function drawMalf(ctx, dpr, sprites, u) {
 
   // ---- smoke leaks out of him
   if (!dead) {
-    for (let i = 0; i < 4; i++) {
-      const q = (t * 0.75 + i / 4) % 1;
+    for (let i = 0; i < 2; i++) {
+      const q = (t * 0.6 + i / 2) % 1;
       ctx.fillStyle = `rgba(96, 94, 108, ${0.42 * (1 - q) * Math.min(1, q * 5)})`;
       ctx.beginPath();
       ctx.arc((-24 - 6 * q + Math.sin(q * 7 + i) * 2.5) * K, (-14 - 34 * q) * K, (2.4 + 5 * q) * K, 0, TAU);
