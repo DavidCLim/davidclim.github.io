@@ -1,18 +1,18 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=271';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=271';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=271';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=271';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=271';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=271';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=271';
-import { drawMalfAir, limpPose } from './malf.js?v=271';
-import { drawShieldAir } from './shield.js?v=271';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=271';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=271';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=271';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=271';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=271';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=271';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=272';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=272';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=272';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=272';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=272';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=272';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=272';
+import { drawMalfAir, limpPose } from './malf.js?v=272';
+import { drawShieldAir } from './shield.js?v=272';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=272';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=272';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=272';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=272';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=272';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=272';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
