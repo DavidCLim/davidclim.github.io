@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=272';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=273';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -818,7 +818,7 @@ export function stampHat(g, x, y) {
 // white heart. Each leg bends gently, and the bends shift as it burns. `age`: how long it has been there; `layers`:
 // [colour as 'r, g, b', strength, width], from the outside in
 export function drawArcLine(ctx, pts, age, seed0, fade, layers) {
-  let seed = Math.floor(age * 24) * 31 + seed0;
+  let seed = Math.floor(age * 12) * 31 + seed0; // it holds each shape long enough to be seen as lightning, not static
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;

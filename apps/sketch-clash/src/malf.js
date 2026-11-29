@@ -1,8 +1,8 @@
 // Malfunction Trooper: how he picks his crowd, limps over to it and blows himself up, and the sparks that keep jumping off
 // him on the way. Only the blast hurts anyone; the sparks are for show.
-import { TAU, K, FEET } from './config.js?v=272';
-import { nova, embers, scorch } from './zordfx.js?v=272';
-import { MALF_SPOTS } from './art_units.js?v=272';
+import { TAU, K, FEET } from './config.js?v=273';
+import { nova, embers, scorch } from './zordfx.js?v=273';
+import { MALF_SPOTS } from './art_units.js?v=273';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = (q) => q * q * (3 - 2 * q);
@@ -60,13 +60,14 @@ export function limpPose(phase, k) {
 
   if (p < HOP) {
     const q = p / HOP;
-    const give = Math.sin(Math.PI * q ** 0.8);
+    const give = Math.sin(Math.PI * q) ** 2; // down and up again, easing in and out
     pose.goodLift = Math.sin(q * Math.PI) * 7.5;
     pose.goodTurn = -0.4 * Math.sin(q * TAU);
     pose.bob = 7 * give;
     pose.lean = -0.27 * give;
     pose.swing = give;
-    pose.wince = Math.min(1, give * 1.5);
+    // (it screws up its eye as the weight goes on, and is still wincing as the foot lands)
+    pose.wince = q < 0.5 ? Math.min(1, give * 1.5) : Math.max(0.7, Math.min(1, give * 1.5));
   } else if (p < DRAG) {
     const q = (p - HOP) / (DRAG - HOP);
     pose.bob = 2.6 * Math.sin(q * Math.PI);

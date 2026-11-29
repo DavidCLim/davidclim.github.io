@@ -5,10 +5,10 @@
 // feet), and a wizard's outfit: hat, cloak, belted robe with wide sleeves, and staff.
 // Drawn in art units, facing +x, with the ground about 28 below the origin. His limbs are drawn live, from where his
 // hands and feet are, so they can move smoothly through any pose.
-import { TAU, K, FEET } from './config.js?v=272';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=272';
-import { rigStep, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=272';
-import { STORM } from './gibbonfx.js?v=272';
+import { TAU, K, FEET } from './config.js?v=273';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=273';
+import { rigStep, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=273';
+import { STORM } from './gibbonfx.js?v=273';
 
 const C = {
   fur: '#5a463e', furDark: '#3d2f2a', furFar: '#342826', white: '#f4eddf', whiteShade: '#c9bda8',
@@ -663,13 +663,14 @@ export function drawGibbondore(ctx, dpr, sprites, u, overlay) {
     cadence: 1.8,
     calm: !u.target && !u.moving,
     busy,
-    fidgets: ['look', 'scratch', 'scratch', 'twirl', 'hoot', 'hops'],
+    // (the more often a name is listed the oftener he does it: the staff twirl is a rare treat)
+    fidgets: ['twirl', ...Array(7).fill('look'), ...Array(14).fill('scratch'), ...Array(7).fill('hoot'), ...Array(7).fill('hops')],
     cheers: true, // he is the only one who celebrates a win
     aim: {},
   });
   const P = posed(u, R, dead, t);
 
-  const wobble = u.hit > 0.14 ? (Math.random() - 0.5) * 1.4 : 0;
+  const wobble = u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.6 : 0;
   ctx.setTransform(u.facing * dpr, 0, 0, dpr, (u.x + wobble) * dpr, u.y * dpr);
   if (u.tilt) {
     ctx.translate(0, FEET);

@@ -18,7 +18,7 @@ const PICTURED = {
   shieldtrooper: { weight: 3, half: 40, up: 80, down: 24 },
 };
 const BUDGET = 16; // how much weight is drawn afresh in a frame before they start taking turns
-const SLOWEST = 6; // and the longest any of them waits, in frames
+const SLOWEST = 4; // and the longest any of them waits, in frames
 
 const pictures = new WeakMap();
 let frame = 0;
@@ -37,9 +37,11 @@ export function beginUnitPictures(units) {
   const now = performance.now();
   if (last) pace += (Math.min(200, now - last) - pace) * 0.08;
   last = now;
-  if (frame % 20 === 0) extra = pace > 26 ? Math.min(3, extra + 1) : pace < 19 ? Math.max(0, extra - 1) : extra;
+  if (frame % 20 === 0) extra = pace > 23 ? Math.min(3, extra + 1) : pace < 19 ? Math.max(0, extra - 1) : extra;
+  // while frames are coming quickly every one of them is drawn every frame: taking turns makes their movements jerk.
+  // Only when the computer falls behind do they start to, no further than there are enough of them to need it
   const share = Math.max(1, Math.ceil(total / BUDGET));
-  every = Math.min(SLOWEST, share + Math.min(extra, share));
+  every = Math.min(SLOWEST, share, 1 + extra);
 }
 
 function make(spec, dpr) {

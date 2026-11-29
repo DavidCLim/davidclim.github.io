@@ -1,18 +1,18 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=272';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=272';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=272';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=272';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=272';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=272';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=272';
-import { drawMalfAir, limpPose } from './malf.js?v=272';
-import { drawShieldAir } from './shield.js?v=272';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=272';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=272';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=272';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=272';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=272';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=272';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=273';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=273';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=273';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=273';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=273';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=273';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=273';
+import { drawMalfAir, limpPose } from './malf.js?v=273';
+import { drawShieldAir } from './shield.js?v=273';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=273';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=273';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=273';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=273';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=273';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=273';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -197,6 +197,15 @@ export function drawHitFlash(ctx, u, rx, ry) {
 // shockwave when he fires, a smoking barrel, electric crackle when hit and dead lenses once he falls.
 const BOT_SCALE = 1; // the same size as the army
 
+// a number from 0 to 1 that stays the same for the same n, so a crackle can hold its shape for a moment instead of being
+// thrown afresh every frame (which looks like static)
+const held = (n) => {
+  const v = Math.sin(n * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+};
+// the lights coming on as a robot starts up: smoothly, from `at` seconds old
+const bootUp = (age, at = 0.45) => Math.max(0, Math.min(1, (age - at) / 0.4));
+
 function botGlow(ctx, x, y, r, rgb, a) {
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(${rgb}, ${a})`);
@@ -377,7 +386,7 @@ function drawTrooper(ctx, dpr, sprites, u) {
   });
   const mood = heavy ? gatlingMood(u, dead, aiming, R) : null;
 
-  placeUnit(ctx, dpr, u, u.hit > 0.14 ? (Math.random() - 0.5) * 1.6 : 0);
+  placeUnit(ctx, dpr, u, u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
 
   // ---- on the ground: the shockwave of each shot
   const kick = u.recoil || 0;
@@ -426,10 +435,8 @@ function drawTrooper(ctx, dpr, sprites, u) {
   if (heavy) drawGatlingFeed(ctx, u);
 
   // ---- eyes: boot up with a flicker, then look about, blink, narrow and spin up to aim
-  let power = 1;
-  if (age < 0.5) power = 0;
-  else if (age < 0.85) power = Math.sin(age * 70) > 0 ? 1 : 0.15;
-  if (!dead && u.hp < d.hp * 0.25 && Math.sin(t * 23) > 0.72) power = 0.2;
+  let power = bootUp(age);
+  if (!dead && u.hp < d.hp * 0.25) power *= 1 - 0.6 * Math.max(0, Math.sin(t * 3.1)) ** 6; // a failing lamp
   // now and then a double blink
   const blinkT = t % 3.3;
   const again = (t % 9.9) - 0.26;
@@ -528,12 +535,13 @@ function drawTrooper(ctx, dpr, sprites, u) {
   if (zap) {
     ctx.lineJoin = 'miter';
     for (let b = 0; b < 3; b++) {
-      let x = (Math.random() - 0.5) * 34;
-      let y = (Math.random() - 0.6) * 36;
+      const seed = Math.floor(t * 11) * 13 + b * 101 + (u.id || 0) * 7;
+      let x = (held(seed) - 0.5) * 34;
+      let y = (held(seed + 1) - 0.6) * 36;
       const path = [[x, y]];
       for (let i = 0; i < 4; i++) {
-        x += (Math.random() - 0.5) * 16;
-        y += (Math.random() - 0.5) * 16;
+        x += (held(seed + 2 + i * 2) - 0.5) * 16;
+        y += (held(seed + 3 + i * 2) - 0.5) * 16;
         path.push([x, y]);
       }
       for (const [col, w] of [['rgba(80, 200, 255, 0.75)', 2.8], ['#ffffff', 1]]) {
@@ -664,7 +672,7 @@ function drawShieldBot(ctx, dpr, sprites, u) {
     aim: { lean: rushing ? 0.26 : 0, squash: rushing ? 0.08 : 0 },
   });
 
-  placeUnit(ctx, dpr, u, u.hit > 0.14 ? (Math.random() - 0.5) * 1.6 : 0);
+  placeUnit(ctx, dpr, u, u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
   const size = d.scale || BOT_SCALE;
   ctx.translate(0, FEET);
   ctx.scale(size, size);
@@ -692,9 +700,7 @@ function drawShieldBot(ctx, dpr, sprites, u) {
   ctx.restore();
   drawLayer(ctx, A.torso);
 
-  let power = 1;
-  if (age < 0.5) power = 0;
-  else if (age < 0.85) power = Math.sin(age * 70) > 0 ? 1 : 0.15;
+  const power = bootUp(age);
   const blinkT = t % 3.3;
   const aiming = !dead && !!u.target;
   const lid = !aiming && blinkT < 0.16 ? Math.sin((blinkT / 0.16) * Math.PI) : 0;
@@ -768,7 +774,7 @@ function malfCrack(ctx) {
 
 // two cut wires hanging out of the hole, swinging as he lurches
 function malfWires(ctx, swing, t) {
-  const hang = [['#e4503c', [-17, 8], [-26, 16], 1], ['#f2c63a', [-13, 17], [-18, 28], 1.7]];
+  const hang = [['#8c9bbd', [-17, 8], [-26, 16], 1], ['#b4ced8', [-13, 17], [-18, 28], 1.7]];
   ctx.lineCap = 'round';
   for (const [colour, [x0, y0], [x1, y1], k] of hang) {
     const sw = swing * 5 * k + Math.sin(t * 2.3 + k * 3) * 1.1;
@@ -780,7 +786,7 @@ function malfWires(ctx, swing, t) {
       ctx.quadraticCurveTo((x0 - 9) * K, (y0 + 1) * K, (x1 + sw) * K, y1 * K);
       ctx.stroke();
     }
-    ctx.fillStyle = '#ffd9a0';
+    ctx.fillStyle = '#d6fff6';
     ctx.beginPath();
     ctx.arc((x1 + sw) * K, y1 * K, 1.2 * K, 0, TAU);
     ctx.fill();
@@ -826,7 +832,7 @@ function drawMalf(ctx, dpr, sprites, u) {
   const R = rigStep(u, { age, dead, moving: false, bang: 0, kick: 1, calm: !u.target && !moving, busy: wind > 0, fidgets: ['look'] });
   const L = limpPose(dead ? 0 : u.limp || 0, dead ? 0 : u.limpK || 0);
 
-  placeUnit(ctx, dpr, u, wind > 0 ? (Math.random() - 0.5) * 3 * wind : u.hit > 0.14 ? (Math.random() - 0.5) * 1.6 : 0);
+  placeUnit(ctx, dpr, u, wind > 0 ? Math.sin(u.fuseT * 62) * 1.2 * wind : u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
   const size = d.scale || BOT_SCALE;
   ctx.translate(0, FEET);
   ctx.scale(size, size);
@@ -894,13 +900,13 @@ function drawMalf(ctx, dpr, sprites, u) {
   // ---- the bomb inside him: a slow throb, faster and fiercer as it goes
   if (!dead) {
     const beat = 0.5 + 0.5 * Math.sin(wind > 0 ? u.fuseT * (22 + 34 * wind) : t * 3.4);
-    botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (9 + 4 * beat + 20 * wind) * K, '255, 120, 40', 0.4 + 0.35 * beat + 0.25 * wind);
-    if (wind > 0) botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (4 + 8 * wind) * K, '255, 250, 215', wind);
+    botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (9 + 4 * beat + 20 * wind) * K, '70, 255, 205', 0.28 + 0.24 * beat + 0.4 * wind);
+    if (wind > 0) botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (4 + 8 * wind) * K, '225, 255, 248', wind);
   }
 
   // ---- one eye, cracked, flickering, drooping
-  const flicker = Math.sin(t * 17.3) + Math.sin(t * 7.1) > 1.35;
-  const power = age < 0.5 ? 0 : flicker && !wind ? 0.2 : 1;
+  const dip = (t % 4.7) / 0.5; // now and then it nearly goes out, and comes back
+  const power = bootUp(age) * (dip < 1 && !wind ? 1 - 0.65 * Math.sin(dip * Math.PI) : 1);
   const blinkT = t % 4.1;
   const lid = wind > 0 ? 0 : Math.min(0.96, Math.max(0.24 + (blinkT < 0.2 ? Math.sin((blinkT / 0.2) * Math.PI) * 0.7 : 0), L.wince * 0.92, L.heave * 0.46));
   const look = moving || u.target ? [1, 0.25] : [Math.sin(t * 0.7), 0.5];
@@ -909,15 +915,15 @@ function drawMalf(ctx, dpr, sprites, u) {
   trooperEyes(ctx, { lx: look[0], ly: look[1], lid, angry: false, spin: 0, power, dead });
   malfCrack(ctx);
   ctx.restore();
-  if (!dead && power > 0.5) botGlow(ctx, 10.6 * K, -4.6 * K, 11 * K, wind > 0 ? '255, 80, 50' : '70, 255, 205', wind > 0 ? 0.6 : 0.16);
+  if (!dead) botGlow(ctx, 10.6 * K, -4.6 * K, 11 * K, '70, 255, 205', (wind > 0 ? 0.6 : 0.16) * power);
 
   // ---- the helmet sits crooked, and rattles
   ctx.save();
   applyBotCap(ctx, R);
   ctx.translate(0, -17 * K);
-  ctx.rotate(-0.13 + L.lean * 0.5 - L.wince * 0.07 + (wind > 0 ? Math.sin(t * 61) * 0.09 * wind : 0));
+  ctx.rotate(-0.13 + L.lean * 0.5 - L.wince * 0.07 + (wind > 0 ? Math.sin(u.fuseT * 34) * 0.07 * wind : 0));
   ctx.translate(0, 17 * K);
-  malfAerial(ctx, R.ant + L.swing * 4, !dead && Math.sin(t * 9) + Math.sin(t * 23) > 0.7);
+  malfAerial(ctx, R.ant + L.swing * 4, !dead && t % 1.1 < 0.22);
   drawLayer(ctx, A.cap);
   ctx.restore();
 
@@ -939,9 +945,10 @@ function drawMalf(ctx, dpr, sprites, u) {
       let x = zx;
       let y = zy;
       const path = [[x, y]];
+      const seed = Math.ceil(u.zapT * 12) * 17 + b * 53 + (u.zapAt || 0) * 5 + (u.id || 0);
       for (let i = 0; i < 3; i++) {
-        x += (Math.random() - 0.5) * 13;
-        y += (Math.random() - 0.5) * 13;
+        x += (held(seed + i * 2) - 0.5) * 13;
+        y += (held(seed + i * 2 + 1) - 0.5) * 13;
         path.push([x, y]);
       }
       for (const [col, w] of [['rgba(80, 200, 255, 0.8)', 2.6], ['#ffffff', 0.9]]) {
@@ -954,8 +961,8 @@ function drawMalf(ctx, dpr, sprites, u) {
     }
   }
   // ---- and in the last moment he flashes red all over
-  if (wind > 0 && Math.sin(u.fuseT * (22 + 34 * wind)) > 0.1) {
-    ctx.fillStyle = `rgba(255, 84, 50, ${0.25 + 0.45 * wind})`;
+  if (wind > 0) {
+    ctx.fillStyle = `rgba(190, 255, 238, ${(0.2 + 0.42 * wind) * (0.5 + 0.5 * Math.sin(u.fuseT * (16 + 14 * wind)))})`;
     ctx.beginPath();
     ctx.ellipse(0, 0, 20.7 * K, 23 * K, 0, 0, TAU);
     ctx.fill();
@@ -1112,13 +1119,15 @@ function jugEye(g, o) {
 
 function drawZaps(ctx, n) {
   ctx.lineJoin = 'miter';
+  const now = Math.floor((performance.now() / 1000) * 11);
   for (let b = 0; b < n; b++) {
-    let x = (Math.random() - 0.5) * 34;
-    let y = (Math.random() - 0.6) * 36;
+    const seed = now * 13 + b * 101;
+    let x = (held(seed) - 0.5) * 34;
+    let y = (held(seed + 1) - 0.6) * 36;
     const path = [[x, y]];
     for (let i = 0; i < 4; i++) {
-      x += (Math.random() - 0.5) * 16;
-      y += (Math.random() - 0.5) * 16;
+      x += (held(seed + 2 + i * 2) - 0.5) * 16;
+      y += (held(seed + 3 + i * 2) - 0.5) * 16;
       path.push([x, y]);
     }
     for (const [col, w] of [['rgba(80, 200, 255, 0.75)', 2.8], ['#ffffff', 1]]) {
@@ -1146,7 +1155,7 @@ function drawJuggernaut(ctx, dpr, sprites, u) {
   const punching = s > 0;
   const slam = u.atkKind === 'slam';
 
-  placeUnit(ctx, dpr, u, u.hit > 0.16 ? (Math.random() - 0.5) * 1.4 : 0);
+  placeUnit(ctx, dpr, u, u.hit > 0.16 ? Math.sin(u.hit * 70) * 0.6 : 0);
 
   const ring = (x, y, rx, col, width) => {
     ctx.strokeStyle = col;
@@ -1226,7 +1235,7 @@ function drawJuggernaut(ctx, dpr, sprites, u) {
     }
   }
 
-  const power = age < 0.5 ? 0 : age < 0.85 ? (Math.sin(age * 70) > 0 ? 1 : 0.15) : 1;
+  const power = bootUp(age);
   const attacking = punching || (u.pose > 0.6 && !!u.target);
   const blink = !attacking && t % 3.3 < 0.16 ? Math.sin(((t % 3.3) / 0.16) * Math.PI) : 0;
   drawJugRig(ctx, A, pose, (g) => {
@@ -1531,7 +1540,7 @@ function drawMechaZord(ctx, dpr, sprites, u) {
   }
   u.wasSwiping = swipe === null ? 0 : swipe || 0.001;
 
-  placeUnit(ctx, dpr, u, u.hit > 0.16 ? (Math.random() - 0.5) * 1.4 : 0);
+  placeUnit(ctx, dpr, u, u.hit > 0.16 ? Math.sin(u.hit * 70) * 0.6 : 0);
   const ring = (x, y, rx, col, width) => {
     ctx.strokeStyle = col;
     ctx.lineWidth = width;
@@ -1598,7 +1607,7 @@ function drawMechaZord(ctx, dpr, sprites, u) {
   drawSwoosh(ctx, swipe, false);
   if (!tail.front) drawZordTail(ctx, tail, tailLit);
 
-  const power = age < 0.55 ? 0 : age < 0.9 ? (Math.sin(age * 70) > 0 ? 1 : 0.15) : 1;
+  const power = bootUp(age, 0.5);
   const angry = firing || charge > 0 || roar > 0.3 || !!beam;
   const blink = !angry && t % 3.7 < 0.16 ? Math.sin(((t % 3.7) / 0.16) * Math.PI) : 0;
   // his little hands paddle as he walks, come up to roar, and clap along when he is pleased
@@ -1650,7 +1659,8 @@ function drawMechaZord(ctx, dpr, sprites, u) {
         tips.forEach(([x, y], i) => {
           if (!i) return g.moveTo(x, y);
           const [px, py] = tips[i - 1];
-          g.lineTo((px + x) / 2 + (Math.random() - 0.5) * 9, (py + y) / 2 + (Math.random() - 0.5) * 9);
+          const seed = Math.floor(t * 12) * 31 + i * 7;
+          g.lineTo((px + x) / 2 + (held(seed) - 0.5) * 9, (py + y) / 2 + (held(seed + 3) - 0.5) * 9);
           g.lineTo(x, y);
         });
         g.stroke();
@@ -1742,7 +1752,7 @@ function drawJetTrooper(ctx, dpr, sprites, u) {
   }
   u.wasReload = reload;
 
-  placeUnit(ctx, dpr, u, u.hit > 0.14 ? (Math.random() - 0.5) * 1.6 : 0);
+  placeUnit(ctx, dpr, u, u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
   // his shadow stays on the ground, shrinking as he climbs
   if (air) {
     ctx.fillStyle = `rgba(40, 42, 54, ${0.28 - 0.12 * alt})`;
@@ -1765,7 +1775,7 @@ function drawJetTrooper(ctx, dpr, sprites, u) {
   ctx.restore();
   drawLayer(ctx, A.torsoBare);
 
-  const power = age < 0.5 ? 0 : age < 0.85 ? (Math.sin(age * 70) > 0 ? 1 : 0.15) : 1;
+  const power = bootUp(age);
   let lid = !aiming && t % 3.3 < 0.16 ? Math.sin(((t % 3.3) / 0.16) * Math.PI) : 0;
   if (R.fidget === 'stretch') lid = Math.max(lid, Math.sin(R.q * Math.PI));
   let look = [Math.sin(t * 0.9) * 0.9, Math.sin(t * 1.7) * 0.5];
@@ -3022,7 +3032,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   } else if (species === 'malftrooper') {
     drawLayer(g, S.torso);
     malfWires(g, 0, 0);
-    botGlow(g, MALF_CORE[0] * K, MALF_CORE[1] * K, 12 * K, '255, 120, 40', 0.6);
+    botGlow(g, MALF_CORE[0] * K, MALF_CORE[1] * K, 12 * K, '70, 255, 205', 0.5);
     g.save();
     g.scale(K, K);
     trooperEyes(g, { lx: 0.7, ly: 0.2, lid: 0.24 });

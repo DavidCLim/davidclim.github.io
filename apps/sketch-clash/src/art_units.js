@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=272';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=272';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=272';
-import { drawGatorHatDrop } from './gator.js?v=272';
+import { TAU, K } from './config.js?v=273';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=273';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=273';
+import { drawGatorHatDrop } from './gator.js?v=273';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1827,16 +1827,6 @@ function line(g, colour, wide, pts) {
   g.stroke();
 }
 
-function soot(g, x, y, r, a) {
-  const gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, `rgba(34, 22, 38, ${a})`);
-  gr.addColorStop(1, 'rgba(34, 22, 38, 0)');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(x, y, r, 0, TAU);
-  g.fill();
-}
-
 // a bite taken right out of whatever has been drawn, leaving a torn edge. `inside` clips the edge to what was there
 function biteOut(g, pts, inside) {
   g.save();
@@ -1865,14 +1855,16 @@ function drawMalfPack(g) {
   g.beginPath();
   g.ellipse(-32.2, 11, 1.7, 4, 0.35, 0, TAU);
   g.fill();
-  botBall(g, BOT.podDark, -21, 8, 8.2, 1.7);
+  const pod = g.createRadialGradient(-23, 5, 1, -21, 8, 10);
+  pod.addColorStop(0, '#dcedf3');
+  pod.addColorStop(1, BOT.podDark);
+  botBall(g, pod, -21, 8, 8.2, 1.7);
   line(g, OUT, 1.1, [[-25, 3.5], [-22, 7], [-24.5, 9.5]]);
   // the top one is a torn stump with its pipe showing
   botPoly(g, BOT.podDark, [[-28, -12], [-24, -10], [-24.5, -16], [-19.5, -13], [-17.5, -18.5], [-14, -12], [-14, -5], [-24, -4], [-29, -7]], 1.7);
   botPoly(g, BOT.hole, [[-25, -11.5], [-20.5, -10.5], [-18, -13.5], [-16.5, -9.5], [-23, -7.5]], 1);
   line(g, OUT, 2.6, [[-22, -10], [-26, -15], [-29.5, -13.5]]);
-  line(g, '#e8a33c', 1.2, [[-22, -10], [-26, -15], [-29.5, -13.5]]);
-  soot(g, -24, -9, 9, 0.5);
+  line(g, BOT.slate, 1.2, [[-22, -10], [-26, -15], [-29.5, -13.5]]);
 }
 
 function drawMalfBody(g) {
@@ -1882,9 +1874,6 @@ function drawMalfBody(g) {
   g.beginPath();
   egg();
   g.clip();
-  soot(g, -13, 5, 19, 0.55);
-  soot(g, 13, 15, 9, 0.4);
-  soot(g, 2, -15, 7, 0.35);
   // ---- the hole, and what is inside him
   g.save();
   jagged(g, HOLE);
@@ -1900,14 +1889,14 @@ function drawMalfBody(g) {
   }
   botBall(g, '#8c9bbd', -17, 15, 4, 1);
   botBall(g, '#353e60', -17, 15, 1.5, 0.8);
-  for (const [colour, pts] of [['#e4503c', [[-7, 9], [-5, 15], [-10, 17], [-9, 23]]], ['#f2c63a', [[-10, 5], [-15, 0], [-20, 3], [-25, 1]]], ['#4fc9e8', [[-14, 10], [-20, 9], [-22, 18], [-27, 19]]]]) {
+  for (const [colour, pts] of [[BOT.slate, [[-7, 9], [-5, 15], [-10, 17], [-9, 23]]], [BOT.pod, [[-10, 5], [-15, 0], [-20, 3], [-25, 1]]], ['#17c8b0', [[-14, 10], [-20, 9], [-22, 18], [-27, 19]]]]) {
     line(g, OUT, 2.8, pts);
     line(g, colour, 1.4, pts);
   }
   // the bomb in its housing
   botBall(g, '#5a6379', ...MALF_CORE, 6, 1.3);
-  botBall(g, '#e0542f', ...MALF_CORE, 3.9, 1.1);
-  g.fillStyle = '#ffc47a';
+  botBall(g, '#17c8b0', ...MALF_CORE, 3.9, 1.1);
+  g.fillStyle = '#d6fff6';
   g.beginPath();
   g.arc(MALF_CORE[0] - 1.2, MALF_CORE[1] - 1.3, 1.4, 0, TAU);
   g.fill();
@@ -1935,12 +1924,6 @@ function drawMalfCap(g) {
   drawTrooperCap(g);
   line(g, OUT, 1.2, [[3, -26.8], [0.5, -23], [5, -20.5], [3.5, -15.4]]);
   line(g, OUT, 0.9, [[0.5, -23], [-4, -21.5]]);
-  g.save();
-  g.beginPath();
-  g.rect(-24, -17.5, 20, 7);
-  g.clip();
-  soot(g, -13, -14, 8, 0.5);
-  g.restore();
   biteOut(g, CAP_BITE, () => {
     g.moveTo(-19, -13.4);
     g.bezierCurveTo(-18, -31, 19, -31, 20, -13.6);
@@ -1952,7 +1935,7 @@ function drawMalfCap(g) {
 
 // his bad foot: bent over, cracked across, with a bolt sticking out
 function drawMalfFoot(g) {
-  botPart(g, '#3d4563', 1.3, () => g.ellipse(0, 0.4, 6.6, 3.5, 0.12, 0, TAU));
+  botPart(g, '#4a5478', 1.3, () => g.ellipse(0, 0.4, 6.6, 3.5, 0.12, 0, TAU));
   line(g, OUT, 1, [[-1, -3], [0.8, -0.6], [-1.4, 1.2], [0.4, 3.6]]);
   botBall(g, '#8c9bbd', -4.6, -2.4, 1.7, 0.9);
 }
