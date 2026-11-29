@@ -224,8 +224,8 @@ export const JUGGERNAUT = {
 export const DRILL = {
   ...TROOPER,
   kind: 'drill',
-  hp: 320,
-  armor: 0.85,
+  hp: 280,
+  armor: 0.9,
   speed: 52,
   sight: 520,
   range: 0,
@@ -237,9 +237,9 @@ export const DRILL = {
   // first: seconds before his first dig; cooldown: while the drill cools afterwards; time: going down; speed: under the
   // ground; longest: he comes up after this long whatever happens; minDist: nearer than this he just walks; behind: how
   // far past them he comes up; popTime: bursting out; popRadius / popDamage / popKnock: what that does to those around
-  dig: { first: 1.1, cooldown: [5, 6.5], time: 0.6, speed: 125, longest: 3.2, minDist: 55, behind: 13, popTime: 0.5, popRadius: 30, popDamage: 36, popKnock: 300 },
+  dig: { first: 1.1, cooldown: [6.5, 8], time: 0.6, speed: 125, longest: 3.2, minDist: 55, behind: 13, popTime: 0.5, popRadius: 30, popDamage: 28, popKnock: 300 },
   // up close: one bite of the drill every `every` seconds. reach: how far past touching
-  jab: { reach: 13, every: 0.22, damage: 13 },
+  jab: { reach: 13, every: 0.24, damage: 12 },
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'drilltrooper'],
 };
 

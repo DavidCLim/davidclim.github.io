@@ -1,19 +1,19 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=275';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=275';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=275';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=275';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=275';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=275';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=275';
-import { drawMalfAir, limpPose } from './malf.js?v=275';
-import { drawShieldAir } from './shield.js?v=275';
-import { drawDrillGround, drawDrillAir, heap } from './drill.js?v=275';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=275';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=275';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=275';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=275';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=275';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=275';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=276';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=276';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=276';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=276';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=276';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=276';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=276';
+import { drawMalfAir, limpPose } from './malf.js?v=276';
+import { drawShieldAir } from './shield.js?v=276';
+import { drawDrillGround, drawDrillAir, heap } from './drill.js?v=276';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=276';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=276';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=276';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=276';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=276';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=276';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -3079,7 +3079,7 @@ const ICONS = {
   juggernaut: [104, 52, 68, null],
   malftrooper: [96, 46, 46, null],
   shieldtrooper: [96, 45, 44, null],
-  drilltrooper: [100, 44, 47, null],
+  drilltrooper: [102, 45, 41, null],
   gatlingtrooper: [108, 47, 48, (g, S) => {
     g.save();
     g.scale(K, K);
@@ -3219,6 +3219,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   } else if (species === 'chimera') {
     drawChimeraStill(g);
   } else if (species === 'drilltrooper') {
+    drawLayer(g, S.feet[0]); // his legs, and the shadow that comes with them
     drawLayer(g, S.torso);
     g.save();
     g.scale(K, K);
