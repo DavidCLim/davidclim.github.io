@@ -1,16 +1,16 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=274';
-import { buildCreatureArt } from './creatures.js?v=274';
-import { buildEggArt } from './art_eggs.js?v=274';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=274';
-import { WaterLayer } from './water.js?v=274';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=274';
-import { Sfx } from './sfx.js?v=274';
-import { World } from './world.js?v=274';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=274';
-import { buildUnitArt, drawDrop } from './art_units.js?v=274';
-import { drawGibbonHatWorn } from './gibbon.js?v=274';
-import { drawGatorHatWorn } from './gator.js?v=274';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=274';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=275';
+import { buildCreatureArt } from './creatures.js?v=275';
+import { buildEggArt } from './art_eggs.js?v=275';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=275';
+import { WaterLayer } from './water.js?v=275';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=275';
+import { Sfx } from './sfx.js?v=275';
+import { World } from './world.js?v=275';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=275';
+import { buildUnitArt, drawDrop } from './art_units.js?v=275';
+import { drawGibbonHatWorn } from './gibbon.js?v=275';
+import { drawGatorHatWorn } from './gator.js?v=275';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=275';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -194,6 +194,7 @@ const LATTICE = {
   trooper: [22, 17, true],
   jettrooper: [22, 17, true],
   shieldtrooper: [26, 20, true],
+  drilltrooper: [22, 17, true],
   malftrooper: [20, 16, true],
   gatlingtrooper: [26, 20, true],
   juggernaut: [43, 31, true],
@@ -1390,7 +1391,7 @@ function render() {
       ctx.ellipse(0, 0, 20.5 * 0.31, 22.8 * 0.31, 0, 0, TAU);
       ctx.fill();
     }
-    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
+    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'drilltrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
       placeUnit(ctx, dpr, c.u);
       ctx.globalAlpha = a;
       drawDizzyEyes(ctx, c.u);
@@ -1440,7 +1441,7 @@ function render() {
       drawProp(u);
       continue;
     }
-    if (u.team) {
+    if (u.team && !u.buried) {
       ctx.setTransform(dpr, 0, 0, dpr, u.x * dpr, (u.y + FEET + 1) * dpr);
       const rs = u.def.ring || 1;
       if (rs !== 1) ctx.scale(rs, rs * 0.85);

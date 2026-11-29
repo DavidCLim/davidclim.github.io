@@ -1,5 +1,5 @@
-import { TAU, FEET, GAIT } from './config.js?v=274';
-import { WATER, ICE, WALL } from './terrain.js?v=274';
+import { TAU, FEET, GAIT } from './config.js?v=275';
+import { WATER, ICE, WALL } from './terrain.js?v=275';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4 };
@@ -45,7 +45,7 @@ export function installBeasts(World) {
   const FLAT = -1.45;
 
   P.trip = function (u, vx, vy) {
-    if (u.dead || u.slip > 0 || (u.rise !== undefined && u.rise < 1)) return false;
+    if (u.dead || u.buried || u.slip > 0 || (u.rise !== undefined && u.rise < 1)) return false;
     u.slip = FLIP + DOWN + RISE;
     u.slipAge = 0;
     u.slipV = [vx, vy];
@@ -113,6 +113,7 @@ export function installBeasts(World) {
   // Terrain acts on how far the unit moved this step.
   P.applyTerrain = function (u, ox, oy, dt) {
     if (u.perch && u.perch.state !== 'walk') return;
+    if (u.buried) return; // under the ground, what is on it doesn't touch him (drill.js keeps him out of water)
     if (u.leap) return; // a leap carries him clean over walls and water
     const d = u.def;
     const T = this.terrain;
@@ -341,7 +342,7 @@ export function installBeasts(World) {
     this.blasts.push({ x, y, age: 0, life: 4.4, r: radius, seed: Math.random() });
     if (this.sfx) this.sfx('boom', x);
     for (const o of this.units) {
-      if (o.dead) continue;
+      if (o.dead || o.buried) continue;
       const dx = o.x - x;
       const dy = o.y - y;
       const dist = Math.hypot(dx, dy) || 1;

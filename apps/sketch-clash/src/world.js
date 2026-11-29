@@ -1,13 +1,14 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=274';
-import { TerrainMap, WALL } from './terrain.js?v=274';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=274';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=274';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=274';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=274';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=274';
-import { installBeasts } from './beasts.js?v=274';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=274';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=274';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=275';
+import { TerrainMap, WALL } from './terrain.js?v=275';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=275';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=275';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=275';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=275';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=275';
+import { installBeasts } from './beasts.js?v=275';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=275';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=275';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=275';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -89,6 +90,7 @@ export class World {
     resetChimeraFx(this);
     resetMalfFx(this);
     resetShieldFx(this);
+    resetDrillFx(this);
     this.bombs = []; // grenades in the air
     this.arrows = []; // arrows in the air
     this.blasts = []; // explosions
@@ -486,6 +488,7 @@ export class World {
     resetChimeraFx(this);
     resetMalfFx(this);
     resetShieldFx(this);
+    resetDrillFx(this);
     this.terrain.clear();
     this.groups = [];
     this.started = false;
@@ -513,7 +516,8 @@ export class World {
     for (const u of this.units) {
       if (u.dead) continue;
       this.speciesCounts[u.species] = (this.speciesCounts[u.species] || 0) + 1;
-      this.grids.get(u.side)[this.cellRow(u.y) * this.cols + this.cellCol(u.x)].push(u);
+      // (one tunnelling underground is in nobody's sight or reach)
+      if (!u.buried) this.grids.get(u.side)[this.cellRow(u.y) * this.cols + this.cellCol(u.x)].push(u);
       this.counts[u.side] = (this.counts[u.side] || 0) + 1;
     }
     for (const p of this.props) {
@@ -530,7 +534,7 @@ export class World {
   computeCentroids() {
     const sum = new Map();
     for (const u of this.units) {
-      if (u.dead) continue;
+      if (u.dead || u.buried) continue;
       let s = sum.get(u.side);
       if (!s) sum.set(u.side, (s = { x: 0, y: 0, n: 0 }));
       s.x += u.x;
@@ -586,7 +590,7 @@ export class World {
     let best = null;
     let bestD2 = Infinity;
     for (const o of this.units) {
-      if (o.side === u.side || o.dead) continue;
+      if (o.side === u.side || o.dead || o.buried) continue;
       const dx = o.x - u.x;
       const dy = o.y - u.y;
       const d2 = dx * dx + dy * dy;
@@ -814,7 +818,7 @@ export class World {
   // onDeath drops the helmet / hat). `kind` is 'bullet' | 'arrow' | 'snipe'
   // | 'burn' | 'blast' (or nothing for melee); armour only stops the first two.
   hurt(u, dmg, x, y, kind, src) {
-    if (u.dead) return;
+    if (u.dead || u.buried) return;
     if (u.def.armor && (kind === 'bullet' || kind === 'arrow')) dmg *= u.def.armor;
     // inside a tower, its stone takes most of the knocks
     if (u.perch && u.perch.state !== 'walk' && kind !== 'burn' && kind !== 'poison') dmg *= u.def.perch.cover;
@@ -1082,6 +1086,7 @@ export class World {
       case 'jet': this.stepJet(u, dt); break;
       case 'malf': stepMalf(this, u, dt); break;
       case 'shield': stepShield(this, u, dt); break;
+      case 'drill': stepDrill(this, u, dt); break;
       case 'grenade': this.stepGrenade(u, dt); break;
       case 'archer': this.stepArcher(u, dt); break;
       case 'cavalry': this.stepCavalry(u, dt); break;
@@ -1998,7 +2003,7 @@ export class World {
     head.fill(-1);
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      if (u.dead) continue;
+      if (u.dead || u.buried) continue;
       let c = (u.x / SEP_CELL) | 0;
       let r = (u.y / SEP_CELL) | 0;
       c = c < 0 ? 0 : c >= cols ? cols - 1 : c;
@@ -2008,7 +2013,7 @@ export class World {
     }
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      if (u.dead) continue;
+      if (u.dead || u.buried) continue;
       let cx = (u.x / SEP_CELL) | 0;
       let cy = (u.y / SEP_CELL) | 0;
       cx = cx < 0 ? 0 : cx >= cols ? cols - 1 : cx;
@@ -2171,6 +2176,7 @@ export class World {
     stepChimeraFx(this, dt);
     stepMalfFx(this, dt);
     stepShieldFx(this, dt);
+    stepDrillFx(this, dt);
 
     for (const f of this.flames) {
       f.age += dt;

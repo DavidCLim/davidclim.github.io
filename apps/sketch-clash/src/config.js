@@ -220,6 +220,29 @@ export const JUGGERNAUT = {
   muzzleLen: 0,
 };
 
+// The Drill Trooper (drill.js): tunnels under the ground to come up behind the enemy
+export const DRILL = {
+  ...TROOPER,
+  kind: 'drill',
+  hp: 320,
+  armor: 0.85,
+  speed: 52,
+  sight: 520,
+  range: 0,
+  burst: 0,
+  kick: false,
+  casing: false,
+  noDrop: true,
+  boom: 16,
+  // first: seconds before his first dig; cooldown: while the drill cools afterwards; time: going down; speed: under the
+  // ground; longest: he comes up after this long whatever happens; minDist: nearer than this he just walks; behind: how
+  // far past them he comes up; popTime: bursting out; popRadius / popDamage / popKnock: what that does to those around
+  dig: { first: 1.1, cooldown: [5, 6.5], time: 0.6, speed: 125, longest: 3.2, minDist: 55, behind: 13, popTime: 0.5, popRadius: 30, popDamage: 36, popKnock: 300 },
+  // up close: one bite of the drill every `every` seconds. reach: how far past touching
+  jab: { reach: 13, every: 0.22, damage: 13 },
+  parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'drilltrooper'],
+};
+
 // Jet Trooper: between the two. One rocket at a time with a long reload, and every so often he takes off on his
 // jetpack and fights from the air for a few seconds.
 export const JETTROOPER = {
@@ -649,6 +672,7 @@ export const SPECIES = {
   mechazord: { id: 'mechazord', label: 'MechaZaur', def: MECHAZORD },
   trooper: { id: 'trooper', label: 'Robo Trooper', def: TROOPER },
   shieldtrooper: { id: 'shieldtrooper', label: 'Shield Trooper', def: SHIELD },
+  drilltrooper: { id: 'drilltrooper', label: 'Drill Trooper', def: DRILL },
   jettrooper: { id: 'jettrooper', label: 'Jet Trooper', def: JETTROOPER },
   malftrooper: { id: 'malftrooper', label: 'Malfunction Trooper', def: MALF },
   gatlingtrooper: { id: 'gatlingtrooper', label: 'Gatling Trooper', def: GATLING },
@@ -679,7 +703,7 @@ export const SPECIES = {
 // The order of the palette (the knight only ever comes from a cavalry).
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
-  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's code is kept, but he isn't in the palette
+  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'drilltrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's code is kept, but he isn't in the palette
   { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },

@@ -16,6 +16,7 @@ const PICTURED = {
   jettrooper: { weight: 1.2, half: 30, up: 92, down: 20 },
   malftrooper: { weight: 2.8, half: 34, up: 76, down: 20, planted: true },
   shieldtrooper: { weight: 3, half: 40, up: 80, down: 24 },
+  drilltrooper: { weight: 1.5, half: 46, up: 76, down: 22 },
 };
 const BUDGET = 16; // how much weight is drawn afresh in a frame before they start taking turns
 const SLOWEST = 4; // and the longest any of them waits, in frames

@@ -1,8 +1,8 @@
 // Malfunction Trooper: how he picks his crowd, limps over to it and blows himself up, and the sparks that keep jumping off
 // him on the way. Only the blast hurts anyone; the sparks are for show.
-import { TAU, K, FEET } from './config.js?v=274';
-import { nova, embers, scorch } from './zordfx.js?v=274';
-import { MALF_SPOTS } from './art_units.js?v=274';
+import { TAU, K, FEET } from './config.js?v=275';
+import { nova, embers, scorch } from './zordfx.js?v=275';
+import { MALF_SPOTS } from './art_units.js?v=275';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = (q) => q * q * (3 - 2 * q);
@@ -101,7 +101,7 @@ function crowdsFor(world, side, near) {
   if (c && world.clock >= c.at && world.clock - c.at < 0.35) return c.list;
   const list = [];
   for (const o of world.units) {
-    if (o.dead || o.side === side) continue;
+    if (o.dead || o.buried || o.side === side) continue;
     let n = 0;
     let x = 0;
     let y = 0;

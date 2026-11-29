@@ -1,18 +1,19 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=274';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=274';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=274';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=274';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=274';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=274';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=274';
-import { drawMalfAir, limpPose } from './malf.js?v=274';
-import { drawShieldAir } from './shield.js?v=274';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=274';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=274';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=274';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=274';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=274';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=274';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=275';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=275';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=275';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=275';
+import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=275';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=275';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=275';
+import { drawMalfAir, limpPose } from './malf.js?v=275';
+import { drawShieldAir } from './shield.js?v=275';
+import { drawDrillGround, drawDrillAir, heap } from './drill.js?v=275';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=275';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=275';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=275';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=275';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=275';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=275';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -750,6 +751,208 @@ function drawShieldBot(ctx, dpr, sprites, u) {
     }
   }
   if (!dead && u.hit > 0.02) drawZaps(ctx, 2);
+}
+
+// ---------------------------------------------------------------- Drill Trooper
+// his drill, held where the others hold their blasters (art px). turn: how far its screw has wound round
+function drawDrillArm(g, turn) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  const solid = (fill, draw) => {
+    g.beginPath();
+    draw();
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    g.stroke();
+  };
+  // the motor, and the collar the bit turns in
+  solid('#4f5a80', () => g.roundRect(-3, -6, 17, 12, 4));
+  g.fillStyle = '#737fa6';
+  g.fillRect(0, -4, 10, 2.4);
+  solid('#353e60', () => g.roundRect(12.5, -8.4, 6, 16.8, 2));
+  // the bit: a steel cone with its screw thread winding along it
+  const cone = () => {
+    g.moveTo(18.5, -8);
+    g.lineTo(42, -0.8);
+    g.quadraticCurveTo(43.4, 0, 42, 0.8);
+    g.lineTo(18.5, 8);
+  };
+  solid('#cdd8e0', cone);
+  g.save();
+  g.beginPath();
+  cone();
+  g.closePath();
+  g.clip();
+  g.strokeStyle = '#7d98a6';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  for (let x = 12 + (((turn % 7) + 7) % 7); x < 46; x += 7) {
+    g.moveTo(x - 3, -10);
+    g.lineTo(x + 3, 10);
+  }
+  g.stroke();
+  g.restore();
+  g.beginPath();
+  cone();
+  g.closePath();
+  g.stroke();
+  // his round hand on it
+  g.beginPath();
+  g.arc(0.5, 3.8, 4.6, 0, TAU);
+  g.fillStyle = '#b9add2';
+  g.fill();
+  g.stroke();
+}
+
+// the lamp on the front of his helmet, in art px
+function drawDrillLamp(g) {
+  g.strokeStyle = OUT;
+  for (const [r, fill, lw] of [[5, '#4f5a80', 1.5], [3.2, '#ffd83a', 1]]) {
+    g.beginPath();
+    g.arc(7.5, -24.5, r, 0, TAU);
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = lw;
+    g.stroke();
+  }
+  g.fillStyle = '#fff8d0';
+  g.beginPath();
+  g.arc(6.5, -25.6, 1.2, 0, TAU);
+  g.fill();
+}
+
+function drawDriller(ctx, dpr, sprites, u) {
+  const A = sprites.drilltrooper;
+  const d = u.def;
+  const dead = !!u.tilt;
+  const clock = performance.now() / 1000;
+  const t = clock + (u.id || 0) * 0.737;
+  if (u.born === undefined) u.born = clock;
+  const age = dead ? 9 : clock - u.born;
+
+  // underground there is only the heap he pushes up as he goes
+  if (u.buried && !dead) {
+    placeUnit(ctx, dpr, u, 0);
+    const heave = Math.sin(t * 19);
+    heap(ctx, Math.sin(t * 13) * 0.8, FEET + 1, 11 + heave * 0.9, 6.4 + Math.sin(t * 23) * 0.8);
+    heap(ctx, -9, FEET + 2, 4.6, 2.8 - heave * 0.5);
+    heap(ctx, 8.5, FEET + 2.4, 3.8, 2.4 + heave * 0.4);
+    return;
+  }
+
+  const state = dead ? null : u.digState;
+  const q = state ? Math.min(1, u.digT / (state === 'dig' ? d.dig.time : d.dig.popTime)) : 0;
+  // how far down in the ground he is (world px), and how high he hops as he bursts out
+  const sink = state === 'dig' ? 34 * q * q : state === 'pop' ? 34 * Math.max(0, 1 - q / 0.5) ** 2 : 0;
+  const hop = state === 'pop' && q > 0.4 ? -9 * Math.sin(((q - 0.4) / 0.6) * Math.PI) : 0;
+  const moving = u.moving && !dead;
+  const drilling = !dead && !!u.drilling;
+  const R = rigStep(u, { age, dead, moving, bang: 0, kick: 1, cadence: 2.25, calm: !u.target && !moving, busy: !!state || drilling, fidgets: ['look', 'look', 'tinker', 'stretch'] });
+  // the screw winds on, much faster when it is working
+  const step = Math.min(0.1, Math.max(0, u.breath - (u.spunAt === undefined ? u.breath : u.spunAt)));
+  u.spunAt = u.breath;
+  u.spin = (u.spin || 0) + step * (state || drilling ? 24 : 3);
+
+  placeUnit(ctx, dpr, u, u.hit > 0.14 ? Math.sin(u.hit * 70) * 0.7 : 0);
+  ctx.save();
+  if (state) {
+    ctx.fillStyle = 'rgba(48, 32, 20, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(0, FEET + 0.6, 12, 4.2, 0, 0, TAU);
+    ctx.fill();
+    // whatever of him is below the ground is out of sight
+    ctx.beginPath();
+    ctx.rect(-60, FEET - 100, 120, 101.6);
+    ctx.clip();
+    ctx.translate(state === 'dig' ? Math.sin(t * 55) * 0.5 : 0, sink + hop);
+  }
+  const size = d.scale || BOT_SCALE;
+  ctx.translate(0, FEET);
+  ctx.scale(size, size);
+  ctx.translate(0, -FEET);
+  drawBotFeet(ctx, A, R, { clock: t, shadow: !state });
+  if (!dead && !state) stepDust(ctx, R, 1);
+  applyBotBody(ctx, R);
+  ctx.save();
+  ctx.translate(0, R.pack * K);
+  drawLayer(ctx, A.pack);
+  ctx.restore();
+  drawLayer(ctx, A.torsoBare);
+
+  let power = bootUp(age);
+  if (!dead && u.hp < d.hp * 0.25) power *= 1 - 0.6 * Math.max(0, Math.sin(t * 3.1)) ** 6;
+  const blinkT = t % 3.5;
+  let lid = !drilling && !state && blinkT < 0.16 ? Math.sin((blinkT / 0.16) * Math.PI) : 0;
+  if (R.fidget === 'stretch') lid = Math.max(lid, Math.sin(R.q * Math.PI));
+  let look = [Math.sin(t * 0.9) * 0.9 + 0.2, Math.sin(t * 1.7) * 0.5];
+  if (state === 'dig') look = [0.8, 1.2];
+  else if (drilling) look = [1, Math.sin(u.aim) * 1.2];
+  else if (R.fidget === 'look') look = [Math.sin(R.q * TAU) * 1.5, -0.2];
+  else if (moving) look = [0.9, 0.3];
+  ctx.save();
+  ctx.scale(K, K);
+  trooperEyes(ctx, { lx: look[0], ly: look[1], lid, angry: drilling, spin: drilling ? t * 4 : Math.sin(t * 0.6) * 0.4, power, dead });
+  ctx.restore();
+  if (!dead) botGlow(ctx, 10.6 * K, -4.6 * K, 11 * K, '70, 255, 205', 0.18 * power);
+
+  ctx.save();
+  applyBotCap(ctx, R);
+  drawLayer(ctx, A.cap);
+  ctx.save();
+  ctx.scale(K, K);
+  drawDrillLamp(ctx);
+  ctx.restore();
+  if (!dead) botGlow(ctx, 7.5 * K, -24.5 * K, 11 * K, '255, 220, 70', 0.34 * power);
+  ctx.restore();
+
+  burnGlow(ctx, u, 20.7 * K, 23 * K);
+  if (!dead) drawHitFlash(ctx, u, 20.9 * K, 23.2 * K);
+
+  // ---- the drill: pointed down to dig, held up as he bursts out, driven forward into whoever is close
+  const rest = 0.3 + Math.cos(R.phase) * 0.17 * R.move + Math.sin(t * 2.5) * 0.035;
+  let angle = rest;
+  if (dead) angle = 0.9;
+  else if (state === 'dig') angle = lerp(rest, 1.45, Math.min(1, q * 3));
+  else if (state === 'pop') angle = lerp(-1.3, rest, Math.max(0, (q - 0.55) / 0.45));
+  else if (drilling) angle = u.aim;
+  const thrust = drilling ? (0.5 + 0.5 * Math.sin(t * 26)) * 4.5 : 0;
+  ctx.save();
+  ctx.translate((8 + thrust) * K, 12 * K);
+  ctx.rotate(angle);
+  ctx.scale(K, K);
+  drawDrillArm(ctx, u.spin);
+  if (drilling) {
+    // chips flying off the point
+    const seed = Math.floor(t * 14) * 11 + (u.id || 0);
+    ctx.strokeStyle = '#ffd23c';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const an = (held(seed + i) - 0.5) * 2.6;
+      const from = 44 + held(seed + i + 4) * 4;
+      ctx.moveTo(from, 0);
+      ctx.lineTo(from + Math.cos(an) * 9, Math.sin(an) * 11);
+    }
+    ctx.stroke();
+  }
+  // steaming while it cools, after a trip underground
+  if (!dead && !state && u.digCd > 2.5) {
+    for (let i = 0; i < 3; i++) {
+      const p = (t * 0.9 + i / 3) % 1;
+      ctx.fillStyle = `rgba(172, 184, 204, ${0.7 * (1 - p) * Math.min(1, (u.digCd - 2.5) / 1.2) * Math.min(1, p * 5)})`;
+      ctx.beginPath();
+      ctx.arc(30 + Math.sin(p * 7 + i) * 3, -8 - 22 * p, 2.6 + 4 * p, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+  // loose earth heaped round the hole, in front of him
+  if (state) heap(ctx, 0, FEET + 3.2, 13, 3.8);
+  if (!dead && u.hp < d.hp * 0.4 && Math.sin(t * 7.3) > 0.9) drawZaps(ctx, 2);
 }
 
 // ---------------------------------------------------------------- Malfunction Trooper
@@ -2203,6 +2406,7 @@ const DRAWERS = {
   gatlingtrooper: drawTrooper,
   malftrooper: drawMalf,
   shieldtrooper: drawShieldBot,
+  drilltrooper: drawDriller,
   gibbondore: (ctx, dpr, sprites, u) => drawGibbondore(ctx, dpr, sprites, u, burnOverlay),
   gandalligator: (ctx, dpr, sprites, u) => drawGandalligator(ctx, dpr, sprites, u, burnOverlay),
   chimera: (ctx, dpr, sprites, u) => drawChimera(ctx, dpr, sprites, u, burnOverlay),
@@ -2547,6 +2751,7 @@ export function drawFlames(ctx, world, under) {
     drawGibbonGround(ctx, world);
     drawGatorGround(ctx, world);
     drawChimeraGround(ctx, world);
+    drawDrillGround(ctx, world);
   }
   let many = 0;
   for (const f of world.flames) if (!!f.under === under) many++;
@@ -2562,6 +2767,7 @@ export function drawFlames(ctx, world, under) {
     drawChimeraAir(ctx, world);
     drawMalfAir(ctx, world);
     drawShieldAir(ctx, world);
+    drawDrillAir(ctx, world);
   }
 }
 
@@ -2873,6 +3079,7 @@ const ICONS = {
   juggernaut: [104, 52, 68, null],
   malftrooper: [96, 46, 46, null],
   shieldtrooper: [96, 45, 44, null],
+  drilltrooper: [100, 44, 47, null],
   gatlingtrooper: [108, 47, 48, (g, S) => {
     g.save();
     g.scale(K, K);
@@ -2974,7 +3181,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   g.save();
   g.translate((ox * canvas.width) / w, (oy * canvas.width) / w);
   g.scale(m, m);
-  if (species === 'trooper' || species === 'jettrooper' || species === 'gatlingtrooper') drawLayer(g, S.pack);
+  if (species === 'trooper' || species === 'jettrooper' || species === 'gatlingtrooper' || species === 'drilltrooper') drawLayer(g, S.pack);
   if (species === 'shieldtrooper') {
     drawLayer(g, S.pack);
     drawLayer(g, S.feet[0]);
@@ -3011,6 +3218,16 @@ export function paintUnitIcon(canvas, sprites, species) {
     drawGatorStill(g);
   } else if (species === 'chimera') {
     drawChimeraStill(g);
+  } else if (species === 'drilltrooper') {
+    drawLayer(g, S.torso);
+    g.save();
+    g.scale(K, K);
+    trooperEyes(g, { lx: 0.7, ly: 0.2 });
+    drawDrillLamp(g);
+    g.translate(9, 12);
+    g.rotate(0.2);
+    drawDrillArm(g, 0);
+    g.restore();
   } else if (species === 'shieldtrooper') {
     drawLayer(g, S.torso);
     g.save();
