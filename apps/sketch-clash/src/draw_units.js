@@ -1,20 +1,20 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=288';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=288';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=288';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=288';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=288';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=288';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=288';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=288';
-import { drawMalfAir, limpPose } from './malf.js?v=288';
-import { drawShieldAir } from './shield.js?v=288';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=288';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=288';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=288';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=288';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=288';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=288';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=288';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=289';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=289';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=289';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=289';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=289';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=289';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=289';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=289';
+import { drawMalfAir, limpPose } from './malf.js?v=289';
+import { drawShieldAir } from './shield.js?v=289';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=289';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=289';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=289';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=289';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=289';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=289';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=289';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -27,6 +27,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // its feet by u.tilt (used while a unit falls).
 export function placeUnit(ctx, dpr, u, wobble = 0) {
   ctx.setTransform(u.facing * dpr, 0, 0, dpr, (u.x + wobble) * dpr, u.y * dpr);
+  if (u.roll) ctx.rotate(u.roll * u.facing); // (tumbling in a magnet's grip)
   if (u.tilt) {
     ctx.translate(0, FEET);
     ctx.rotate(u.tilt);
@@ -416,7 +417,7 @@ function drawTrooper(ctx, dpr, sprites, u) {
   ctx.scale(size, size);
   ctx.translate(0, -FEET);
 
-  drawBotFeet(ctx, A, R, { spread: 4.5 * braced, clock: t, air: Math.min(1, hover * 1.6), shadow: hover <= 0.04 });
+  drawBotFeet(ctx, A, R, { spread: 4.5 * braced, clock: t, air: Math.min(1, hover * 1.6), shadow: hover <= 0.04 && !u.bubble });
   if (!dead && hover < 0.15) stepDust(ctx, R, heavy ? 1.15 : 1);
 
   applyBotBody(ctx, R);
@@ -484,7 +485,7 @@ function drawTrooper(ctx, dpr, sprites, u) {
   ctx.restore();
 
   // a green scanning beam sweeps about while there's nobody to shoot
-  if (!dead && !moving && pose < 0.35 && age > 0.9 && R.fidget !== 'tinker' && !R.happy) {
+  if (!dead && !moving && !isGripped(u) && pose < 0.35 && age > 0.9 && R.fidget !== 'tinker' && !R.happy) {
     const sa = (R.fidget === 'look' ? Math.sin(R.q * TAU) * 0.5 : Math.sin(t * 1.25) * 0.5) + 0.05;
     ctx.save();
     ctx.translate((eyeX + 4.4) * K, -4.6 * K);
@@ -577,19 +578,21 @@ function drawTrooper(ctx, dpr, sprites, u) {
 }
 
 // ---------------------------------------------------------------- the Magnet Trooper's magnet
-// Held low as he walks; thrust out at them while it pulls, raised high as he crushes the ball together or whips up a
-// storm, and pointed at whoever he has hoisted into the air. (Thrown, it is not in his hand at all.)
+// Held low as he walks; thrust out at them while it pulls, raised high over a crushing pile or a storm, brought down
+// hard with the pile, and pointed at whoever he has hoisted into the air.
 function drawMagnetHand(ctx, A, u, { dead, pose, t }, R) {
   const m = u.def.magnet;
   const act = dead ? null : u.act;
   const kind = act && act.kind;
-  if (kind === 'toss') return;
   let want = lerp(0.3 + Math.cos(R.phase) * 0.14 * R.move + Math.sin(t * 2.5) * 0.04, u.aim * 0.6, pose);
   let reach = 0;
   let raise = 0;
-  if (kind === 'ball') {
-    want = -1.25 - 0.45 * Math.sin(Math.max(0, Math.min(1, (act.t - m.ball.gather) / m.ball.heave)) * Math.PI * 0.5);
-    raise = 6;
+  if (kind === 'crush') {
+    // held high over his head while the pile is in the air, and brought down with it
+    const down = act.phase === 'drop' || act.phase === 'rest';
+    want = down ? 0.7 : act.phase === 'hang' ? -1.5 : -1.1;
+    reach = 2;
+    raise = down ? 0 : 5;
   } else if (kind === 'storm') {
     want = -1.55 + Math.sin(t * 9) * 0.22;
     raise = 7;
@@ -614,6 +617,9 @@ function drawMagnetHand(ctx, A, u, { dead, pose, t }, R) {
   if (!dead && (u.pull > 0 || act)) botGlow(ctx, 27 * K, 0, (10 + 2 * Math.sin(t * 11)) * K, '90, 165, 255', 0.55);
   ctx.restore();
 }
+
+// is he hanging in a Magnet Trooper's grip?
+const isGripped = (u) => !!u.bubble && (u.bubble.kind === 'ctrl' || u.bubble.kind === 'slam');
 
 // ---------------------------------------------------------------- Shield Trooper
 // in art px; its back edge is about 41 ahead of his middle. wide / tall: how much bigger than that shape it is drawn
@@ -724,6 +730,7 @@ function drawShieldBot(ctx, dpr, sprites, u) {
   const rushing = !dead && u.rushT > 0;
   const max = d.guard.hp;
   const left = u.shieldHp === undefined ? max : u.shieldHp;
+  const gripped = isGripped(u);
   const up = !dead && left > 0;
   const R = rigStep(u, {
     age, dead, moving, bang: u.shieldFlash > 0.12 ? 1 : 0, kick: 0.3, cadence: 2.2,
@@ -750,7 +757,7 @@ function drawShieldBot(ctx, dpr, sprites, u) {
     }
     ctx.stroke();
   }
-  drawBotFeet(ctx, A, R, { clock: t, spread: rushing ? 3 : 0 });
+  drawBotFeet(ctx, A, R, { clock: t, spread: rushing ? 3 : 0, shadow: !u.bubble });
   if (!dead) stepDust(ctx, R, 1.1);
   applyBotBody(ctx, R);
 
@@ -790,7 +797,9 @@ function drawShieldBot(ctx, dpr, sprites, u) {
   drawLayer(ctx, A.arm);
   ctx.restore();
 
-  if (up) {
+  if (gripped) {
+    // (a magnet has him: nothing of his is working)
+  } else if (up) {
     const grow = u.upAge !== undefined && u.upAge < 0.25 ? Math.max(0.05, u.upAge / 0.25) : age < 0.9 ? Math.max(0, Math.min(1, (age - 0.5) / 0.35)) : 1;
     if (grow > 0) {
       ctx.save();
@@ -2012,7 +2021,7 @@ function drawJetTrooper(ctx, dpr, sprites, u) {
   ctx.scale(d.scale, d.scale);
   ctx.translate(0, -FEET);
 
-  drawBotFeet(ctx, A, R, { air: alt, clock: t, shadow: !air });
+  drawBotFeet(ctx, A, R, { air: alt, clock: t, shadow: !air && !u.bubble });
   if (!dead && !air) stepDust(ctx, R, 1);
   applyBotBody(ctx, R);
 

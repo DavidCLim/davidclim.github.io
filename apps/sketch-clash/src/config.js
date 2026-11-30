@@ -244,11 +244,11 @@ export const DRILL = {
 };
 
 // Magnet Trooper: second only to MechaZaur among the robots, and master of metal. All he fights with is what he takes
-// (see magnet.js). Fire, magic and poison get straight through.
+// (see magnet.js): other people's weapons, and other robots. Fire, magic and poison get straight through.
 export const MAGNET = {
   ...TROOPER,
   kind: 'magnet',
-  hp: 750,
+  hp: 1500,
   armor: 0.85,
   speed: 40,
   sight: 460,
@@ -260,28 +260,36 @@ export const MAGNET = {
   boom: 18,
   ring: 1.15,
   magnet: {
-    hold: 135, // as near as he walks to them
+    hold: 140, // as near as he walks to them
     tooClose: 62, // and nearer than this he backs off
     // taking weapons. reach: how far; every: seconds between pulls; most: hands emptied by one pull; tug: seconds of
     // tug-of-war before it rips free; fly: seconds it takes to reach him
-    take: { first: 0.4, every: [2.6, 3.4], reach: 150, most: 3, tug: 0.34, fly: 0.34 },
-    max: 12, // the most weapons he can hold
-    // catching shots. reach: how near him they must pass; rate: how much he can catch a second (a bullet counts 1, a
-    // bomb 2); burst: how much at once; hold: seconds they hang before going back; power: of their damage when they do
-    catch: { reach: 46, rate: 6, burst: 10, most: 14, hold: 0.75, power: 0.8 },
-    blades: { range: 150, cooldown: [1.6, 2.4], damage: 26, speed: 330 },
-    // the ball. want: how many weapons he likes to have before making one (or fewer, after `patience` seconds with no
-    // more to take). base + per x metal: what it does where it lands (a gun is about 3); radius: how wide, small to
-    // great; recall: seconds the pieces lie there before he pulls them back
-    ball: { want: 6, patience: 4, gather: 0.55, heave: 0.22, cooldown: [5, 6.5], range: 240, speed: 240, base: 20, per: 6, cap: 230, radius: [14, 50], knock: 330, recall: 1 },
-    // the storm. need: weapons; foes: enemies close by; every / base + per x weapons: a cut from it
-    storm: { need: 4, foes: 2, near: 54, first: 3.5, cooldown: [10, 13], time: 2.4, radius: 76, every: 0.3, base: 5, per: 1.6, cap: 24 },
-    // picking up a metal enemy. self: what the slam does to him; others: to those he lands on
-    slam: { reach: 170, first: 2, cooldown: [6, 7.5], lift: 0.5, carry: 0.55, drop: 0.16, height: 36, self: 90, others: 62, radius: 34 },
-    toss: { range: 165, cooldown: 1.4, time: 0.8, damage: 34 },
-    // the wall of weapons. per: share of a blow stopped by each gun's worth of metal in it; most: the most it stops;
-    // knock: a blow this big knocks a weapon out of it
-    guard: { per: 0.12, most: 0.65, knock: 45 },
+    take: { first: 0.3, every: [1.5, 2.1], reach: 220, most: 10, tug: 0.34, fly: 0.36 },
+    max: 40, // the most weapons he can hold
+    fire: 8, // how many guns he can work at full speed: with more, each waits longer for its turn
+    recall: 1, // seconds a knocked-down weapon lies there before he calls it back
+    // arrows, stars, bombs and rockets (never bullets). reach: how near him they must pass; rate: how much he can catch
+    // a second (an arrow counts 1, a bomb 2); burst: how much at once; hold: seconds they hang before going back
+    catch: { reach: 46, rate: 8, burst: 12, most: 18, hold: 0.7, power: 0.9 },
+    blades: { range: 170, cooldown: [1.2, 1.9], damage: 28, speed: 360 },
+    // the block that stops shots. from: the fewest weapons that make one; share / most: how much of what he holds goes
+    // into it; reach: how far out from him it stands; slide: how far up or down it goes; speed: how fast it moves there;
+    // wear: the punishment that knocks a weapon out of it
+    block: { from: 4, share: 0.55, most: 18, reach: 31, slide: 26, speed: 200, wear: 130 },
+    // crushing. want: how much he likes to have for it (a robot counts 3), or less after `patience` seconds with no more
+    // to take; base + per x metal: what each blow does (a gun is about 3, a robot `bot`)
+    crush: { want: 6, patience: 3.5, first: 2.2, cooldown: [2.4, 3.2], range: 260, speed: 330, base: 30, per: 4, cap: 220, knock: 340, bot: 9 },
+    // the robots in his power. reach / most / max: how far, how many at a go and at once; throws one every `cooldown`
+    // seconds: hit and radius, what it does where it lands; self: what it does to the one thrown; pounded: what each
+    // blow of a pile does to one packed into it; again: seconds before one let go can be taken again
+    control: { reach: 230, most: 3, max: 6, rise: 0.4, range: 270, cooldown: [1.2, 1.8], speed: 330, hit: 75, radius: 30, self: 85, pounded: 30, again: 1.6 },
+    // the storm. need: metal (a robot counts 3); foes: enemies close by (`near` beyond its edge)
+    storm: { need: 8, foes: 2, near: 54, first: 4, cooldown: [10, 13], time: 2.6, radius: 90, every: 0.3, base: 6, per: 1, cap: 30 },
+    // hoisting the other metal enemies. self: what the slam does to them; others: to those they land on
+    slam: { reach: 180, first: 2, cooldown: [5, 6.5], lift: 0.5, carry: 0.55, drop: 0.16, height: 36, self: 100, others: 65, radius: 34 },
+    // the weapons round him take the blows. per: share stopped by each one; most: the most they stop; knock: a blow
+    // this big knocks one away
+    guard: { per: 0.045, most: 0.72, knock: 60 },
   },
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'magnettrooper'],
 };
