@@ -1,15 +1,15 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=285';
-import { TerrainMap, WALL } from './terrain.js?v=285';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=285';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=285';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=285';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=285';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=285';
-import { installBeasts } from './beasts.js?v=285';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=285';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=285';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=285';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=285';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=286';
+import { TerrainMap, WALL } from './terrain.js?v=286';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=286';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=286';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=286';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=286';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=286';
+import { installBeasts } from './beasts.js?v=286';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=286';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=286';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=286';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=286';
 
 export const CELL = 32;
 const SEP_CELL = 20;
