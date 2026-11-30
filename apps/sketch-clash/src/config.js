@@ -243,13 +243,12 @@ export const DRILL = {
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'drilltrooper'],
 };
 
-// Magnet Trooper: second only to MechaZaur among the robots. He wrenches weapons out of people's hands and catches
-// bullets, arrows, bombs and rockets in the air, walls himself in with the lot, then crushes it into a ball and throws
-// it. Fire, magic and poison get straight through.
+// Magnet Trooper: second only to MechaZaur among the robots, and master of metal. All he fights with is what he takes
+// (see magnet.js). Fire, magic and poison get straight through.
 export const MAGNET = {
   ...TROOPER,
   kind: 'magnet',
-  hp: 650,
+  hp: 750,
   armor: 0.85,
   speed: 40,
   sight: 460,
@@ -261,21 +260,28 @@ export const MAGNET = {
   boom: 18,
   ring: 1.15,
   magnet: {
-    hold: 140, // as near as he walks to them
+    hold: 135, // as near as he walks to them
     tooClose: 62, // and nearer than this he backs off
-    // taking weapons. reach: how far; every: seconds between pulls; most: hands emptied by one pull; time: how long a
-    // weapon takes to reach him. disarm: seconds its owner goes without
-    take: { first: 0.5, every: [3.2, 4], reach: 140, most: 3, time: 0.45 },
-    disarm: 5.5,
-    // catching. reach: how near him it must pass; rate: how much he can catch a second (a bullet counts 1, a bomb 2);
-    // burst: how much he can catch all at once. Anything past that gets through
-    catch: { reach: 46, rate: 5, burst: 7 },
-    scrapEvery: 0.28, // how often a bit of scrap comes up out of the ground when he is short
-    // the ball. need: the metal it takes (a gun is 3, a bullet 0.4); most: all he can hold; gather / lift: seconds to
-    // crush it together and heave it back; base + per x metal: what it does where it lands
-    ball: { need: 8, most: 34, gather: 0.55, lift: 0.22, cooldown: [1.5, 2.1], range: 240, speed: 240, base: 36, per: 4.5, radius: [24, 46], knock: 330 },
-    // the wall. soak: how much of a blow his metal takes; perPiece: how much it takes to knock one piece away
-    guard: { soak: 0.5, perPiece: 40 },
+    // taking weapons. reach: how far; every: seconds between pulls; most: hands emptied by one pull; tug: seconds of
+    // tug-of-war before it rips free; fly: seconds it takes to reach him
+    take: { first: 0.4, every: [2.6, 3.4], reach: 150, most: 3, tug: 0.34, fly: 0.34 },
+    max: 12, // the most weapons he can hold
+    // catching shots. reach: how near him they must pass; rate: how much he can catch a second (a bullet counts 1, a
+    // bomb 2); burst: how much at once; hold: seconds they hang before going back; power: of their damage when they do
+    catch: { reach: 46, rate: 6, burst: 10, most: 14, hold: 0.75, power: 0.8 },
+    blades: { range: 150, cooldown: [1.6, 2.4], damage: 26, speed: 330 },
+    // the ball. want: how many weapons he likes to have before making one (or fewer, after `patience` seconds with no
+    // more to take). base + per x metal: what it does where it lands (a gun is about 3); radius: how wide, small to
+    // great; recall: seconds the pieces lie there before he pulls them back
+    ball: { want: 6, patience: 4, gather: 0.55, heave: 0.22, cooldown: [5, 6.5], range: 240, speed: 240, base: 20, per: 6, cap: 230, radius: [14, 50], knock: 330, recall: 1 },
+    // the storm. need: weapons; foes: enemies close by; every / base + per x weapons: a cut from it
+    storm: { need: 4, foes: 2, near: 54, first: 3.5, cooldown: [10, 13], time: 2.4, radius: 76, every: 0.3, base: 5, per: 1.6, cap: 24 },
+    // picking up a metal enemy. self: what the slam does to him; others: to those he lands on
+    slam: { reach: 170, first: 2, cooldown: [6, 7.5], lift: 0.5, carry: 0.55, drop: 0.16, height: 36, self: 90, others: 62, radius: 34 },
+    toss: { range: 165, cooldown: 1.4, time: 0.8, damage: 34 },
+    // the wall of weapons. per: share of a blow stopped by each gun's worth of metal in it; most: the most it stops;
+    // knock: a blow this big knocks a weapon out of it
+    guard: { per: 0.12, most: 0.65, knock: 45 },
   },
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'magnettrooper'],
 };

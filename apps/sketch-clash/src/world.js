@@ -1,16 +1,16 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=287';
-import { TerrainMap, WALL } from './terrain.js?v=287';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=287';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=287';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=287';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=287';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=287';
-import { installBeasts } from './beasts.js?v=287';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=287';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=287';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=287';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=287';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, magnetRay, magnetSoak, scatterScrap } from './magnet.js?v=287';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=288';
+import { TerrainMap, WALL } from './terrain.js?v=288';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=288';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=288';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=288';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=288';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=288';
+import { installBeasts } from './beasts.js?v=288';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=288';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=288';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=288';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=288';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, magnetRay, magnetTakeRound, magnetSoak, scatterScrap } from './magnet.js?v=288';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -760,7 +760,7 @@ export class World {
       const wasY = k.y;
       k.x = k.sx + (k.tx - k.sx) * p;
       k.y = k.sy + (k.ty - k.sy) * p;
-      if (this.magnets.length && magnetCatch(this, k.side, 'rocket', k.x, k.y, k.sx)) {
+      if (this.magnets.length && magnetCatch(this, k.side, 'rocket', k.x, k.y, { x: k.sx, y: k.sy }, { damage: k.owner.def.damage, radius: k.owner.def.blast, owner: k.owner })) {
         k.dead = true;
         continue;
       }
@@ -940,7 +940,7 @@ export class World {
     const m = this.muzzleOf(u);
     const ang = Math.atan2(t.y - m.y, t.x - m.x) + (Math.random() - 0.5) * 2 * (hip ? 0.05 : d.spread);
     const shot = this.hitscan(u.side, m.x, m.y, ang, d.range * 1.3, hip ? d.hipDamage : d.damage, hip ? 1 : d.pierce, u);
-    if (shot.drawn) magnetCatch(this, u.side, 'slug', shot.drawn.u.x + shot.drawn.u.facing * 16, shot.drawn.u.y - 4, m.x);
+    if (shot.drawn) magnetTakeRound(this, shot.drawn, m.x, m.y, ang, { damage: hip ? d.hipDamage : d.damage, owner: u });
     // a real, fast bullet: it flies down the line leaving a smoke trail, and the hits land as it passes them
     if (this.sfx) this.sfx('snipe', m.x);
     this.streaks.push({ x0: m.x, y0: m.y, ang, dist: 0, total: shot.len, hits: shot.hits, owner: u, trail: 0, age: 0 });
@@ -1876,7 +1876,7 @@ export class World {
         const q = a.age / a.dur;
         const gx = a.x0 + (a.x1 - a.x0) * q;
         const gy = a.y0 + (a.y1 - a.y0) * q;
-        if (magnetCatch(this, a.side, a.kind === 'star' ? 'star' : 'arrow', gx, gy, a.x0)) {
+        if (magnetCatch(this, a.side, a.kind === 'star' ? 'star' : 'arrow', gx, gy, { x: a.x0, y: a.y0 }, { damage: a.damage, owner: a.owner })) {
           a.dead = true;
           gone = true;
           continue;
@@ -1924,7 +1924,7 @@ export class World {
       b.age += dt;
       if (this.magnets.length && b.age > 0.1) {
         const q = Math.min(1, b.age / b.dur);
-        if (magnetCatch(this, b.side, 'bomb', b.x0 + (b.x1 - b.x0) * q, b.y0 + (b.y1 - b.y0) * q, b.x0)) {
+        if (magnetCatch(this, b.side, 'bomb', b.x0 + (b.x1 - b.x0) * q, b.y0 + (b.y1 - b.y0) * q, { x: b.x0, y: b.y0 }, { damage: b.damage, radius: b.radius, owner: b.owner })) {
           b.dead = true;
           gone = true;
           continue;
@@ -2120,7 +2120,7 @@ export class World {
         continue;
       }
       // pulled out of the air by a magnet?
-      if (this.magnets.length && magnetCatch(this, b.side, 'bullet', b.x, b.y, px)) {
+      if (this.magnets.length && magnetCatch(this, b.side, 'bullet', b.x, b.y, { x: px, y: py }, { damage: b.damage, owner: b.owner })) {
         b.dead = true;
         anyGone = true;
         continue;

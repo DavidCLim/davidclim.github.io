@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=287';
-import { WALL, WATER } from './terrain.js?v=287';
+import { TAU, FEET } from './config.js?v=288';
+import { WALL, WATER } from './terrain.js?v=288';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -240,11 +240,11 @@ function scoop(world, b) {
 }
 
 // whatever they were in the middle of is lost
-function interrupt(o) {
+export function interrupt(o) {
   o.moving = o.atkHit = o.slamHit = o.castFire = o.charging = o.firing = o.laser = o.drilling = o.dashing = o.air = false;
   o.burstLeft = o.castT = o.atk = o.slamT = o.throwT = o.drawT = o.aimT = o.prone = o.flyT = o.alt = o.salvo = o.chargeT = o.pose = 0;
   o.atkKind = o.beam = o.stormT = o.leap = o.swipeT = o.digState = null;
-  o.form = o.ball = null;
+  o.form = o.act = null;
 }
 
 // places for several to hang in one bubble, round its middle

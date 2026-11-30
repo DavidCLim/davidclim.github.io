@@ -1,20 +1,20 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=287';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=287';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=287';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=287';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=287';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=287';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=287';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=287';
-import { drawMalfAir, limpPose } from './malf.js?v=287';
-import { drawShieldAir } from './shield.js?v=287';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=287';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=287';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=287';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=287';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=287';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=287';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=287';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=288';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=288';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=288';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=288';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=288';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=288';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=288';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=288';
+import { drawMalfAir, limpPose } from './malf.js?v=288';
+import { drawShieldAir } from './shield.js?v=288';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=288';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=288';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=288';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=288';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=288';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=288';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=288';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -401,14 +401,30 @@ function drawTrooper(ctx, dpr, sprites, u) {
   }
   if (heavy && mood.firing) botGlow(ctx, 20, FEET, 24, '255, 170, 50', 0.22);
 
+  const magnet = u.species === 'magnettrooper';
+  const hover = magnet && !dead ? u.hover || 0 : 0;
+  if (hover > 0.04) {
+    // his shadow stays on the ground as he rides the air
+    ctx.fillStyle = `rgba(40, 42, 54, ${Math.max(0.1, 0.27 - 0.1 * hover)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, FEET + 2, 10 - 2.4 * hover, 3.2 - 0.8 * hover, 0, 0, TAU);
+    ctx.fill();
+    ctx.translate(0, -hover * (11 + Math.sin(t * 3.2) * 1.3));
+  }
+
   ctx.translate(0, FEET);
   ctx.scale(size, size);
   ctx.translate(0, -FEET);
 
-  drawBotFeet(ctx, A, R, { spread: 4.5 * braced, clock: t });
-  if (!dead) stepDust(ctx, R, heavy ? 1.15 : 1);
+  drawBotFeet(ctx, A, R, { spread: 4.5 * braced, clock: t, air: Math.min(1, hover * 1.6), shadow: hover <= 0.04 });
+  if (!dead && hover < 0.15) stepDust(ctx, R, heavy ? 1.15 : 1);
 
   applyBotBody(ctx, R);
+  if (magnet) {
+    // his cape, streaming wider the higher he rides
+    const wild = !dead && u.act && u.act.kind === 'storm';
+    drawWizardCape(ctx, dead ? 0 : Math.min(1, 0.12 + hover * 0.55 + (moving ? 0.25 : 0)), dead ? 0 : Math.sin(clock * (wild ? 17 : hover > 0.2 || moving ? 7 : 2.6)), MAGNET_CAPE);
+  }
 
   // ---- idle puffs of steam from the pods (his thruster fire is the same fire as everything else's)
   if (!dead && !aiming && !moving) {
@@ -561,25 +577,41 @@ function drawTrooper(ctx, dpr, sprites, u) {
 }
 
 // ---------------------------------------------------------------- the Magnet Trooper's magnet
-// Held low as he walks; thrust out at them while it pulls, raised high as he crushes the ball together, and swung
-// through as he lets it go.
+// Held low as he walks; thrust out at them while it pulls, raised high as he crushes the ball together or whips up a
+// storm, and pointed at whoever he has hoisted into the air. (Thrown, it is not in his hand at all.)
 function drawMagnetHand(ctx, A, u, { dead, pose, t }, R) {
   const m = u.def.magnet;
-  const ball = dead ? null : u.ball;
-  const heave = ball ? Math.max(0, Math.min(1, (ball.t - m.ball.gather) / m.ball.lift)) : 0;
+  const act = dead ? null : u.act;
+  const kind = act && act.kind;
+  if (kind === 'toss') return;
   let want = lerp(0.3 + Math.cos(R.phase) * 0.14 * R.move + Math.sin(t * 2.5) * 0.04, u.aim * 0.6, pose);
-  if (ball) want = -1.25 - 0.45 * Math.sin(heave * Math.PI * 0.5);
-  else if (u.pull > 0) want = u.aim - 0.1;
+  let reach = 0;
+  let raise = 0;
+  if (kind === 'ball') {
+    want = -1.25 - 0.45 * Math.sin(Math.max(0, Math.min(1, (act.t - m.ball.gather) / m.ball.heave)) * Math.PI * 0.5);
+    raise = 6;
+  } else if (kind === 'storm') {
+    want = -1.55 + Math.sin(t * 9) * 0.22;
+    raise = 7;
+  } else if (kind === 'slam') {
+    // up with them, and down hard
+    const falling = act.t > m.slam.lift + m.slam.carry;
+    want = falling ? 0.75 : -0.35 - ((act.victim.lift || 0) / m.slam.height) * 0.65;
+    reach = 3;
+    raise = falling ? 0 : 4;
+  } else if (!dead && u.pull > 0) {
+    want = u.aim - 0.1;
+    reach = 3;
+  }
   // eased, so it never snaps from one to another
   u.magA = u.magA === undefined || dead ? want : u.magA + (want - u.magA) * 0.22;
   const swing = (u.recoil || 0) * 0.9;
   ctx.save();
-  ctx.translate((9 + R.gunX + (u.pull > 0 && !ball ? 3 : 0)) * K, (lerp(12, 11, pose) - (ball ? 6 : 0)) * K);
+  ctx.translate((9 + R.gunX + reach) * K, (lerp(12, 11, pose) - raise) * K);
   ctx.rotate(dead ? 0.9 : u.magA + swing + R.gunA * 0.5);
   drawLayer(ctx, A.magnet);
   // its tips light up while it is working
-  const busy = !dead && (u.pull > 0 || !!ball || u.guardT > 0);
-  if (busy) botGlow(ctx, 27 * K, 0, (11 + 2 * Math.sin(t * 11)) * K, '90, 165, 255', 0.6);
+  if (!dead && (u.pull > 0 || act)) botGlow(ctx, 27 * K, 0, (10 + 2 * Math.sin(t * 11)) * K, '90, 165, 255', 0.55);
   ctx.restore();
 }
 
@@ -2204,6 +2236,7 @@ function drawStaffUnit(ctx, dpr, sprites, u, id) {
 // out behind him and `wave` ripples the hem. Drawn behind his body, in art units.
 const WIZARD_CAPE = { cloth: '#2c3573', lining: '#6c3f8f', hem: '#f1bd36', spot: '#f4c23c', stars: true };
 const WITCH_CAPE = { cloth: '#5b2c66', lining: '#e58cc4', hem: '#a8e9f4', spot: '#c9f1fb', stars: false };
+const MAGNET_CAPE = { cloth: '#7d2342', lining: '#4b2f6e', hem: '#e0453c', spot: null, stars: false };
 
 function drawWizardCape(g, sweep, wave, cape = WIZARD_CAPE) {
   g.save();
@@ -2243,6 +2276,10 @@ function drawWizardCape(g, sweep, wave, cape = WIZARD_CAPE) {
     g.beginPath();
     hem();
     g.stroke();
+  }
+  if (!cape.spot) {
+    g.restore();
+    return;
   }
   g.fillStyle = cape.spot;
   for (const [x, y, r] of [[-23.5 - sweep * 2, 3 + wave, 2.7], [-17 - sweep * 2, 17.5 - sweep * 2, 1.9]]) {
@@ -3279,6 +3316,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   g.save();
   g.translate((ox * canvas.width) / w, (oy * canvas.width) / w);
   g.scale(m, m);
+  if (species === 'magnettrooper') drawWizardCape(g, 0.25, 0, MAGNET_CAPE);
   if (species === 'trooper' || species === 'magnettrooper' || species === 'jettrooper' || species === 'gatlingtrooper' || species === 'drilltrooper') drawLayer(g, S.pack);
   if (species === 'shieldtrooper') {
     drawLayer(g, S.pack);
