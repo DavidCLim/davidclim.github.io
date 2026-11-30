@@ -17,10 +17,10 @@
 //  He keeps hold of things: what he throws he hauls back, and he only lets go when he has finished with them.
 //  - Arrows, stars, bombs and rockets stop in mid-air and go back. (Bullets he cannot take hold of.)
 // Fire, magic and poison go straight past the metal.
-import { TAU, FEET, K } from './config.js?v=290';
-import { drawLayer } from './sprites.js?v=290';
-import { drawGatlingBarrels } from './art_units.js?v=290';
-import { interrupt } from './bubble.js?v=290';
+import { TAU, FEET, K } from './config.js?v=291';
+import { drawLayer } from './sprites.js?v=291';
+import { drawGatlingBarrels } from './art_units.js?v=291';
+import { interrupt } from './bubble.js?v=291';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -722,42 +722,67 @@ function crumple(world, u, g, dt) {
 // how wide the clump of n pieces is
 const clumpRadius = (n) => 3 + 2.6 * Math.sqrt(n);
 
-// Where each thing sits in the pile, from its middle. `bots` come first: in a ball they make its heart.
+// How a weapon lies when it has been crammed in with others: any old how, though more of them flat than not
+function jumbledTurn() {
+  const k = Math.random();
+  const lie = k < 0.4 ? 0 : k < 0.64 ? Math.PI / 2 : k < 0.82 ? Math.PI / 4 : -Math.PI / 4;
+  return lie + rand(-0.45, 0.45) + (Math.random() < 0.5 ? Math.PI : 0);
+}
+// each weapon's own way of sitting in a heap, settled once so that it holds still there
+const messOf = (p) => p.mess || (p.mess = { x: rand(-1, 1), y: rand(-1, 1), turn: jumbledTurn() });
+
+const shuffled = (n) => {
+  const list = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+
+// Where each thing sits in the pile, from its middle: roughly a ball or a block, but jammed together every which way,
+// with ragged edges. `bots` come first: in a ball they make its heart.
 function pack(shape, items) {
   const n = items.length;
   const offs = [];
+  // (hx, hy, hr: where it settles, which each blow knocks it a little way from)
+  const put = (ox, oy, rot, side, lean = 0) => offs.push({ ox, oy, rot, side, lean, hx: ox, hy: oy, hr: rot });
   if (shape === 'ball') {
-    items.forEach((it, i) => {
-      const a = i * 2.39996;
-      const r = i ? 2.6 * Math.sqrt(i) : 0;
-      offs.push({ ox: Math.cos(a) * r, oy: Math.sin(a) * r * 0.9, rot: i * 1.9, side: 0 });
-    });
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + rand(-0.8, 0.8);
+      const r = i ? 2.6 * Math.sqrt(i) * rand(0.55, 1.28) : rand(0, 2);
+      put(Math.cos(a) * r + rand(-1.8, 1.8), Math.sin(a) * r * 0.9 + rand(-1.8, 1.8), jumbledTurn(), 0, rand(-1.1, 1.1));
+    }
     const R = clumpRadius(n);
     return { offs, half: R, reach: clamp(R + 12, 18, 62) };
   }
-  // a block: guns laid flat in tight courses, end to end, so that it stands as a square-edged brick of them. Any robots
-  // packed into it make its bottom course. Clapped together, it comes in two halves
+  // a block: weapons heaped into a rough square lump, any robots jammed in along the bottom of it. Clapped together,
+  // it comes in two lumps
   const halves = shape === 'clap' ? 2 : 1;
   const bots = items.filter((it) => it.grip).length;
   const rest = n - bots;
   const each = Math.max(1, Math.ceil(rest / halves));
-  const cols = halves === 2 ? (each > 9 ? 2 : 1) : clamp(Math.round(Math.sqrt(each * 0.5)), 2, 4);
+  const cols = halves === 2 ? (each > 8 ? 3 : 2) : clamp(Math.round(Math.sqrt(each * 0.9)), 2, 5);
   const rows = Math.max(1, Math.ceil(each / cols));
-  const wide = 11.5;
-  const tall = 3.8;
-  const base = bots ? 13 : 0; // how much room the robots take under the guns
+  const wide = halves === 2 ? 5.8 : 7.5;
+  const tall = 4.4;
+  const base = bots ? 13 : 0; // how much room the robots take under the weapons
   const half = (rows * tall + base) / 2 + 5;
+  // dealt out in no order, so that one kind of weapon doesn't end up all in one place
+  const cells = shuffled(rest);
   for (let i = 0; i < n; i++) {
     if (i < bots) {
-      offs.push({ ox: (i - (bots - 1) / 2) * 15, oy: half - 8, rot: 0, side: 0 });
+      put((i - (bots - 1) / 2) * 15 + rand(-4.5, 4.5), half - 8 + rand(-6, 2), 0, 0, rand(-0.95, 0.95));
       continue;
     }
-    const j = i - bots;
-    const side = halves === 2 ? (j % 2 ? 1 : -1) : 0;
-    const k = halves === 2 ? Math.floor(j / 2) : j;
+    const cell = cells[i - bots];
+    const side = halves === 2 ? (cell % 2 ? 1 : -1) : 0;
+    const k = halves === 2 ? Math.floor(cell / 2) : cell;
     const c = k % cols;
     const r = Math.floor(k / cols);
-    offs.push({ ox: (c - (cols - 1) / 2) * wide, oy: -half + 5 + (r + 0.5) * tall, rot: (r % 2 ? Math.PI : 0) + (c % 2 ? 0.05 : -0.05), side });
+    // (a top course that isn't full sits in the middle)
+    const along = r === rows - 1 ? Math.max(1, Math.floor(rest / halves) - cols * (rows - 1)) : cols;
+    put((c - (along - 1) / 2) * wide + rand(-0.55, 0.55) * wide, -half + 5 + (r + 0.5) * tall + rand(-0.8, 0.8) * tall, jumbledTurn(), side);
   }
   const hw = ((cols - 1) * wide) / 2 + 10;
   return { offs, half, reach: shape === 'clap' ? 38 : clamp(hw + 14, 24, 62), hw };
@@ -827,10 +852,15 @@ function strikePile(world, u) {
   smashAt(world, u.side, act.cx, act.cy, act.reach, damage, k.knock * Math.min(1, 0.4 + act.mass / 30), u);
   crater(world, act.cx, act.cy, act.reach, 14);
   for (let i = 0; i < 12; i++) world.sparks.push({ x: act.cx + rand(-act.reach, act.reach) * 0.6, y: act.cy + rand(-8, 8), vx: rand(-130, 130), vy: rand(-130, 30), life: 0.28, max: 0.4 });
-  for (const it of act.items) {
-    if (it.piece) it.piece.jolt = 1;
-    else hurtHeld(world, it.grip, u.def.magnet.control.pounded, u);
-  }
+  act.items.forEach((it, i) => {
+    if (it.piece) {
+      it.piece.jolt = 1;
+      const o = act.offs[i];
+      o.ox = o.hx + rand(-2.6, 2.6);
+      o.oy = o.hy + rand(-2.2, 2.2);
+      o.rot = o.hr + rand(-0.42, 0.42);
+    } else hurtHeld(world, it.grip, u.def.magnet.control.pounded, u);
+  });
   act.hits++;
   if (world.sfx) world.sfx('slam', act.cx);
 }
@@ -918,7 +948,7 @@ function runCrush(world, u, dt) {
     o.x += (spot.x - o.x) * near;
     o.y += (act.cy - o.y) * near;
     o.lift += (act.half + act.cz - spot.oy - FEET - o.lift) * near;
-    o.roll = act.shape === 'ball' ? act.spin : i % 2 ? 0.08 : -0.08;
+    o.roll = act.shape === 'ball' ? act.spin + act.offs[i].lean : act.offs[i].lean * 0.75;
   });
 }
 
@@ -1205,8 +1235,12 @@ function fistSpot(act, i) {
   const s = Math.sin(act.tilt);
   const lx = x * FIST_SIZE * act.dir;
   const ly = y * FIST_SIZE;
-  const rot = act.dir > 0 ? turn : Math.PI - turn;
-  return { x: act.cx + lx * c - ly * s, y: act.cy + lx * s + ly * c, rot: rot + act.tilt, front: true };
+  const j = messOf(act.list[i]);
+  const lie = turn + j.x * 0.42 + (j.y > 0.25 ? Math.PI : 0);
+  const rot = act.dir > 0 ? lie : Math.PI - lie;
+  const px = lx + j.x * 2.4;
+  const py = ly + j.y * 2.2;
+  return { x: act.cx + px * c - py * s, y: act.cy + px * s + py * c, rot: rot + act.tilt, front: true };
 }
 
 function runFist(world, u, dt) {
@@ -1708,7 +1742,7 @@ function muster(u, dt) {
     u.block = null;
     return { block, rest, cols: 0, rows: 0 };
   }
-  const cols = 2;
+  const cols = count > 9 ? 3 : 2;
   const rows = Math.ceil(count / cols);
   // it goes between him and the trouble
   const from = fresh ? u.threat : u.target || { x: u.x + u.guardDir * 100, y: u.y };
@@ -1727,7 +1761,7 @@ function muster(u, dt) {
   }
   B.dir = dir;
   B.n = count;
-  B.hh = rows * 2 + 7;
+  B.hh = rows * 2.2 + 8;
   return { block, rest, cols, rows };
 }
 
@@ -1738,16 +1772,18 @@ function slot(u, p, place) {
     return { x: o.x + Math.cos(o.a) * o.r, y: o.y + Math.sin(o.a) * o.r * 0.42, rot: o.a + Math.PI / 2, front: Math.sin(o.a) > -0.15, quick: 22, turn: 26 };
   }
   if (p.guard && u.block) {
-    // guns laid flat, course upon course
+    // a rough lump of them, jammed together
     const B = u.block;
     const col = place.at % place.cols;
     const row = Math.floor(place.at / place.cols);
-    return { x: B.x + (col - (place.cols - 1) / 2) * 11 * B.dir, y: B.y + (row - (place.rows - 1) / 2) * 3.9, rot: ((row + col) % 2 ? Math.PI : 0) + (col ? 0.05 : -0.05), front: true, quick: 20, turn: 18, wall: true };
+    const j = messOf(p);
+    return { x: B.x + (col - (place.cols - 1) / 2) * 5.4 * B.dir + j.x * 4, y: B.y + (row - (place.rows - 1) / 2) * 4.2 + j.y * 3, rot: j.turn, front: true, quick: 20, turn: 18, wall: true };
   }
   if (u.guardT > 0 && !u.block) {
     // too few for a block: what there is crosses in front of him
     const q = place.n > 1 ? place.at / (place.n - 1) - 0.5 : 0;
-    return { x: u.x + u.guardDir * (17 - q * q * 9), y: u.y - 4 - high * 0.5 + q * 17, rot: Math.PI / 2 + (place.n > 1 ? (place.at % 2 ? 0.62 : -0.62) : 0.2), front: true, quick: 20, turn: 18, wall: true };
+    const j = messOf(p);
+    return { x: u.x + u.guardDir * (17 - q * q * 9) + j.x * 2.6, y: u.y - 4 - high * 0.5 + q * 17 + j.y * 2.6, rot: Math.PI / 2 + (place.n > 1 ? (place.at % 2 ? 0.62 : -0.62) : 0.2) + j.x * 0.45, front: true, quick: 20, turn: 18, wall: true };
   }
   // fanned out above and behind him, tier upon tier
   const per = 9;
