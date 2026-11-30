@@ -1,14 +1,14 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=282';
-import { TerrainMap, WALL } from './terrain.js?v=282';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=282';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=282';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=282';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=282';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=282';
-import { installBeasts } from './beasts.js?v=282';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=282';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=282';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=282';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=283';
+import { TerrainMap, WALL } from './terrain.js?v=283';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=283';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=283';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=283';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=283';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=283';
+import { installBeasts } from './beasts.js?v=283';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=283';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=283';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=283';
 
 export const CELL = 32;
 const SEP_CELL = 20;
