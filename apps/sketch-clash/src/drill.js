@@ -2,8 +2,8 @@
 // Trooper), drills down into the ground, tunnels there where nothing can touch him, and bursts up behind them, throwing
 // whoever is close onto their backs. Then he drills whoever is in front of him while the drill cools off, before he can
 // dig again. He can't tunnel under water.
-import { TAU, FEET } from './config.js?v=280';
-import { WATER, WALL } from './terrain.js?v=280';
+import { TAU, FEET } from './config.js?v=281';
+import { WATER, WALL } from './terrain.js?v=281';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -347,15 +347,15 @@ export function earth(ctx, humps, runs = [], coats = COATS) {
   }
 }
 
-// The groove he leaves, sunk into the ground, a coat at a time over stretches of [x, y, half width]: each coat further down
-// is narrower and sits lower, so the far wall shows, shading away to the dark at the bottom
+// The trail he leaves, set down into the ground with the earth closed over it, a coat at a time over stretches of
+// [x, y, half width]: the packed top sits lower than the edges, so a little shadow shows under the far one
 const SUNK = 0.74; // how much narrower it looks running across the screen than up it
 const GROOVE = [
   ['#c99d6d', (x, y, w) => [x, y - 1, w + 0.7, w * SUNK + 0.7]], // the light catching the far lip
   ['#3a2718', (x, y, w) => [x, y, w + 0.65, w * SUNK + 0.65]],
-  ['#6b462c', (x, y, w) => [x, y, w, w * SUNK]], // the wall
-  ['#452b1a', (x, y, w) => [x, y + w * 0.17, w * 0.8, w * SUNK * 0.7]],
-  ['#211309', (x, y, w) => (w < 1.1 ? [x, y, 0, 0] : [x, y + w * 0.3, w * 0.56, w * SUNK * 0.48])], // the bottom
+  ['#5c3c26', (x, y, w) => [x, y, w, w * SUNK]], // its shadow
+  ['#87603e', (x, y, w) => [x, y + w * 0.19, w * 0.86, w * SUNK * 0.74]], // the earth closed over him
+  ['#987049', (x, y, w) => (w < 1.1 ? [x, y, 0, 0] : [x, y + w * 0.27, w * 0.5, w * SUNK * 0.42])],
 ];
 
 // the lumps ringing a hole at (x, y): those behind it, and those in front
@@ -432,7 +432,7 @@ function moundCracks(ctx, t) {
   ctx.stroke();
 }
 
-// under the units: the holes he makes, and the groove running from where he went down right up to the mound over him
+// under the units: the holes he makes, and the trail running from where he went down right up to the mound over him
 export function drawDrillGround(ctx, world) {
   if (!world.tunnels.length && !world.drillHoles.length) return;
   ctx.save();
@@ -485,6 +485,7 @@ export function drawDrillGround(ctx, world) {
   const banks = []; // the dirt heaped low along both sides
   const grooves = [];
   const clods = [];
+  const grit = new Path2D();
   const mounds = [];
   const roofs = [];
   for (const t of world.tunnels) {
@@ -508,6 +509,13 @@ export function drawDrillGround(ctx, world) {
       // (as it settles the groove fills in and the banks sink)
       bank.push([p.x, p.y, (5.1 + (p.seed - 0.5) * 1.1) * (0.35 + 0.65 * k), 1.4 * k]);
       groove.push([p.x, p.y, (3 + (p.seed - 0.5) * 0.7) * k]);
+      if (i % 2 === 0 && k > 0.35) {
+        const gx = p.x + (((p.seed * 9.7) % 1) - 0.5) * 3.4;
+        const gy = p.y + 0.7 + (((p.seed * 3.1) % 1) - 0.5) * 2.2;
+        const gr = (0.55 + ((p.seed * 6.3) % 1) * 0.65) * k;
+        grit.moveTo(gx + gr, gy);
+        grit.ellipse(gx, gy, gr, gr * 0.75, 0, 0, TAU);
+      }
       // crumbs of dirt rounding out the banks, first one side then the other
       const a = t.pts[Math.max(0, i - 1)];
       const b = t.pts[Math.min(t.pts.length - 1, i + 1)];
@@ -521,6 +529,8 @@ export function drawDrillGround(ctx, world) {
   }
   earth(ctx, clods, banks);
   earth(ctx, [], grooves, GROOVE);
+  ctx.fillStyle = '#5c3c26';
+  ctx.fill(grit);
 
   // ---- the holes, over the ends of the grooves
   for (const h of holes) {
