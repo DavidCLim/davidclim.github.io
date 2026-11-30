@@ -16,6 +16,8 @@ const SOUNDS = {
   zap: { gap: 0.12, vol: 0.22, noise: { dur: 0.45, f0: 5200, f1: 1500, type: 'bandpass' }, tone: { f0: 210, f1: 55, dur: 0.5, type: 'sawtooth', vol: 0.7 } },
   blow: { gap: 0.1, vol: 0.13, tone: { f0: 300, f1: 760, dur: 0.24, type: 'sine', vol: 1 } },
   pop: { gap: 0.05, vol: 0.2, tone: { f0: 1100, f1: 190, dur: 0.07, type: 'sine', vol: 1 }, noise: { dur: 0.05, f0: 3600, f1: 1800, type: 'highpass', vol: 0.5 } },
+  magnet: { gap: 0.18, vol: 0.15, tone: { f0: 130, f1: 460, dur: 0.3, type: 'triangle', vol: 1 } },
+  clink: { gap: 0.07, vol: 0.07, tone: { f0: 2100, f1: 1500, dur: 0.05, type: 'square', vol: 1 } },
   summon: { gap: 0.2, vol: 0.2, tone: { f0: 160, f1: 55, dur: 0.5, type: 'sawtooth', vol: 1 } },
 };
 

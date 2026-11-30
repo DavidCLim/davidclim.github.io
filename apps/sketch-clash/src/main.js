@@ -1,16 +1,17 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=286';
-import { buildCreatureArt } from './creatures.js?v=286';
-import { buildEggArt } from './art_eggs.js?v=286';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=286';
-import { WaterLayer } from './water.js?v=286';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=286';
-import { Sfx } from './sfx.js?v=286';
-import { World } from './world.js?v=286';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=286';
-import { buildUnitArt, drawDrop } from './art_units.js?v=286';
-import { drawGibbonHatWorn } from './gibbon.js?v=286';
-import { drawGatorHatWorn } from './gator.js?v=286';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=286';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=287';
+import { buildCreatureArt } from './creatures.js?v=287';
+import { buildEggArt } from './art_eggs.js?v=287';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=287';
+import { WaterLayer } from './water.js?v=287';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=287';
+import { Sfx } from './sfx.js?v=287';
+import { World } from './world.js?v=287';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=287';
+import { buildUnitArt, drawDrop } from './art_units.js?v=287';
+import { drawGibbonHatWorn } from './gibbon.js?v=287';
+import { drawGatorHatWorn } from './gator.js?v=287';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=287';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=287';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -195,6 +196,7 @@ const LATTICE = {
   jettrooper: [22, 17, true],
   shieldtrooper: [26, 20, true],
   drilltrooper: [22, 17, true],
+  magnettrooper: [22, 17, true],
   malftrooper: [20, 16, true],
   gatlingtrooper: [26, 20, true],
   juggernaut: [43, 31, true],
@@ -1050,7 +1052,7 @@ function drawSoldier(u) {
     IDLE_PIVOT.y + (PIVOT.y - IDLE_PIVOT.y) * pose,
   );
   ctx.rotate(IDLE_AIM + (u.aim - IDLE_AIM) * pose + Math.sin(u.breath * 1.6) * 0.03 * (1 - pose));
-  drawLayer(ctx, S.rifle);
+  if (!(u.disarmed > 0)) drawLayer(ctx, S.rifle);
 }
 
 // The sniper's own idle routine (see SNIPER_IDLES in world.js): rifle
@@ -1090,7 +1092,7 @@ function drawSniper(u) {
   const f = u.facing;
   const ph = (u.anim * Math.PI) / 2;
   const wobble = u.hit > 0 ? (Math.random() - 0.5) * 2 : 0;
-  const pr = u.prone;
+  const pr = u.disarmed > 0 ? Math.min(u.prone, 0.49) : u.prone;
   // A hard swap at the halfway point: cross-fading the two poses lets the
   // white page show through as a flash.
   const standA = pr < 0.5 ? 1 : 0;
@@ -1142,8 +1144,8 @@ function drawSniper(u) {
       ctx.scale(-1, 1);
       ctx.rotate(-0.05 + Math.sin(u.breath * 1.4) * 0.02);
     } else ctx.rotate(lerp(ia, u.aim, pose));
-    drawLayer(ctx, S.rifle);
-    if (idle && lift > 0.85 && pose < 0.3) {
+    if (!(u.disarmed > 0)) drawLayer(ctx, S.rifle);
+    if (idle && lift > 0.85 && pose < 0.3 && !(u.disarmed > 0)) {
       // sun glint off the scope
       ctx.globalAlpha = standA * ((lift - 0.85) / 0.15);
       ctx.fillStyle = '#ffffff';
@@ -1455,7 +1457,7 @@ function render() {
       ctx.ellipse(0, 0, 20.5 * 0.31, 22.8 * 0.31, 0, 0, TAU);
       ctx.fill();
     }
-    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'drilltrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
+    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'drilltrooper' && c.u.species !== 'magnettrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
       placeUnit(ctx, dpr, c.u);
       ctx.globalAlpha = a;
       drawDizzyEyes(ctx, c.u);
@@ -1486,6 +1488,7 @@ function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   drawFlames(ctx, world, true);
+  drawMagnetGround(ctx, sprites, world);
 
   const units = world.units;
   beginUnitPictures(units);
@@ -1688,6 +1691,8 @@ function render() {
   }
 
   drawFx(ctx, dpr, sprites, world);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawMagnetAir(ctx, sprites, world);
 
   // Ghosts, as measured frame by frame in the original: one rises out of the body a third of a second after the
   // fall, fades in, floats straight up faster and faster with the unit's hat on, and is gone 1.5s after the death.

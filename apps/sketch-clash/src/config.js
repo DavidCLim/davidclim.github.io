@@ -243,6 +243,43 @@ export const DRILL = {
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'drilltrooper'],
 };
 
+// Magnet Trooper: second only to MechaZaur among the robots. He wrenches weapons out of people's hands and catches
+// bullets, arrows, bombs and rockets in the air, walls himself in with the lot, then crushes it into a ball and throws
+// it. Fire, magic and poison get straight through.
+export const MAGNET = {
+  ...TROOPER,
+  kind: 'magnet',
+  hp: 650,
+  armor: 0.85,
+  speed: 40,
+  sight: 460,
+  range: 240,
+  burst: 0,
+  kick: false,
+  casing: false,
+  noDrop: true,
+  boom: 18,
+  ring: 1.15,
+  magnet: {
+    hold: 140, // as near as he walks to them
+    tooClose: 62, // and nearer than this he backs off
+    // taking weapons. reach: how far; every: seconds between pulls; most: hands emptied by one pull; time: how long a
+    // weapon takes to reach him. disarm: seconds its owner goes without
+    take: { first: 0.5, every: [3.2, 4], reach: 140, most: 3, time: 0.45 },
+    disarm: 5.5,
+    // catching. reach: how near him it must pass; rate: how much he can catch a second (a bullet counts 1, a bomb 2);
+    // burst: how much he can catch all at once. Anything past that gets through
+    catch: { reach: 46, rate: 5, burst: 7 },
+    scrapEvery: 0.28, // how often a bit of scrap comes up out of the ground when he is short
+    // the ball. need: the metal it takes (a gun is 3, a bullet 0.4); most: all he can hold; gather / lift: seconds to
+    // crush it together and heave it back; base + per x metal: what it does where it lands
+    ball: { need: 8, most: 34, gather: 0.55, lift: 0.22, cooldown: [1.5, 2.1], range: 240, speed: 240, base: 36, per: 4.5, radius: [24, 46], knock: 330 },
+    // the wall. soak: how much of a blow his metal takes; perPiece: how much it takes to knock one piece away
+    guard: { soak: 0.5, perPiece: 40 },
+  },
+  parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'magnettrooper'],
+};
+
 // Jet Trooper: between the two. One rocket at a time with a long reload, and every so often he takes off on his
 // jetpack and fights from the air for a few seconds.
 export const JETTROOPER = {
@@ -684,6 +721,7 @@ export const SPECIES = {
   trooper: { id: 'trooper', label: 'Robo Trooper', def: TROOPER },
   shieldtrooper: { id: 'shieldtrooper', label: 'Shield Trooper', def: SHIELD },
   drilltrooper: { id: 'drilltrooper', label: 'Drill Trooper', def: DRILL },
+  magnettrooper: { id: 'magnettrooper', label: 'Magnet Trooper', def: MAGNET },
   jettrooper: { id: 'jettrooper', label: 'Jet Trooper', def: JETTROOPER },
   malftrooper: { id: 'malftrooper', label: 'Malfunction Trooper', def: MALF },
   gatlingtrooper: { id: 'gatlingtrooper', label: 'Gatling Trooper', def: GATLING },
@@ -715,7 +753,7 @@ export const SPECIES = {
 // The order of the palette (the knight only ever comes from a cavalry).
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
-  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'drilltrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's code is kept, but he isn't in the palette
+  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'magnettrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's and Drill Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' here to bring him back)
   { id: 'magic', label: 'Magic', items: ['mage', 'bubblewitch', 'gibbondore'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },

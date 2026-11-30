@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=286';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=286';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=286';
-import { drawGatorHatDrop } from './gator.js?v=286';
+import { TAU, K } from './config.js?v=287';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=287';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=287';
+import { drawGatorHatDrop } from './gator.js?v=287';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1495,6 +1495,13 @@ export const DROPS = {
     drawMalfCap(g);
     g.restore();
   },
+  magnettrooper(g) {
+    g.save();
+    g.scale(0.66, 0.66);
+    g.translate(0, 18);
+    drawTrooperCap(g);
+    g.restore();
+  },
   drilltrooper(g) {
     g.save();
     g.scale(0.66, 0.66);
@@ -2560,6 +2567,54 @@ export function eggSet(drawBody, gazes = GAZE3, extra = {}) {
   };
 }
 
+// A big red horseshoe magnet with steel tips, held by the bend, its arms pointing ahead. Origin: his grip.
+function drawHorseshoe(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  const shape = (from) => {
+    g.beginPath();
+    g.moveTo(26, -13);
+    g.lineTo(12, -13);
+    g.arc(12, 0, 13, -Math.PI / 2, Math.PI / 2, true);
+    g.lineTo(26, 13);
+    g.lineTo(26, 5);
+    g.lineTo(12, 5);
+    g.arc(12, 0, 5, Math.PI / 2, -Math.PI / 2, false);
+    g.lineTo(26, -5);
+    g.closePath();
+  };
+  shape();
+  g.fillStyle = '#e0453c';
+  g.fill();
+  // a lighter run round the outside of the bend
+  g.beginPath();
+  g.arc(12, 0, 10, -Math.PI * 0.55, Math.PI * 0.75, true);
+  g.strokeStyle = '#f4786c';
+  g.lineWidth = 2.2;
+  g.stroke();
+  // the steel tips
+  g.fillStyle = '#e4e9f2';
+  for (const y of [-13, 5]) g.fillRect(19.5, y, 6.5, 8);
+  shape();
+  g.strokeStyle = OUT;
+  g.lineWidth = 2;
+  g.stroke();
+  g.lineWidth = 1.4;
+  g.beginPath();
+  for (const y of [-13, 5]) {
+    g.moveTo(19.5, y);
+    g.lineTo(19.5, y + 8);
+  }
+  g.stroke();
+  // his hand round it
+  g.beginPath();
+  g.arc(1.5, 4, 5, 0, Math.PI * 2);
+  g.fillStyle = '#746796';
+  g.fill();
+  g.lineWidth = 1.8;
+  g.stroke();
+}
+
 export function buildUnitArt() {
   const dark = feetSet('#25232e');
   const art = {};
@@ -2594,6 +2649,18 @@ export function buildUnitArt() {
     foot: art.trooper.foot,
     shade: art.trooper.shade,
     arm: makeLayer(-8, -11, 26, 12, drawShieldArm),
+    ghost: makeLayer(-26, -30, 26, 26, (g) => ghostBody(g)),
+  };
+
+  art.magnettrooper = {
+    feet: art.trooper.feet,
+    pack: art.trooper.pack,
+    torso: art.trooper.torso,
+    torsoBare: art.trooper.torsoBare,
+    cap: art.trooper.cap,
+    foot: art.trooper.foot,
+    shade: art.trooper.shade,
+    magnet: makeLayer(-6, -17, 36, 17, drawHorseshoe),
     ghost: makeLayer(-26, -30, 26, 26, (g) => ghostBody(g)),
   };
 

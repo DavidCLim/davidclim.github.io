@@ -1,15 +1,16 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=286';
-import { TerrainMap, WALL } from './terrain.js?v=286';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=286';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=286';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=286';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=286';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=286';
-import { installBeasts } from './beasts.js?v=286';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=286';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=286';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=286';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=286';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=287';
+import { TerrainMap, WALL } from './terrain.js?v=287';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=287';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=287';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=287';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=287';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=287';
+import { installBeasts } from './beasts.js?v=287';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=287';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=287';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=287';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=287';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, magnetRay, magnetSoak, scatterScrap } from './magnet.js?v=287';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -92,6 +93,7 @@ export class World {
     resetMalfFx(this);
     resetShieldFx(this);
     resetDrillFx(this);
+    resetMagnetFx(this);
     this.bombs = []; // grenades in the air
     this.arrows = []; // arrows in the air
     this.blasts = []; // explosions
@@ -492,6 +494,7 @@ export class World {
     resetMalfFx(this);
     resetShieldFx(this);
     resetDrillFx(this);
+    resetMagnetFx(this);
     resetBubbleFx(this);
     this.terrain.clear();
     this.groups = [];
@@ -757,6 +760,10 @@ export class World {
       const wasY = k.y;
       k.x = k.sx + (k.tx - k.sx) * p;
       k.y = k.sy + (k.ty - k.sy) * p;
+      if (this.magnets.length && magnetCatch(this, k.side, 'rocket', k.x, k.y, k.sx)) {
+        k.dead = true;
+        continue;
+      }
       const guard = this.shields.length ? shieldCross(this, k.side, wasX, wasY, k.x, k.y) : null;
       if (guard) {
         k.x = guard.x + guard.s.facing;
@@ -830,6 +837,7 @@ export class World {
     if (u.def.armor && (kind === 'bullet' || kind === 'arrow')) dmg *= u.def.armor;
     // inside a tower, its stone takes most of the knocks
     if (u.perch && u.perch.state !== 'walk' && kind !== 'burn' && kind !== 'poison') dmg *= u.def.perch.cover;
+    if (u.def.magnet) dmg = magnetSoak(this, u, dmg, x, kind, src);
     u.hp -= dmg;
     // a bullet or a blast flashes the body white; burning and poison just tint it
     if (kind !== 'burn' && kind !== 'poison' && kind !== 'drown') u.hit = 0.2;
@@ -843,6 +851,7 @@ export class World {
     if (u.hp <= 0) {
       u.dead = true;
       this.anyDead = true;
+      if (u.def.magnet) scatterScrap(this, u);
       if (this.stats && u.team && !u.def.becomes) {
         this.stats.deaths.push({
           t: this.time,
@@ -931,6 +940,7 @@ export class World {
     const m = this.muzzleOf(u);
     const ang = Math.atan2(t.y - m.y, t.x - m.x) + (Math.random() - 0.5) * 2 * (hip ? 0.05 : d.spread);
     const shot = this.hitscan(u.side, m.x, m.y, ang, d.range * 1.3, hip ? d.hipDamage : d.damage, hip ? 1 : d.pierce, u);
+    if (shot.drawn) magnetCatch(this, u.side, 'slug', shot.drawn.u.x + shot.drawn.u.facing * 16, shot.drawn.u.y - 4, m.x);
     // a real, fast bullet: it flies down the line leaving a smoke trail, and the hits land as it passes them
     if (this.sfx) this.sfx('snipe', m.x);
     this.streaks.push({ x0: m.x, y0: m.y, ang, dist: 0, total: shot.len, hits: shot.hits, owner: u, trail: 0, age: 0 });
@@ -972,8 +982,13 @@ export class World {
       range = Math.hypot(guard.x - ox, guard.y - oy);
       end = { x: guard.x, y: guard.y };
     }
+    const drawn = this.magnets.length ? magnetRay(this, side, ox, oy, ang, range) : null;
+    if (drawn) {
+      range = drawn.at;
+      end = { x: ox + c * range, y: oy + s * range };
+    }
     const enemy = this.enemyGrids.get(side);
-    if (!enemy || !enemy.length) return { len: Math.hypot(end.x - ox, end.y - oy), hits: [] };
+    if (!enemy || !enemy.length) return { len: Math.hypot(end.x - ox, end.y - oy), hits: [], drawn };
     const hits = [];
     const seen = new Set();
     let px = ox;
@@ -1014,8 +1029,8 @@ export class World {
     const out = [];
     for (let i = 0; i < n; i++) out.push({ u: hits[i].u, dist: hits[i].dist, dmg: i === 0 ? damage : damage * 0.6 });
     if (hits.length >= pierce) end = { x: ox + c * hits[pierce - 1].dist, y: oy + s * hits[pierce - 1].dist };
-    else if (guard) shieldHit(this, guard.s, damage, guard.x, guard.y);
-    return { len: Math.hypot(end.x - ox, end.y - oy), hits: out };
+    else if (guard && !drawn) shieldHit(this, guard.s, damage, guard.x, guard.y);
+    return { len: Math.hypot(end.x - ox, end.y - oy), hits: out, drawn: hits.length >= pierce ? null : drawn };
   }
 
   stepUnitCore(u, dt) {
@@ -1052,6 +1067,7 @@ export class World {
       }
     }
     if (u.slow > 0) u.slow -= dt;
+    if (u.disarmProof > 0) u.disarmProof -= dt;
     if (u.spirit > 0) u.spirit -= dt;
     if (u.form && this.formStep(u, dt)) {
       if (this.live) {
@@ -1086,6 +1102,11 @@ export class World {
       u.laser = false;
       return;
     }
+    // their weapon has been pulled out of their hands
+    if (u.disarmed > 0) {
+      stepUnarmed(this, u, dt);
+      return;
+    }
     switch (u.def.kind) {
       case 'sniper': this.stepSniper(u, dt); break;
       case 'flame': this.stepFlame(u, dt); break;
@@ -1095,6 +1116,7 @@ export class World {
       case 'malf': stepMalf(this, u, dt); break;
       case 'shield': stepShield(this, u, dt); break;
       case 'drill': stepDrill(this, u, dt); break;
+      case 'magnet': stepMagnet(this, u, dt); break;
       case 'grenade': this.stepGrenade(u, dt); break;
       case 'archer': this.stepArcher(u, dt); break;
       case 'cavalry': this.stepCavalry(u, dt); break;
@@ -1850,6 +1872,16 @@ export class World {
     let gone = false;
     for (const a of this.arrows) {
       a.age += dt;
+      if (this.magnets.length && a.age > 0 && a.age < a.dur) {
+        const q = a.age / a.dur;
+        const gx = a.x0 + (a.x1 - a.x0) * q;
+        const gy = a.y0 + (a.y1 - a.y0) * q;
+        if (magnetCatch(this, a.side, a.kind === 'star' ? 'star' : 'arrow', gx, gy, a.x0)) {
+          a.dead = true;
+          gone = true;
+          continue;
+        }
+      }
       if (this.shields.length && a.age > 0) {
         // has the ground under it just gone through a shield? (they are lobbed high, but it covers those behind)
         const p0 = Math.max(0, (a.age - dt) / a.dur);
@@ -1890,6 +1922,14 @@ export class World {
     let gone = false;
     for (const b of this.bombs) {
       b.age += dt;
+      if (this.magnets.length && b.age > 0.1) {
+        const q = Math.min(1, b.age / b.dur);
+        if (magnetCatch(this, b.side, 'bomb', b.x0 + (b.x1 - b.x0) * q, b.y0 + (b.y1 - b.y0) * q, b.x0)) {
+          b.dead = true;
+          gone = true;
+          continue;
+        }
+      }
       if (b.age < b.dur) continue;
       b.dead = true;
       gone = true;
@@ -2079,6 +2119,12 @@ export class World {
         anyGone = true;
         continue;
       }
+      // pulled out of the air by a magnet?
+      if (this.magnets.length && magnetCatch(this, b.side, 'bullet', b.x, b.y, px)) {
+        b.dead = true;
+        anyGone = true;
+        continue;
+      }
       // stopped by a shield?
       const guard = this.shields.length ? shieldCross(this, b.side, px, py, b.x, b.y) : null;
       if (guard) {
@@ -2186,6 +2232,7 @@ export class World {
     stepMalfFx(this, dt);
     stepShieldFx(this, dt);
     stepDrillFx(this, dt);
+    stepMagnetFx(this, dt);
 
     for (const f of this.flames) {
       f.age += dt;
@@ -2236,6 +2283,7 @@ export class World {
     }
     this.stepGroups(dt);
     findShields(this);
+    findMagnets(this);
     for (const u of this.units) {
       if (!u.dead) this.stepUnit(u, dt);
     }
