@@ -2,8 +2,8 @@
 // Trooper), drills down into the ground, tunnels there where nothing can touch him, and bursts up behind them, throwing
 // whoever is close onto their backs. Then he drills whoever is in front of him while the drill cools off, before he can
 // dig again. He can't tunnel under water.
-import { TAU, FEET } from './config.js?v=281';
-import { WATER, WALL } from './terrain.js?v=281';
+import { TAU, FEET } from './config.js?v=282';
+import { WATER, WALL } from './terrain.js?v=282';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -43,7 +43,6 @@ function digOn(world, u) {
     t.run += 3.6;
     const side = Math.sin(t.run * 0.17) * 1.7;
     t.pts.push({ x: t.px - t.dy * side, y: t.py + t.dx * side * 0.6, age: 0, seed: Math.random() });
-    if (Math.random() < 0.14) throwSoil(world, x + t.dx * 7, y + t.dy * 4, 1, 34, 80);
     gap = Math.hypot(x - t.px, y - t.py);
   }
 }
@@ -358,13 +357,14 @@ const GROOVE = [
   ['#987049', (x, y, w) => (w < 1.1 ? [x, y, 0, 0] : [x, y + w * 0.27, w * 0.5, w * SUNK * 0.42])],
 ];
 
-// the lumps ringing a hole at (x, y): those behind it, and those in front
+// the ring of soft earth round a hole at (x, y): what is behind it, and what is in front
 export function holeRim(x, y, k = 1) {
   const back = [];
   const front = [];
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * TAU + 0.12;
-    const lump = [x + Math.cos(a) * 11.4 * (0.4 + 0.6 * k), y + Math.sin(a) * 4.6 * (0.4 + 0.6 * k), (2.9 + ((i * 7) % 3) * 0.55) * k, (3 + ((i * 5) % 4) * 0.5) * k];
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * TAU + 0.05;
+    const swell = 1 + Math.sin(a * 3 + 0.8) * 0.2 + Math.sin(a * 5 + 2.1) * 0.12;
+    const lump = [x + Math.cos(a) * 11.2 * (0.4 + 0.6 * k), y + Math.sin(a) * 4.5 * (0.4 + 0.6 * k), 3.6 * swell * k, 2.7 * k];
     (Math.sin(a) < 0.05 ? back : front).push(lump);
   }
   return { back, front };
@@ -384,6 +384,17 @@ const standing = (age) => {
   return 1 - q * q * (3 - 2 * q);
 };
 
+// a place a part (u) of the way from point i to the next, on a smooth curve through the points
+function smoothed(pts, i, u) {
+  const b = pts[i];
+  if (!u) return b;
+  const a = pts[Math.max(0, i - 1)];
+  const c = pts[Math.min(pts.length - 1, i + 1)];
+  const d = pts[Math.min(pts.length - 1, i + 2)];
+  const on = (key) => 0.5 * (2 * b[key] + (c[key] - a[key]) * u + (2 * a[key] - 5 * b[key] + 4 * c[key] - d[key]) * u * u + (3 * b[key] - a[key] - 3 * c[key] + d[key]) * u ** 3);
+  return { x: on('x'), y: on('y'), age: b.age + (c.age - b.age) * u };
+}
+
 // the mound right over him: it heaves as he claws forward, its nose pushing on ahead of it
 function moundHumps(t, run, groove, humps, roof, clear) {
   const u = t.owner;
@@ -401,36 +412,21 @@ function moundHumps(t, run, groove, humps, roof, clear) {
     const q = i / n;
     const at = [last.x + (x - last.x) * q, last.y + (y - last.y) * q];
     way.push(at);
-    run.push([at[0], at[1], 5.1 + 2.6 * q, 1.4 + 2.2 * q]);
-    groove.push([at[0], at[1], 3]);
+    run.push([at[0], at[1], 5.8 + 1.9 * q, 1.4 + 2.2 * q]);
+    groove.push([at[0], at[1], 3.4]);
   }
   // and the roof of the last stretch of it is still heaved up, rising out of the groove into the mound
   roof.push(way.map(([px, py], i) => {
     const q = i / Math.max(1, way.length - 1);
     return [px, py, 2.4 + 5.8 * q ** 1.3, 0.8 + 5.8 * q ** 1.4];
   }));
-  humps.push([x - dx * 5 - dy * 3.6, y - dy * 3 + dx * 2.2, 6.2, 4.6 - heave * 0.6]);
-  humps.push([x - dx * 5 + dy * 3.6, y - dy * 3 - dx * 2.2, 6.2, 4.6 + heave * 0.6]);
-  humps.push([x, y, 10.4 + heave * 0.5, 8.4 + heave * 1.1]);
-  humps.push([x + dx * (7.4 + Math.sin(beat * 0.5) * 1.3), y + dy * (4.6 + Math.sin(beat * 0.5)), 5.8, 4.4 - heave * 0.9]);
+  humps.push([x - dx * 2, y - dy * 1.4 + 0.6, 12.4 + heave * 0.4, 3.4]);
+  humps.push([x, y, 10 + heave * 0.6, 8.4 + heave * 1.2]);
+  humps.push([x + dx * (6.8 + Math.sin(beat * 0.5) * 1.5), y + dy * (4.4 + Math.sin(beat * 0.5)), 6.2, 4.6 - heave * 0.9]);
 }
 
-// cracks splitting the top of the mound, opening and closing as it heaves
-function moundCracks(ctx, t) {
-  const u = t.owner;
-  const x = u.x;
-  const top = u.y + FEET - 8.6 - Math.sin(u.breath * 15) * 1.1;
-  const open = 0.75 + 0.25 * Math.sin(u.breath * 15);
-  ctx.strokeStyle = '#3d2a1b';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const [ax, ay, bx, by, cx, cy] of [[0, -1.2, -3, 0.8, -6.4, 0.2], [0, -1.2, 2.6, 1.4, 3.4, 4.2], [0, -1.2, 3.2, -2.2, 6.6, -1.4]]) {
-    ctx.moveTo(x + ax, top + ay);
-    ctx.lineTo(x + bx * open, top + by * open);
-    ctx.lineTo(x + cx * open, top + cy * open);
-  }
-  ctx.stroke();
-}
+// the light on a ripple's back
+const SHINE = [['#bd9266', (x, y, w) => [x, y, w, w * 0.6]]];
 
 // under the units: the holes he makes, and the trail running from where he went down right up to the mound over him
 export function drawDrillGround(ctx, world) {
@@ -439,59 +435,61 @@ export function drawDrillGround(ctx, world) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // what is left where it has slumped: one crack along the way he went
+  // what is left where it has settled: a soft seam along the way he went
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 2;
   for (const t of world.tunnels) {
     for (let i = 1; i < t.pts.length; i++) {
       const p = t.pts[i];
       const alpha = Math.min(1, Math.max(0, p.age - 0.9) * 2) * Math.min(1, Math.max(0, GONE - p.age) * 1.6);
       if (alpha <= 0.02) continue;
-      ctx.strokeStyle = `rgba(86, 60, 40, ${0.75 * alpha})`;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(135, 96, 62, ${0.6 * alpha})`;
       ctx.beginPath();
-      ctx.moveTo(t.pts[i - 1].x, t.pts[i - 1].y + (t.pts[i - 1].seed - 0.5) * 2.4);
-      ctx.lineTo(p.x, p.y + (p.seed - 0.5) * 2.4);
+      ctx.moveTo(t.pts[i - 1].x, t.pts[i - 1].y);
+      ctx.lineTo(p.x, p.y);
       ctx.stroke();
     }
   }
+  ctx.lineCap = 'round';
 
   const holes = world.drillHoles;
   for (const h of holes) {
-    // bursting out splits the ground all round, and a ring of dirt runs outward
+    // bursting out sends two soft rings of dirt running outward
     if (h.burst) {
-      const fade = Math.min(1, (h.life - h.age) / 1.4);
-      ctx.strokeStyle = `rgba(66, 44, 28, ${0.8 * fade})`;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (let i = 0; i < 7; i++) {
-        const a = h.seed + (i / 7) * TAU;
-        const len = (21 + ((i * 11) % 5) * 2.4) * Math.min(1, h.age * 9);
-        ctx.moveTo(h.x + Math.cos(a) * 12, h.y + Math.sin(a) * 4.8);
-        ctx.lineTo(h.x + Math.cos(a + 0.17) * len * 0.78, h.y + Math.sin(a + 0.17) * len * 0.3);
-        ctx.lineTo(h.x + Math.cos(a - 0.05) * len, h.y + Math.sin(a - 0.05) * len * 0.42);
-      }
-      ctx.stroke();
-      const q = h.age / 0.45;
-      if (q < 1) {
-        ctx.strokeStyle = `rgba(150, 112, 76, ${0.85 * (1 - q)})`;
-        ctx.lineWidth = 4 * (1 - q) + 0.6;
+      for (const [late, wide, thick] of [[0, 30, 4], [0.12, 22, 2.6]]) {
+        const q = (h.age - late) / 0.45;
+        if (q <= 0 || q >= 1) continue;
+        const r = 12 + wide * (1 - (1 - q) ** 2);
+        ctx.strokeStyle = `rgba(160, 120, 82, ${0.85 * (1 - q)})`;
+        ctx.lineWidth = thick * (1 - q) + 0.6;
         ctx.beginPath();
-        ctx.ellipse(h.x, h.y, 12 + 30 * (1 - (1 - q) ** 2), (12 + 30 * (1 - (1 - q) ** 2)) * 0.4, 0, 0, TAU);
+        ctx.ellipse(h.x, h.y, r, r * 0.4, 0, 0, TAU);
         ctx.stroke();
       }
     }
   }
 
   const clearOfHoles = (p) => holes.every((h) => (p.x - h.x) ** 2 + ((p.y - h.y) * 2) ** 2 > 74);
-  const banks = []; // the dirt heaped low along both sides
+  const banks = []; // the earth heaped low along both sides
   const grooves = [];
-  const clods = [];
-  const grit = new Path2D();
+  const shines = [];
   const mounds = [];
   const roofs = [];
   for (const t of world.tunnels) {
+    if (t.owner) {
+      const last = t.pts[t.pts.length - 1] || t.owner;
+      t.beat = t.owner.breath * 15;
+      t.lead = t.pts.length ? Math.hypot(t.owner.x - last.x, t.owner.y + FEET - last.y) : 0;
+    }
     let bank = [];
     let groove = [];
+    let shine = [];
+    const lit = () => {
+      if (shine.length > 1) shines.push(shine);
+      shine = [];
+    };
     const done = () => {
+      lit();
       if (bank.length) {
         banks.push(bank);
         grooves.push(groove);
@@ -499,38 +497,35 @@ export function drawDrillGround(ctx, world) {
         groove = [];
       }
     };
-    for (let i = 0; i < t.pts.length; i++) {
-      const p = t.pts[i];
+    const count = t.pts.length;
+    for (let m = 0; m <= (count - 1) * 3; m++) {
+      const i = Math.floor(m / 3);
+      const u = (m % 3) / 3;
+      const p = smoothed(t.pts, i, u);
       const k = standing(p.age);
       if (k <= 0.04 || !clearOfHoles(p)) {
         done();
         continue;
       }
-      // (as it settles the groove fills in and the banks sink)
-      bank.push([p.x, p.y, (5.1 + (p.seed - 0.5) * 1.1) * (0.35 + 0.65 * k), 1.4 * k]);
-      groove.push([p.x, p.y, (3 + (p.seed - 0.5) * 0.7) * k]);
-      if (i % 2 === 0 && k > 0.35) {
-        const gx = p.x + (((p.seed * 9.7) % 1) - 0.5) * 3.4;
-        const gy = p.y + 0.7 + (((p.seed * 3.1) % 1) - 0.5) * 2.2;
-        const gr = (0.55 + ((p.seed * 6.3) % 1) * 0.65) * k;
-        grit.moveTo(gx + gr, gy);
-        grit.ellipse(gx, gy, gr, gr * 0.75, 0, 0, TAU);
-      }
-      // crumbs of dirt rounding out the banks, first one side then the other
-      const a = t.pts[Math.max(0, i - 1)];
-      const b = t.pts[Math.min(t.pts.length - 1, i + 1)];
-      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const out = (i % 2 ? 1 : -1) * (4.1 + p.seed * 0.9) * (0.35 + 0.65 * k);
-      const size = (p.seed * 5.3) % 1;
-      if (size > 0.22) clods.push([p.x - ((b.y - a.y) / d) * out, p.y + ((b.x - a.x) / d) * out * SUNK, (0.9 + size * 1.6) * (0.4 + 0.6 * k), (0.6 + size * 2.2) * k]);
+      // a ripple: a soft swell passing along the fresh trail behind him, dying away the further and the older it gets
+      const away = (count - 1 - i - u) * 3.6 + (t.lead || 0);
+      const wave = (0.5 + 0.5 * Math.cos(away * 0.19 - (t.beat || 0) * 0.8)) ** 3;
+      const swell = wave * Math.exp(-away / 130) * Math.min(1, away / 14) * Math.max(0, 1 - p.age / 0.95);
+      const rise = swell * 2.2;
+      // thickest right behind him, slimming away down the trail; as it settles it fills in and the edges sink
+      const taper = 0.86 + 0.28 * Math.exp(-away / 55);
+      bank.push([p.x, p.y - rise * 0.6, 5.1 * taper * (0.35 + 0.65 * k) * (1 + swell * 0.6), 1.4 * k + rise]);
+      const w = 3 * taper * k * (1 + swell * 0.7);
+      groove.push([p.x, p.y - rise, w]);
+      if (swell > 0.18) shine.push([p.x - 0.4, p.y - rise - w * 0.14, w * 0.66 * Math.min(1, (swell - 0.18) * 2.4)]);
+      else lit();
     }
     if (t.owner) moundHumps(t, bank, groove, mounds, roofs, clearOfHoles);
     done();
   }
-  earth(ctx, clods, banks);
+  earth(ctx, [], banks);
   earth(ctx, [], grooves, GROOVE);
-  ctx.fillStyle = '#5c3c26';
-  ctx.fill(grit);
+  earth(ctx, [], shines, SHINE);
 
   // ---- the holes, over the ends of the grooves
   for (const h of holes) {
@@ -544,25 +539,6 @@ export function drawDrillGround(ctx, world) {
   mounds.sort((a, b) => a[1] - b[1]);
   earth(ctx, mounds, roofs);
 
-  // ---- loose stones beside it
-  ctx.lineWidth = 0.6;
-  ctx.strokeStyle = '#3d2a1b';
-  const stones = new Path2D();
-  for (const t of world.tunnels) {
-    for (let i = 2; i < t.pts.length; i += 3) {
-      const p = t.pts[i];
-      const k = standing(p.age);
-      if (k < 0.1) continue;
-      const x = p.x + (p.seed - 0.5) * 6;
-      const y = p.y + (i % 2 ? 1 : -1) * (5.8 + p.seed * 2.2);
-      stones.moveTo(x + (0.7 + p.seed * 0.7) * k, y);
-      stones.ellipse(x, y, (0.7 + p.seed * 0.7) * k, (0.55 + p.seed * 0.5) * k, 0, 0, TAU);
-    }
-  }
-  ctx.fillStyle = '#8d6641';
-  ctx.fill(stones);
-  ctx.stroke(stones);
-  for (const t of world.tunnels) if (t.owner) moundCracks(ctx, t);
   ctx.restore();
 }
 
@@ -570,20 +546,14 @@ export function drawDrillGround(ctx, world) {
 export function drawDrillAir(ctx, world) {
   if (!world.soil.length) return;
   ctx.save();
-  ctx.strokeStyle = '#3a281a';
+  ctx.strokeStyle = '#4a3220';
   ctx.lineWidth = 0.6;
   for (const e of world.soil) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - e.age / e.life) * 3);
-    ctx.translate(e.x, e.y - e.z);
-    ctx.rotate(e.turn);
-    ctx.fillStyle = e.size > 2 ? '#80603f' : '#a07d58';
+    ctx.fillStyle = e.size > 2 ? '#8a6441' : '#a8825b';
     ctx.beginPath();
-    ctx.moveTo(-e.size, -e.size * 0.3);
-    ctx.lineTo(-e.size * 0.1, -e.size);
-    ctx.lineTo(e.size, 0);
-    ctx.lineTo(e.size * 0.2, e.size * 0.85);
-    ctx.closePath();
+    ctx.arc(e.x, e.y - e.z, e.size * 0.82, 0, TAU);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
