@@ -62,7 +62,7 @@ function make(spec, dpr) {
 export function drawPictured(ctx, dpr, u, draw) {
   const spec = PICTURED[u.species];
   // (only a real unit is worth keeping a picture of: a passing copy, as at a tower window, is drawn straight)
-  if (!spec || u.perch || every <= 1 || u.id === undefined) {
+  if (!spec || u.perch || u.bubble || every <= 1 || u.id === undefined) {
     draw(ctx);
     return;
   }

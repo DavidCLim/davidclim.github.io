@@ -1,16 +1,16 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=284';
-import { buildCreatureArt } from './creatures.js?v=284';
-import { buildEggArt } from './art_eggs.js?v=284';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=284';
-import { WaterLayer } from './water.js?v=284';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=284';
-import { Sfx } from './sfx.js?v=284';
-import { World } from './world.js?v=284';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=284';
-import { buildUnitArt, drawDrop } from './art_units.js?v=284';
-import { drawGibbonHatWorn } from './gibbon.js?v=284';
-import { drawGatorHatWorn } from './gator.js?v=284';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=284';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=285';
+import { buildCreatureArt } from './creatures.js?v=285';
+import { buildEggArt } from './art_eggs.js?v=285';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=285';
+import { WaterLayer } from './water.js?v=285';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=285';
+import { Sfx } from './sfx.js?v=285';
+import { World } from './world.js?v=285';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=285';
+import { buildUnitArt, drawDrop } from './art_units.js?v=285';
+import { drawGibbonHatWorn } from './gibbon.js?v=285';
+import { drawGatorHatWorn } from './gator.js?v=285';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=285';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -213,6 +213,7 @@ const LATTICE = {
   dragon: [48, 30, true],
   mechazord: [36, 26, true],
   mage: [16, 13, true],
+  bubblewitch: [16, 13, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
   chimera: [132, 94, true],
@@ -1180,6 +1181,14 @@ function drawBody(u) {
   else drawPictured(ctx, dpr, u, (g) => drawUnit(g, dpr, sprites, u));
 }
 
+// Up in one of the Bubble Witch's bubbles: drawn that much higher than the ground it is over.
+function drawAfloat(u) {
+  const { y } = u;
+  u.y = y - (u.lift || 0);
+  drawBody(u);
+  u.y = y;
+}
+
 // Left dazed by the Chimera's roar: little stars going round over its head.
 function drawDazeStars(u) {
   const size = Math.max(1, Math.min(2.2, (u.def.radius || 6) / 5.5));
@@ -1407,7 +1416,7 @@ function render() {
 
   // ripples where units wade, mines and peels flat on the ground
   for (const u of world.units) {
-    if (!u.inWater || u.def.flying || u.alt > 0.5 || u.dead) continue;
+    if (!u.inWater || u.def.flying || u.alt > 0.5 || u.dead || u.bubble) continue;
     const w = 5 + (u.def.radius || 6) * 0.5 + Math.sin(u.breath * 5) * 1.2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
     ctx.lineWidth = 0.9;
@@ -1503,7 +1512,8 @@ function render() {
       drawLayer(ctx, sprites.ring[u.team]);
     }
     const inside = u.perch && u.perch.state !== 'walk';
-    if (!inside && u.slip > 0) drawTripped(u);
+    if (u.bubble) drawAfloat(u);
+    else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);
       if (u.dazed > 0) drawDazeStars(u);

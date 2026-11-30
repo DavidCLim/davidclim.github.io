@@ -1,6 +1,6 @@
 // The Shield Trooper: he goes in front behind a shield that stops shots, charges into whoever is close, and when it is
 // shattered backs off until it comes up again.
-import { TAU, FEET } from './config.js?v=284';
+import { TAU, FEET } from './config.js?v=285';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -136,7 +136,7 @@ export function stepShield(world, u, dt) {
 export function findShields(world) {
   world.shields.length = 0;
   for (const u of world.units) {
-    if (!u.def.guard || u.dead || u.slip > 0) continue;
+    if (!u.def.guard || u.dead || u.buried || u.slip > 0) continue;
     if (u.shieldHp === undefined) u.shieldHp = u.def.guard.hp;
     if (u.shieldHp > 0) world.shields.push(u);
   }

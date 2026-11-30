@@ -1,14 +1,15 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=284';
-import { TerrainMap, WALL } from './terrain.js?v=284';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=284';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=284';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=284';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=284';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=284';
-import { installBeasts } from './beasts.js?v=284';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=284';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=284';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=284';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=285';
+import { TerrainMap, WALL } from './terrain.js?v=285';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=285';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=285';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=285';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=285';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=285';
+import { installBeasts } from './beasts.js?v=285';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=285';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=285';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=285';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=285';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -102,6 +103,7 @@ export class World {
     this.orbs = []; // the wizard's bolts
     this.bursts = []; // where they burst
     this.arcs = []; // and his chain lightning
+    resetBubbleFx(this); // the Bubble Witch's bubbles
     this.rises = []; // the fallen getting back up as zombies
     this.sfx = null; // sound hook: (name, x)
     this.onArrowLand = null;
@@ -490,6 +492,7 @@ export class World {
     resetMalfFx(this);
     resetShieldFx(this);
     resetDrillFx(this);
+    resetBubbleFx(this);
     this.terrain.clear();
     this.groups = [];
     this.started = false;
@@ -1097,6 +1100,7 @@ export class World {
       case 'cavalry': this.stepCavalry(u, dt); break;
       case 'beast': this.stepBeast(u, dt); break;
       case 'mage': this.stepMage(u, dt); break;
+      case 'bubble': stepBubbleWitch(this, u, dt); break;
       case 'gibbon': stepGibbon(this, u, dt); break;
       case 'gator': stepGator(this, u, dt); break;
       case 'chimera': stepChimera(this, u, dt); break;
@@ -2251,6 +2255,7 @@ export class World {
     this.stepBombs(dt);
     this.stepOrbs(dt);
     this.stepSpells(dt);
+    stepBubbleFx(this, dt);
     this.stepRises(dt);
     this.stepProps(dt);
     this.stepDebris(dt);

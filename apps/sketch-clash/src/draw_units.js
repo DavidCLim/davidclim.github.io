@@ -1,19 +1,20 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=284';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=284';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=284';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=284';
-import { EGG_DROPS, WIZ_STAFF } from './art_eggs.js?v=284';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=284';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=284';
-import { drawMalfAir, limpPose } from './malf.js?v=284';
-import { drawShieldAir } from './shield.js?v=284';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=284';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=284';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=284';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=284';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=284';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=284';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=284';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=285';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=285';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=285';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=285';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=285';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=285';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=285';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=285';
+import { drawMalfAir, limpPose } from './malf.js?v=285';
+import { drawShieldAir } from './shield.js?v=285';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=285';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=285';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=285';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=285';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=285';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=285';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=285';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -834,7 +835,7 @@ function drawDriller(ctx, dpr, sprites, u) {
   const age = dead ? 9 : clock - u.born;
 
   // underground he isn't drawn at all: the mound over him and the ridge running up to it are one piece (drill.js)
-  if (u.buried && !dead) return;
+  if (u.buried && !u.bubble && !dead) return; // (in a bubble he is in plain sight)
 
   const state = dead ? null : u.digState;
   const q = state ? Math.min(1, u.digT / (state === 'dig' ? d.dig.time : d.dig.popTime)) : 0;
@@ -2166,7 +2167,10 @@ function drawStaffUnit(ctx, dpr, sprites, u, id) {
 
 // His cape: midnight blue like his hat, lined in purple, with a gold hem and two little stars. `sweep` carries its tail
 // out behind him and `wave` ripples the hem. Drawn behind his body, in art units.
-function drawWizardCape(g, sweep, wave) {
+const WIZARD_CAPE = { cloth: '#2c3573', lining: '#6c3f8f', hem: '#f1bd36', spot: '#f4c23c', stars: true };
+const WITCH_CAPE = { cloth: '#5b2c66', lining: '#e58cc4', hem: '#a8e9f4', spot: '#c9f1fb', stars: false };
+
+function drawWizardCape(g, sweep, wave, cape = WIZARD_CAPE) {
   g.save();
   g.scale(K, K);
   g.lineJoin = 'round';
@@ -2184,7 +2188,7 @@ function drawWizardCape(g, sweep, wave) {
   g.lineTo(-13, -9);
   g.bezierCurveTo(-24 - sweep * 3, -2, -25 - sweep * 6 + wave * 2, 13, tx, ty);
   g.closePath();
-  g.fillStyle = '#2c3573';
+  g.fillStyle = cape.cloth;
   g.fill();
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
@@ -2195,19 +2199,24 @@ function drawWizardCape(g, sweep, wave) {
   g.quadraticCurveTo(-27 - sweep * 6, 13 - sweep * 4 + wave * 1.5, -20, 7);
   g.quadraticCurveTo(-23 - sweep * 3, 18, -22 - sweep * 4, 24.5 - sweep * 2 - wave * 1.2);
   g.quadraticCurveTo(tx + 6, ty - 1.5 + wave * 1.6, tx, ty);
-  g.fillStyle = '#6c3f8f';
+  g.fillStyle = cape.lining;
   g.fill();
-  // the gold hem
-  for (const [col, wide] of [[OUT, 4.4], ['#f1bd36', 2.4]]) {
+  // the hem
+  for (const [col, wide] of [[OUT, 4.4], [cape.hem, 2.4]]) {
     g.strokeStyle = col;
     g.lineWidth = wide;
     g.beginPath();
     hem();
     g.stroke();
   }
-  g.fillStyle = '#f4c23c';
+  g.fillStyle = cape.spot;
   for (const [x, y, r] of [[-23.5 - sweep * 2, 3 + wave, 2.7], [-17 - sweep * 2, 17.5 - sweep * 2, 1.9]]) {
     g.beginPath();
+    if (!cape.stars) {
+      g.arc(x, y, r * 0.78, 0, TAU);
+      g.fill();
+      continue;
+    }
     for (let i = 0; i < 8; i++) {
       const an = (i / 8) * TAU - Math.PI / 2;
       const rr = i % 2 ? r * 0.36 : r;
@@ -2334,6 +2343,42 @@ function drawWizard(ctx, dpr, sprites, u) {
   if (!dead) drawOrbMotes(ctx, oy, rgb, clock, power, true);
 }
 
+// The Bubble Witch: as she blows, her wand tips forward, she purses her lips and a bubble swells out of its ring (a far
+// bigger one for her big bubble); the wand flicks as it leaves. Waiting, little bubbles drift up off it.
+function drawBubbleWitch(ctx, dpr, sprites, u) {
+  const A = sprites.bubblewitch;
+  const dead = !!u.tilt;
+  const casting = !dead && u.castT > 0 && !!u.castFire;
+  const big = u.spell === 'big';
+  const p = casting ? 1 - u.castT / (big ? u.def.big.castTime : u.def.castTime) : 0;
+  const flash = (u.castFlash || 0) / 0.24;
+  const clock = performance.now() / 1000 + (u.id || 0) * 0.61;
+  const moving = u.moving && !dead;
+  const look = casting ? { ...A, torso: A.torsoBlow, torsoSide: [A.torsoBlow, A.torsoBlow, A.torsoBlow] } : A;
+  eggBase(ctx, dpr, sprites, look, u, () => {
+    const sweep = moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (moving ? 11 : 2.7)), WITCH_CAPE);
+  });
+  const k = casting ? Math.min(1, p * 2.4) : Math.min(1, flash * 1.4);
+  const tilt = 0.13 + 0.42 * k * (2 - k) + (casting ? 0 : Math.sin(flash * Math.PI) * 0.22);
+  ctx.translate(15 * K, 29 * K);
+  ctx.rotate(tilt);
+  const top = -WITCH_WAND * K;
+  drawLayer(ctx, A.wand);
+  if (dead) return;
+  if (casting) {
+    const r = (big ? 2 + 13 * p : 1.4 + 4.6 * p);
+    drawSoap(ctx, r * 0.45, top, r, Math.sin(clock * 21) * 0.06 * (1 - p * 0.6), 1, 0.55);
+  } else if (flash <= 0) {
+    // three little ones that rise off the ring one after another, swelling, and fade away
+    for (let i = 0; i < 3; i++) {
+      const q = (clock * 0.42 + i / 3) % 1;
+      const x = (Math.sin(q * 5 + i * 2.1) * 3.2 + q * 3) * 1;
+      drawSoap(ctx, x, top - 1 - q * 9, 0.8 + (i % 2 ? 1 : 1.5) * q, 0, Math.min(1, q * 6) * (1 - q * q), 0.35);
+    }
+  }
+}
+
 // his spells: pink bolts with a soft tail, the round pink burst where one lands, and the lightning
 const WIZARD_ARC = [['150, 190, 255', 0.22, 6.5], ['160, 200, 255', 0.55, 3], ['255, 255, 255', 1, 1.1]];
 
@@ -2391,6 +2436,7 @@ const DRAWERS = {
   zombie: drawZombie,
   skeleton: drawSkeleton,
   mage: drawWizard,
+  bubblewitch: drawBubbleWitch,
   necromancer: (ctx, dpr, sprites, u) => drawStaffUnit(ctx, dpr, sprites, u, 'necromancer'),
   ...Object.fromEntries(CREATURE_IDS.map((id) => [id, (ctx, dpr, sprites, u) => drawCreature(ctx, dpr, sprites, u, burnOverlay)])),
   flamethrower: drawFlamethrower,
@@ -2744,6 +2790,7 @@ export function drawFlames(ctx, world, under) {
     drawGatorGround(ctx, world);
     drawChimeraGround(ctx, world);
     drawDrillGround(ctx, world);
+    drawBubbleGround(ctx, world);
   }
   let many = 0;
   for (const f of world.flames) if (!!f.under === under) many++;
@@ -2760,6 +2807,7 @@ export function drawFlames(ctx, world, under) {
     drawMalfAir(ctx, world);
     drawShieldAir(ctx, world);
     drawDrillAir(ctx, world);
+    drawBubbleAir(ctx, world);
   }
 }
 
@@ -3150,6 +3198,14 @@ const ICONS = {
     g.rotate(0.12);
     drawLayer(g, S.staff);
   }],
+  bubblewitch: [104, 48, 48, (g, S) => {
+    g.translate(15 * K, 29 * K);
+    g.rotate(0.16);
+    drawLayer(g, S.wand);
+    // two bubbles it has just blown
+    drawSoap(g, 9.4 * K, -(WITCH_WAND + 9) * K, 7 * K, 0, 1, 2 * K);
+    drawSoap(g, 17 * K, -(WITCH_WAND - 11) * K, 4.2 * K, 0, 1, 1.7 * K);
+  }],
   necromancer: [128, 54, 68, (g, S) => {
     g.translate(25 * K, 0);
     drawLayer(g, S.staff);
@@ -3275,6 +3331,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   } else {
     drawLayer(g, S.feet[0]);
     if (species === 'mage') drawWizardCape(g, 0.2, 0);
+    if (species === 'bubblewitch') drawWizardCape(g, 0.2, 0, WITCH_CAPE);
     drawLayer(g, S.torso);
     extra(g, S);
   }

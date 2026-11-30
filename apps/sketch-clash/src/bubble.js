@@ -1,0 +1,505 @@
+import { TAU, FEET } from './config.js?v=285';
+import { WALL, WATER } from './terrain.js?v=285';
+
+// The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
+// hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
+// still bunched up. While they are in a bubble nobody can do anything to them, nor they to anybody (`buried` is what
+// everything else already looks at to leave someone alone). The very big are too heavy: a bubble just pops on them.
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = (q) => 1 - (1 - q) ** 2;
+
+const HEAVY = 900; // anyone with this much health or more (or who can't be knocked about) is too heavy to lift
+const LIFT = 20; // how high a bubble carries them
+const RISE = 0.6; // seconds going up
+const FALL = 0.24; // and coming down, once it has popped
+const POP = 0.42; // how long the splash lasts
+
+export const tooHeavy = (o) => !!o.def.noKnock || o.def.hp >= HEAVY;
+
+// can a bubble take hold of them at all just now (one up in a tower is behind its walls)
+const loose = (o) => !o.dead && !o.buried && !o.leap && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
+const catchable = (o) => loose(o) && !tooHeavy(o) && !(o.bubbleProof > 0);
+// worth starting on: someone just down may be fair game again by the time her bubble reaches them
+const soon = (o, d) => loose(o) && !tooHeavy(o) && !(o.bubbleProof > d.castTime + 0.4);
+
+// how big a bubble it takes to go round one
+const around = (o) => 14.5 + (o.def.robot ? 3.5 : 0) + (o.def.hp >= 350 ? 2.5 : 0) + (o.def.guard ? 3 : 0);
+
+export function resetBubbleFx(world) {
+  world.soap = []; // bubbles on their way
+  world.catches = []; // bubbles with someone in them
+  world.pops = []; // splashes
+}
+
+// where the ring of her wand is as she lets a bubble go
+const wandTip = (u) => [u.x + u.facing * 12.2, u.y - 3.2];
+
+// the nearest one worth a bubble: not too heavy, and not already spoken for by another witch
+function pickCatch(world, u, reach) {
+  let best = null;
+  let bd = reach;
+  for (const o of world.units) {
+    if (o.side === u.side || !soon(o, u.def) || (o.wanted > world.clock && u.prey !== o)) continue;
+    const dist = Math.hypot(o.x - u.x, o.y - u.y);
+    if (dist < bd) {
+      bd = dist;
+      best = o;
+    }
+  }
+  return best;
+}
+
+// the thickest knot of enemies within reach: where a big bubble would take the most
+function pickKnot(world, u) {
+  const d = u.def;
+  let best = null;
+  for (const o of world.units) {
+    if (o.side === u.side || !soon(o, d) || Math.hypot(o.x - u.x, o.y - u.y) > d.range) continue;
+    let n = 0;
+    let x = 0;
+    let y = 0;
+    world.eachEnemyNear(u.side, o.x, o.y, d.big.radius, (p) => {
+      if (!soon(p, d) || Math.hypot(p.x - o.x, p.y - o.y) > d.big.radius) return;
+      n++;
+      x += p.x;
+      y += p.y;
+    });
+    if (n >= d.big.least && (!best || n > best.n)) best = { x: x / n, y: y / n, n, o };
+  }
+  return best;
+}
+
+export function stepBubbleWitch(world, u, dt) {
+  const d = u.def;
+  const t = world.acquire(u, dt);
+  const speed = d.speed * u.speedMul;
+  u.cdT -= dt;
+  u.bigCd = (u.bigCd === undefined ? d.big.first : u.bigCd) - dt;
+  u.castT = Math.max(0, u.castT - dt);
+  u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
+  if (t) {
+    const dx = t.x - u.x;
+    const dy = t.y - u.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const casting = u.castT > 0 && u.castFire;
+    const mark = casting ? (u.spell === 'big' ? u.knot : u.prey) : null;
+    const lx = (mark ? mark.x : t.x) - u.x;
+    if (Math.abs(lx) > 3) u.facing = lx > 0 ? 1 : -1;
+    // she stands her ground while she blows
+    if (!casting) {
+      if (dist > d.holdDist) {
+        u.x += (dx / dist) * speed * dt;
+        u.y += (dy / dist) * speed * dt;
+        u.moving = true;
+      } else if (dist < d.holdDist * 0.5) {
+        u.x -= (dx / dist) * speed * 0.7 * dt;
+        u.y -= (dy / dist) * speed * 0.7 * dt;
+        u.moving = true;
+      }
+    }
+    if (u.cdT <= 0 && u.castT <= 0 && !u.castFire) {
+      const knot = u.bigCd <= 0 ? pickKnot(world, u) : null;
+      if (knot) {
+        u.spell = 'big';
+        u.knot = knot;
+        u.castT = d.big.castTime;
+        u.castFire = true;
+        u.bigCd = rand(d.big.cooldown[0], d.big.cooldown[1]);
+      } else {
+        u.prey = null;
+        // (with nobody she can lift in reach, she tries it on whoever is there, and it pops on the heavy ones)
+        const prey = pickCatch(world, u, d.range) || (tooHeavy(t) && dist <= d.range ? t : null);
+        if (prey) {
+          u.spell = 'one';
+          u.prey = prey;
+          if (!tooHeavy(prey)) prey.wanted = world.clock + d.castTime + 1.6;
+          u.castT = d.castTime;
+          u.castFire = true;
+        }
+      }
+    }
+    if (u.castFire && u.castT <= 0) {
+      u.castFire = false;
+      if (blow(world, u)) u.castFlash = 0.24;
+      u.cdT = rand(d.cooldownMin, d.cooldownMax);
+    }
+  } else {
+    u.castFire = false;
+    u.castT = 0;
+    world.marchStep(u, dt, speed * 0.85);
+  }
+  if (u.moving) u.anim += dt * 7.3;
+  u.pose = u.target || u.moving ? Math.min(1, u.pose + dt * 6) : Math.max(0, u.pose - dt * 5);
+}
+
+// lets the bubble go; false if there is nobody left to send it to
+function blow(world, u) {
+  const d = u.def;
+  const big = u.spell === 'big';
+  let prey = null;
+  let tx;
+  let ty;
+  if (big) {
+    tx = u.knot.x;
+    ty = u.knot.y - 2;
+  } else {
+    prey = u.prey && loose(u.prey) ? u.prey : pickCatch(world, u, d.range);
+    if (!prey) return false;
+    tx = prey.x;
+    ty = prey.y - 2;
+  }
+  const [x, y] = wandTip(u);
+  const speed = big ? d.big.speed : d.bubble.speed;
+  world.soap.push({
+    x,
+    y,
+    tx,
+    ty,
+    prey,
+    big,
+    speed,
+    r: big ? 15 : 6,
+    side: u.side,
+    owner: u,
+    age: 0,
+    gone: 0,
+    far: Math.hypot(tx - x, ty - y) + 60,
+    seed: Math.random() * TAU,
+  });
+  if (world.sfx) world.sfx('blow', u.x);
+  return true;
+}
+
+function splash(world, x, y, r) {
+  world.pops.push({ x, y, r, age: 0, life: POP, seed: Math.random() * TAU });
+  if (world.sfx) world.sfx('pop', x);
+}
+
+// one bubble on its way: it follows whoever it is meant for, and takes the first enemy it touches (a big one goes on to
+// where it was sent). Returns false once it is used up
+function drift(world, b, dt) {
+  b.age += dt;
+  if (b.prey && loose(b.prey)) {
+    b.tx = b.prey.x;
+    b.ty = b.prey.y - 2;
+  }
+  const dx = b.tx - b.x;
+  const dy = b.ty - b.y;
+  const left = Math.hypot(dx, dy);
+  // it eases away from the wand and picks up speed
+  const step = Math.min(left, b.speed * Math.min(1, 0.35 + b.age * 2.2) * dt);
+  if (left > 0.01) {
+    b.x += (dx / left) * step;
+    b.y += (dy / left) * step;
+    b.gone += step;
+  }
+  let hit = null;
+  let weight = null;
+  world.eachEnemyNear(b.side, b.x, b.y, b.r + 16, (o) => {
+    if (hit || weight || !loose(o)) return;
+    if (Math.hypot(o.x - b.x, o.y - 2 - b.y) > o.def.radius + b.r * (b.big ? 0.7 : 1)) return;
+    if (tooHeavy(o)) weight = o;
+    else if (!(o.bubbleProof > 0)) hit = o;
+  });
+  const there = left - step < 2;
+  if (weight) {
+    splash(world, b.x, b.y, b.r * 1.3);
+    return false;
+  }
+  if (b.big) {
+    if (there || (hit && left < 16)) {
+      scoop(world, b);
+      return false;
+    }
+  } else if (hit) {
+    shut(world, b, [hit]);
+    return false;
+  }
+  if (there || b.gone >= b.far || b.age > 5 || (world.terrain.at(b.x, b.y + 10) & WALL)) {
+    splash(world, b.x, b.y, b.r);
+    return false;
+  }
+  return true;
+}
+
+function scoop(world, b) {
+  const a = b.owner.def.big;
+  const found = [];
+  world.eachEnemyNear(b.side, b.x, b.y, a.radius + 16, (o) => {
+    if (!catchable(o)) return;
+    const dist = Math.hypot(o.x - b.x, o.y - 2 - b.y);
+    if (dist <= a.radius + o.def.radius) found.push({ o, dist });
+  });
+  if (!found.length) {
+    splash(world, b.x, b.y, b.r * 1.4);
+    return;
+  }
+  found.sort((p, q) => p.dist - q.dist);
+  shut(world, b, found.slice(0, a.most).map((f) => f.o));
+}
+
+// whatever they were in the middle of is lost
+function interrupt(o) {
+  o.moving = o.atkHit = o.slamHit = o.castFire = o.charging = o.firing = o.laser = o.drilling = o.dashing = o.air = false;
+  o.burstLeft = o.castT = o.atk = o.slamT = o.throwT = o.drawT = o.aimT = o.prone = o.flyT = o.alt = o.salvo = o.chargeT = o.pose = 0;
+  o.atkKind = o.beam = o.stormT = o.leap = o.swipeT = o.digState = null;
+  o.form = null;
+}
+
+// places for several to hang in one bubble, round its middle
+const SLOTS = [
+  [[0, 0]],
+  [[-6.5, 0], [6.5, 0]],
+  [[-7.5, 2.5], [7.5, 2.5], [0, -5]],
+  [[-9.5, 0], [0, 5.5], [9.5, 0], [0, -5.5]],
+  [[-11.5, 0], [0, 7], [11.5, 0], [0, -7], [0, 0]],
+];
+
+function shut(world, b, list) {
+  const d = b.owner.def;
+  const n = list.length;
+  const cx = list.reduce((s, o) => s + o.x, 0) / n;
+  const cy = list.reduce((s, o) => s + o.y, 0) / n;
+  // each takes the free place nearest to where they stand, so that nobody crosses over
+  const free = SLOTS[Math.min(n, SLOTS.length) - 1].slice();
+  const held = list.map((o) => {
+    let at = 0;
+    for (let i = 1; i < free.length; i++) {
+      if (Math.hypot(cx + free[i][0] - o.x, cy + free[i][1] - o.y) < Math.hypot(cx + free[at][0] - o.x, cy + free[at][1] - o.y)) at = i;
+    }
+    const [sx, sy] = free.splice(at, 1)[0];
+    let x = Math.max(14, Math.min(world.w - 14, cx + sx));
+    let y = Math.max(24, Math.min(world.h - 24, cy + sy));
+    // (the bunching up never moves anyone into water or a wall)
+    if (world.terrain.at(x, y + FEET) & (WATER | WALL)) {
+      x = o.x;
+      y = o.y;
+    }
+    return { u: o, fx: o.x, fy: o.y, x, y };
+  });
+  const r = held.reduce((m, h) => Math.max(m, Math.hypot(h.x - cx, h.y - cy) + around(h.u) * (n > 1 ? 0.9 : 1)), b.big ? 22 : 0);
+  const c = {
+    held,
+    x: cx,
+    y: cy,
+    r,
+    from: b.r, // it swells from the size it flew at to go round them
+    bx: b.x,
+    by: b.y,
+    big: b.big,
+    hold: b.big ? d.big.hold : d.bubble.hold,
+    damage: b.big ? d.big.damage : d.bubble.damage,
+    owner: b.owner,
+    age: 0,
+    lift: 0,
+    fall: null,
+    seed: b.seed,
+  };
+  for (const h of held) {
+    const o = h.u;
+    interrupt(o);
+    o.buried = true;
+    o.bubble = c;
+    o.lift = 0;
+    o.wanted = 0;
+    // (the soapy water puts out whatever was burning them)
+    o.burn = o.poison = o.dazed = o.slow = o.spirit = o.kx = o.ky = o.hit = o.flash = 0;
+  }
+  for (const o of world.units) {
+    if (o.target && o.target.bubble) o.target = null;
+    if (o.marchTarget && o.marchTarget.bubble) o.marchTarget = null;
+  }
+  world.catches.push(c);
+  if (world.sfx) world.sfx('blow', cx);
+}
+
+// one bubble with someone in it. Returns false once they are back on the ground
+function carry(world, c, dt) {
+  c.age += dt;
+  c.held = c.held.filter((h) => !h.u.dead && h.u.bubble === c);
+  if (!c.held.length) {
+    splash(world, c.x, c.y - 2 - c.lift, c.r);
+    return false;
+  }
+  const into = ease(Math.min(1, c.age / 0.45));
+  if (c.fall === null) {
+    c.lift = LIFT * ease(Math.min(1, c.age / RISE)) + (c.age > RISE ? Math.sin((c.age - RISE) * 3.4) * 1.5 : 0);
+    if (c.age >= c.hold) {
+      c.fall = 0;
+      c.top = c.lift;
+      splash(world, c.x, c.y - 3 - c.lift, c.r);
+    }
+  } else {
+    c.fall += dt;
+    const q = Math.min(1, c.fall / FALL);
+    c.lift = c.top * (1 - q * q);
+  }
+  for (const h of c.held) {
+    h.u.x = h.fx + (h.x - h.fx) * into;
+    h.u.y = h.fy + (h.y - h.fy) * into;
+    h.u.lift = c.lift;
+    h.u.kx = h.u.ky = 0;
+  }
+  if (c.fall === null || c.fall < FALL) return true;
+  for (const { u: o } of c.held) {
+    o.bubble = null;
+    o.buried = false;
+    o.lift = 0;
+    o.bubbleProof = c.owner.def.bubble.rest; // a moment before another can take them
+    o.cdT = Math.max(o.cdT || 0, 0.35); // and a moment to find their feet
+    o.retargetT = 0;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + c.seed;
+      world.puffs.push({ x: o.x + Math.cos(a) * 5, y: o.y + FEET + Math.sin(a) * 2, vx: Math.cos(a) * 24, vy: Math.sin(a) * 7 - 3, age: 0, life: 0.34, size: 1.4 + Math.random(), dust: true });
+    }
+    world.hurt(o, c.damage * rand(0.9, 1.1), o.x, o.y, 'magic', c.owner);
+  }
+  if (world.sfx) world.sfx('hit', c.x);
+  return false;
+}
+
+export function stepBubbleFx(world, dt) {
+  for (const u of world.units) if (u.bubbleProof > 0) u.bubbleProof -= dt;
+  if (world.soap.length) {
+    // (one that catches someone adds to `catches`, never to this list)
+    world.soap = world.soap.filter((b) => drift(world, b, dt));
+  }
+  if (world.catches.length) world.catches = world.catches.filter((c) => carry(world, c, dt));
+  if (world.pops.length) {
+    for (const p of world.pops) p.age += dt;
+    world.pops = world.pops.filter((p) => p.age <= p.life);
+  }
+}
+
+// ------------------------------------------------------------ drawing
+
+// The skin of a bubble: nearly clear in the middle, a faint rainbow round the edge, and two shines. Painted once and
+// stamped, thicker-edged for the little ones so their edge still shows
+const skins = new Map();
+const SKIN = 96; // its radius in picture px
+
+function skin(thick) {
+  let pic = skins.get(thick);
+  if (pic) return pic;
+  pic = document.createElement('canvas');
+  pic.width = pic.height = SKIN * 2 + 8;
+  const g = pic.getContext('2d');
+  g.translate(SKIN + 4, SKIN + 4);
+  const fill = g.createRadialGradient(0, 0, 0, 0, 0, SKIN);
+  fill.addColorStop(0, 'rgba(205, 238, 255, 0.05)');
+  fill.addColorStop(0.66, 'rgba(190, 230, 255, 0.11)');
+  fill.addColorStop(0.9, 'rgba(206, 205, 255, 0.28)');
+  fill.addColorStop(1, 'rgba(165, 208, 255, 0.48)');
+  g.fillStyle = fill;
+  g.beginPath();
+  g.arc(0, 0, SKIN, 0, TAU);
+  g.fill();
+  const wide = thick ? 13 : 6;
+  const hues = ['255, 150, 214', '255, 214, 120', '140, 240, 190', '120, 205, 255', '185, 150, 255', '255, 150, 214'];
+  let band = hues[3];
+  let round = `rgba(${band}, 0.85)`;
+  if (g.createConicGradient) {
+    round = g.createConicGradient(0.6, 0, 0);
+    hues.forEach((h, i) => round.addColorStop(i / (hues.length - 1), `rgba(${h}, 0.92)`));
+  }
+  g.strokeStyle = round;
+  g.lineWidth = wide;
+  g.beginPath();
+  g.arc(0, 0, SKIN - wide / 2 - 1, 0, TAU);
+  g.stroke();
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  g.lineWidth = SKIN * (thick ? 0.17 : 0.1);
+  g.beginPath();
+  g.arc(0, 0, SKIN * 0.7, Math.PI * 1.1, Math.PI * 1.38);
+  g.stroke();
+  g.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  g.beginPath();
+  g.arc(Math.cos(Math.PI * 1.52) * SKIN * 0.7, Math.sin(Math.PI * 1.52) * SKIN * 0.7, SKIN * (thick ? 0.09 : 0.055), 0, TAU);
+  g.fill();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  g.lineWidth = SKIN * 0.05;
+  g.beginPath();
+  g.arc(0, 0, SKIN * 0.77, Math.PI * 0.16, Math.PI * 0.36);
+  g.stroke();
+  skins.set(thick, pic);
+  return pic;
+}
+
+// a bubble `r` across from the middle, squashed by `squash` (positive: wider than tall). `line` is its fine dark edge
+export function drawSoap(ctx, x, y, r, squash = 0, alpha = 1, line = 0.7) {
+  if (r <= 0.3 || alpha <= 0) return;
+  const rx = r * (1 + squash);
+  const ry = r * (1 - squash);
+  const pic = skin(r < 9);
+  const kx = rx / SKIN;
+  const ky = ry / SKIN;
+  const was = ctx.globalAlpha;
+  ctx.globalAlpha = was * alpha;
+  ctx.drawImage(pic, x - (pic.width / 2) * kx, y - (pic.height / 2) * ky, pic.width * kx, pic.height * ky);
+  ctx.strokeStyle = 'rgba(84, 112, 178, 0.72)';
+  ctx.lineWidth = line;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.stroke();
+  ctx.globalAlpha = was;
+}
+
+// the shadows of the bubbles, on the ground under them
+export function drawBubbleGround(ctx, world) {
+  ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
+  for (const c of world.catches) {
+    const k = 1 - 0.28 * Math.min(1, c.lift / LIFT);
+    for (const h of c.held) {
+      ctx.beginPath();
+      ctx.ellipse(h.u.x, h.u.y + FEET + 1, 8.5 * k, 2.7 * k, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+export function drawBubbleAir(ctx, world) {
+  ctx.save();
+  for (const b of world.soap) {
+    const wob = Math.sin(b.age * 9 + b.seed);
+    const grow = Math.min(1, 0.75 + b.age * 1.5);
+    drawSoap(ctx, b.x, b.y + Math.sin(b.age * 6 + b.seed) * 1.3, b.r * grow, wob * 0.05);
+  }
+  for (const c of world.catches) {
+    if (c.fall !== null) continue; // (popped: they are on their way down)
+    const q = ease(Math.min(1, c.age / 0.28));
+    const r = c.from + (c.r - c.from) * q;
+    const x = c.bx + (c.x - c.bx) * q;
+    const y = c.by + (c.y - 3 - c.lift - c.by) * q;
+    // it jiggles as it closes round them, then settles to a slow wobble
+    const squash = Math.sin(c.age * 17) * 0.11 * Math.exp(-c.age * 4.5) + Math.sin(c.age * 4.6 + c.seed) * 0.028;
+    drawSoap(ctx, x, y, r, squash);
+  }
+  for (const p of world.pops) {
+    const q = p.age / p.life;
+    const out = ease(q);
+    const fade = 1 - q;
+    // a thin ring flying outwards, and drops of water falling from it
+    ctx.strokeStyle = `rgba(150, 195, 250, ${0.85 * fade * fade})`;
+    ctx.lineWidth = 1.5 * fade + 0.2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * (1 + 0.34 * out), 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(205, 234, 255, ${Math.min(1, fade * 1.6)})`;
+    ctx.strokeStyle = `rgba(84, 120, 188, ${0.75 * Math.min(1, fade * 1.6)})`;
+    ctx.lineWidth = 0.5;
+    const n = p.r > 20 ? 18 : 11;
+    for (let i = 0; i < n; i++) {
+      const a = p.seed + (i / n) * TAU;
+      const far = p.r * (1 + (0.3 + (i % 3) * 0.17) * out);
+      const x = p.x + Math.cos(a) * far;
+      const y = p.y + Math.sin(a) * far + 16 * q * q;
+      ctx.beginPath();
+      ctx.arc(x, y, (i % 3 ? 1.05 : 1.6) * (1 - 0.5 * q), 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}

@@ -1,8 +1,8 @@
-import { TAU } from './config.js?v=284';
-import { makeLayer, rr, OUT } from './sprites.js?v=284';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3 } from './art_units.js?v=284';
+import { TAU } from './config.js?v=285';
+import { makeLayer, rr, OUT } from './sprites.js?v=285';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=285';
 
-// The egg-shaped mythical units: zombie, mage, necromancer and the necromancer's skeletons.
+// The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
 function vg(g, y0, y1, c0, c1) {
   const gr = g.createLinearGradient(0, y0, 0, y1);
@@ -193,6 +193,187 @@ function drawWizardStaff(g, orb) {
 
 export const WIZ_STAFF = 56;
 
+// ------------------------------------------------------------ the Bubble Witch
+// The Wizard's build: a round teal egg with a plum sash, ginger hair, rosy cheeks, and a floppy plum hat whose tip
+// flops over backwards. `blowing`: her lips are pursed to blow.
+function drawWitchBody(g, front, gz, blowing) {
+  const cx = front ? 0 : 5.4;
+  // two locks of hair behind her, curling out at the ends
+  g.lineJoin = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = '#ee8a3e';
+  for (const [side, out] of [[-1, front ? 0 : 1.4], [1, front ? 0 : -2.6]]) {
+    const X = (x) => side * (x + out);
+    g.beginPath();
+    g.moveTo(X(13), -12);
+    g.bezierCurveTo(X(23), -8, X(22), 2, X(24.5), 8);
+    g.quadraticCurveTo(X(27), 13.5, X(30), 12);
+    g.quadraticCurveTo(X(28), 19, X(21), 16.5);
+    g.quadraticCurveTo(X(15), 14, X(13), 6);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  eggBody(g, '#63cac7', '#419fac');
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = '#7d3f86';
+  g.fillRect(-24, 13.8, 48, 5.2);
+  g.restore();
+  // a little round clasp on her sash, like a bubble
+  g.beginPath();
+  g.arc(cx + 0.6, 16.4, 3.7, 0, TAU);
+  g.fillStyle = '#c4f2fb';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.beginPath();
+  g.arc(cx - 0.6, 15.2, 1.1, 0, TAU);
+  g.fillStyle = '#ffffff';
+  g.fill();
+
+  const xs = [cx - 6.8, cx + 7.4];
+  for (const x of xs) {
+    g.beginPath();
+    g.arc(x, -2.8, 4.9, 0, TAU);
+    g.fillStyle = '#ffffff';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.4;
+    g.stroke();
+    g.beginPath();
+    g.arc(x + 0.7 + gz[0] * 0.55, -2.8 + gz[1] * 0.22, 2.6, 0, TAU);
+    g.fillStyle = OUT;
+    g.fill();
+    g.beginPath();
+    g.arc(x + 1.6 + gz[0] * 0.55, -3.9 + gz[1] * 0.22, 0.85, 0, TAU);
+    g.fillStyle = '#ffffff';
+    g.fill();
+  }
+  // an eyelash at each outer corner
+  g.strokeStyle = OUT;
+  g.lineCap = 'round';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    g.moveTo(x + side * 4.2, -5.2);
+    g.lineTo(x + side * 7.2, -6.6);
+    g.moveTo(x + side * 4.8, -3.2);
+    g.lineTo(x + side * 7.8, -3.4);
+  }
+  g.stroke();
+  g.fillStyle = 'rgba(255, 122, 150, 0.55)';
+  g.beginPath();
+  g.ellipse(cx - 10, 4.2, 3.3, 2.1, 0, 0, TAU);
+  g.ellipse(cx + 10.4, 4.2, 3.1, 2.1, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  if (blowing) {
+    g.ellipse(cx + 2.4, 6.2, 2.1, 2.5, 0, 0, TAU);
+    g.fillStyle = '#5a1f3a';
+    g.fill();
+  } else {
+    g.moveTo(cx - 2.4, 4.8);
+    g.quadraticCurveTo(cx + 0.6, 8.4, cx + 3.6, 4.8);
+  }
+  g.stroke();
+
+  drawWitchHat(g, 0);
+}
+
+// a wide brim, and a soft cone that sags over backwards near its tip, with a pale band and a bubble on it
+function drawWitchHat(g, cx) {
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(cx + 15, -13);
+  g.bezierCurveTo(cx + 9, -23, cx + 8, -34, cx - 2, -38);
+  g.bezierCurveTo(cx - 12, -42, cx - 21, -37, cx - 24, -28);
+  g.quadraticCurveTo(cx - 18, -32.5, cx - 11.5, -29.5);
+  g.bezierCurveTo(cx - 11, -23, cx - 13, -18, cx - 14.5, -13);
+  g.closePath();
+  g.fillStyle = '#7d3f86';
+  g.fill();
+  g.stroke();
+  // the crease where it sags
+  g.beginPath();
+  g.moveTo(cx - 11.5, -29.5);
+  g.quadraticCurveTo(cx - 6.5, -32.5, cx - 1.5, -31);
+  g.lineWidth = 1.1;
+  g.stroke();
+  g.lineWidth = 1.5;
+  g.fillStyle = '#a8e9f4';
+  g.beginPath();
+  g.moveTo(cx - 13.8, -19);
+  g.quadraticCurveTo(cx, -21, cx + 11.6, -19);
+  g.lineTo(cx + 13.8, -15);
+  g.lineTo(cx - 14.4, -15);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(cx - 28.5, -10.2);
+  g.bezierCurveTo(cx - 24, -17.6, cx + 22, -18, cx + 28.5, -12.4);
+  g.bezierCurveTo(cx + 22, -5.4, cx - 22, -5.2, cx - 28.5, -10.2);
+  g.closePath();
+  g.fillStyle = '#7d3f86';
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.arc(cx - 3.5, -18.6, 3.6, 0, TAU);
+  g.fillStyle = '#dff8fd';
+  g.fill();
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.beginPath();
+  g.arc(cx - 4.7, -19.8, 1.1, 0, TAU);
+  g.fillStyle = '#ffffff';
+  g.fill();
+}
+
+// Her wand: a short handle with a big ring on top, a film of soap stretched across it. Origin: the foot of the handle.
+function drawBubbleWand(g) {
+  const top = -WITCH_WAND;
+  g.lineCap = 'round';
+  for (const [col, wide] of [[OUT, 5.4], ['#b98fe0', 3.2]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, top + 9);
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(0, top, 9.4, 0, TAU);
+  const film = g.createLinearGradient(-8, top - 8, 8, top + 8);
+  film.addColorStop(0, 'rgba(255, 150, 218, 0.8)');
+  film.addColorStop(0.36, 'rgba(255, 224, 150, 0.55)');
+  film.addColorStop(0.66, 'rgba(150, 232, 255, 0.6)');
+  film.addColorStop(1, 'rgba(188, 160, 255, 0.82)');
+  g.fillStyle = film;
+  g.fill();
+  for (const [col, wide] of [[OUT, 5.2], ['#ff8fc4', 2.8]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.arc(0, top, 9.4, 0, TAU);
+    g.stroke();
+  }
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.arc(0, top, 5.4, Math.PI * 1.1, Math.PI * 1.42);
+  g.stroke();
+}
+
+export const WITCH_WAND = 46;
+
 // ------------------------------------------------------------ necromancer
 function drawNecroBody(g, front, gz) {
   const cx = front ? 0 : 3;
@@ -378,8 +559,13 @@ function drawBoneSword(g) {
   g.stroke();
 }
 
-// What a mage drops, and the ghosts all four leave behind.
+// What the Wizard and the Bubble Witch drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  bubblewitch(g) {
+    g.scale(0.55, 0.55);
+    g.translate(0, 20);
+    drawWitchHat(g, 0);
+  },
   mage(g) {
     g.scale(0.55, 0.55);
     g.translate(0, 20);
@@ -414,6 +600,7 @@ const GHOSTS = {
     g.fill();
     g.stroke();
   }],
+  bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -436,6 +623,9 @@ const GHOSTS = {
 };
 
 export function buildEggArt() {
+  // (her ghost goes off wearing her hat)
+  DROPS.bubblewitch = EGG_DROPS.bubblewitch;
+  const witch = (front, gz, blowing) => makeLayer(-40, -48, 40, 36, (g) => drawWitchBody(g, front, gz, blowing));
   const art = {
     zombie: { feet: feetSet('#4d6630'), ...eggSet(drawZombieBody) },
     mage: {
@@ -446,6 +636,14 @@ export function buildEggArt() {
       torsoSide: GAZE3.map((gz) => makeLayer(-40, -48, 40, 36, (g) => drawWizardBody(g, false, gz))),
       staff: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#8ff0fb')),
       staffPink: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#ff62ea')),
+    },
+    bubblewitch: {
+      feet: feetSet('#3d2447'),
+      torso: witch(false, GAZE3[0], false),
+      torsoAngry: witch(false, GAZE3[0], false),
+      torsoSide: GAZE3.map((gz) => witch(false, gz, false)),
+      torsoBlow: witch(false, GAZE3[0], true),
+      wand: makeLayer(-16, -62, 16, 6, drawBubbleWand),
     },
     necromancer: {
       feet: feetSet('#1c1430'),

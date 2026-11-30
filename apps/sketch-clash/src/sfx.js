@@ -14,6 +14,8 @@ const SOUNDS = {
   slip: { gap: 0.1, vol: 0.18, tone: { f0: 900, f1: 220, dur: 0.35, type: 'sine', vol: 1 } },
   magic: { gap: 0.1, vol: 0.14, tone: { f0: 520, f1: 1300, dur: 0.22, type: 'sine', vol: 1 } },
   zap: { gap: 0.12, vol: 0.22, noise: { dur: 0.45, f0: 5200, f1: 1500, type: 'bandpass' }, tone: { f0: 210, f1: 55, dur: 0.5, type: 'sawtooth', vol: 0.7 } },
+  blow: { gap: 0.1, vol: 0.13, tone: { f0: 300, f1: 760, dur: 0.24, type: 'sine', vol: 1 } },
+  pop: { gap: 0.05, vol: 0.2, tone: { f0: 1100, f1: 190, dur: 0.07, type: 'sine', vol: 1 }, noise: { dur: 0.05, f0: 3600, f1: 1800, type: 'highpass', vol: 0.5 } },
   summon: { gap: 0.2, vol: 0.2, tone: { f0: 160, f1: 55, dur: 0.5, type: 'sawtooth', vol: 1 } },
 };
 
