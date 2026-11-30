@@ -235,15 +235,35 @@ canvas {
   bottom: 14px;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  pointer-events: none;
+  font-size: 12px;
+}
+.legend-box {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+  min-width: 108px;
   padding: 6px 10px 6px 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  pointer-events: none;
-  font-size: 12px;
 }
+.legend-box.red { border: 1.5px solid var(--red); }
+.legend-box.blue { border: 1.5px solid var(--blue); }
+.legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 0 2px 6px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.legend-box.red .legend-head { color: var(--red); }
+.legend-box.blue .legend-head { color: var(--blue); }
 .legend-row {
   display: flex;
   align-items: center;
@@ -435,6 +455,8 @@ canvas {
   .back span { display: none; }
   .back { font-size: 18px; }
   .start-btn { bottom: 150px; font-size: 1.7rem; padding: 3px 32px 7px; }
+  /* the two team counters go side by side above Start, where there is room for them */
+  .legend.teams { flex-direction: row; flex-wrap: wrap; align-items: flex-end; right: 14px; bottom: 212px; }
   .team-label { top: 56px; font-size: 0.8rem; }
 }
 

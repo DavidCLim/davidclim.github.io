@@ -1,16 +1,16 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=283';
-import { buildCreatureArt } from './creatures.js?v=283';
-import { buildEggArt } from './art_eggs.js?v=283';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=283';
-import { WaterLayer } from './water.js?v=283';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=283';
-import { Sfx } from './sfx.js?v=283';
-import { World } from './world.js?v=283';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=283';
-import { buildUnitArt, drawDrop } from './art_units.js?v=283';
-import { drawGibbonHatWorn } from './gibbon.js?v=283';
-import { drawGatorHatWorn } from './gator.js?v=283';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=283';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=284';
+import { buildCreatureArt } from './creatures.js?v=284';
+import { buildEggArt } from './art_eggs.js?v=284';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=284';
+import { WaterLayer } from './water.js?v=284';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=284';
+import { Sfx } from './sfx.js?v=284';
+import { World } from './world.js?v=284';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=284';
+import { buildUnitArt, drawDrop } from './art_units.js?v=284';
+import { drawGibbonHatWorn } from './gibbon.js?v=284';
+import { drawGatorHatWorn } from './gator.js?v=284';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=284';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -824,49 +824,104 @@ function syncLimits() {
   }
 }
 
-// Bottom-left legend: how many of each unit are on the field.
-const legendRows = new Map();
+// Bottom-left legend: how many of each unit are on the field. In a team battle each team has a counter of its own,
+// and whatever is on neither side (the terrain) is counted in a plain one above them.
 const LEGEND_MAX = 7;
-const legendMore = document.createElement('div');
-legendMore.className = 'legend-more';
-legendMore.hidden = true;
-legend.append(legendMore);
-function syncLegend() {
-  const present = SPECIES_ORDER.filter((id) => world.speciesCounts[id] > 0).map((id) => [id, world.speciesCounts[id]]);
-  legend.hidden = present.length === 0;
-  for (const [id, n] of present) {
-    let row = legendRows.get(id);
-    if (!row) {
-      const icon = document.createElement('canvas');
-      icon.width = 104;
-      icon.height = 85;
-      paintAny(icon, id);
-      const count = document.createElement('b');
-      const label = document.createElement('span');
-      label.textContent = SPECIES[id].label;
-      const el = document.createElement('div');
-      el.className = 'legend-row';
-      el.append(icon, count, label);
-      row = { el, count, last: -1 };
-      legendRows.set(id, row);
-      for (const sid of SPECIES_ORDER) {
-        const r = legendRows.get(sid);
-        if (r) legend.insertBefore(r.el, legendMore);
+const NEUTRAL = ['barrel', 'tree', 'tower'];
+
+// one counter box (team: 'red', 'blue' or none), with its own rows
+function legendBox(team) {
+  const box = document.createElement('div');
+  box.className = team ? `legend-box ${team}` : 'legend-box';
+  box.hidden = true;
+  let total = null;
+  if (team) {
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', `${TEAMS[team].label} team`);
+    const head = document.createElement('div');
+    head.className = 'legend-head';
+    const name = document.createElement('span');
+    name.textContent = `${TEAMS[team].label} team`;
+    total = document.createElement('b');
+    head.append(name, total);
+    box.append(head);
+  }
+  const more = document.createElement('div');
+  more.className = 'legend-more';
+  more.hidden = true;
+  box.append(more);
+  legend.append(box);
+  const rows = new Map();
+  let shownTotal = -1;
+
+  // counts: unit -> how many, for just what this box is to list
+  return (counts, visible) => {
+    box.hidden = !visible;
+    if (!visible) return;
+    let sum = 0;
+    for (const id of SPECIES_ORDER) {
+      const n = counts[id] || 0;
+      if (!n) continue;
+      sum += n;
+      let row = rows.get(id);
+      if (!row) {
+        const icon = document.createElement('canvas');
+        icon.width = 104;
+        icon.height = 85;
+        paintAny(icon, id);
+        const count = document.createElement('b');
+        const label = document.createElement('span');
+        label.textContent = SPECIES[id].label;
+        const el = document.createElement('div');
+        el.className = 'legend-row';
+        el.append(icon, count, label);
+        row = { el, count, last: -1 };
+        rows.set(id, row);
+        for (const sid of SPECIES_ORDER) {
+          const r = rows.get(sid);
+          if (r) box.insertBefore(r.el, more);
+        }
+      }
+      if (row.last !== n) {
+        row.count.textContent = String(n);
+        row.last = n;
       }
     }
-    if (row.last !== n) {
-      row.count.textContent = String(n);
-      row.last = n;
+    let shown = 0;
+    for (const id of SPECIES_ORDER) {
+      const row = rows.get(id);
+      if (!row) continue;
+      const here = counts[id] > 0;
+      row.el.hidden = !here || shown >= LEGEND_MAX;
+      if (here) shown++;
     }
-  }
-  let shown = 0;
-  for (const [id, row] of legendRows) {
-    const here = world.speciesCounts[id] > 0;
-    row.el.hidden = !here || shown >= LEGEND_MAX;
-    if (here) shown++;
-  }
-  legendMore.hidden = shown <= LEGEND_MAX;
-  if (shown > LEGEND_MAX) legendMore.textContent = `+${shown - LEGEND_MAX} more`;
+    more.hidden = shown <= LEGEND_MAX;
+    if (shown > LEGEND_MAX) more.textContent = `+${shown - LEGEND_MAX} more`;
+    if (total && sum !== shownTotal) {
+      total.textContent = String(sum);
+      shownTotal = sum;
+    }
+  };
+}
+
+const syncPlain = legendBox(null);
+const syncRed = legendBox('red');
+const syncBlue = legendBox('blue');
+
+function syncLegend() {
+  const team = world.mode === 'team';
+  const all = world.speciesCounts;
+  const listed = team ? NEUTRAL : SPECIES_ORDER;
+  const plain = {};
+  for (const id of listed) if (all[id] > 0) plain[id] = all[id];
+  const anything = SPECIES_ORDER.some((id) => all[id] > 0);
+  // (both stay up while a team battle has anything in it, so a team that has been wiped out reads 0)
+  const fighting = team && (world.started || (world.counts.red || 0) + (world.counts.blue || 0) > 0);
+  syncPlain(plain, Object.keys(plain).length > 0);
+  syncRed(world.sideSpecies.red || {}, fighting);
+  syncBlue(world.sideSpecies.blue || {}, fighting);
+  legend.classList.toggle('teams', fighting);
+  legend.hidden = !anything && !fighting;
 }
 
 // A thick dark outline plus a hard drop shadow, built from shadow copies

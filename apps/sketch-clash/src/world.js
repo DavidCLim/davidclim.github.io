@@ -1,14 +1,14 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=283';
-import { TerrainMap, WALL } from './terrain.js?v=283';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=283';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=283';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=283';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=283';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=283';
-import { installBeasts } from './beasts.js?v=283';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=283';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=283';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=283';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=284';
+import { TerrainMap, WALL } from './terrain.js?v=284';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=284';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=284';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=284';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=284';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=284';
+import { installBeasts } from './beasts.js?v=284';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=284';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=284';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=284';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -111,6 +111,7 @@ export class World {
     this.stats = null; // team battle record, see beginBattle()
     this.onDebrisLand = null;
     this.speciesCounts = {};
+    this.sideSpecies = {}; // side -> how many of each unit it has
     this.mode = 'free'; // 'free' | 'team'
     this.started = false;
     this.grids = new Map(); // side -> targeting grid
@@ -494,6 +495,7 @@ export class World {
     this.started = false;
     this.counts = {};
     this.speciesCounts = {};
+    this.sideSpecies = {};
     this.centroids.clear();
   }
 
@@ -513,9 +515,12 @@ export class World {
     }
     this.counts = {};
     this.speciesCounts = {};
+    this.sideSpecies = {};
     for (const u of this.units) {
       if (u.dead) continue;
       this.speciesCounts[u.species] = (this.speciesCounts[u.species] || 0) + 1;
+      const mine = this.sideSpecies[u.side] || (this.sideSpecies[u.side] = {});
+      mine[u.species] = (mine[u.species] || 0) + 1;
       // (one tunnelling underground is in nobody's sight or reach)
       if (!u.buried) this.grids.get(u.side)[this.cellRow(u.y) * this.cols + this.cellCol(u.x)].push(u);
       this.counts[u.side] = (this.counts[u.side] || 0) + 1;
