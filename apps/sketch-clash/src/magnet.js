@@ -9,12 +9,18 @@
 //  - Robo, Shield and Jet Troopers are his to do as he likes with: he floats them about him, packs them into his
 //    crushing piles and throws them at people. Other metal enemies he hoists up and slams down.
 //  - With enough metal he rises up and whirls it all round himself in a storm.
+//  - Gunpoint: their guns fly out and ring a whole group of them, cock, and all go off together.
+//  - Iron Fist: the weapons build themselves into a great fist that punches through their ranks.
+//  - Steel Rain: up into the sky they all go, hang there point down, and come plunging back.
+//  - Iron Binds: weapons wrap themselves round enemies and haul them into the air, squeezing, before dashing them down.
+//  - A robot held long enough he crumples into a cube of metal, which he keeps and hurls about.
+//  He keeps hold of things: what he throws he hauls back, and he only lets go when he has finished with them.
 //  - Arrows, stars, bombs and rockets stop in mid-air and go back. (Bullets he cannot take hold of.)
 // Fire, magic and poison go straight past the metal.
-import { TAU, FEET, K } from './config.js?v=289';
-import { drawLayer } from './sprites.js?v=289';
-import { drawGatlingBarrels } from './art_units.js?v=289';
-import { interrupt } from './bubble.js?v=289';
+import { TAU, FEET, K } from './config.js?v=290';
+import { drawLayer } from './sprites.js?v=290';
+import { drawGatlingBarrels } from './art_units.js?v=290';
+import { interrupt } from './bubble.js?v=290';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -34,6 +40,8 @@ const ARMS = {
   ninja: { mass: 2.5, use: 'blade', long: 9 },
   roman: { mass: 2.5, use: 'blade', long: 10 },
   knight: { mass: 3, use: 'blade', long: 12 },
+  // what is left of a robot he has crumpled: heavy, and thrown about like a cannonball
+  cube: { mass: 12, use: 'blade', long: 6, damage: 85, knock: 300, cool: [2.4, 3.2] },
 };
 // the robots he takes over whole, gun and all
 const PUPPETS = { trooper: true, shieldtrooper: true, jettrooper: true };
@@ -63,8 +71,9 @@ function setUp(u) {
   if (u.arsenal) return;
   const m = u.def.magnet;
   Object.assign(u, {
-    arsenal: [], bots: [], ammo: [], act: null, block: null, threat: null, hover: 0, orbitA: Math.random() * TAU,
-    takeCd: m.take.first, crushCd: m.crush.first, stormCd: m.storm.first, slamCd: m.slam.first, throwCd: 1,
+    arsenal: [], bots: [], binds: [], ammo: [], act: null, block: null, threat: null, hover: 0, orbitA: Math.random() * TAU,
+    takeCd: m.take.first, throwCd: 1, gap: 0, used: {}, moveCount: 0,
+    cd: Object.fromEntries(MOVE_ORDER.map((k) => [k, m[k].first])),
     crushes: 0, sinceTake: 0, guardT: 0, guardDir: u.facing || 1, pull: 0, catchTok: m.catch.burst,
   });
 }
@@ -315,6 +324,7 @@ export function scatterScrap(world, u) {
   u.hover = 0;
   // (any robots in his grip are let go on the next step)
   u.bots = [];
+  u.binds = [];
 }
 
 // ---------------------------------------------------------------- their own guns, turned on them
@@ -368,18 +378,9 @@ function shoot(world, u, p, mark) {
   }
 }
 
-// `crowd`: with more guns than he can work at once, each has to wait longer for its turn
-function runGun(world, u, p, dt, crowd) {
+// what is still coming out of a gun: the rest of a burst, or the rest of a gout of flame
+function runTail(world, u, p, dt) {
   const a = ARMS[p.kind];
-  p.fireT -= dt;
-  p.lookT -= dt;
-  if (p.lookT <= 0 || (p.mark && (p.mark.dead || p.mark.buried))) {
-    p.lookT = rand(0.16, 0.26);
-    p.mark = pickMark(world, u, p, a.range);
-  }
-  const mark = p.mark;
-  const want = mark ? Math.atan2(mark.y - p.y, mark.x - p.x) : u.facing > 0 ? 0 : Math.PI;
-  p.aim = turnTo(p.aim, want, dt * (mark ? 12 : 5));
   const way = p.aim;
   const m = { x: p.x + Math.cos(way) * a.long, y: p.y + Math.sin(way) * a.long };
   if (p.shots > 0) {
@@ -413,6 +414,22 @@ function runGun(world, u, p, dt, crowd) {
       world.hurt(o, a.damage * dt, o.x, o.y, 'burn', u);
     });
   }
+}
+
+// `crowd`: with more guns than he can work at once, each has to wait longer for its turn
+function runGun(world, u, p, dt, crowd) {
+  const a = ARMS[p.kind];
+  p.fireT -= dt;
+  p.lookT -= dt;
+  if (p.lookT <= 0 || (p.mark && (p.mark.dead || p.mark.buried))) {
+    p.lookT = rand(0.16, 0.26);
+    p.mark = pickMark(world, u, p, a.range);
+  }
+  const mark = p.mark;
+  const want = mark ? Math.atan2(mark.y - p.y, mark.x - p.x) : u.facing > 0 ? 0 : Math.PI;
+  p.aim = turnTo(p.aim, want, dt * (mark ? 12 : 5));
+  const way = p.aim;
+  runTail(world, u, p, dt);
   if (p.fireT <= 0 && mark && !mark.dead && !(p.shots > 0) && angleOff(want, way) < 0.25) {
     shoot(world, u, p, mark);
     p.fireT = a.cool * crowd * rand(0.85, 1.2);
@@ -450,7 +467,7 @@ function runBlade(world, u, p, dt) {
   const step = b.speed * dt;
   p.x += (dx / dist) * Math.min(step, dist);
   p.y += (dy / dist) * Math.min(step, dist);
-  p.rot += dt * 24;
+  p.rot += dt * (ARMS[p.kind].knock ? 11 : 24);
   p.front = true;
   p.trail = p.trail || [];
   p.trail.push({ x: p.x, y: p.y, rot: p.rot });
@@ -458,14 +475,19 @@ function runBlade(world, u, p, dt) {
   world.eachEnemyNear(u.side, p.x, p.y, 16, (o) => {
     if (o.buried || p.cut.has(o) || (o.x - p.x) ** 2 + (o.y - 2 - p.y) ** 2 > (o.def.radius + 8) ** 2) return;
     p.cut.add(o);
-    world.hurt(o, b.damage * rand(0.9, 1.1), o.x, o.y, undefined, u);
+    const own = ARMS[p.kind];
+    if (own.knock && !o.def.noKnock) {
+      o.kx += (dx / dist) * own.knock;
+      o.ky += (dy / dist) * own.knock;
+    }
+    world.hurt(o, (own.damage || b.damage) * rand(0.9, 1.1), o.x, o.y, own.knock ? 'blast' : undefined, u);
     if (world.sfx) world.sfx('bite', o.x);
   });
   if (!p.back && (dist <= step || p.t > 0.8)) p.back = true;
   if (p.back && (dist < 8 || p.t > 1.8)) {
     p.state = 'held';
     p.trail = null;
-    p.outCd = rand(...b.cooldown);
+    p.outCd = rand(...(ARMS[p.kind].cool || b.cooldown));
   }
 }
 
@@ -544,6 +566,7 @@ function release(g, again) {
   o.buried = false;
   o.lift = 0;
   o.roll = 0;
+  o.squash = 0;
   o.slamProof = again;
 }
 
@@ -615,8 +638,18 @@ function stepBots(world, u, dt) {
     }
     if (Math.abs(u.x - o.x) > 4) o.facing = u.x > o.x ? 1 : -1;
   });
+  const alone = !u.target;
   u.bots.forEach((g, i) => {
     const o = g.victim;
+    g.age = (g.age || 0) + dt;
+    // held long enough (or with nobody left to throw it at), it is crumpled into a cube, if he has room for another
+    if (g.state === 'float' && !u.act) {
+      const cubes = u.arsenal.filter((p) => p.kind === 'cube').length + u.bots.filter((q) => q.state === 'crumple').length;
+      if ((g.age > c.crumple.after && cubes < c.crumple.most) || (alone && g.age > 1.5)) {
+        Object.assign(g, { state: 'crumple', t: 0, x0: o.x, y0: o.y, l0: o.lift });
+        if (world.sfx) world.sfx('magnet', o.x);
+      }
+    }
     if (g.state === 'thrown') {
       g.t += dt;
       const q = Math.min(1, g.t / g.dur);
@@ -629,9 +662,23 @@ function stepBots(world, u, dt) {
         crater(world, o.x, o.y, c.radius, 10);
         if (world.sfx) world.sfx('slam', o.x);
         hurtHeld(world, g, c.self, u);
-        release(g, c.again);
-        if (!o.dead) o.cdT = Math.max(o.cdT || 0, 1);
+        // he doesn't let go: back it comes
+        if (!g.done) Object.assign(g, { state: 'haul', t: 0, x0: o.x, y0: o.y });
       }
+    } else if (g.state === 'haul') {
+      g.t += dt;
+      const q = smooth(Math.min(1, g.t / 0.5));
+      const to = floatSpot(u, i);
+      o.x = g.x0 + (to.x - g.x0) * q;
+      o.y = g.y0 + (to.y - g.y0) * q;
+      o.lift = to.lift * q + Math.sin(q * Math.PI) * 12;
+      o.roll = g.spin * (1 - q) * TAU;
+      if (q >= 1) {
+        g.state = 'float';
+        o.roll = 0;
+      }
+    } else if (g.state === 'crumple') {
+      crumple(world, u, g, dt);
     } else if (g.state === 'storm' && u.act && u.act.kind === 'storm') {
       const r = stormRadius(u) * 1.02;
       const a = u.orbitA * 2.6 + (i / u.bots.length) * TAU;
@@ -643,6 +690,32 @@ function stepBots(world, u, dt) {
     } else if (g.state === 'storm') g.state = 'float';
   });
   u.bots = u.bots.filter((g) => !g.done);
+}
+
+// Crumpling: the robot is drawn out in front of him and squeezed, smaller and smaller, until it gives
+function crumple(world, u, g, dt) {
+  const c = u.def.magnet.control.crumple;
+  const o = g.victim;
+  g.t += dt;
+  const q = Math.min(1, g.t / c.time);
+  const front = { x: u.x + u.facing * 26, y: u.y - 4, lift: 66 };
+  const near = Math.min(1, dt * 7);
+  o.x += (front.x - o.x) * near + Math.sin(g.t * 47) * q * 0.7;
+  o.y += (front.y - o.y) * near;
+  o.lift += (front.lift - o.lift) * near;
+  o.roll = Math.sin(g.t * 19) * 0.5 * q;
+  o.squash = 1 - 0.55 * q * q;
+  if (Math.random() < dt * 30) world.sparks.push({ x: o.x + rand(-5, 5), y: o.y - o.lift + rand(-5, 5), vx: rand(-90, 90), vy: rand(-90, 60), life: 0.25, max: 0.4 });
+  if (q < 1) return;
+  const at = { x: o.x, y: o.y - o.lift };
+  o.squash = 0;
+  hurtHeld(world, g, 1e6, u);
+  release(g, 0);
+  if (u.arsenal.length < u.def.magnet.max && u.arsenal.filter((p) => p.kind === 'cube').length < c.most) {
+    u.arsenal.push({ kind: 'cube', mass: ARMS.cube.mass, owner: null, holder: u, state: 'fly', t: 0, dur: 0.4, x: at.x, y: at.y, fx: at.x, fy: at.y, rot: 0, spin: 14, aim: 0, fireT: 1, outCd: rand(0.8, 1.4), lookT: 0, kick: 0, shots: 0, front: true, wob: rand(0, TAU), job: null, guard: false });
+  }
+  for (let i = 0; i < 16; i++) world.sparks.push({ x: at.x, y: at.y, vx: rand(-160, 160), vy: rand(-150, 100), life: 0.3, max: 0.4 });
+  if (world.sfx) world.sfx('smash', at.x);
 }
 
 // ---------------------------------------------------------------- crushing
@@ -710,7 +783,7 @@ function startCrush(world, u, t) {
     p.spray = 0;
   }
   const mass = weight(use) + bots.length * k.bot;
-  u.act = { kind: 'crush', shape, items, ...pack(shape, items), mass, phase: 'gather', t: 0, hits: 0, most: shape === 'ball' ? 3 : 2, cx: u.x + u.facing * 6, cy: u.y, cz: 36, gap: 46, tx: t.x, ty: t.y, spin: 0 };
+  u.act = { kind: 'crush', shape, items, ...pack(shape, items), mass, phase: 'gather', t: 0, hits: 0, most: u.def.magnet.crush.strikes[shape], cx: u.x + u.facing * 6, cy: u.y, cz: 36, gap: 46, tx: t.x, ty: t.y, spin: 0 };
   if (world.sfx) world.sfx('magnet', u.x);
   return true;
 }
@@ -743,7 +816,8 @@ function endCrush(u) {
     }
   }
   u.act = null;
-  u.crushCd = rand(...u.def.magnet.crush.cooldown);
+  u.cd.crush = rand(...u.def.magnet.crush.cooldown);
+  u.gap = u.def.magnet.gap;
 }
 
 function strikePile(world, u) {
@@ -803,8 +877,8 @@ function runCrush(world, u, dt) {
   } else if (act.phase === 'hang') {
     // a breath, hanging over them
     if (clap) act.gap += (68 - act.gap) * Math.min(1, dt * 14);
-    else act.cz = high + Math.sin(Math.min(1, act.t / 0.2) * Math.PI) * 6;
-    if (act.t >= (clap ? 0.2 : 0.2)) to('drop');
+    else act.cz = high + Math.sin(Math.min(1, act.t / k.hang) * Math.PI) * 6;
+    if (act.t >= k.hang) to('drop');
   } else if (act.phase === 'drop') {
     const q = Math.min(1, act.t / 0.13);
     if (clap) act.gap = 68 * (1 - q * q) + act.hw * 0.55 * q * q;
@@ -857,40 +931,62 @@ function runSlam(world, u, dt) {
   const o = act.victim;
   act.t += dt;
   if (o.dead || o.bubble !== act) {
-    u.act = null;
+    endMove(u, 'slam');
     return;
   }
   if (Math.abs(o.x - u.x) > 3) u.facing = o.x > u.x ? 1 : -1;
-  if (act.t < s.lift) {
-    o.lift = s.height * smooth(act.t / s.lift);
-    o.x = act.x0 + Math.sin(act.t * 22) * 1.2 * (1 - act.t / s.lift);
-  } else if (act.t < s.lift + s.carry) {
-    if (!act.aimed) {
-      act.aimed = true;
+  const to = (phase) => {
+    act.phase = phase;
+    act.t = 0;
+    act.x0 = o.x;
+    act.y0 = o.y;
+    act.l0 = o.lift;
+  };
+  if (!act.phase) {
+    to('lift');
+    act.blows = 0;
+  }
+  if (act.phase === 'lift') {
+    const q = smooth(Math.min(1, act.t / s.lift));
+    o.lift = act.l0 + (s.height - act.l0) * q;
+    o.x = act.x0 + Math.sin(act.t * 22) * 1.2 * (1 - q);
+    if (act.t >= s.lift) {
       const at = pickKnot(world, u, s.reach + 20, o);
-      if (at) {
-        act.x = at.x;
-        act.y = at.y;
-      }
-      act.x0 = o.x;
-      act.y0 = o.y;
+      to('carry');
+      // (with nobody to bring them down on, down they come a pace off)
+      act.x = at ? at.x : o.x + rand(-45, 45);
+      act.y = at ? at.y : o.y + rand(-22, 22);
     }
-    const q = smooth((act.t - s.lift) / s.carry);
+  } else if (act.phase === 'carry') {
+    // swung over to them in a wide arc, tumbling
+    const q = smooth(Math.min(1, act.t / s.carry));
+    const bow = Math.sin(q * Math.PI) * (act.blows % 2 ? -22 : 22);
     o.x = act.x0 + (act.x - act.x0) * q;
-    o.y = act.y0 + (act.y - act.y0) * q;
-    o.lift = s.height + Math.sin(q * Math.PI) * 12;
-  } else if (act.t < s.lift + s.carry + s.drop) {
-    const q = (act.t - s.lift - s.carry) / s.drop;
-    o.lift = s.height * (1 - q * q);
+    o.y = act.y0 + (act.y - act.y0) * q + bow;
+    o.lift = s.height + Math.sin(q * Math.PI) * 14;
+    o.roll = Math.sin(q * Math.PI) * (act.blows % 2 ? -1.4 : 1.4);
+    if (act.t >= s.carry) to('poise');
+  } else if (act.phase === 'poise') {
+    o.lift = s.height + Math.sin(Math.min(1, act.t / s.poise) * Math.PI) * 9;
+    if (act.t >= s.poise) to('drop');
   } else {
-    smashAt(world, u.side, o.x, o.y, s.radius, s.others, 300, u);
-    crater(world, o.x, o.y, s.radius, 12);
-    hurtHeld(world, act, s.self, u);
-    release(act, 5);
-    if (!o.dead) o.cdT = Math.max(o.cdT || 0, 0.8);
-    u.act = null;
-    u.recoil = 1;
-    if (world.sfx) world.sfx('slam', o.x);
+    const q = Math.min(1, act.t / s.drop);
+    o.lift = s.height * (1 - q * q);
+    o.roll = 0;
+    if (q >= 1) {
+      smashAt(world, u.side, o.x, o.y, s.radius, s.others, 300, u);
+      crater(world, o.x, o.y, s.radius, 12);
+      u.recoil = 1;
+      if (world.sfx) world.sfx('slam', o.x);
+      act.blows++;
+      hurtHeld(world, act, s.self, u);
+      if (act.done || o.dead) endMove(u, 'slam');
+      else if (act.blows >= s.blows) {
+        release(act, 5);
+        o.cdT = Math.max(o.cdT || 0, 0.8);
+        endMove(u, 'slam');
+      } else to('lift');
+    }
   }
 }
 
@@ -935,7 +1031,8 @@ function runStorm(world, u, dt) {
   }
   if (over) {
     u.act = null;
-    u.stormCd = rand(...s.cooldown);
+    u.cd.storm = rand(...s.cooldown);
+    u.gap = u.def.magnet.gap;
     for (const p of u.arsenal) p.fireT = Math.max(p.fireT, 0.4);
     // the robots that went round with it are flung off into whoever is left
     for (const g of u.bots) {
@@ -943,6 +1040,503 @@ function runStorm(world, u, dt) {
       g.state = 'float';
       g.victim.roll = 0;
       hurtHeld(world, g, u.def.magnet.control.pounded, u);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- ending a move
+// whatever weapons a move had borrowed are his to use again, and the next great stroke has to wait a moment
+function endMove(u, kind) {
+  for (const p of u.arsenal) {
+    if (p.job !== 'move') continue;
+    p.job = null;
+    p.trail = null;
+    p.fireT = Math.max(p.fireT, rand(0.25, 0.8));
+  }
+  u.act = null;
+  u.cd[kind] = rand(...u.def.magnet[kind].cooldown);
+  u.gap = u.def.magnet.gap;
+}
+
+// lend some of the weapons in hand to a move
+function borrow(u, list) {
+  for (const p of list) {
+    p.job = 'move';
+    p.guard = false;
+    p.shots = 0;
+    p.spray = 0;
+  }
+  return list;
+}
+
+// the heaviest first, keeping a few back for the block if he has plenty
+const spare = (u, most) => {
+  const mine = held(u);
+  const keep = mine.length >= 16 ? 6 : 0;
+  return [...mine].sort((a, b) => b.mass - a.mass).slice(0, Math.min(most, mine.length - keep));
+};
+
+function countNear(world, u, r) {
+  let n = 0;
+  world.eachEnemyNear(u.side, u.x, u.y, r, (o) => {
+    if (!o.buried && (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= r * r) n += o.def.hp >= 400 ? 2 : 1;
+  });
+  return n;
+}
+
+// ---------------------------------------------------------------- Gunpoint
+const squadGuns = (u) => held(u).filter((p) => ARMS[p.kind].use === 'gun' && p.kind !== 'grenadier');
+
+function startSquad(world, u) {
+  const g = u.def.magnet.squad;
+  const at = pickKnot(world, u, g.range, null);
+  if (!at) return false;
+  // the ring goes round all those bunched together there
+  const bunch = [];
+  world.eachEnemyNear(u.side, at.x, at.y, g.bunch, (o) => {
+    if (!o.buried && (o.x - at.x) ** 2 + (o.y - at.y) ** 2 <= g.bunch ** 2) bunch.push(o);
+  });
+  if (!bunch.length) bunch.push(at);
+  const cx = bunch.reduce((n, o) => n + o.x, 0) / bunch.length;
+  const cy = bunch.reduce((n, o) => n + o.y, 0) / bunch.length;
+  const R = clamp(Math.max(...bunch.map((o) => Math.hypot(o.x - cx, o.y - cy))) + 34, 48, 92);
+  const list = borrow(u, squadGuns(u).slice(0, g.most));
+  u.act = { kind: 'squad', phase: 'out', t: 0, cx, cy, R, list, rounds: 0, cocked: 0 };
+  if (world.sfx) world.sfx('magnet', u.x);
+  return true;
+}
+
+function squadSpot(act, i) {
+  const a = (i / act.list.length) * TAU + 0.35 + act.rounds * 0.05;
+  const x = act.cx + Math.cos(a) * act.R;
+  const y = act.cy - 6 + Math.sin(a) * act.R * 0.56;
+  return { x, y, rot: Math.atan2(act.cy - 2 - y, act.cx - x), front: true };
+}
+
+function runSquad(world, u, dt) {
+  const g = u.def.magnet.squad;
+  const act = u.act;
+  act.t += dt;
+  act.list = act.list.filter((p) => !p.gone && u.arsenal.includes(p));
+  if (!act.list.length) return endMove(u, 'squad');
+  const inside = [];
+  world.eachEnemyNear(u.side, act.cx, act.cy, act.R + 24, (o) => {
+    if (!o.buried) inside.push(o);
+  });
+  act.list.forEach((p, i) => {
+    const spot = squadSpot(act, i);
+    // each picks out the nearest of those inside, and follows them
+    let mark = null;
+    let best = Infinity;
+    for (const o of inside) {
+      const d = (o.x - spot.x) ** 2 + (o.y - spot.y) ** 2;
+      if (d < best) {
+        best = d;
+        mark = o;
+      }
+    }
+    p.mark = mark;
+    const want = mark ? Math.atan2(mark.y - p.y, mark.x - p.x) : spot.rot;
+    p.aim = turnTo(p.aim, want, dt * 16);
+    runTail(world, u, p, dt);
+  });
+  if (act.phase === 'out') {
+    if (act.t >= g.out) {
+      act.phase = 'cock';
+      act.t = 0;
+    }
+  } else if (act.phase === 'cock') {
+    // click, click, click, all the way round
+    while (act.cocked < act.list.length && act.t > act.cocked * (g.cock * 0.6 / act.list.length)) {
+      const p = act.list[act.cocked++];
+      p.kick = 0.55;
+      world.snaps.push({ x: p.x, y: p.y, age: 0, life: 0.18, r: 5 });
+      if (world.sfx) world.sfx('clink', p.x);
+    }
+    if (act.t >= g.cock) {
+      act.phase = 'fire';
+      act.t = g.every;
+    }
+  } else if (act.phase === 'fire') {
+    if (act.t >= g.every) {
+      act.t = 0;
+      if (act.rounds >= g.rounds || !inside.length) {
+        act.phase = 'done';
+      } else {
+        act.rounds++;
+        for (const p of act.list) if (p.mark && !p.mark.dead) shoot(world, u, p, p.mark);
+        world.sfx && world.sfx('boom', act.cx);
+      }
+    }
+  } else if (act.t >= 0.35) return endMove(u, 'squad');
+}
+
+// ---------------------------------------------------------------- Iron Fist
+// where each weapon goes to make the fist, pointing right: [across, down, turned]. The fingers come first, so that
+// even a small one reads as a fist
+const FIST = [
+  // four fingers curled, their front ends rounding off
+  [15, -10.5, 0.05], [18, -3.5, 0], [18, 3.5, 0], [15, 10.5, -0.05],
+  // the knuckles
+  [27, -9.5, 1.15], [30, 0, 1.57], [27, 9.5, 1.99],
+  // the thumb, wrapped across underneath
+  [12, 16, -0.12], [22.5, 12.5, -0.82], [0, 15.5, 0.2],
+  // the rest of the hand, packed solid
+  [2, -10.5, 0], [3, -3.5, 0], [3, 3.5, 0], [2, 10.5, 0],
+  [10, -7, 0], [10, 0, 0], [10, 7, 0], [-11, -7, 1.45], [-11, 6, 1.68], [-6, 0, 0],
+  // the wrist, narrower
+  [-22, -4.5, 0.08], [-22, 4.5, -0.08], [-35, -4.5, 0.02], [-35, 4.5, -0.02], [-47, 0, 0], [-3, -15, 0.12], [-22, 0, 0],
+];
+const FIST_SIZE = 1.12;
+
+function startFist(world, u) {
+  const at = pickKnot(world, u, u.def.magnet.fist.range, null);
+  if (!at) return false;
+  const list = borrow(u, spare(u, FIST.length));
+  const dir = at.x >= u.x ? 1 : -1;
+  u.act = { kind: 'fist', phase: 'form', t: 0, list, mass: weight(list), dir, cx: u.x + dir * 6, cy: u.y - 30, tx: at.x, ty: at.y, punches: 0, hit: new Set(), tilt: 0 };
+  if (world.sfx) world.sfx('magnet', u.x);
+  return true;
+}
+
+function fistSpot(act, i) {
+  const [x, y, turn] = FIST[i % FIST.length];
+  const c = Math.cos(act.tilt);
+  const s = Math.sin(act.tilt);
+  const lx = x * FIST_SIZE * act.dir;
+  const ly = y * FIST_SIZE;
+  const rot = act.dir > 0 ? turn : Math.PI - turn;
+  return { x: act.cx + lx * c - ly * s, y: act.cy + lx * s + ly * c, rot: rot + act.tilt, front: true };
+}
+
+function runFist(world, u, dt) {
+  const f = u.def.magnet.fist;
+  const act = u.act;
+  act.t += dt;
+  const to = (phase) => {
+    act.phase = phase;
+    act.t = 0;
+    act.fx = act.cx;
+    act.fy = act.cy;
+  };
+  const take = () => {
+    const at = pickKnot(world, u, f.range * 1.25, null);
+    if (!at) return false;
+    act.tx = at.x;
+    act.ty = at.y;
+    act.dir = at.x >= act.cx ? 1 : -1;
+    return true;
+  };
+  const lean = () => clamp(Math.atan2(act.ty - act.cy, Math.abs(act.tx - act.cx) + 20), -0.55, 0.55) * act.dir;
+  if (act.phase === 'form') {
+    act.cx = u.x + act.dir * 4;
+    act.cy = u.y - 46 - lift(u) * 0.4;
+    if (act.t >= f.form) to('wind');
+  } else if (act.phase === 'wind') {
+    // drawn back, and held there a moment
+    const q = smooth(Math.min(1, act.t / f.wind));
+    const dx = act.tx - act.fx;
+    const dy = act.ty - act.fy;
+    const len = Math.hypot(dx, dy) || 1;
+    act.cx = act.fx - (dx / len) * 30 * q;
+    act.cy = act.fy - (dy / len) * 30 * q;
+    act.tilt += (lean() - act.tilt) * Math.min(1, dt * 10);
+    if (act.t >= f.wind) {
+      const bx = act.tx - act.cx;
+      const by = act.ty - 4 - act.cy;
+      const far = Math.hypot(bx, by) || 1;
+      to('punch');
+      act.ex = act.tx + (bx / far) * 34;
+      act.ey = act.ty - 4 + (by / far) * 34;
+      act.dur = Math.max(0.16, Math.hypot(act.ex - act.cx, act.ey - act.cy) / f.speed);
+      act.hit.clear();
+      if (world.sfx) world.sfx('whoosh', act.cx);
+    }
+  } else if (act.phase === 'punch') {
+    const q = Math.min(1, act.t / act.dur);
+    act.cx = act.fx + (act.ex - act.fx) * q * q * (2 - q);
+    act.cy = act.fy + (act.ey - act.fy) * q * q * (2 - q);
+    const dx = act.ex - act.fx;
+    const dy = act.ey - act.fy;
+    const len = Math.hypot(dx, dy) || 1;
+    const knuckles = { x: act.cx + (dx / len) * 22, y: act.cy + (dy / len) * 22 + 3 };
+    const damage = Math.min(f.cap, f.base + f.per * act.mass);
+    world.eachEnemyNear(u.side, knuckles.x, knuckles.y, f.reach + 14, (o) => {
+      if (o.buried || act.hit.has(o) || Math.hypot(o.x - knuckles.x, o.y - knuckles.y) > f.reach + o.def.radius) return;
+      act.hit.add(o);
+      if (!o.def.noKnock) {
+        o.kx += (dx / len) * f.knock;
+        o.ky += (dy / len) * f.knock * 0.6;
+      }
+      world.hurt(o, damage * rand(0.9, 1.1), o.x, o.y, 'blast', u);
+    });
+    if (q >= 1) {
+      act.punches++;
+      crater(world, act.tx, act.ty, 34, 14);
+      for (const p of act.list) p.jolt = 1;
+      if (world.sfx) world.sfx('slam', act.cx);
+      to('follow');
+    }
+  } else if (act.phase === 'follow') {
+    if (act.t >= 0.24) {
+      if (act.punches < f.punches && take()) to('wind');
+      else to('home');
+    }
+  } else {
+    const q = smooth(Math.min(1, act.t / 0.35));
+    act.cx = act.fx + (u.x - act.fx) * q;
+    act.cy = act.fy + (u.y - 30 - act.fy) * q;
+    act.tilt *= 1 - Math.min(1, dt * 10);
+    if (act.t >= 0.35) endMove(u, 'fist');
+  }
+}
+
+// ---------------------------------------------------------------- Steel Rain
+function startRain(world, u) {
+  const r = u.def.magnet.rain;
+  const below = [];
+  world.eachEnemyNear(u.side, u.x, u.y, r.range, (o) => {
+    if (!o.buried && (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= r.range ** 2) below.push(o);
+  });
+  if (!below.length) return false;
+  below.sort(() => Math.random() - 0.5);
+  const list = borrow(u, spare(u, r.most));
+  const drops = list.map((p, i) => {
+    const o = below[i % below.length];
+    const jx = i < below.length ? rand(-3, 3) : rand(-17, 17);
+    const jy = i < below.length ? rand(-2, 2) : rand(-9, 9);
+    return { mark: o, jx, jy, x: o.x + jx, y: o.y + jy, sky: Math.max(16, o.y - r.height - (i % 4) * 9), at: i * Math.min(0.075, 1.1 / list.length), down: false, tilt: rand(-0.34, 0.34) };
+  });
+  const cx = below.reduce((n, o) => n + o.x, 0) / below.length;
+  u.act = { kind: 'rain', phase: 'rise', t: 0, list, drops, cx, cy: u.y };
+  if (world.sfx) world.sfx('magnet', u.x);
+  return true;
+}
+
+function rainSpot(act, i) {
+  const d = act.drops[i];
+  if (act.phase === 'rise' || act.phase === 'poise') return { x: d.x + Math.sin(i * 7) * 6, y: d.sky + (act.phase === 'poise' ? Math.sin(act.t * 7 + i) * 1.4 : 0), rot: Math.PI / 2, front: true };
+  const q = clamp((act.t - d.at) / 0.2, 0, 1);
+  if (!d.down) return { x: d.x, y: d.sky + (d.y - 8 - d.sky) * q * q, rot: Math.PI / 2, front: true, snap: true };
+  // stuck in the ground, point first
+  return { x: d.x, y: d.y + FEET - 5, rot: Math.PI / 2 + d.tilt, front: false, snap: true };
+}
+
+function runRain(world, u, dt) {
+  const r = u.def.magnet.rain;
+  const act = u.act;
+  act.t += dt;
+  const follow = () => {
+    for (const d of act.drops) {
+      if (d.down || !d.mark || d.mark.dead || d.mark.buried) continue;
+      d.x += (d.mark.x + d.jx - d.x) * Math.min(1, dt * 7);
+      d.y += (d.mark.y + d.jy - d.y) * Math.min(1, dt * 7);
+    }
+  };
+  if (act.phase === 'rise' || act.phase === 'poise') follow();
+  if (act.phase === 'rise') {
+    if (act.t >= r.rise) {
+      act.phase = 'poise';
+      act.t = 0;
+    }
+  } else if (act.phase === 'poise') {
+    if (act.t >= r.poise) {
+      act.phase = 'fall';
+      act.t = 0;
+      if (world.sfx) world.sfx('whoosh', act.cx);
+    }
+  } else if (act.phase === 'fall') {
+    let all = true;
+    act.drops.forEach((d, i) => {
+      if (d.down) return;
+      if (act.t < d.at + 0.2) {
+        all = false;
+        return;
+      }
+      d.down = true;
+      const p = act.list[i];
+      if (!p || p.gone) return;
+      smashAt(world, u.side, d.x, d.y, r.reach, r.base + r.per * p.mass, 90, u);
+      world.crunches.push({ x: d.x, y: d.y + FEET, age: 0, life: 0.34, r: 12 });
+      for (let k = 0; k < 4; k++) world.puffs.push({ x: d.x + rand(-5, 5), y: d.y + FEET, vx: rand(-26, 26), vy: rand(-14, -3), age: 0, life: rand(0.35, 0.55), size: rand(1.6, 2.6), dust: true });
+      for (let k = 0; k < 3; k++) world.sparks.push({ x: d.x, y: d.y + 4, vx: rand(-90, 90), vy: rand(-110, -20), life: 0.24, max: 0.4 });
+      if (world.sfx) world.sfx('smash', d.x);
+    });
+    if (all) {
+      act.phase = 'stuck';
+      act.t = 0;
+    }
+  } else if (act.t >= r.stuck) {
+    // and out of the ground they are wrenched, back to him
+    for (const p of act.list) {
+      if (p.gone || !u.arsenal.includes(p)) continue;
+      Object.assign(p, { state: 'fly', t: 0, dur: rand(0.34, 0.5), fx: p.x, fy: p.y, spin: rand(16, 24), job: null, trail: null });
+    }
+    endMove(u, 'rain');
+  }
+}
+
+// ---------------------------------------------------------------- Iron Binds
+const bindable = (o) => free(o) && !o.def.noKnock && o.def.hp < 900 && !PUPPETS[o.species] && !o.def.magnet && !(o.slamProof > 0);
+
+function boundCandidates(world, u) {
+  const b = u.def.magnet.bind;
+  const found = [];
+  world.eachEnemyNear(u.side, u.x, u.y, b.range, (o) => {
+    if ((o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= b.range ** 2 && bindable(o)) found.push(o);
+  });
+  // the toughest first
+  return found.sort((a, c) => c.hp - a.hp);
+}
+
+// (it goes on alongside whatever else he is doing: he can hold them and carry on fighting)
+function startBinds(world, u) {
+  const b = u.def.magnet.bind;
+  const room = Math.min(b.most - u.binds.length, Math.floor(held(u).length / b.each));
+  const chosen = boundCandidates(world, u).slice(0, Math.max(0, room));
+  if (!chosen.length) return false;
+  for (const o of chosen) {
+    const pieces = held(u).slice(-b.each);
+    for (const p of pieces) {
+      p.job = 'bind';
+      p.guard = false;
+      p.shots = 0;
+      p.spray = 0;
+    }
+    const g = grip(world, u, o, 'bind', 'bind');
+    u.binds.push({ grip: g, pieces, t: 0, phase: 'wrap', squeezeIn: 0.9, tight: 0 });
+  }
+  u.cd.bind = rand(...b.cooldown);
+  u.gap = u.def.magnet.gap;
+  if (world.sfx) world.sfx('magnet', u.x);
+  return true;
+}
+
+function endBind(world, u, bd, again) {
+  for (const p of bd.pieces) {
+    if (p.job !== 'bind') continue;
+    p.job = null;
+    p.fireT = Math.max(p.fireT, rand(0.2, 0.7));
+  }
+  release(bd.grip, again);
+  u.binds = u.binds.filter((q) => q !== bd);
+}
+
+function stepBinds(world, u, dt) {
+  const b = u.def.magnet.bind;
+  for (const bd of [...u.binds]) {
+    const g = bd.grip;
+    const o = g.victim;
+    bd.pieces = bd.pieces.filter((p) => !p.gone && u.arsenal.includes(p));
+    if (o.dead || g.done || o.bubble !== g || !bd.pieces.length) {
+      endBind(world, u, bd, 1);
+      continue;
+    }
+    bd.t += dt;
+    bd.tight = Math.max(0, bd.tight - dt * 4);
+    if (bd.phase === 'wrap') {
+      o.lift = 5 * Math.min(1, bd.t / b.wrap);
+      o.roll = Math.sin(bd.t * 40) * 0.1;
+      if (bd.t >= b.wrap) {
+        bd.phase = 'hold';
+        bd.t = 0;
+        if (world.sfx) world.sfx('smash', o.x);
+      }
+    } else if (bd.phase === 'hold') {
+      // hauled high and held there, squeezed again and again
+      const want = 30 + Math.sin(u.orbitA * 2 + o.id) * 4;
+      o.lift += (want - o.lift) * Math.min(1, dt * 3.4);
+      o.roll = Math.sin(u.orbitA * 1.7 + o.id) * 0.2 + Math.sin(bd.t * 34) * 0.16 * bd.tight;
+      bd.squeezeIn -= dt;
+      if (bd.squeezeIn <= 0) {
+        bd.squeezeIn = b.every;
+        bd.tight = 1;
+        for (const p of bd.pieces) p.jolt = 0.6;
+        for (let i = 0; i < 6; i++) world.sparks.push({ x: o.x + rand(-6, 6), y: o.y - o.lift + rand(-6, 6), vx: rand(-90, 90), vy: rand(-80, 50), life: 0.24, max: 0.4 });
+        if (world.sfx) world.sfx('clink', o.x);
+        hurtHeld(world, g, b.squeeze, u);
+      }
+      if (bd.t >= b.hold) {
+        const at = pickKnot(world, u, b.range, o);
+        Object.assign(bd, { phase: 'hurl', t: 0, x0: o.x, y0: o.y, l0: o.lift, x: at ? at.x : o.x + rand(-30, 30), y: at ? at.y : o.y + rand(-16, 16) });
+        if (world.sfx) world.sfx('whoosh', o.x);
+      }
+    } else {
+      const q = Math.min(1, bd.t / b.hurl);
+      o.x = bd.x0 + (bd.x - bd.x0) * q;
+      o.y = bd.y0 + (bd.y - bd.y0) * q;
+      o.lift = bd.l0 * (1 - q * q) + Math.sin(q * Math.PI) * 22;
+      o.roll = q * TAU * (bd.x >= bd.x0 ? 1 : -1);
+      if (q >= 1) {
+        smashAt(world, u.side, o.x, o.y, b.radius, b.others, 300, u);
+        crater(world, o.x, o.y, b.radius, 12);
+        if (world.sfx) world.sfx('slam', o.x);
+        hurtHeld(world, g, b.self, u);
+        endBind(world, u, bd, 5);
+        if (!o.dead) o.cdT = Math.max(o.cdT || 0, 0.8);
+      }
+    }
+  }
+}
+
+// the weapons wound round one he has bound
+function bindSpot(bd, i) {
+  const o = bd.grip.victim;
+  const a = (i / bd.pieces.length) * TAU + bd.grip.victim.id;
+  const r = 10.5 - 3.5 * bd.tight;
+  return { x: o.x + Math.cos(a) * r, y: o.y - (o.lift || 0) - 2 + Math.sin(a) * r * 0.9, rot: a + Math.PI / 2 + (i % 2 ? 0.28 : -0.28), front: true };
+}
+
+// ---------------------------------------------------------------- which great stroke next
+const heapOf = (u) => held(u).length + floating(u).length * 3;
+
+const MOVES = {
+  crush: (world, u, t, ctx) => {
+    const k = u.def.magnet.crush;
+    const heap = heapOf(u);
+    if (ctx.dist > k.range || !heap || !(heap >= k.want || (u.sinceTake > k.patience && ctx.inReach === 0))) return false;
+    return startCrush(world, u, t);
+  },
+  fist: (world, u) => held(u).length >= u.def.magnet.fist.need && startFist(world, u),
+  rain: (world, u) => held(u).length >= u.def.magnet.rain.need && countNear(world, u, u.def.magnet.rain.range) >= u.def.magnet.rain.foes && startRain(world, u),
+  squad: (world, u) => squadGuns(u).length >= u.def.magnet.squad.need && countNear(world, u, u.def.magnet.squad.range) >= u.def.magnet.squad.foes && startSquad(world, u),
+  bind: (world, u) => startBinds(world, u),
+  storm: (world, u) => {
+    const s = u.def.magnet.storm;
+    if (heapOf(u) < s.need || countNear(world, u, s.radius + s.near) < s.foes) return false;
+    u.act = { kind: 'storm', t: 0, tick: 0.35, dust: 0 };
+    for (const g of floating(u)) g.state = 'storm';
+    for (const p of u.arsenal) p.guard = false;
+    if (world.sfx) world.sfx('magnet', u.x);
+    return true;
+  },
+  slam: (world, u) => {
+    const s = u.def.magnet.slam;
+    let best = null;
+    let near = s.reach ** 2;
+    world.eachEnemyNear(u.side, u.x, u.y, s.reach, (o) => {
+      const far = (o.x - u.x) ** 2 + (o.y - u.y) ** 2;
+      if (far < near && liftable(o)) {
+        near = far;
+        best = o;
+      }
+    });
+    if (!best) return false;
+    u.act = grip(world, u, best, 'slam', 'slam');
+    if (world.sfx) world.sfx('magnet', best.x);
+    return true;
+  },
+};
+const MOVE_ORDER = ['slam', 'squad', 'bind', 'fist', 'rain', 'crush', 'storm'];
+
+// whichever ready one he has gone longest without, so that he shows them all off in turn
+function nextMove(world, u, t, ctx) {
+  if (u.gap > 0) return;
+  const ready = MOVE_ORDER.filter((k) => u.cd[k] <= 0).sort((a, b) => (u.used[a] || 0) - (u.used[b] || 0));
+  for (const k of ready) {
+    if (MOVES[k](world, u, t, ctx)) {
+      u.used[k] = ++u.moveCount;
+      return;
     }
   }
 }
@@ -986,15 +1580,14 @@ export function stepMagnet(world, u, dt) {
   if (u.threat) u.threat.age += dt;
   u.sinceTake += dt;
   u.takeCd -= dt;
-  u.crushCd -= dt;
-  u.stormCd -= dt;
-  u.slamCd -= dt;
+  for (const k of MOVE_ORDER) u.cd[k] -= dt;
+  if (!u.act) u.gap -= dt;
   u.throwCd -= dt;
   const t = world.acquire(u, dt);
   const storming = !!u.act && u.act.kind === 'storm';
 
   // hanging shots go back once they have hung a moment, or when there are plenty of them
-  if (u.ammo.length && (u.ammo[0].age > m.catch.hold || u.ammo.length >= 9)) sendBack(world, u);
+  if (u.ammo.length && (u.ammo[0].age > m.catch.hold || u.ammo.length >= 12)) sendBack(world, u);
   if (!storming) {
     let guns = 0;
     for (const p of u.arsenal) if (p.state === 'held' && !p.job && ARMS[p.kind].use === 'gun') guns++;
@@ -1012,8 +1605,9 @@ export function stepMagnet(world, u, dt) {
 
   // one of the robots goes flying (even with nobody else left, it is thrown to the ground)
   if (u.throwCd <= 0 && !u.act) {
-    const ready = floating(u);
+    const ready = floating(u).filter((g) => g.age > m.control.hold || !t).sort((a, b) => (a.flungAt || 0) - (b.flungAt || 0));
     if (ready.length) {
+      ready[0].flungAt = world.clock;
       throwBot(world, u, ready[0]);
       u.throwCd = rand(...m.control.cooldown);
     }
@@ -1021,15 +1615,18 @@ export function stepMagnet(world, u, dt) {
 
   // how high he floats: it takes the more of his power the more he is moving
   const kind = u.act && u.act.kind;
-  const rise = kind === 'storm' ? 1.25 : kind ? 0.9 : t && u.arsenal.length + u.bots.length * 2 >= 2 ? 0.55 : 0;
+  const rise = kind === 'storm' || kind === 'rain' ? 1.35 : kind ? 0.9 : t && u.arsenal.length + u.bots.length * 2 >= 2 ? 0.55 : 0;
   u.hover += (rise - u.hover) * Math.min(1, dt * 5);
 
   if (u.act) {
     u.pose = 1;
-    const at = kind === 'crush' ? u.act.cx : kind === 'slam' ? u.act.victim.x : t ? t.x : u.x;
+    const at = kind === 'slam' ? u.act.victim.x : kind === 'fist' ? u.act.tx : kind !== 'storm' ? u.act.cx : t ? t.x : u.x;
     if (Math.abs(at - u.x) > 3) u.facing = at > u.x ? 1 : -1;
     if (kind === 'crush') runCrush(world, u, dt);
     else if (kind === 'slam') runSlam(world, u, dt);
+    else if (kind === 'squad') runSquad(world, u, dt);
+    else if (kind === 'fist') runFist(world, u, dt);
+    else if (kind === 'rain') runRain(world, u, dt);
     else {
       runStorm(world, u, dt);
       // he rides in at them with it
@@ -1068,43 +1665,7 @@ export function stepMagnet(world, u, dt) {
   // let an armful arrive before doing anything grand with it
   if (u.pull > 0) return;
 
-  const mine = held(u);
-  const bots = floating(u);
-  const heap = mine.length + bots.length * 3;
-  const s = m.storm;
-  if (u.stormCd <= 0 && heap >= s.need) {
-    let close = 0;
-    const near = s.radius + s.near;
-    world.eachEnemyNear(u.side, u.x, u.y, near, (o) => {
-      if (!o.buried && (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= near ** 2) close += o.def.hp >= 400 ? 2 : 1;
-    });
-    if (close >= s.foes) {
-      u.act = { kind: 'storm', t: 0, tick: 0.35, dust: 0 };
-      for (const g of bots) g.state = 'storm';
-      for (const p of u.arsenal) p.guard = false;
-      if (world.sfx) world.sfx('magnet', u.x);
-      return;
-    }
-  }
-  if (u.slamCd <= 0) {
-    let best = null;
-    let near = m.slam.reach ** 2;
-    world.eachEnemyNear(u.side, u.x, u.y, m.slam.reach, (o) => {
-      const far = (o.x - u.x) ** 2 + (o.y - u.y) ** 2;
-      if (far < near && liftable(o)) {
-        near = far;
-        best = o;
-      }
-    });
-    if (best) {
-      u.slamCd = rand(...m.slam.cooldown);
-      u.act = grip(world, u, best, 'slam', 'slam');
-      if (world.sfx) world.sfx('magnet', best.x);
-      return;
-    }
-  }
-  const k = m.crush;
-  if (u.crushCd <= 0 && dist <= k.range && heap > 0 && (heap >= k.want || (u.sinceTake > k.patience && inReach === 0))) startCrush(world, u, t);
+  nextMove(world, u, t, { dist, inReach });
 }
 
 // ---------------------------------------------------------------- where each weapon goes
@@ -1257,7 +1818,42 @@ function stepPieces(world, u, dt) {
       p.wall = true;
       continue;
     }
-    if (p.job === 'crush') p.job = null;
+    if (p.job === 'move' && u.act) {
+      const i = u.act.list ? u.act.list.indexOf(p) : -1;
+      if (i >= 0) {
+        const kind = u.act.kind;
+        const to = kind === 'squad' ? squadSpot(u.act, i) : kind === 'fist' ? fistSpot(u.act, i) : rainSpot(u.act, i);
+        const quick = to.snap || (kind === 'fist' && u.act.phase !== 'form') ? 1 : Math.min(1, dt * (kind === 'fist' ? 14 : 10));
+        if (kind === 'rain' && u.act.phase === 'fall' && !u.act.drops[i].down) {
+          p.trail = p.trail || [];
+          p.trail.push({ x: p.x, y: p.y, rot: p.rot });
+          if (p.trail.length > 3) p.trail.shift();
+        } else p.trail = null;
+        p.x += (to.x - p.x) * quick;
+        p.y += (to.y - p.y) * quick;
+        // a gun in the ring points at whoever it has picked out
+        const rot = kind === 'squad' && p.mark && u.act.phase !== 'out' ? p.aim : to.rot;
+        p.rot = turnTo(p.rot, rot, quick >= 1 ? 1 : dt * 16);
+        if (kind !== 'squad') p.aim = p.rot;
+        p.front = to.front;
+        p.wall = true;
+        continue;
+      }
+    }
+    if (p.job === 'bind') {
+      const bd = u.binds.find((q) => q.pieces.includes(p));
+      if (bd) {
+        const to = bindSpot(bd, bd.pieces.indexOf(p));
+        const quick = bd.phase === 'wrap' ? Math.min(1, dt * 11) : 1;
+        p.x += (to.x - p.x) * quick;
+        p.y += (to.y - p.y) * quick;
+        p.rot = turnTo(p.rot, to.rot, quick >= 1 ? 1 : dt * 14);
+        p.front = true;
+        p.wall = true;
+        continue;
+      }
+    }
+    if (p.job) p.job = null;
     const place = places.get(p);
     if (p.state === 'out') {
       continue;
@@ -1300,11 +1896,14 @@ export function stepMagnetFx(world, dt) {
     // whatever took him out of the fight (a bubble, say), he can hold no pile and no robot while it has him
     if (u.buried) {
       if (u.act && u.act.kind === 'crush') endCrush(u);
+      for (const p of u.arsenal) p.job = null;
       u.act = null;
       u.block = null;
       u.bots = [];
+      u.binds = [];
     }
     stepBots(world, u, dt);
+    stepBinds(world, u, dt);
     stepPieces(world, u, dt);
     // a stopped shot skids to a halt in the air
     for (const a of u.ammo) {
@@ -1318,7 +1917,8 @@ export function stepMagnetFx(world, dt) {
   for (const g of world.grips) {
     if (g.done) continue;
     const u = g.magnet;
-    if (u.dead || u.buried || (g.kind === 'slam' ? u.act !== g : !u.bots.includes(g))) {
+    const let_go = g.kind === 'slam' ? u.act !== g : g.kind === 'bind' ? !u.binds.some((q) => q.grip === g) : !u.bots.includes(g);
+    if (u.dead || u.buried || let_go) {
       release(g, 1.2);
       if (u.act === g) u.act = null;
     } else if (g.victim.dead) g.done = true;
@@ -1341,7 +1941,7 @@ export function stepMagnetFx(world, dt) {
       p.lying = null;
       Object.assign(p, { state: 'fly', t: 0, dur: 0.34, fx: L.x, fy: L.y - L.z, x: L.x, y: L.y - L.z, rot: L.rot, spin: rand(18, 26), holder: u, fireT: rand(0.4, 0.9), outCd: rand(0.5, 1.2), shots: 0, spray: 0, trail: null, job: null, guard: false });
       u.arsenal.push(p);
-    } else if (L.age > 7) {
+    } else if (L.age > 10) {
       // nobody has come for it
       L.done = true;
       p.gone = true;
@@ -1417,6 +2017,30 @@ export function drawPiece(g, sprites, kind) {
     return;
   }
   g.lineJoin = 'round';
+  if (kind === 'cube') {
+    // a robot, crumpled: folded plates, a bent strut and its one eye poking out
+    const face = (pts, fill) => {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      solid(g, fill, 0.9);
+    };
+    face([[-7, -4], [-2, -7.5], [6, -5.5], [7.5, 2], [3, 7], [-5, 6], [-7.5, 1]], '#8c80ad');
+    face([[-7, -4], [-2, -7.5], [1, -1.5], [-4, 1]], '#b9add2');
+    face([[1, -1.5], [6, -5.5], [7.5, 2], [2.5, 3]], '#746796');
+    face([[-4, 1], [1, -1.5], [2.5, 3], [3, 7], [-5, 6]], '#5f7a74');
+    g.beginPath();
+    g.arc(3.6, -0.4, 2.2, 0, TAU);
+    solid(g, '#2fe0b4', 0.9);
+    g.beginPath();
+    g.moveTo(-3, -6.6);
+    g.lineTo(-5.5, -10.5);
+    g.lineTo(-2.5, -11);
+    g.strokeStyle = OUT;
+    g.lineWidth = 1;
+    g.stroke();
+    return;
+  }
   g.beginPath();
   if (kind === 'star') {
     for (let i = 0; i < 8; i++) {
@@ -1495,7 +2119,7 @@ export function drawMagnetGround(ctx, sprites, world) {
   }
   ctx.globalAlpha = 1;
   for (const L of world.lying) {
-    ctx.globalAlpha = Math.min(1, (7 - L.age) / 0.8);
+    ctx.globalAlpha = Math.min(1, (10 - L.age) / 0.8);
     piece(ctx, sprites, L.piece.kind, L.x, L.y - L.z, L.rot, 0.85, false);
   }
   ctx.globalAlpha = 1;
@@ -1507,6 +2131,15 @@ export function drawMagnetGround(ctx, sprites, world) {
       const near = 1 - clamp(act.cz / 60, 0, 1);
       const rx = (act.hw || act.half) * (0.75 + 0.35 * near);
       for (const side of act.shape === 'clap' ? [-1, 1] : [0]) shadow(ctx, act.cx + side * act.gap, act.cy + FEET, rx, 0.14 + 0.2 * near);
+    }
+    if (act && act.kind === 'fist') shadow(ctx, act.cx - act.dir * 6, act.cy + FEET + 26, 34, 0.2);
+    if (act && act.kind === 'rain' && (act.phase === 'poise' || act.phase === 'fall')) {
+      // where each is coming down, darker as it comes
+      act.drops.forEach((d) => {
+        if (d.down) return;
+        const q = act.phase === 'fall' ? clamp((act.t - d.at) / 0.2, 0, 1) : 0;
+        shadow(ctx, d.x, d.y + FEET, 4 + 4 * q, 0.14 + 0.2 * q);
+      });
     }
     if (act && act.kind === 'storm') {
       // the dust it scours round him
@@ -1521,9 +2154,45 @@ export function drawMagnetGround(ctx, sprites, world) {
       }
       stormTrails(ctx, u, false);
     }
-    for (const p of u.arsenal) if (!p.front) wielded(ctx, sprites, p, 0.82);
+    for (const p of u.arsenal) if (!p.front) wielded(ctx, sprites, p, p.job === 'move' ? 1.2 : 0.82);
   }
   ctx.restore();
+}
+
+// Steel Rain: a star winks at the point of each as they hang, and each draws a long streak behind it as it drops
+function rainShine(ctx, u, act) {
+  act.list.forEach((p, i) => {
+    const d = act.drops[i];
+    if (!d || p.gone) return;
+    if (act.phase === 'poise') {
+      // one wink apiece, one after another
+      const q = clamp((act.t - (i % 9) * 0.055) / 0.3, 0, 1);
+      const r = Math.sin(q * Math.PI) * 5;
+      if (r <= 0.4) return;
+      const x = p.x;
+      const y = p.y + 10;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.quadraticCurveTo(x, y, x, y - r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.quadraticCurveTo(x, y, x, y + r);
+      ctx.quadraticCurveTo(x, y, x - r, y);
+      ctx.fillStyle = '#ffd84a';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(160, 112, 20, 0.9)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    } else if (act.phase === 'fall' && !d.down && act.t > d.at) {
+      ctx.beginPath();
+      for (const [off, from, to] of [[-3.2, 12, 40], [0, 15, 54], [3.2, 12, 36]]) {
+        ctx.moveTo(p.x + off, p.y - from);
+        ctx.lineTo(p.x + off, p.y - to);
+      }
+      ctx.strokeStyle = 'rgba(78, 86, 116, 0.55)';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    }
+  });
 }
 
 // the pull between his magnet and what he is drawing: fine lines of force bowing out from its two tips
@@ -1566,7 +2235,27 @@ export function drawMagnetAir(ctx, sprites, world) {
     if (act && act.kind === 'slam') lines(ctx, at, act.victim.x, act.victim.y - (act.victim.lift || 0), clock, 1);
     if (act && act.kind === 'crush') lines(ctx, at, act.cx, act.cy + FEET - act.half - act.cz, clock, 0.9);
     if (act && act.kind === 'storm') stormTrails(ctx, u, true);
-    for (const p of u.arsenal) if (p.front) wielded(ctx, sprites, p, p.job ? 1 : p.wall ? 0.98 : 0.82);
+    if (act && act.kind === 'fist' && act.phase === 'punch') {
+      // the rush of it
+      const way = Math.atan2(act.ey - act.fy, act.ex - act.fx);
+      ctx.strokeStyle = 'rgba(86, 90, 110, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (const [off, back, len] of [[-20, 58, 26], [-8, 70, 34], [6, 64, 30], [18, 54, 22]]) {
+        const sx = act.cx - Math.cos(way) * back - Math.sin(way) * off;
+        const sy = act.cy - Math.sin(way) * back + Math.cos(way) * off;
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - Math.cos(way) * len, sy - Math.sin(way) * len);
+      }
+      ctx.stroke();
+    }
+    for (const bd of u.binds) {
+      const o = bd.grip.victim;
+      lines(ctx, at, o.x, o.y - (o.lift || 0), clock, 0.75);
+    }
+    if (act && act.kind === 'fist') lines(ctx, at, act.cx - act.dir * 40, act.cy, clock, 0.8);
+    if (act && act.kind === 'rain') rainShine(ctx, u, act);
+    for (const p of u.arsenal) if (p.front) wielded(ctx, sprites, p, p.job === 'move' && act && (act.kind === 'fist' || act.kind === 'rain') ? 1.2 : p.job === 'bind' ? 0.9 : p.job ? 1 : p.wall ? 0.98 : 0.82);
     for (const a of u.ammo) piece(ctx, sprites, a.kind, a.x, a.y, a.rot, 0.95, false);
   }
   for (const r of world.returns) {

@@ -267,29 +267,44 @@ export const MAGNET = {
     take: { first: 0.3, every: [1.5, 2.1], reach: 220, most: 10, tug: 0.34, fly: 0.36 },
     max: 40, // the most weapons he can hold
     fire: 8, // how many guns he can work at full speed: with more, each waits longer for its turn
-    recall: 1, // seconds a knocked-down weapon lies there before he calls it back
+    recall: 0.35, // seconds a knocked-down weapon lies there before he calls it back
     // arrows, stars, bombs and rockets (never bullets). reach: how near him they must pass; rate: how much he can catch
-    // a second (an arrow counts 1, a bomb 2); burst: how much at once; hold: seconds they hang before going back
-    catch: { reach: 46, rate: 8, burst: 12, most: 18, hold: 0.7, power: 0.9 },
+    // a second (an arrow counts 1, a bomb 2); burst: how much at once; hold: seconds he holds them there before they
+    // go back
+    catch: { reach: 46, rate: 8, burst: 12, most: 18, hold: 2.2, power: 0.9 },
     blades: { range: 170, cooldown: [1.2, 1.9], damage: 28, speed: 360 },
     // the block that stops shots. from: the fewest weapons that make one; share / most: how much of what he holds goes
     // into it; reach: how far out from him it stands; slide: how far up or down it goes; speed: how fast it moves there;
     // wear: the punishment that knocks a weapon out of it
-    block: { from: 4, share: 0.55, most: 18, reach: 31, slide: 26, speed: 200, wear: 130 },
+    block: { from: 4, share: 0.55, most: 18, reach: 31, slide: 26, speed: 200, wear: 340 },
+    gap: 0.8, // the breath he takes between one great stroke and the next
+    // (each great stroke: `first`, seconds before it can first be made; `cooldown`, between one and the next)
     // crushing. want: how much he likes to have for it (a robot counts 3), or less after `patience` seconds with no more
-    // to take; base + per x metal: what each blow does (a gun is about 3, a robot `bot`)
-    crush: { want: 6, patience: 3.5, first: 2.2, cooldown: [2.4, 3.2], range: 260, speed: 330, base: 30, per: 4, cap: 220, knock: 340, bot: 9 },
-    // the robots in his power. reach / most / max: how far, how many at a go and at once; throws one every `cooldown`
-    // seconds: hit and radius, what it does where it lands; self: what it does to the one thrown; pounded: what each
-    // blow of a pile does to one packed into it; again: seconds before one let go can be taken again
-    control: { reach: 230, most: 3, max: 6, rise: 0.4, range: 270, cooldown: [1.2, 1.8], speed: 330, hit: 75, radius: 30, self: 85, pounded: 30, again: 1.6 },
+    // to take; base + per x metal: what each blow does (a gun is about 3, a robot `bot`); hang: seconds the pile is held
+    // over them before each blow; strikes: how many blows each shape deals
+    crush: { want: 6, patience: 3.5, first: 5.5, cooldown: [5, 7], range: 260, speed: 300, hang: 0.45, strikes: { ball: 5, block: 4, clap: 3 }, base: 24, per: 3.2, cap: 180, knock: 300, bot: 9 },
+    // the robots in his power. reach / most / max: how far, how many at a go and at once; every `cooldown` seconds one
+    // he has had at least `hold` seconds is flung and hauled back: hit and radius, what it does where it lands; self:
+    // what it does to the one flung; pounded: what each blow of a pile does to one packed into it; crumple: after how
+    // long one is crushed to a cube, how long that takes, and the most cubes he keeps
+    control: { reach: 230, most: 3, max: 6, rise: 0.4, range: 270, hold: 3, cooldown: [2.8, 3.8], speed: 330, hit: 80, radius: 30, self: 36, pounded: 14, crumple: { after: 11, time: 1.2, most: 3 } },
+    // Gunpoint. need: guns; foes: enemies in range; bunch: how far round the middle one the ring takes in; most: guns in
+    // the ring; out / cock: seconds to get there and to cock; rounds of fire, `every` seconds apart
+    squad: { need: 4, foes: 2, range: 260, bunch: 56, most: 22, out: 0.6, cock: 1.15, rounds: 4, every: 0.45, first: 1.3, cooldown: [10, 13] },
+    // Iron Fist. need: weapons; punches in a row; reach: how wide the knuckles hit; base + per x metal: each punch
+    fist: { need: 8, range: 250, form: 0.65, wind: 0.5, speed: 470, punches: 4, reach: 27, base: 45, per: 2.2, cap: 200, knock: 520, first: 2.4, cooldown: [10, 13] },
+    // Steel Rain. each weapon does base + per x its metal where it comes down; stuck: seconds they stand in the ground
+    rain: { need: 6, foes: 2, range: 280, most: 26, height: 135, rise: 0.55, poise: 0.8, reach: 13, base: 22, per: 9, stuck: 1.3, first: 3.4, cooldown: [10, 13] },
+    // Iron Binds. each: weapons round each one; most: how many at once; hold: seconds in the air, squeezed every `every`
+    bind: { range: 250, each: 4, most: 3, wrap: 0.4, hold: 4.6, every: 0.9, squeeze: 16, hurl: 0.34, self: 55, others: 55, radius: 32, first: 2.6, cooldown: [7, 9] },
     // the storm. need: metal (a robot counts 3); foes: enemies close by (`near` beyond its edge)
-    storm: { need: 8, foes: 2, near: 54, first: 4, cooldown: [10, 13], time: 2.6, radius: 90, every: 0.3, base: 6, per: 1, cap: 30 },
-    // hoisting the other metal enemies. self: what the slam does to them; others: to those they land on
-    slam: { reach: 180, first: 2, cooldown: [5, 6.5], lift: 0.5, carry: 0.55, drop: 0.16, height: 36, self: 100, others: 65, radius: 34 },
+    storm: { need: 8, foes: 2, near: 54, first: 6, cooldown: [14, 18], time: 4.4, radius: 90, every: 0.32, base: 5, per: 0.8, cap: 24 },
+    // hoisting the other metal enemies, and pounding them up and down `blows` times. self: what each blow does to them;
+    // others: to those they land on
+    slam: { reach: 180, first: 2, cooldown: [6, 8], lift: 0.5, carry: 0.6, poise: 0.28, drop: 0.16, blows: 3, height: 38, self: 62, others: 55, radius: 34 },
     // the weapons round him take the blows. per: share stopped by each one; most: the most they stop; knock: a blow
     // this big knocks one away
-    guard: { per: 0.045, most: 0.72, knock: 60 },
+    guard: { per: 0.045, most: 0.72, knock: 160 },
   },
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'magnettrooper'],
 };
