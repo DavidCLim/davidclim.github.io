@@ -1,17 +1,17 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=297';
-import { buildCreatureArt } from './creatures.js?v=297';
-import { buildEggArt } from './art_eggs.js?v=297';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=297';
-import { WaterLayer } from './water.js?v=297';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=297';
-import { Sfx } from './sfx.js?v=297';
-import { World } from './world.js?v=297';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=297';
-import { buildUnitArt, drawDrop } from './art_units.js?v=297';
-import { drawGibbonHatWorn } from './gibbon.js?v=297';
-import { drawGatorHatWorn } from './gator.js?v=297';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=297';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=297';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=298';
+import { buildCreatureArt } from './creatures.js?v=298';
+import { buildEggArt, drawMagicHatWorn } from './art_eggs.js?v=298';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=298';
+import { WaterLayer } from './water.js?v=298';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=298';
+import { Sfx } from './sfx.js?v=298';
+import { World } from './world.js?v=298';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=298';
+import { buildUnitArt, drawDrop } from './art_units.js?v=298';
+import { drawGibbonHatWorn } from './gibbon.js?v=298';
+import { drawGatorHatWorn } from './gator.js?v=298';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=298';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=298';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1311,6 +1311,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.09 * face);
     ctx.scale(face * 0.64, 0.64);
     drawGatorHatWorn(ctx);
+  } else if (g.species === 'magician') {
+    // his tall hat sits on top of the ghost's head, brim clear of its face
+    ctx.translate(face * 0.2, -10);
+    ctx.rotate(-0.06 * face);
+    ctx.scale(face * 0.55, 0.55);
+    drawMagicHatWorn(ctx);
   } else if (g.species !== 'chimera') { // (it had no hat to take with it)
     ctx.translate(0, -8.6);
     ctx.rotate(-0.09 * face);

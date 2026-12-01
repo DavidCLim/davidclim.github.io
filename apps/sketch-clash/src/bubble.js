@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=297';
-import { WALL, WATER } from './terrain.js?v=297';
+import { TAU, FEET } from './config.js?v=298';
+import { WALL, WATER } from './terrain.js?v=298';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -29,7 +29,7 @@ const around = (o) => 14.5 + (o.def.robot ? 3.5 : 0) + (o.def.hp >= 350 ? 2.5 : 
 export function resetBubbleFx(world) {
   world.soap = []; // bubbles on their way
   world.catches = []; // bubbles with someone in them
-  world.pops = []; // splashes
+  world.soapPops = []; // splashes
 }
 
 // where the ring of her wand is as she lets a bubble go
@@ -172,7 +172,7 @@ function blow(world, u) {
 }
 
 function splash(world, x, y, r) {
-  world.pops.push({ x, y, r, age: 0, life: POP, seed: Math.random() * TAU });
+  world.soapPops.push({ x, y, r, age: 0, life: POP, seed: Math.random() * TAU });
   if (world.sfx) world.sfx('pop', x);
 }
 
@@ -369,9 +369,9 @@ export function stepBubbleFx(world, dt) {
     world.soap = world.soap.filter((b) => drift(world, b, dt));
   }
   if (world.catches.length) world.catches = world.catches.filter((c) => carry(world, c, dt));
-  if (world.pops.length) {
-    for (const p of world.pops) p.age += dt;
-    world.pops = world.pops.filter((p) => p.age <= p.life);
+  if (world.soapPops.length) {
+    for (const p of world.soapPops) p.age += dt;
+    world.soapPops = world.soapPops.filter((p) => p.age <= p.life);
   }
 }
 
@@ -479,7 +479,7 @@ export function drawBubbleAir(ctx, world) {
     const squash = Math.sin(c.age * 17) * 0.11 * Math.exp(-c.age * 4.5) + Math.sin(c.age * 4.6 + c.seed) * 0.028;
     drawSoap(ctx, x, y, r, squash);
   }
-  for (const p of world.pops) {
+  for (const p of world.soapPops) {
     const q = p.age / p.life;
     const out = ease(q);
     const fade = 1 - q;

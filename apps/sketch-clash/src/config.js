@@ -603,14 +603,15 @@ export const BUBBLEWITCH = {
   // now and then a huge one, sent where `least` or more stand within `radius` of each other; it takes up to `most`
   big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
-// The Magician (magician.js): a masked showman in a white top hat. He conjures a giant glove that flies off and punches,
-// and his vanishing act whisks him away and leaves doubles of him behind to draw the enemy's fire.
+// The Magician (magician.js): a showman in teal with a flame-coloured feather in his hat. He casts a phoenix that swoops
+// through his enemies, and his vanishing act whisks him away and leaves doubles of him behind to draw the enemy's fire.
 export const MAGICIAN = {
   kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 195, holdDist: 135,
-  cooldownMin: 1.7, cooldownMax: 2.2, castTime: 0.42, egg: true,
-  // the glove. damage: to the one it strikes; splash: to others within `radius` of where it lands; steer: how sharply it
-  // can turn after them (radians a second); size: how near its middle someone must be; scale: how big it is drawn
-  glove: { speed: 300, reach: 240, steer: 2.4, damage: 40, splash: 15, radius: 18, knock: 250, size: 8, scale: 1.05 },
+  cooldownMin: 2.1, cooldownMax: 2.7, castTime: 0.55, egg: true,
+  // the phoenix. damage: to the first it goes through, each one after taking `keep` times as much, `most` in all; burn:
+  // seconds they stay alight; reach: how far it flies; seek: how far ahead it will lean after someone; steer: how
+  // sharply (radians a second); weave: how far it swings from side to side; wide: how near it they must be
+  phoenix: { speed: 210, reach: 260, damage: 30, keep: 0.75, most: 3, burn: 0.6, knock: 90, seek: 90, steer: 3.2, weave: 9, wide: 8, scale: 1.05 },
   // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
   // anyone gets this near (and it is ready); hop: how far off he turns up; doubles: how many he leaves; life: how long
   // they last

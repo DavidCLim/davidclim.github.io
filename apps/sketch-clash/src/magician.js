@@ -1,20 +1,20 @@
-// The Magician. He conjures a giant white glove that flies off and punches, and now and then does his vanishing act: in a puff of smoke he is
+// The Magician. He opens a circle of fire and lets a phoenix out of it, which swoops through his enemies, and now and then does his vanishing act: in a puff of smoke he is
 // somewhere else, and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them
 // apart and waste their attacks on them; each bursts into confetti when it is knocked down or its time is up, which
 // stings those standing close.
-import { TAU, FEET } from './config.js?v=297';
-import { WALL, WATER } from './terrain.js?v=297';
-import { shieldCross, shieldHit } from './shield.js?v=297';
+import { TAU, FEET } from './config.js?v=298';
+import { WALL, WATER } from './terrain.js?v=298';
+import { shieldCross, shieldHit } from './shield.js?v=298';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const CONFETTI = ['#e8384f', '#ffc531', '#3fa7f5', '#5cc95c', '#c25ad8', '#ff8a3a'];
 
 export function resetMagicianFx(world) {
-  world.gloves = []; // giant gloves in the air
-  world.pows = []; // where they land
-  world.glints = []; // the sparkles they leave behind
-  world.confetti = [];
+  world.mgBirds = []; // phoenixes in the air
+  world.mgFlares = []; // bursts of their fire
+  world.mgEmbers = []; // embers
+  world.mgConfetti = [];
 }
 
 function smoke(world, x, y) {
@@ -29,91 +29,104 @@ function shower(world, x, y, n) {
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU);
     const sp = rand(25, 95);
-    world.confetti.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - rand(30, 80), rot: rand(0, TAU), spin: rand(-11, 11), colour: CONFETTI[i % CONFETTI.length], floor: y + FEET + rand(-4, 6), age: 0, life: rand(0.6, 1.1) });
+    world.mgConfetti.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - rand(30, 80), rot: rand(0, TAU), spin: rand(-11, 11), colour: CONFETTI[i % CONFETTI.length], floor: y + FEET + rand(-4, 6), age: 0, life: rand(0.6, 1.1) });
   }
 }
 
-// ---------------------------------------------------------------- the giant glove
-// where it takes shape as he conjures it: beside him and a little above, on the side he faces
-export const GLOVE_AT = { x: 19, y: -13 };
+// ---------------------------------------------------------------- the phoenix
+// where the magic circle opens as he casts: out in front of him, on the side he faces
+export const CAST_AT = { x: 17, y: -6 };
+const TAIL = 18; // how many places it has been that its tail runs back through
 
-function throwGlove(world, u, t) {
-  const g = u.def.glove;
-  const sx = u.x + u.facing * GLOVE_AT.x;
-  const sy = u.y + GLOVE_AT.y;
+function loose(world, u, t) {
+  const m = u.def.phoenix;
+  const sx = u.x + u.facing * CAST_AT.x;
+  const sy = u.y + CAST_AT.y;
   const ang = Math.atan2(t.y - 2 - sy, t.x - sx);
-  world.gloves.push({ x: sx, y: sy, ang, target: t, side: u.side, owner: u, spec: g, gone: 0, age: 0, trail: 0 });
-  if (world.sfx) world.sfx('whoosh', u.x);
+  world.mgBirds.push({ x: sx, y: sy, px: sx, py: sy, ang, head: ang, side: u.side, owner: u, spec: m, gone: 0, age: 0, struck: new Set(), mote: 0, past: [] });
+  world.mgFlares.push({ x: sx, y: sy, age: 0, life: 0.3, r: 15 });
+  if (world.sfx) world.sfx('flame', u.x);
 }
 
-// it lands: whoever it struck takes the full punch, and those packed round them are knocked about too
-function punch(world, k, struck, x, y) {
-  const g = k.spec;
-  const kx = Math.cos(k.ang);
-  const ky = Math.sin(k.ang);
-  world.pows.push({ x, y, age: 0, life: 0.34, turn: rand(0, TAU), r: g.radius });
-  const strike = (o, damage, knock) => {
-    if (!o.def.noKnock) {
-      o.kx += kx * knock;
-      o.ky += ky * knock * 0.7;
+// the next one it hasn't been through yet, somewhere ahead of it
+function ahead(world, k) {
+  let best = null;
+  let bd = k.spec.seek;
+  world.eachEnemyNear(k.side, k.px, k.py, k.spec.seek, (o) => {
+    if (o.buried || k.struck.has(o)) return;
+    const dist = Math.hypot(o.x - k.px, o.y - 2 - k.py);
+    let turn = Math.atan2(o.y - 2 - k.py, o.x - k.px) - k.ang;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    if (dist < bd && Math.abs(turn) < 1.15) {
+      best = o;
+      bd = dist;
     }
-    world.hurt(o, damage * rand(0.9, 1.1), o.x, o.y, undefined, k.owner);
-  };
-  if (struck) strike(struck, g.damage, g.knock);
-  world.eachEnemyNear(k.side, x, y, g.radius + 16, (o) => {
-    if (o === struck || o.buried || Math.hypot(o.x - x, o.y - 2 - y) > g.radius + o.def.radius) return;
-    strike(o, g.splash, g.knock * 0.6);
   });
-  world.hitProps(x, y + 4, g.radius * 0.6, g.damage);
-  if (world.sfx) world.sfx('smash', x);
+  return best;
 }
 
-// false once it has landed
-function flyGlove(world, k, dt) {
-  const g = k.spec;
+// where it ends: a last blaze and a scatter of embers
+function expire(world, k, x, y) {
+  world.mgFlares.push({ x, y, age: 0, life: 0.36, r: 19 });
+  for (let i = 0; i < 14; i++) {
+    const a = rand(0, TAU);
+    const sp = rand(25, 85);
+    world.mgEmbers.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 15, r: rand(1.2, 2.6), age: 0, life: rand(0.3, 0.6) });
+  }
+}
+
+// It swoops in a long weaving line, leaning after whoever is ahead, and goes through one after another, setting each
+// alight. Each one it has been through takes a little of its fire. Returns false once it is spent
+function fly(world, k, dt) {
+  const m = k.spec;
+  k.age += dt;
+  const t = ahead(world, k);
+  if (t) {
+    let turn = Math.atan2(t.y - 2 - k.py, t.x - k.px) - k.ang;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    k.ang += clamp(turn, -m.steer * dt, m.steer * dt);
+  }
+  const step = m.speed * Math.min(1, 0.45 + k.age * 3) * dt;
+  // (px, py: the line it follows; it weaves from side to side of that)
+  k.px += Math.cos(k.ang) * step;
+  k.py += Math.sin(k.ang) * step;
+  k.gone += step;
+  const sway = Math.sin(k.gone / 17) * m.weave * Math.min(1, k.gone / 30);
   const wasX = k.x;
   const wasY = k.y;
-  k.age += dt;
-  // it steers a little after the one it was sent at
-  const t = k.target;
-  if (t && !t.dead && !t.buried) {
-    let turn = Math.atan2(t.y - 2 - k.y, t.x - k.x) - k.ang;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    k.ang += clamp(turn, -g.steer * dt, g.steer * dt);
-  }
-  // it gathers speed as it goes
-  const speed = g.speed * Math.min(1, 0.4 + k.age * 3.5);
-  k.x += Math.cos(k.ang) * speed * dt;
-  k.y += Math.sin(k.ang) * speed * dt;
-  k.gone += speed * dt;
-  // gold sparkles are left hanging behind it
-  k.trail -= speed * dt;
-  if (k.trail <= 0) {
-    k.trail = 11;
-    world.glints.push({ x: k.x - Math.cos(k.ang) * 11 + rand(-4, 4), y: k.y - Math.sin(k.ang) * 11 + rand(-4, 4), r: rand(1.8, 3.4), age: 0, life: rand(0.22, 0.4) });
+  k.x = k.px - Math.sin(k.ang) * sway;
+  k.y = k.py + Math.cos(k.ang) * sway;
+  k.head = Math.atan2(k.y - wasY, k.x - wasX);
+  k.past.unshift([k.x, k.y]);
+  if (k.past.length > TAIL) k.past.pop();
+  k.mote -= step;
+  if (k.mote <= 0) {
+    k.mote = 8;
+    world.mgEmbers.push({ x: k.x + rand(-5, 5), y: k.y + rand(-5, 5), vx: rand(-14, 14), vy: rand(-26, -6), r: rand(0.9, 2), age: 0, life: rand(0.3, 0.55) });
   }
   // an energy shield stops it like anything else that comes flying
   const wall = world.shields.length ? shieldCross(world, k.side, wasX, wasY, k.x, k.y) : null;
   if (wall) {
-    shieldHit(world, wall.s, g.damage, wall.x, wall.y);
-    world.pows.push({ x: wall.x, y: wall.y, age: 0, life: 0.34, turn: rand(0, TAU), r: g.radius * 0.7 });
+    shieldHit(world, wall.s, m.damage, wall.x, wall.y);
+    expire(world, k, wall.x, wall.y);
     return false;
   }
-  let hit = null;
-  let best = Infinity;
-  world.eachEnemyNear(k.side, k.x, k.y, g.size + 14, (o) => {
-    const d2 = (o.x - k.x) ** 2 + (o.y - 2 - k.y) ** 2;
-    if (!o.buried && d2 <= (o.def.radius + g.size) ** 2 && d2 < best) {
-      hit = o;
-      best = d2;
+  world.eachEnemyNear(k.side, k.x, k.y, m.wide + 16, (o) => {
+    if (o.buried || k.struck.has(o) || k.struck.size >= m.most) return;
+    if (Math.hypot(o.x - k.x, o.y - 2 - k.y) > o.def.radius + m.wide) return;
+    const damage = m.damage * m.keep ** k.struck.size;
+    k.struck.add(o);
+    world.mgFlares.push({ x: o.x, y: o.y - 3, age: 0, life: 0.28, r: 11 });
+    if (!o.def.noKnock) {
+      o.kx += Math.cos(k.head) * m.knock;
+      o.ky += Math.sin(k.head) * m.knock * 0.7;
     }
+    o.burn = Math.max(o.burn || 0, m.burn);
+    o.burnSrc = k.owner;
+    world.hurt(o, damage * rand(0.9, 1.1), o.x, o.y, 'magic', k.owner);
   });
-  if (hit) {
-    punch(world, k, hit, (k.x + hit.x) / 2, (k.y + hit.y - 2) / 2);
-    return false;
-  }
-  if (k.gone >= g.reach || world.shotBlocked(k.x, k.y + 6, 12)) {
-    punch(world, k, null, k.x, k.y);
+  if (k.struck.size >= m.most || k.gone >= m.reach || world.shotBlocked(k.x, k.y + 6, 12)) {
+    expire(world, k, k.x, k.y);
     return false;
   }
   return true;
@@ -214,7 +227,7 @@ export function stepMagician(world, u, dt) {
       u.castFire = true;
       u.trickCd = rand(d.trick.cooldown[0], d.trick.cooldown[1]);
     } else if (!u.castFire && u.castT <= 0 && u.cdT <= 0 && dist <= d.range) {
-      u.spell = 'glove';
+      u.spell = 'phoenix';
       u.castT = d.castTime;
       u.castFire = true;
     }
@@ -225,7 +238,7 @@ export function stepMagician(world, u, dt) {
         vanish(world, u, t);
         u.cdT = 0.45;
       } else {
-        throwGlove(world, u, t);
+        loose(world, u, t);
         u.cdT = rand(d.cooldownMin, d.cooldownMax);
       }
     }
@@ -261,7 +274,7 @@ export function stepDouble(world, u, dt) {
       u.moving = true;
     }
     if (u.cdT <= 0) {
-      u.spell = 'glove';
+      u.spell = 'phoenix';
       u.castT = 0.4;
       u.castFire = true;
       u.cdT = rand(1.2, 1.9);
@@ -273,12 +286,18 @@ export function stepDouble(world, u, dt) {
 }
 
 export function stepMagicianFx(world, dt) {
-  if (world.gloves.length) world.gloves = world.gloves.filter((k) => flyGlove(world, k, dt));
-  for (const list of [world.pows, world.glints]) for (const e of list) e.age += dt;
-  if (world.pows.some((e) => e.age >= e.life)) world.pows = world.pows.filter((e) => e.age < e.life);
-  if (world.glints.some((e) => e.age >= e.life)) world.glints = world.glints.filter((e) => e.age < e.life);
-  if (!world.confetti.length) return;
-  for (const c of world.confetti) {
+  if (world.mgBirds.length) world.mgBirds = world.mgBirds.filter((k) => fly(world, k, dt));
+  for (const e of world.mgFlares) e.age += dt;
+  if (world.mgFlares.some((e) => e.age >= e.life)) world.mgFlares = world.mgFlares.filter((e) => e.age < e.life);
+  for (const e of world.mgEmbers) {
+    e.age += dt;
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    e.vy += 45 * dt;
+  }
+  if (world.mgEmbers.some((e) => e.age >= e.life)) world.mgEmbers = world.mgEmbers.filter((e) => e.age < e.life);
+  if (!world.mgConfetti.length) return;
+  for (const c of world.mgConfetti) {
     c.age += dt;
     if (c.y < c.floor) {
       // it flutters down
@@ -289,150 +308,216 @@ export function stepMagicianFx(world, dt) {
       c.rot += c.spin * dt;
     }
   }
-  world.confetti = world.confetti.filter((c) => c.age < c.life);
+  world.mgConfetti = world.mgConfetti.filter((c) => c.age < c.life);
 }
 
 // ---------------------------------------------------------------- drawing
-// A white show glove made into a fist, knuckles forward, with a crimson cuff and a gold button. It points the way of
-// `angle` (and is never upside down). About 22 across at size 1
-export function drawGlove(ctx, x, y, angle, size = 1) {
-  if (size <= 0.03) return;
+function glow(ctx, x, y, r, rgb, a) {
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(${rgb}, ${a})`);
+  gr.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+
+// The circle of fire-coloured runes that opens in front of him: two rings turning against each other, round a star.
+// `grown` 0..1
+export function drawMagicCircle(ctx, x, y, grown, turn) {
+  if (grown <= 0.04) return;
+  const r = 11.5 * grown;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angle);
-  if (Math.cos(angle) < 0) ctx.scale(1, -1);
-  ctx.scale(size, size);
-  ctx.lineJoin = 'round';
+  ctx.scale(0.62, 1); // (seen at a slant, standing up facing the way he casts)
+  glow(ctx, 0, 0, r * 1.7, '255, 150, 30', 0.5 * grown);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#1c1a22';
-  ctx.lineWidth = 1.3;
-  // the cuff, flaring at the wrist
-  ctx.fillStyle = '#d62f45';
-  ctx.beginPath();
-  ctx.moveTo(-13.5, -7.4);
-  ctx.lineTo(-6.4, -5.4);
-  ctx.lineTo(-6.4, 5.4);
-  ctx.lineTo(-13.5, 7.4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#ffc531';
-  ctx.beginPath();
-  ctx.arc(-10, 0, 1.7, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  // the hand, with four knuckles down its front
-  ctx.fillStyle = '#fdfcff';
-  ctx.beginPath();
-  ctx.moveTo(-6.4, -6.2);
-  ctx.quadraticCurveTo(-1, -9.6, 5, -8.8);
-  ctx.bezierCurveTo(10.5, -9.4, 11.6, -5.4, 8.8, -4.4);
-  ctx.bezierCurveTo(12.6, -4.2, 12.6, -0.2, 9.2, 0.2);
-  ctx.bezierCurveTo(12.6, 0.6, 12.2, 4.4, 8.4, 4.6);
-  ctx.bezierCurveTo(10.8, 5.6, 9.2, 9, 5, 8.4);
-  ctx.quadraticCurveTo(-1.6, 8.8, -6.4, 6.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // the creases between the fingers
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const [kx, ky] of [[8.8, -4.4], [9.2, 0.2], [8.4, 4.6]]) {
-    ctx.moveTo(kx, ky);
-    ctx.lineTo(kx - 4.4, ky - 0.2);
+  ctx.lineJoin = 'round';
+  for (const [rgb, wide] of [['170, 62, 6', 2.5], ['255, 166, 28', 1.35]]) {
+    ctx.strokeStyle = `rgba(${rgb}, ${Math.min(1, grown * 1.5)})`;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.moveTo(r * 0.68, 0);
+    ctx.arc(0, 0, r * 0.68, 0, TAU);
+    // a plain five-pointed star turning in the middle, like the one on the Wizard's hat
+    for (let i = 0; i <= 10; i++) {
+      const a = turn + (i / 10) * TAU;
+      const far = r * (i % 2 ? 0.26 : 0.58);
+      if (i) ctx.lineTo(Math.cos(a) * far, Math.sin(a) * far);
+      else ctx.moveTo(Math.cos(a) * far, Math.sin(a) * far);
+    }
+    // marks between the rings, turning the other way
+    for (let i = 0; i < 8; i++) {
+      const a = -turn * 1.3 + (i / 8) * TAU;
+      ctx.moveTo(Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76);
+      ctx.lineTo(Math.cos(a) * r * 0.93, Math.sin(a) * r * 0.93);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
-  // the thumb, folded across
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.moveTo(-3.6, 7.6);
-  ctx.bezierCurveTo(-4.4, 2.6, 0.2, 1.6, 4.4, 2.8);
-  ctx.bezierCurveTo(7.4, 3.8, 6.4, 6.8, 3.4, 6.4);
-  ctx.quadraticCurveTo(0.6, 6.2, 0.4, 8.2);
-  ctx.fill();
-  ctx.stroke();
-  // shaded along its underside
-  ctx.strokeStyle = 'rgba(150, 140, 190, 0.55)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(-5, -4.8);
-  ctx.quadraticCurveTo(-3.8, 0, -5, 4.4);
-  ctx.stroke();
   ctx.restore();
 }
 
-// a star with `n` points
-function burst(ctx, x, y, n, out, inner, turn) {
+// one wing: its front edge sweeps out from the shoulder to a high tip, and the back of it is a row of long pointed
+// flight feathers. `lift` -1..1 as it beats: spread wide at 0, drawn in and back at either end
+function wing(ctx, side, lift) {
+  const span = 1 - Math.abs(lift) * 0.3;
+  const back = lift * 3.5;
+  const P = (x, y) => [x - back * (y / 22), side * y * span];
   ctx.beginPath();
-  for (let i = 0; i < n * 2; i++) {
-    const a = turn + (i / (n * 2)) * TAU;
-    const r = i % 2 ? inner : out;
-    if (i) ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    else ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  ctx.moveTo(...P(5, 2));
+  ctx.bezierCurveTo(...P(11, 10), ...P(8, 19), ...P(-3, 24));
+  // down the back of it, feather by feather
+  for (const [tx, ty, nx, ny] of [[-2.5, 18.6, -9, 20], [-5.5, 14.6, -12.6, 14.6], [-6.4, 10.4, -13, 9], [-6, 6.4, -10, 3.6]]) {
+    ctx.quadraticCurveTo(...P(tx + 1.4, ty + 1), ...P(tx, ty));
+    ctx.quadraticCurveTo(...P(tx - 3, ty + 0.4), ...P(nx, ny));
   }
+  ctx.quadraticCurveTo(...P(-6, 2.6), ...P(-3, 1.6));
   ctx.closePath();
 }
 
-export function drawMagicianAir(ctx, world) {
-  if (!world.gloves || (!world.gloves.length && !world.pows.length && !world.glints.length && !world.confetti.length)) return;
-  ctx.save();
+function drawBird(ctx, k) {
+  // its tail: three streamers running back along where it has been
+  const past = k.past;
+  ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const e of world.glints) {
-    const q = e.age / e.life;
-    ctx.globalAlpha = 1 - q * q;
-    burst(ctx, e.x, e.y, 4, e.r * (1.2 - 0.6 * q), e.r * 0.34, 0);
-    ctx.fillStyle = '#ffd447';
-    ctx.fill();
-    ctx.strokeStyle = '#b07400';
-    ctx.lineWidth = 0.5;
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  for (const k of world.gloves) {
-    const size = k.spec.scale * Math.min(1, 0.85 + k.age * 1.4);
-    // two faint copies of it trail behind, and lines of speed
-    for (const back of [2, 1]) {
-      ctx.globalAlpha = 0.34 / back;
-      drawGlove(ctx, k.x - Math.cos(k.ang) * 10 * back, k.y - Math.sin(k.ang) * 10 * back, k.ang, size * (1 - 0.09 * back));
+  if (past.length > 3) {
+    for (const [off, rgb, wide, long] of [[0, '230, 62, 20', 8.5, 1], [-1, '255, 138, 20', 3.6, 0.82], [1, '255, 138, 20', 3.6, 0.82], [0, '255, 214, 70', 3.8, 0.62]]) {
+      const n = Math.max(3, Math.round(past.length * long));
+      // one smooth ribbon, thinning to nothing: up one side of it and back down the other
+      const edge = [[], []];
+      for (let i = 0; i < n; i++) {
+        const q = i / (n - 1);
+        const [ax, ay] = past[Math.max(0, i - 1)];
+        const [bx, by] = past[Math.min(n - 1, i + 1)];
+        const len = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = -(by - ay) / len;
+        const ny = (bx - ax) / len;
+        const mid = off * 7 * q; // (the outer two spread apart as they go)
+        const half = (wide / 2) * (1 - q);
+        const [x, y] = past[i];
+        edge[0].push([x + nx * (mid + half), y + ny * (mid + half)]);
+        edge[1].push([x + nx * (mid - half), y + ny * (mid - half)]);
+      }
+      const [ex, ey] = past[n - 1];
+      const gr = ctx.createLinearGradient(past[0][0], past[0][1], ex, ey);
+      gr.addColorStop(0, `rgba(${rgb}, 0.95)`);
+      gr.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      edge[0].concat(edge[1].reverse()).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.translate(k.x, k.y);
-    ctx.rotate(k.ang);
-    ctx.strokeStyle = 'rgba(120, 112, 168, 0.55)';
+  }
+  const size = k.spec.scale * Math.min(1, 0.55 + k.age * 3);
+  const lift = Math.sin(k.age * 17); // its wings beat
+  ctx.save();
+  ctx.translate(k.x, k.y);
+  ctx.rotate(k.head);
+  if (Math.cos(k.head) < 0) ctx.scale(1, -1);
+  ctx.scale(size, size);
+  glow(ctx, 0, 0, 24, '255, 140, 30', 0.5);
+  // wings: red outside, orange within, gold at the shoulder
+  for (const side of [-1, 1]) {
+    wing(ctx, side, lift);
+    ctx.fillStyle = '#f0531c';
+    ctx.fill();
+    ctx.strokeStyle = '#8c2408';
     ctx.lineWidth = 1.1;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const [off, from, to] of [[-9, -17, -31], [0, -20, -39], [9, -17, -29]]) {
-      ctx.moveTo(from, off * size * 0.8);
-      ctx.lineTo(to, off * size * 0.8);
-    }
     ctx.stroke();
+    ctx.save();
+    ctx.translate(1, 0);
+    ctx.scale(0.68, 0.68);
+    wing(ctx, side, lift);
+    ctx.fillStyle = '#ff9a1f';
+    ctx.fill();
     ctx.restore();
-    drawGlove(ctx, k.x, k.y, k.ang, size);
+    ctx.save();
+    ctx.translate(1.6, 0);
+    ctx.scale(0.38, 0.38);
+    wing(ctx, side, lift);
+    ctx.fillStyle = '#ffe263';
+    ctx.fill();
+    ctx.restore();
   }
-  // where one lands: a jagged white-and-gold burst snapping outwards, and a ring beyond it
-  for (const e of world.pows) {
-    const q = e.age / e.life;
-    const grow = 1 - (1 - Math.min(1, q * 2.2)) ** 2;
-    ctx.globalAlpha = 1 - q * q;
-    burst(ctx, e.x, e.y, 9, e.r * (0.35 + 0.75 * grow), e.r * (0.18 + 0.36 * grow), e.turn);
-    ctx.fillStyle = '#ffc531';
-    ctx.fill();
-    ctx.strokeStyle = '#a4560c';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    burst(ctx, e.x, e.y, 9, e.r * (0.2 + 0.46 * grow) * (1 - 0.4 * q), e.r * (0.1 + 0.22 * grow) * (1 - 0.4 * q), e.turn + 0.2);
-    ctx.fillStyle = '#fffdf4';
-    ctx.fill();
-    ctx.strokeStyle = `rgba(255, 196, 70, ${1 - q})`;
-    ctx.lineWidth = 2.4 * (1 - q) + 0.3;
+  // body, neck and head, with a hooked beak and a crest swept back
+  ctx.fillStyle = '#ff8a1a';
+  ctx.strokeStyle = '#8c2408';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-9, 0);
+  ctx.quadraticCurveTo(-2, -5.4, 5, -2.6);
+  ctx.quadraticCurveTo(8, -6, 12, -3.6);
+  ctx.quadraticCurveTo(13.6, -2.6, 13.4, -1.2);
+  ctx.lineTo(18, 0.6);
+  ctx.quadraticCurveTo(14.6, 1.4, 12.6, 2.4);
+  ctx.quadraticCurveTo(8, 4.2, 4, 3.2);
+  ctx.quadraticCurveTo(-3, 5, -9, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(9, -4);
+  ctx.quadraticCurveTo(3, -9.5, -4, -8.4);
+  ctx.quadraticCurveTo(1.6, -7, 3, -5.4);
+  ctx.quadraticCurveTo(-0.6, -5.6, -3.4, -4);
+  ctx.quadraticCurveTo(3, -4.4, 6.4, -2.8);
+  ctx.fillStyle = '#f0531c';
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff3ad';
+  ctx.beginPath();
+  ctx.ellipse(0.6, 0.2, 6.4, 2.3, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(10.6, -1.5, 1.35, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#5a1404';
+  ctx.beginPath();
+  ctx.arc(11, -1.5, 0.65, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawMagicianAir(ctx, world) {
+  if (!world.mgBirds || (!world.mgBirds.length && !world.mgFlares.length && !world.mgEmbers.length && !world.mgConfetti.length)) return;
+  ctx.save();
+  for (const e of world.mgEmbers) {
+    const fade = 1 - (e.age / e.life) ** 2;
+    ctx.fillStyle = `rgba(232, 84, 14, ${fade})`;
     ctx.beginPath();
-    ctx.arc(e.x, e.y, e.r * (0.6 + 1.05 * grow), 0, TAU);
-    ctx.stroke();
+    ctx.arc(e.x, e.y, e.r * fade + 0.3, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255, 222, 90, ${fade})`;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r * fade * 0.5, 0, TAU);
+    ctx.fill();
   }
-  ctx.globalAlpha = 1;
-  for (const c of world.confetti) {
+  for (const k of world.mgBirds) drawBird(ctx, k);
+  // a burst of flame: a bright heart, and licks of fire flung out round it
+  for (const e of world.mgFlares) {
+    const q = e.age / e.life;
+    const grow = 1 - (1 - q) ** 2;
+    const fade = 1 - q;
+    glow(ctx, e.x, e.y, e.r * (0.5 + 0.9 * grow), '255, 160, 30', 0.85 * fade);
+    ctx.lineCap = 'round';
+    for (const [rgb, wide] of [['226, 70, 16', 2.8], ['255, 206, 60', 1.4]]) {
+      ctx.strokeStyle = `rgba(${rgb}, ${fade})`;
+      ctx.lineWidth = wide * fade + 0.2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + e.x;
+        const from = e.r * (0.2 + 0.75 * grow);
+        const to = e.r * (0.55 + 0.85 * grow);
+        ctx.moveTo(e.x + Math.cos(a) * from, e.y + Math.sin(a) * from);
+        ctx.quadraticCurveTo(e.x + Math.cos(a + 0.28) * to * 0.9, e.y + Math.sin(a + 0.28) * to * 0.9, e.x + Math.cos(a + 0.12) * to, e.y + Math.sin(a + 0.12) * to);
+      }
+      ctx.stroke();
+    }
+  }
+  for (const c of world.mgConfetti) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (c.life - c.age) * 4);
     ctx.translate(c.x, c.y);

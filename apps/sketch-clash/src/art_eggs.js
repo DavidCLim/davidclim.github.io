@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=297';
-import { makeLayer, rr, OUT } from './sprites.js?v=297';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=297';
+import { TAU } from './config.js?v=298';
+import { makeLayer, rr, OUT } from './sprites.js?v=298';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=298';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -580,161 +580,184 @@ function drawBoneSword(g) {
 }
 
 // ------------------------------------------------------------ the Magician
-// A masked showman: a deep ruby egg in a white tail coat with a tall stand-up collar lined in crimson, a black mask over
-// his eyes, a knowing half smile, and a tall white top hat with a crimson band and a gold star.
-const SHOW = { white: '#f7f4fc', shade: '#d6cfe6', crimson: '#d62f45', gold: '#ffc531', night: '#241f30' };
+// A teal egg in a midnight coat edged with flame, a gold monocle on a chain and a fine curled moustache, under a
+// midnight top hat with a flame-coloured band and a long phoenix feather.
+const SHOW = { skin: '#35c6bd', shade: '#17848c', coat: '#14293f', coatLite: '#25476a', flame: '#ff7a1c', ember: '#e23d1c', gold: '#ffc531' };
 
 function drawMagicianBody(g, front, gz) {
-  const cx = front ? 0 : 4.6;
+  const cx = front ? 0 : 4.8;
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // the collar standing up behind him in two sharp wings
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  for (const side of [-1, 1]) {
-    const out = front ? 0 : side < 0 ? 1 : -1.6;
-    const X = (x) => side * (x + out);
-    g.beginPath();
-    g.moveTo(X(11), 15);
-    g.quadraticCurveTo(X(22), 9, X(32), -11);
-    g.quadraticCurveTo(X(23.5), -5.5, X(14), -8);
-    g.closePath();
-    g.fillStyle = SHOW.white;
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(X(17), 6);
-    g.quadraticCurveTo(X(24), 1, X(28.4), -7.4);
-    g.quadraticCurveTo(X(22.6), -3.6, X(17.5), -4.6);
-    g.closePath();
-    g.fillStyle = SHOW.crimson;
-    g.fill();
-  }
-  eggBody(g, '#b92c50', '#79142f');
+  eggBody(g, SHOW.skin, SHOW.shade);
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
-  // his white coat, its lapels cut away over a dark waistcoat
-  g.fillStyle = SHOW.white;
-  g.fillRect(-24, 8.6, 48, 20);
+  // his coat, cut low in a deep V
+  g.fillStyle = SHOW.coat;
   g.beginPath();
-  g.moveTo(cx - 9, 8.6);
-  g.lineTo(cx + 9, 8.6);
-  g.lineTo(cx, 23);
+  g.moveTo(-26, 4);
+  g.quadraticCurveTo(cx - 14, 6, cx, 19.5);
+  g.quadraticCurveTo(cx + 14, 6, 26, 4);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
   g.closePath();
-  g.fillStyle = SHOW.night;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+  // edged with flame
+  g.strokeStyle = SHOW.flame;
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(-24, 6.6);
+  g.quadraticCurveTo(cx - 14, 8.4, cx, 22);
+  g.quadraticCurveTo(cx + 14, 8.4, 24, 6.6);
+  g.stroke();
+  g.restore();
+  // a flame-shaped clasp where the coat closes
+  g.beginPath();
+  g.moveTo(cx, 13);
+  g.bezierCurveTo(cx + 5.4, 18, cx + 4.6, 23, cx, 23);
+  g.bezierCurveTo(cx - 4.6, 23, cx - 5.2, 18.6, cx - 1.8, 16.2);
+  g.quadraticCurveTo(cx - 1.2, 18, cx, 18.2);
+  g.quadraticCurveTo(cx + 1.2, 16.4, cx, 13);
+  g.closePath();
+  g.fillStyle = SHOW.gold;
   g.fill();
   g.strokeStyle = OUT;
   g.lineWidth = 1.2;
   g.stroke();
-  g.beginPath();
-  g.moveTo(-24, 8.6);
-  g.lineTo(24, 8.6);
-  g.stroke();
-  g.fillStyle = SHOW.gold;
-  for (const y of [16.6, 20]) {
-    g.beginPath();
-    g.arc(cx, y, 1, 0, TAU);
-    g.fill();
-  }
-  g.restore();
-  // a crimson bow tie with a gold knot
-  g.fillStyle = SHOW.crimson;
+  const xs = [cx - 7.4, cx + 7.4];
+  bigEyes(g, xs, gz, -3.8, 4.3, 4.4, 1.4, 2.7);
+  // one eyebrow up
   g.strokeStyle = OUT;
-  g.lineWidth = 1.2;
-  for (const side of [-1, 1]) {
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(xs[0] - 4, -9.4);
+  g.quadraticCurveTo(xs[0], -10, xs[0] + 3.8, -8.8);
+  g.moveTo(xs[1] - 3.8, -9.8);
+  g.quadraticCurveTo(xs[1] + 0.4, -12.2, xs[1] + 4.6, -10);
+  g.stroke();
+  // the monocle over his near eye, with its chain looping down to his coat
+  for (const [col, wide] of [[OUT, 3], [SHOW.gold, 1.5]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
     g.beginPath();
-    g.moveTo(cx, 11);
-    g.lineTo(cx + side * 6.8, 7.8);
-    g.lineTo(cx + side * 6.8, 14.2);
-    g.closePath();
-    g.fill();
+    g.arc(xs[1], -3.8, 6.1, 0, TAU);
+    g.moveTo(xs[1] + 5.4, -1);
+    g.bezierCurveTo(xs[1] + 11, 5, xs[1] + 7, 12, cx + 4, 15.4);
     g.stroke();
   }
+  g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  g.lineWidth = 1.1;
   g.beginPath();
-  g.arc(cx, 11, 2.1, 0, TAU);
-  g.fillStyle = SHOW.gold;
-  g.fill();
+  g.arc(xs[1], -3.8, 4.6, Math.PI * 1.12, Math.PI * 1.4);
   g.stroke();
-  // the mask, drawn up to a point at each side
-  g.beginPath();
-  g.moveTo(cx - 16.6, -10.6);
-  g.quadraticCurveTo(cx - 8, -11, cx, -7.4);
-  g.quadraticCurveTo(cx + 8, -11, cx + 16.6, -10.6);
-  g.quadraticCurveTo(cx + 15.4, 2, cx + 7.6, 2.2);
-  g.quadraticCurveTo(cx + 2.4, 2, cx, -1.4);
-  g.quadraticCurveTo(cx - 2.4, 2, cx - 7.6, 2.2);
-  g.quadraticCurveTo(cx - 15.4, 2, cx - 16.6, -10.6);
-  g.closePath();
-  g.fillStyle = SHOW.night;
-  g.fill();
-  g.lineWidth = 1.2;
-  g.stroke();
-  bigEyes(g, [cx - 7.4, cx + 7.4], gz, -3.8, 4.1, 4.2, 1.2, 2.6);
-  // half a smile, higher on one side
+  // a small smile under a fine moustache curled up at both ends
   g.strokeStyle = OUT;
-  g.lineWidth = 1.6;
+  g.lineWidth = 1.4;
   g.beginPath();
-  g.moveTo(cx - 2.6, 4.9);
-  g.quadraticCurveTo(cx + 2, 6.9, cx + 5.8, 3.4);
+  g.arc(cx + 0.4, 5.4, 2.8, Math.PI * 0.2, Math.PI * 0.8);
   g.stroke();
+  g.fillStyle = '#10202e';
+  for (const side of [-1, 1]) {
+    const X = (x) => cx + 0.4 + side * x;
+    g.beginPath();
+    g.moveTo(X(0), 3.2);
+    g.quadraticCurveTo(X(3.4), 1.8, X(6), 3.9);
+    g.quadraticCurveTo(X(9.4), 5.4, X(10), 1.6);
+    g.quadraticCurveTo(X(11.2), 6.6, X(6.4), 6.2);
+    g.quadraticCurveTo(X(3), 5.8, X(0), 4.9);
+    g.closePath();
+    g.fill();
+  }
   drawTopHat(g, 0);
 }
 
-// a tall white top hat, tipped back a little, with a crimson band and a gold star on it
+// a midnight top hat with a curled brim, leaning back, with a flame-coloured band and a long feather swept up out of it
 function drawTopHat(g, cx) {
   g.save();
   g.translate(cx, -12.5);
-  g.rotate(-0.1);
+  g.rotate(-0.13);
   g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the feather, behind the crown: red, with an orange middle and a gold heart, and an eye near its tip
+  for (const [fill, k] of [[SHOW.ember, 1], [SHOW.flame, 0.66], [SHOW.gold, 0.3]]) {
+    g.save();
+    g.translate(-9, -8);
+    g.beginPath();
+    g.moveTo(0, 1);
+    g.bezierCurveTo(-8 * k - 5, -4, -17 - 3 * k, -13 + 4 * (1 - k), -22 * (0.5 + 0.5 * k), -28 * (0.45 + 0.55 * k));
+    g.bezierCurveTo(-9 * k - 3, -26 * k, -2 + 5 * k, -16 * k - 3, 3 * k + 1, -3);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    if (k === 1) {
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.3;
+      g.stroke();
+    }
+    g.restore();
+  }
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
-  g.fillStyle = SHOW.white;
+  g.fillStyle = SHOW.coat;
   g.beginPath();
-  g.moveTo(-12.4, -2);
-  g.lineTo(-14, -27);
-  g.quadraticCurveTo(0, -31, 14, -27);
-  g.lineTo(12.4, -2);
+  g.moveTo(-12.2, -2);
+  g.quadraticCurveTo(-10.6, -13, -13.6, -24.6);
+  g.quadraticCurveTo(0, -30.4, 13.6, -24.6);
+  g.quadraticCurveTo(10.6, -13, 12.2, -2);
   g.closePath();
   g.fill();
   g.stroke();
-  // shaded down one side
-  g.fillStyle = SHOW.shade;
+  g.strokeStyle = SHOW.coatLite;
+  g.lineWidth = 2.4;
   g.beginPath();
-  g.moveTo(5.4, -28.6);
-  g.quadraticCurveTo(10, -28.4, 13.2, -26.8);
-  g.lineTo(11.7, -3);
-  g.lineTo(5, -3.6);
-  g.closePath();
-  g.fill();
-  g.fillStyle = SHOW.crimson;
+  g.moveTo(-7.8, -22.4);
+  g.quadraticCurveTo(-6.4, -17, -7.2, -13);
+  g.stroke();
+  // the band, its top edge licking up like flames
   g.beginPath();
-  g.moveTo(-13, -11.6);
-  g.quadraticCurveTo(0, -13.4, 13, -11.6);
-  g.lineTo(12.4, -3.4);
-  g.quadraticCurveTo(0, -5, -12.4, -3.4);
+  g.moveTo(-12, -3.2);
+  g.lineTo(-11.6, -10);
+  for (const [px, py] of [[-8, -8.4], [-5, -13.4], [-1.6, -8.8], [2.4, -14.6], [5.4, -8.8], [8.6, -12.6], [11.6, -9]]) g.lineTo(px, py);
+  g.lineTo(12, -3.2);
+  g.quadraticCurveTo(0, -5, -12, -3.2);
   g.closePath();
+  g.fillStyle = SHOW.flame;
   g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
   g.stroke();
-  g.fillStyle = SHOW.gold;
-  star5(g, 1.5, -8.2, 4.4, 1.95);
-  g.fill();
-  g.lineWidth = 0.9;
-  g.stroke();
+  // the brim, turned up at its ends
   g.lineWidth = 1.5;
-  g.fillStyle = SHOW.white;
   g.beginPath();
-  g.ellipse(0, -0.6, 22, 3.9, 0, 0, TAU);
+  g.moveTo(-22.5, -4.6);
+  g.quadraticCurveTo(-18, -6.4, -13, -3);
+  g.quadraticCurveTo(0, -5.2, 13, -3);
+  g.quadraticCurveTo(18, -6.4, 22.5, -4.6);
+  g.quadraticCurveTo(18, 3.6, 0, 3.2);
+  g.quadraticCurveTo(-18, 3.6, -22.5, -4.6);
+  g.closePath();
+  g.fillStyle = SHOW.coat;
   g.fill();
   g.stroke();
   g.restore();
 }
 
-// his wand, black with white ends, held in a white glove. Origin: his grip
+// the same hat as his ghost wears it: the origin is the middle of the brim
+export function drawMagicHatWorn(g) {
+  g.save();
+  g.translate(0, 12.5);
+  drawTopHat(g, 0);
+  g.restore();
+}
+
+// his wand, midnight with gold ends and a flame-coloured crystal at its tip, held in a midnight glove. Origin: his grip
 function drawMagicWand(g) {
   g.lineCap = 'round';
-  for (const [col, wide, from, to] of [[OUT, 5.6, 7, -30], ['#2b2636', 3.4, 7, -30], ['#fbfaf5', 3.4, -22, -30], ['#fbfaf5', 3.4, 7, 4]]) {
+  for (const [col, wide, from, to] of [[OUT, 5.6, 7, -27], ['#14293f', 3.4, 7, -27], ['#ffc531', 3.4, -23, -27], ['#ffc531', 3.4, 7, 4.4]]) {
     g.strokeStyle = col;
     g.lineWidth = wide;
     g.beginPath();
@@ -742,9 +765,25 @@ function drawMagicWand(g) {
     g.lineTo(0, to);
     g.stroke();
   }
+  g.lineJoin = 'round';
   g.beginPath();
-  g.arc(0, 0, 4.6, 0, TAU);
-  g.fillStyle = '#fbfaf5';
+  g.moveTo(0, -35);
+  g.lineTo(4.2, -29.6);
+  g.lineTo(0, -25.4);
+  g.lineTo(-4.2, -29.6);
+  g.closePath();
+  g.fillStyle = '#ff7a1c';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.stroke();
+  g.fillStyle = '#fff0a8';
+  g.beginPath();
+  g.arc(-0.9, -30.4, 1.3, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(0, 0, 4.6, 0, Math.PI * 2);
+  g.fillStyle = '#25476a';
   g.fill();
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
@@ -756,8 +795,8 @@ export const MAGIC_WAND = 30;
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
   magician(g) {
-    g.scale(0.58, 0.58);
-    g.translate(0, 26);
+    g.scale(0.54, 0.54);
+    g.translate(5, 27);
     drawTopHat(g, 0);
   },
   bubblewitch(g) {
@@ -800,7 +839,7 @@ const GHOSTS = {
     g.stroke();
   }],
   bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
-  magician: ['#f7f4fc', '#d6cfe6', () => {}],
+  magician: ['#e8f8f6', '#bfe2de', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -838,10 +877,11 @@ export function buildEggArt() {
       staffPink: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#ff62ea')),
     },
     magician: {
-      feet: feetSet('#241f30'),
-      torso: makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
-      torsoAngry: makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
-      torsoSide: GAZE3.map((gz) => makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, gz))),
+      feet: feetSet('#14293f'),
+      // (room above for the feather)
+      torso: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
+      torsoAngry: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
+      torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, gz))),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
     },
     bubblewitch: {

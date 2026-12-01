@@ -1,22 +1,22 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=297';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=297';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=297';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=297';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND } from './art_eggs.js?v=297';
-import { drawMagicianAir, drawGlove, GLOVE_AT } from './magician.js?v=297';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=297';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=297';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=297';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=297';
-import { drawMalfAir, limpPose } from './malf.js?v=297';
-import { drawShieldAir } from './shield.js?v=297';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=297';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=297';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=297';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=297';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=297';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=297';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=297';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=298';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=298';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=298';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=298';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND } from './art_eggs.js?v=298';
+import { drawMagicianAir, drawMagicCircle, CAST_AT } from './magician.js?v=298';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=298';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=298';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=298';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=298';
+import { drawMalfAir, limpPose } from './malf.js?v=298';
+import { drawShieldAir } from './shield.js?v=298';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=298';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=298';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=298';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=298';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=298';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=298';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=298';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2482,10 +2482,10 @@ function drawBubbleWitch(ctx, dpr, sprites, u) {
   }
 }
 
-const MAGICIAN_CAPE = { cloth: '#f7f4fc', lining: '#d62f45', hem: '#ffc531', spot: null, stars: false };
+const MAGICIAN_CAPE = { cloth: '#14293f', lining: '#e23d1c', hem: '#ff8a1c', spot: null, stars: false };
 
-// The Magician (and his doubles, who look just the same): to attack, he raises his wand while a giant glove swells into
-// being beside him, drawn back to strike, and flicks the wand forward as it goes; for the vanishing act he whirls his cape out and raises the wand while stars circle it
+// The Magician (and his doubles, who look just the same): to attack, he circles his wand while a ring of fire runes
+// opens in front of him, then thrusts the wand through it and a phoenix bursts out; for the vanishing act he whirls his cape out and raises the wand while stars circle it
 function drawMagician(ctx, dpr, sprites, u) {
   const A = sprites.magician;
   const dead = !!u.tilt;
@@ -2500,14 +2500,12 @@ function drawMagician(ctx, dpr, sprites, u) {
     const sweep = trick ? 0.3 + 0.9 * p : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
     drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (trick ? 15 : moving ? 11 : 2.7)), MAGICIAN_CAPE);
   });
-  const tilt = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : casting ? 0.35 - 0.75 * p : 0.35 + flash * 0.75;
-  if (casting && !trick) {
-    // the glove takes shape, then pulls back before it flies
-    const grown = Math.min(1, p * 1.7);
-    const back = p > 0.6 ? ((p - 0.6) / 0.4) ** 2 * 5 : 0;
-    botGlow(ctx, GLOVE_AT.x - back, GLOVE_AT.y, 9 + 9 * grown, '255, 205, 70', 0.5 * (1 - p * 0.5));
-    drawGlove(ctx, GLOVE_AT.x - back, GLOVE_AT.y, 0, 1.05 * grown * (1 + Math.sin(grown * Math.PI) * 0.18));
-  }
+  // (casting, he draws a ring in the air with it before thrusting it forward)
+  const stir = casting && !trick ? Math.sin(p * TAU * 1.5) * 0.42 * (1 - p) - 0.2 : 0;
+  const tilt = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : casting ? 0.35 + stir : 0.35 + flash * 0.9;
+  // the circle opens as he casts, and flashes shut as the bird leaves it
+  const ring = casting && !trick ? Math.min(1, p * 1.35) : u.spell === 'phoenix' ? flash : 0;
+  if (ring > 0.04) drawMagicCircle(ctx, CAST_AT.x, CAST_AT.y, ring * (1 + (casting ? 0 : (1 - flash) * 0.5)), clock * 3.4);
   ctx.translate(19 * K, 10 * K);
   ctx.rotate(tilt);
   const top = -MAGIC_WAND * K;
