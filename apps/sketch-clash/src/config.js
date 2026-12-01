@@ -668,9 +668,10 @@ export const DRUID = {
   // after is worth
   whip: { first: 0.7, cooldown: [4.2, 5.2], range: 205, reach: 50, arc: 5.4, rumble: 0.34, rise: 0.2, wind: 0.22, sweep: 0.34, rest: 0.22, sink: 0.3, damage: 40, knock: 170, again: 1.2, stack: 0.1 },
   // spore mushrooms. range; count: how many at a time; apart: how far from one another; swell: seconds till they burst;
-  // radius: how far the burst and its cloud reach; burst: damage; cloud: seconds the cloud hangs; every / spore: what it
+  // radius: how far the burst and its gas reach; burst: damage; cloud: seconds it goes on breathing gas out; sink: how
+  // long it then takes to go back into the ground; every / spore: what it
   // does to whoever stays in it
-  shrooms: { first: 3, cooldown: [7.6, 9], range: 215, count: 3, apart: 21, swell: 0.95, radius: 25, burst: 17, again: 0.8, stack: 0.32, cloud: 1.5, every: 0.45, spore: 4, size: 0.9 },
+  shrooms: { first: 3, cooldown: [7.6, 9], range: 215, count: 3, apart: 21, swell: 0.95, radius: 25, burst: 17, again: 0.8, stack: 0.32, cloud: 1.5, sink: 1.05, every: 0.45, spore: 4, size: 0.9 },
   // the leaf wall. near: it springs up when an enemy is this close (or he is hit); ahead: how far in front of him; half:
   // how far it reaches up and down the field; hp: what it takes to flatten it; thorns / every / prick / knock: what it
   // does to whoever pushes against it

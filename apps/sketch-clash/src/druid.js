@@ -3,15 +3,15 @@
 //                     wrap round them: held fast, they can neither move nor attack, but everyone else can still shoot them
 //   root whip         one thick tree root breaks out of the ground by the enemy, winds back, sweeps right round in a
 //                     great arc that knocks everyone in its way flying, and sinks away again
-//   spore mushrooms   fat toadstools pop up among them, swell, and burst into soft clouds of spores that go on hurting
-//                     whoever stays in them
+//   spore mushrooms   fat toadstools pop up among them, swell, and breathe their spores out in swirls of gas that go on
+//                     hurting whoever stays in them; then they sag and wriggle back down into the ground
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=316';
-import { WALL, WATER } from './terrain.js?v=316';
-import { interrupt, tooHeavy } from './bubble.js?v=316';
-import { popLamp } from './genie.js?v=316';
+import { TAU, K, FEET } from './config.js?v=317';
+import { WALL, WATER } from './terrain.js?v=317';
+import { interrupt, tooHeavy } from './bubble.js?v=317';
+import { popLamp } from './genie.js?v=317';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -22,7 +22,7 @@ export function resetDruidFx(world) {
   world.drRoots = []; // places where the soil is cracking and vines are about to come up
   world.drVines = []; // the vines round each one they hold
   world.drWhips = []; // great roots sweeping round
-  world.drShrooms = []; // mushrooms, and the clouds they leave
+  world.drShrooms = []; // mushrooms, and the gas they give off
   world.drWalls = [];
   world.drBits = []; // leaves and crumbs of earth in the air
 }
@@ -243,7 +243,8 @@ function growShrooms(world, u) {
   const plant = (x, y) => {
     if (placed.length >= m.count || x < 10 || x > world.w - 10 || y < 14 || y > world.h - 12 || !soil(world, x, y)) return;
     if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < m.apart)) return;
-    const p = { shroom: true, x, y, age: -placed.length * 0.16, risen: false, burst: false, tick: 0, seed: rand(0, TAU), spec: m, side: u.side, owner: u };
+    // (with a lot of them about already, this one makes do with fewer, bigger billows of gas)
+    const p = { shroom: true, x, y, age: -placed.length * 0.16, risen: false, burst: false, tick: 0, seed: rand(0, TAU), few: world.drShrooms.length >= 8, spec: m, side: u.side, owner: u };
     placed.push(p);
     world.drShrooms.push(p);
   };
@@ -471,7 +472,8 @@ function lashing(world, w, dt) {
   return false;
 }
 
-// One mushroom: up it pops, swells, and bursts (at `swell`) into a cloud that hangs for `cloud` seconds
+// One mushroom: up it pops, swells, and lets go (at `swell`), breathing gas out for `cloud` seconds. Then it takes
+// `sink` seconds to go back down into the ground
 function puffing(world, p, dt) {
   p.age += dt;
   if (p.age < 0) return true;
@@ -498,7 +500,19 @@ function puffing(world, p, dt) {
     return true;
   }
   const since = p.age - m.swell;
-  if (since >= m.cloud) return false;
+  // (it throws up earth as it screws its way down, and lets out one last puff as the ground closes over it)
+  if (since >= m.cloud + m.sink * 0.34 && since < m.cloud + m.sink * 0.82) {
+    p.crumb = (p.crumb || 0) - dt;
+    if (p.crumb <= 0) {
+      p.crumb = 0.07;
+      scatter(world, p.x + rand(-7, 7), p.y + FEET, 2, 38, EARTH, 'earth');
+    }
+  }
+  if (since >= m.cloud + m.sink) {
+    scatter(world, p.x, p.y + FEET - 2, 4, 35, EARTH, 'earth');
+    scatter(world, p.x, p.y + FEET - 4, 5, 45, SPORES, 'spore');
+    return false;
+  }
   p.tick -= dt;
   if (p.tick <= 0 && since < m.cloud - 0.3) {
     p.tick = m.every;
@@ -846,12 +860,12 @@ export function drawWhipUnit(ctx, dpr, w) {
 }
 
 // a toadstool: cream stalk, gills, and a round violet cap with pale green spots. `plump` swells the cap, `flat` squashes
-// it down as it bursts
-function toadstool(ctx, x, foot, size, plump, flat, lean) {
+// it down (or, below nothing, draws it up tall); `squat` squashes the whole of it, stalk and all
+function toadstool(ctx, x, foot, size, plump, flat, lean, squat = 0, fold = 0) {
   ctx.save();
   ctx.translate(x, foot);
   ctx.rotate(lean);
-  ctx.scale(size, size);
+  ctx.scale(size * (1 + squat * 0.22), size * (1 - squat * 0.3));
   ctx.lineJoin = 'round';
   // the stalk, wider at its foot
   ctx.beginPath();
@@ -880,7 +894,7 @@ function toadstool(ctx, x, foot, size, plump, flat, lean) {
   ctx.stroke();
   // the cap
   ctx.translate(0, -8.6 + flat * 2.2);
-  ctx.scale(plump * (1 + flat * 0.35), plump * (1 - flat * 0.55));
+  ctx.scale(plump * (1 + flat * 0.35) * (1 - fold * 0.46), plump * (1 - flat * 0.55) * (1 + fold * 0.16));
   const edge = EDGE / (size * plump);
   // its underside, with the gills
   ctx.beginPath();
@@ -926,87 +940,283 @@ function toadstool(ctx, x, foot, size, plump, flat, lean) {
   ctx.restore();
 }
 
+// gas goes out in waves, one every WAVE seconds, the first the biggest
+const WAVE = 0.24;
+const waves = (m) => Math.floor((m.cloud - 0.4) / WAVE) + 1;
+
+// How the mushroom is holding itself `since` it let go: it crushes right down, springs up tall, pumps with every wave of
+// gas like a pair of bellows, going slack as it empties. Then it droops, draws itself up as its cap folds shut like an
+// umbrella, and wriggles and screws itself down into the ground
+function shroomPose(p) {
+  const m = p.spec;
+  const since = p.age - m.swell;
+  const pose = { flat: 0, squat: 0, slack: 0, fold: 0, lean: 0, down: 0, glow: 0, closing: 0, poof: 0 };
+  if (since < 0) return pose;
+  if (since < 0.1) pose.flat = 0.95 * smooth(since / 0.1);
+  else if (since < 0.5) {
+    const q = (since - 0.1) / 0.4;
+    pose.flat = 0.95 * (1 - q) ** 2 * Math.cos(q * Math.PI * 1.5);
+  }
+  pose.squat = Math.max(-0.3, pose.flat * 0.7);
+  const n = Math.floor(since / WAVE);
+  if (n > 0 && n < waves(m)) {
+    const bump = Math.sin(Math.PI * Math.min(1, (since / WAVE - n) / 0.65));
+    pose.flat += bump * 0.34;
+    pose.squat += bump * 0.2;
+    pose.glow = bump;
+  } else if (n === 0) pose.glow = 1 - since / WAVE;
+  pose.slack = smooth(since / m.cloud);
+  const q = clamp((since - m.cloud) / m.sink, 0, 1);
+  if (q > 0) {
+    const sag = smooth(q / 0.18);
+    pose.fold = smooth((q - 0.17) / 0.19);
+    pose.down = smooth((q - 0.34) / 0.48);
+    pose.flat += sag * 0.4 * (1 - pose.fold);
+    pose.squat += sag * 0.18 * (1 - pose.fold) - pose.fold * 0.2 * (1 - pose.down);
+    pose.lean = Math.sin(pose.down * TAU * 1.75) * 0.28 * (1 - pose.down * 0.35);
+    pose.closing = smooth((q - 0.83) / 0.1);
+    pose.poof = clamp((q - 0.82) / 0.18, 0, 1);
+  }
+  return pose;
+}
+
 export function drawShroomUnit(ctx, dpr, p) {
   if (p.age < 0) return;
   const m = p.spec;
   const since = p.age - m.swell;
-  if (since > 0.5) return; // only the cloud is left
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const x = p.x;
   const ground = p.y + FEET + 1;
   const pop = Math.min(1.12, spring(Math.min(1, p.age / 0.28)));
   // it swells, heaving a little more each time, until it can hold no more
   const full = smooth((p.age - 0.24) / (m.swell - 0.24));
-  const heave = Math.sin(p.age * 17) * 0.045 * full;
-  const flat = since > 0 ? smooth(since / 0.16) : 0;
-  const gone = since > 0 ? smooth((since - 0.18) / 0.3) : 0;
-  const open = Math.min(1, p.age / 0.06) * (1 - smooth((gone - 0.7) / 0.3));
+  const heave = since < 0 ? Math.sin(p.age * 17) * 0.045 * full : 0;
+  const pose = shroomPose(p);
+  const open = Math.min(1, p.age / 0.06) * (1 - pose.closing);
+  // the gas on the far side of it
+  gas(ctx, p, false);
   hole(ctx, x, ground, 8.6, open);
+  churn(ctx, x, ground, pose.down, false);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x - 30, ground - 50, 60, 50.6);
+  ctx.rect(x - 30, ground - 60, 60, 60.6);
   ctx.clip();
   const size = m.size * (0.35 + 0.65 * pop);
-  const drop = (1 - pop) * 9 + gone * 17;
+  const drop = (1 - pop) * 9 + pose.down * 24;
+  const plump = 1 + full * 0.26 - pose.slack * 0.2 + heave;
   // a little one beside it
-  toadstool(ctx, x + 7.2, ground + drop * 0.7, size * 0.5, 1 + full * 0.12, flat * 0.7, 0.28);
-  toadstool(ctx, x - 0.6, ground + drop, size, 1 + full * 0.26 + heave, flat, -0.05);
+  toadstool(ctx, x + 7.2, ground + drop * 0.7, size * 0.5, 1 + full * 0.12 - pose.slack * 0.1, pose.flat * 0.7, 0.28 - pose.lean * 0.8, pose.squat * 0.7, pose.fold);
+  toadstool(ctx, x - 0.6, ground + drop, size, plump, pose.flat, -0.05 + pose.lean, pose.squat, pose.fold);
+  // the light of the gas pouring out from under its cap
+  if (pose.glow > 0.02) {
+    const r = 11 * size;
+    ctx.globalAlpha = 0.75 * pose.glow;
+    ctx.drawImage(puff('pale'), x - 0.6 - r, ground - 9.5 * size - r * 0.36, r * 2, r * 0.72);
+    ctx.globalAlpha = 1;
+  }
   ctx.restore();
-  clods(ctx, x, ground, 0.9, open);
+  clods(ctx, x, ground, 0.9 * (1 + 0.12 * Math.sin(Math.PI * pose.down)), open);
+  churn(ctx, x, ground, pose.down, true);
+  // the ground shuts over it, and the last of its breath pops out
+  if (pose.poof > 0 && pose.poof < 1) {
+    const q = pose.poof;
+    const fade = 1 - q;
+    for (const [dx, up, kind] of [[-5, 7, 'violet'], [0, 13, 'lime'], [5, 8, 'violet']]) stamp(ctx, kind, x + dx * (0.4 + q), ground - 2 - up * q, 3 + 5 * q, 0.8 * fade);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = `rgba(214, 248, 96, ${0.9 * fade})`;
+    ctx.lineWidth = 1.6 * fade + 0.5;
+    ctx.beginPath();
+    ctx.ellipse(x, ground, 4 + 13 * q, (4 + 13 * q) * 0.42, 0, 0, TAU);
+    ctx.stroke();
+  }
 }
 
-// a soft round puff, made once and stamped wherever one is wanted
-let puffPicture = null;
-function puff() {
-  if (puffPicture) return puffPicture;
+// the loose earth wheeling round the hole as it screws itself down; `front` picks the half in front of it
+function churn(ctx, x, ground, down, front) {
+  if (down <= 0.02 || down >= 0.98) return;
+  const strength = Math.sin(Math.PI * down);
+  const wide = 13 - 4 * down;
+  ctx.lineJoin = 'round';
+  const thick = 2.2 * Math.min(1, strength * 1.5);
+  for (let n = 0; n < 3; n++) {
+    // each streak is one smooth shape, thin at its tail and thick at its head, cut off where it goes behind
+    const from = down * TAU * 2.4 + (n / 3) * TAU;
+    const edges = [[], []];
+    const flush = () => {
+      if (edges[0].length > 1) {
+        ctx.beginPath();
+        edges[0].concat(edges[1].reverse()).forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+        ctx.fillStyle = '#a9794c';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = FINE * 1.3;
+        ctx.stroke();
+        ctx.fill();
+      }
+      edges[0] = [];
+      edges[1] = [];
+    };
+    for (let i = 0; i <= 14; i++) {
+      const a = from + (i / 14) * 1.4;
+      if (Math.sin(a) >= 0 !== front) {
+        flush();
+        continue;
+      }
+      const half = (thick / 2) * Math.sin(Math.PI * Math.min(1, (i / 14) * 0.86 + 0.02));
+      edges[0].push([x + Math.cos(a) * (wide + half), ground + 0.6 + Math.sin(a) * (wide + half) * 0.4]);
+      edges[1].push([x + Math.cos(a) * (wide - half), ground + 0.6 + Math.sin(a) * (wide - half) * 0.4]);
+    }
+    flush();
+  }
+}
+
+// soft round puffs, each colour made once and stamped wherever it is wanted
+const PUFFS = { lime: ['188, 226, 66', '168, 208, 70'], violet: ['172, 112, 218', '150, 96, 200'], pale: ['240, 255, 176', '214, 244, 120'] };
+const puffPictures = {};
+function puff(kind) {
+  if (puffPictures[kind]) return puffPictures[kind];
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
+  const [mid, rim] = PUFFS[kind];
   const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  f.addColorStop(0, 'rgba(190, 228, 70, 0.95)');
-  f.addColorStop(0.6, 'rgba(178, 214, 74, 0.6)');
-  f.addColorStop(1, 'rgba(170, 206, 80, 0)');
+  f.addColorStop(0, `rgba(${mid}, 0.95)`);
+  f.addColorStop(0.62, `rgba(${rim}, 0.62)`);
+  f.addColorStop(1, `rgba(${rim}, 0)`);
   g.fillStyle = f;
   g.fillRect(0, 0, 64, 64);
-  puffPicture = c;
+  puffPictures[kind] = c;
   return c;
 }
 
-// the cloud a mushroom bursts into: soft puffs rolling slowly outward, with spores drifting round in them
-function sporeCloud(ctx, p) {
+const stamp = (ctx, kind, x, y, r, alpha) => {
+  if (alpha <= 0.01) return;
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.drawImage(puff(kind), x - r, y - r * 0.74, r * 2, r * 1.48);
+};
+
+// The gas: each wave rolls out from under the cap in every direction at once, billowing as it goes and swirling round,
+// with a pale curl of it trailing behind every other billow. `front` picks the half that is nearer than the mushroom
+function gas(ctx, p, front) {
   const m = p.spec;
   const since = p.age - m.swell;
   if (since < 0) return;
-  const out = 1 - (1 - Math.min(1, since / 0.4)) ** 3;
-  const fade = Math.min(1, (m.cloud - since) / 0.55);
-  if (fade <= 0) return;
   const x = p.x;
-  const y = p.y + FEET - 7;
-  const img = puff();
-  for (let n = 0; n < 7; n++) {
-    const a = p.seed + n * 2.4 + since * 0.45 * (n % 2 ? 1 : -1);
-    const far = n ? m.radius * (0.34 + (n % 3) * 0.17) * out : 0;
-    const r = m.radius * (n ? 0.5 - (n % 3) * 0.06 : 0.66) * (0.35 + 0.65 * out) + since * 1.5;
-    const px = x + Math.cos(a) * far;
-    const py = y + Math.sin(a) * far * 0.5 - since * (2 + (n % 3));
-    ctx.globalAlpha = 0.5 * fade;
-    ctx.drawImage(img, px - r, py - r * 0.74, r * 2, r * 1.48);
+  const ground = p.y + FEET + 1;
+  const last = waves(m);
+  ctx.save();
+  // (square-cut ends, so that where one see-through length of a wisp meets the next there is no dot)
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
+  for (let k = 0; k < last; k++) {
+    const age = since - k * WAVE;
+    const life = k ? 0.95 : 1.15;
+    if (age <= 0 || age >= life) continue;
+    const q = age / life;
+    const many = p.few ? (k ? 5 : 7) : k ? 7 : 10;
+    const fat = p.few ? 1.16 : 1;
+    const reach = m.radius * (k ? 1 : 1.18);
+    const born = Math.min(1, age / 0.07);
+    // where one billow of this wave is when it has gone `t` of its way out
+    const at = (n, t) => {
+      const out = 1 - (1 - t) ** 3;
+      const a = p.seed + (n / many) * TAU + k * 0.47 + out * 1.35;
+      const far = 5 + (reach - 5) * out;
+      return [x + Math.cos(a) * far, ground - 9.5 + 4.5 * out - t * t * 6 + Math.sin(a) * far * 0.5, Math.sin(a), out];
+    };
+    for (let n = 0; n < many; n++) {
+      const [px, py, side, out] = at(n, q);
+      if (side >= 0 !== front) continue;
+      const r = ((k ? 3.4 : 4.6) + (k ? 6.8 : 9) * out) * fat;
+      const alpha = born * (1 - q) ** 0.9;
+      const kind = (n + k) % 3 === 0 ? 'violet' : 'lime';
+      // (thinner on the near side, where it lies over whoever is standing in it)
+      stamp(ctx, kind, px, py, r, (front ? 0.46 : 0.66) * alpha);
+      stamp(ctx, 'pale', px - r * 0.18, py - r * 0.24, r * 0.5, (front ? 0.34 : 0.5) * alpha);
+      if (n % 2) continue;
+      // a wisp drawn out behind it, thickening toward its head, where it rolls over into a curl
+      const line = [];
+      for (let i = 0; i <= 6; i++) line.push(at(n, Math.max(0, q - 0.3 * (1 - i / 6))));
+      let [hx, hy] = line[6];
+      let heading = Math.atan2(hy - line[5][1], hx - line[5][0]);
+      for (let i = 0, step = r * 0.24; i < 9; i++, step *= 0.86) {
+        heading += 0.5;
+        hx += Math.cos(heading) * step;
+        hy += Math.sin(heading) * step;
+        line.push([hx, hy]);
+      }
+      ctx.strokeStyle = kind === 'violet' ? 'rgb(128, 70, 180)' : 'rgb(108, 158, 34)';
+      // (in three lengths, end to end: its faint tail, the full of it, and the curl)
+      for (const [from, to, strength] of [[0, 3, 0.4], [3, 10, 1], [10, 15, 0.7]]) {
+        ctx.globalAlpha = 0.62 * alpha * strength;
+        ctx.lineWidth = 0.35 + 0.78 * strength;
+        ctx.beginPath();
+        ctx.moveTo(line[from][0], line[from][1]);
+        for (let i = from + 1; i <= to; i++) ctx.lineTo(line[i][0], line[i][1]);
+        ctx.stroke();
+      }
+    }
+    // and a plume of it puffing up out of the top
+    if (front) {
+      const up = Math.min(1, age / 0.85);
+      if (up < 1) {
+        for (let n = 0; n < 3; n++) {
+          const sway = Math.sin(up * 4 + k * 2 + n * 2.1);
+          const px = x + (n - 1) * (2 + 7 * up) + sway * 2.4 * up;
+          const py = ground - 20 - up * (k ? 17 : 24) + Math.abs(n - 1) * 4 * up;
+          stamp(ctx, n === 1 ? 'lime' : 'violet', px, py, (k ? 2.6 : 3.6) + 5.6 * up, 0.5 * born * (1 - up));
+        }
+      }
+    }
   }
-  ctx.globalAlpha = fade;
-  for (let n = 0; n < 10; n++) {
-    const a = p.seed + n * 2.4 + since * (0.9 - (n % 4) * 0.12);
-    const far = m.radius * (0.2 + ((n * 7) % 10) / 12.5) * out;
-    const px = x + Math.cos(a) * far;
-    const py = y + Math.sin(a) * far * 0.55 - since * (3 + (n % 5)) - Math.sin(since * 3 + n) * 1.5;
+  // spores wheeling round in it and drifting up
+  if (front) {
+    const out = 1 - (1 - Math.min(1, since / 0.5)) ** 3;
+    const fade = clamp((m.cloud + 0.45 - since) / 0.6, 0, 1);
+    for (let n = 0; n < 12; n++) {
+      if (fade <= 0) break;
+      const a = p.seed + n * 2.4 + since * (1.5 - (n % 4) * 0.2);
+      const far = m.radius * (0.25 + ((n * 7) % 12) / 13) * out;
+      const px = x + Math.cos(a) * far;
+      const py = ground - 8 + Math.sin(a) * far * 0.5 - since * (2.5 + (n % 5)) - Math.sin(since * 3 + n) * 1.5;
+      ctx.globalAlpha = fade;
+      ctx.beginPath();
+      ctx.arc(px, py, n % 3 ? 0.85 : 1.35, 0, TAU);
+      ctx.fillStyle = SPORES[n % 3];
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(62, 50, 78, 0.7)';
+      ctx.lineWidth = FINE * 0.55;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// under everyone: the ring that rushes out along the ground as it lets go, and the stain of the gas lying there
+function gasGround(ctx, p) {
+  const m = p.spec;
+  const since = p.age - m.swell;
+  if (since < 0) return;
+  const x = p.x;
+  const ground = p.y + FEET + 1;
+  const spread = 1 - (1 - Math.min(1, since / 0.45)) ** 3;
+  const lie = clamp((m.cloud + 0.4 - since) / 0.7, 0, 1);
+  if (lie > 0) {
+    const r = m.radius * (0.4 + 0.75 * spread);
+    ctx.globalAlpha = 0.34 * lie;
+    ctx.drawImage(puff('lime'), x - r, ground - r * 0.44, r * 2, r * 0.88);
+    ctx.globalAlpha = 1;
+  }
+  for (const [late, colour, wide] of [[0, '214, 248, 96', 3.2], [0.12, '170, 108, 220', 2.2]]) {
+    const q = (since - late) / 0.45;
+    if (q <= 0 || q >= 1) continue;
+    const r = 5 + m.radius * 1.2 * (1 - (1 - q) ** 3);
+    ctx.strokeStyle = `rgba(${colour}, ${0.9 * (1 - q)})`;
+    ctx.lineWidth = wide * (1 - q) + 0.6;
     ctx.beginPath();
-    ctx.arc(px, py, n % 3 ? 0.85 : 1.35, 0, TAU);
-    ctx.fillStyle = SPORES[n % 3];
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(62, 50, 78, 0.7)';
-    ctx.lineWidth = FINE * 0.55;
+    ctx.ellipse(x, ground, r, r * 0.45, 0, 0, TAU);
     ctx.stroke();
   }
-  ctx.globalAlpha = 1;
 }
 
 const CLUMP = [[-3, -17, -0.9], [4, -14, -0.2], [-4, -9, -2.5], [3.5, -6, 0.35], [-3.5, -1, 2.9], [4, 2, 0.15], [-4.5, 7, -2.8], [3, 9, 0.7], [-1, 14, 2.2], [1, -11, -1.6], [-1, -4, -2], [1.5, 4.5, -0.8], [0, 11, 1.3], [0, -19, -1.57]];
@@ -1075,10 +1285,11 @@ export function drawWallUnit(ctx, dpr, w) {
 
 // under the units: the ground cracking open where vines are about to come through
 export function drawDruidGround(ctx, world) {
-  if (!world.drRoots || (!world.drRoots.length && !world.drWhips.length)) return;
+  if (!world.drRoots || (!world.drRoots.length && !world.drWhips.length && !world.drShrooms.length)) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  for (const p of world.drShrooms) gasGround(ctx, p);
   // (a bigger heave and longer cracks where the great root is coming)
   for (const w of world.drWhips) {
     if (w.age >= w.spec.rumble) continue;
@@ -1131,11 +1342,11 @@ export function drawDruidGround(ctx, world) {
   ctx.restore();
 }
 
-// over the units: the spore clouds, then leaves, spores and crumbs of earth
+// over the units: the near side of the spore gas, then leaves, spores and crumbs of earth
 export function drawDruidAir(ctx, world) {
   if (!world.drBits || (!world.drBits.length && !world.drShrooms.length)) return;
   ctx.save();
-  for (const p of world.drShrooms) sporeCloud(ctx, p);
+  for (const p of world.drShrooms) gas(ctx, p, true);
   for (const b of world.drBits) {
     ctx.globalAlpha = Math.min(1, (b.life - b.age) * 4);
     if (b.kind === 'spore') {
