@@ -6,9 +6,9 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=304';
-import { WALL } from './terrain.js?v=304';
-import { interrupt, tooHeavy } from './bubble.js?v=304';
+import { TAU, K, FEET } from './config.js?v=305';
+import { WALL } from './terrain.js?v=305';
+import { interrupt, tooHeavy } from './bubble.js?v=305';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -386,8 +386,10 @@ function whirl(world, w, dt) {
 }
 
 // ---------------------------------------------------------------- the quicksand at work
-function release(o, pit) {
-  if (o.mired === pit) o.mired = null;
+function release(world, o, pit) {
+  if (o.mired !== pit) return;
+  o.mired = null;
+  o.gnDry = world.clock + pit.spec.again; // (a breather, so that one pit can't hand them straight on to the next)
 }
 
 function churn(world, p, dt) {
@@ -397,7 +399,7 @@ function churn(world, p, dt) {
   // whoever steps (or is knocked) into it is caught
   if (!ending && p.age > 0.15) {
     world.eachEnemyNear(p.side, p.x, p.y, m.radius + 16, (o) => {
-      if (o.buried || o.swept || o.mired || !free(o) || tooHeavy(o)) return;
+      if (o.buried || o.swept || o.mired || o.gnDry > world.clock || !free(o) || tooHeavy(o)) return;
       if (Math.hypot(o.x - p.x, (o.y - p.y) / 0.62) > m.radius) return;
       o.mired = p;
       p.held.set(o, { x: o.x, y: o.y, t: 0 });
@@ -407,7 +409,7 @@ function churn(world, p, dt) {
   }
   for (const [o, h] of p.held) {
     if (o.dead || o.buried || o.swept || o.mired !== p || ending) {
-      release(o, p);
+      release(world, o, p);
       p.held.delete(o);
       continue;
     }

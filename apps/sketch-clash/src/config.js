@@ -645,11 +645,11 @@ export const GENIE = {
   twister: { speed: 66, steer: 3.2, life: 3, horde: 46, pull: 25, most: 4, hold: 1.45, spin: 9, every: 0.45, tick: 12, damage: 46, fling: 300, dizzy: 0.55, again: 2.4, heavy: 8 },
   // quicksand. first / cooldown: seconds before his first and between them; range: how far off; least: enemies close
   // enough together to be worth it; radius: of the pit; life: seconds; drag: how fast it draws them in; every / damage
-  quicksand: { first: 2.2, cooldown: [9, 10.5], castTime: 0.6, range: 215, least: 2, radius: 33, life: 3.2, drag: 7, every: 0.5, damage: 7 },
+  quicksand: { first: 1.2, cooldown: [4.2, 5], castTime: 0.6, range: 215, least: 1, radius: 33, life: 3.2, drag: 7, every: 0.5, damage: 7, again: 1.6 },
   // the ring of sand. near: it goes up when an enemy is this close (or he is hit); time: how long it lasts; cooldown:
   // from one going up to the next; radius / every / knock / damage: its shoving; soften: how much of what isn't a shot
   // gets through
-  sandring: { near: 56, time: 1.5, cooldown: 10.5, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
+  sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
