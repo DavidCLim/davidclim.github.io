@@ -3,8 +3,8 @@
 // and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them apart and waste
 // their attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those
 // standing close.
-import { TAU, FEET } from './config.js?v=299';
-import { WALL, WATER } from './terrain.js?v=299';
+import { TAU, K, FEET } from './config.js?v=300';
+import { WALL, WATER } from './terrain.js?v=300';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -386,7 +386,7 @@ export function stepMagicianFx(world, dt) {
 }
 
 // ---------------------------------------------------------------- drawing
-function oval(ctx, x, y, rx, ry, turn, fill, line = 0.75) {
+function oval(ctx, x, y, rx, ry, turn, fill, line = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, turn, 0, TAU);
   ctx.fillStyle = fill;
@@ -410,28 +410,32 @@ export function drawRabbit(ctx, x, y, face, hop, coat, size = 1) {
   ctx.rotate(pitch);
   ctx.translate(0, 3.6);
   const ear = -0.28 - air * 0.85; // how far back its ears lie
+  // outlined just as thick as everyone else: a body's edge is 1.8 art px and the smaller parts' 1.5, whatever size this
+  // one is drawn at
+  const edge = (1.8 * K) / size;
+  const fine = (1.5 * K) / size;
   const drawEar = (ox, oy, turn, fill, pink) => {
     ctx.save();
     ctx.translate(ox, oy);
     ctx.rotate(turn);
-    oval(ctx, 0, -3.3, 1.35, 3.5, 0, fill);
+    oval(ctx, 0, -3.3, 1.35, 3.5, 0, fill, fine);
     if (pink) oval(ctx, 0, -3.2, 0.6, 2.4, 0, '#f6a9bd', 0);
     ctx.restore();
   };
   drawEar(2.4, -8.2, ear - 0.34, shade, false);
   // its hind foot: flat under it on the ground, kicked out behind in the air
-  oval(ctx, -2.2 - air * 3.4, -0.8 - air * 0.7, 3, 1.15, air * 0.55, shade);
-  oval(ctx, -5.2 - air * 0.5, -4.9, 1.8, 1.8, 0, '#ffffff'); // tail
-  oval(ctx, -0.6, -3.8, 4.8 * (1 + air * 0.17), 3.3 * (1 - air * 0.12), -0.12, fur);
+  oval(ctx, -2.2 - air * 3.4, -0.8 - air * 0.7, 3, 1.15, air * 0.55, shade, fine);
+  oval(ctx, -5.2 - air * 0.5, -4.9, 1.8, 1.8, 0, '#ffffff', fine); // tail
+  oval(ctx, -0.6, -3.8, 4.8 * (1 + air * 0.17), 3.3 * (1 - air * 0.12), -0.12, fur, edge);
   // the round of its haunch
   ctx.beginPath();
   ctx.arc(-2.2, -3.2, 2.5, -1.9, 0.9);
-  ctx.lineWidth = 0.6;
+  ctx.lineWidth = (1.1 * K) / size;
   ctx.strokeStyle = 'rgba(28, 26, 34, 0.55)';
   ctx.stroke();
-  oval(ctx, 3.6 + air * 0.7, -6.5, 3, 2.85, 0, fur);
+  oval(ctx, 3.6 + air * 0.7, -6.5, 3, 2.85, 0, fur, edge);
   drawEar(3.6 + air * 0.7, -8.5, ear + 0.16, fur, true);
-  oval(ctx, 3 + air * 2.4, -0.9 - air * 1.1, 1.5, 1.1, -air * 0.5, fur); // front paw
+  oval(ctx, 3 + air * 2.4, -0.9 - air * 1.1, 1.5, 1.1, -air * 0.5, fur, fine); // front paw
   oval(ctx, 4.8 + air * 0.7, -7, 0.8, 0.95, 0, OUTLINE, 0);
   oval(ctx, 5.1 + air * 0.7, -7.35, 0.28, 0.28, 0, '#ffffff', 0);
   oval(ctx, 6.4 + air * 0.7, -5.8, 0.65, 0.55, 0, '#f08aa4', 0);
