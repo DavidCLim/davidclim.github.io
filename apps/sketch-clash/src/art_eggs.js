@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=314';
-import { makeLayer, rr, OUT } from './sprites.js?v=314';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=314';
+import { TAU } from './config.js?v=315';
+import { makeLayer, rr, OUT } from './sprites.js?v=315';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=315';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1012,9 +1012,9 @@ export function drawGenieKnotWorn(g) {
 }
 
 // ------------------------------------------------------------ the Druid
-// A little tree spirit, kept plain: an egg of warm bark with a few grooves in it, moss grown over the bottom of him, and
-// a crown of twisted vines round his head. His staff is a forked branch with a leaf on it.
-const DRUID = { bark: '#d3a26c', barkDeep: '#9c6c40', groove: '#7c522f', wood: '#9a6a3e', woodLite: '#c99c67', leaf: '#5aab3c', pale: '#8fd04c', moss: '#8ba33a', mossLite: '#a9c04c', vine: '#4f8f2a', vineLite: '#86c445' };
+// Kept plain: a warm tan egg wearing one huge leaf as a floppy hat, its stem curling off the top. His staff is a forked
+// branch with a leaf on it.
+const DRUID = { skin: '#d3a26c', shade: '#9c6c40', wood: '#9a6a3e', woodLite: '#c99c67', leaf: '#55a638', lite: '#74c249', pale: '#8fd04c' };
 
 function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
   g.save();
@@ -1051,95 +1051,81 @@ function bough(g, wide, path) {
   }
 }
 
-// His crown: two vines twisted round one another and wound round his head, a few leaves growing off them and a little
-// curl left loose at each end. Origin: the middle of his body
-const CROWN_LEAVES = [[-15.6, -16.2, -2.45, 13.4], [-9.4, -15.2, -1.9, 12.6], [-2.2, -14.6, -1.12, 14], [5.4, -14.8, -1.98, 12.6], [11.4, -15.4, -1.02, 13.4], [16.6, -16.6, -0.52, 12.6]];
-
-function drawDruidCrown(g) {
-  CROWN_LEAVES.forEach(([x, y, a, long], i) => blade(g, x, y, a, long, 5, i % 2 ? DRUID.pale : DRUID.leaf, 1.4));
-  // where the middle of the band runs: round the front of his head, so lowest in the middle
-  const band = (u) => [u * 18.8, -12.4 - u * u * 3.8];
-  const strand = (way) => () => {
-    for (let i = 0; i <= 40; i++) {
-      const u = i / 20 - 1;
-      const [x, y] = band(u);
-      const off = Math.sin((u + 1) * Math.PI * 2.5) * 1.8 * way;
-      if (i) g.lineTo(x, y + off);
-      else g.moveTo(x, y + off);
-    }
-  };
-  const vine = (wide, path) => {
-    for (const [col, w] of [[OUT, wide + 2.8], [DRUID.vine, wide], [DRUID.vineLite, wide * 0.34]]) {
-      g.strokeStyle = col;
-      g.lineWidth = w;
-      g.beginPath();
-      path();
-      g.stroke();
-    }
-  };
-  vine(2.5, strand(-1));
-  vine(2.5, strand(1));
-  for (const side of [-1, 1]) {
-    vine(1.3, () => {
-      g.moveTo(side * 18.4, -16);
-      g.bezierCurveTo(side * 23.6, -16.6, side * 24.6, -22, side * 21, -22.4);
-      g.bezierCurveTo(side * 18.6, -22.4, side * 18.8, -19.2, side * 20.8, -19.4);
-    });
+// His hat: one great leaf draped over his head. The stalk stands up on top and curls over, and the point of the leaf
+// flops down behind him. Origin: the middle of his body
+function drawDruidHat(g) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // the stalk, curling forward
+  for (const [col, wide] of [[OUT, 5.6], [DRUID.leaf, 2.8]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(2, -26);
+    g.bezierCurveTo(1.4, -34, 6.6, -39.4, 11.4, -37);
+    g.bezierCurveTo(15.4, -34.6, 13.4, -30.2, 9.8, -31.6);
+    g.stroke();
   }
+  const edge = () => {
+    g.beginPath();
+    g.moveTo(-32, -2.4);
+    g.bezierCurveTo(-28.4, -12, -21, -28.6, 0, -28.8);
+    g.bezierCurveTo(15, -29, 27.6, -22, 28.4, -11.6);
+    g.bezierCurveTo(21, -14.6, 13, -9.2, 1, -10);
+    g.bezierCurveTo(-8, -10.6, -13, -14.4, -19.4, -12.6);
+    g.bezierCurveTo(-25, -11, -27.4, -5.6, -32, -2.4);
+    g.closePath();
+  };
+  edge();
+  g.fillStyle = DRUID.leaf;
+  g.fill();
+  g.save();
+  g.clip();
+  // the half of it above the middle vein catches the light
+  g.beginPath();
+  g.moveTo(-32, -2.4);
+  g.bezierCurveTo(-24, -17, -12, -24.6, 2, -28);
+  g.lineTo(2, -34);
+  g.lineTo(-38, -34);
+  g.lineTo(-38, -2.4);
+  g.closePath();
+  g.fillStyle = DRUID.lite;
+  g.fill();
+  g.restore();
+  // its veins, all running out from the stalk
+  g.strokeStyle = 'rgba(226, 250, 178, 0.85)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(2, -27);
+  g.bezierCurveTo(-12, -24, -23, -16.6, -29.4, -5.6);
+  g.moveTo(2.6, -26);
+  g.quadraticCurveTo(-3.6, -19, -4.8, -13.8);
+  g.moveTo(3.4, -26);
+  g.quadraticCurveTo(10, -21.4, 11.6, -13.8);
+  g.moveTo(4, -26.4);
+  g.quadraticCurveTo(17, -24.4, 23.2, -16.2);
+  g.moveTo(-12.4, -21.6);
+  g.quadraticCurveTo(-18, -19.6, -20.6, -15.4);
+  g.stroke();
+  edge();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.stroke();
 }
 
 function drawDruidBody(g, front, gz) {
   const cx = front ? 0 : 4.2;
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  eggBody(g, DRUID.bark, DRUID.barkDeep);
-  g.save();
-  g.beginPath();
-  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
-  g.clip();
-  // a few grooves in his bark
-  g.strokeStyle = DRUID.groove;
-  g.lineWidth = 1.7;
-  g.beginPath();
-  g.moveTo(-14.6, -15);
-  g.quadraticCurveTo(-12.4, -9, -15.6, -3);
-  g.moveTo(-18.4, -1);
-  g.quadraticCurveTo(-16.8, 3, -18.6, 7);
-  g.moveTo(17.8, -9);
-  g.quadraticCurveTo(16, -4, 18.8, 1);
-  g.stroke();
-  // moss grown over the bottom of him, with one wavy edge
-  g.beginPath();
-  g.moveTo(-24, 10.4);
-  g.quadraticCurveTo(-19, 7.4, -14, 11);
-  g.quadraticCurveTo(-9, 14.6, -4, 11.6);
-  g.quadraticCurveTo(1, 8.8, 6, 12);
-  g.quadraticCurveTo(11, 15, 15.4, 11);
-  g.quadraticCurveTo(19, 7.8, 24, 10);
-  g.lineTo(24, 28);
-  g.lineTo(-24, 28);
-  g.closePath();
-  g.fillStyle = DRUID.moss;
-  g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  g.stroke();
-  g.fillStyle = DRUID.mossLite;
-  g.beginPath();
-  for (const [x, y, r] of [[-12, 17, 1.9], [-1, 15.6, 1.4], [10.4, 18, 2]]) {
-    g.moveTo(x + r, y);
-    g.arc(x, y, r, 0, TAU);
-  }
-  g.fill();
-  g.restore();
+  eggBody(g, DRUID.skin, DRUID.shade);
   const xs = [cx - 7, cx + 7.2];
-  bigEyes(g, xs, gz, -3.8, 4.4, 4.6, 1.5, 2.8);
+  bigEyes(g, xs, gz, -2.4, 4.4, 4.6, 1.5, 2.8);
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
   g.beginPath();
-  g.arc(cx + 0.3, 1.6, 3.5, Math.PI * 0.18, Math.PI * 0.82);
+  g.arc(cx + 0.3, 4, 3.5, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
-  drawDruidCrown(g);
+  drawDruidHat(g);
 }
 
 export const DRUID_STAFF = 54;
@@ -1157,21 +1143,20 @@ function drawDruidStaff(g) {
   blade(g, 5.2, -55.6, -0.3, 11, 4.4, DRUID.pale, 1.4);
 }
 
-// his vine crown as his ghost wears it: the origin sits on the crown of its head
-export function drawDruidCrownWorn(g) {
+// his leaf hat as his ghost wears it: the origin sits on the crown of its head
+export function drawDruidHatWorn(g) {
   g.save();
-  g.translate(0, 18);
-  drawDruidCrown(g);
+  g.translate(0, 17);
+  drawDruidHat(g);
   g.restore();
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
   druid(g) {
-    // his vine crown
     g.scale(0.55, 0.55);
-    g.translate(0, 19);
-    drawDruidCrown(g);
+    g.translate(1, 20);
+    drawDruidHat(g);
   },
   genie(g) {
     // his gold earring
@@ -1289,7 +1274,7 @@ export function buildEggArt() {
     },
     druid: {
       feet: feetSet('#5a3a20'),
-      // (room above for the top of his staff)
+      // (room above for the stalk on his hat and the top of his staff)
       torso: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, gz))),

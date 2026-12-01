@@ -1,24 +1,24 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=314';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=314';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=314';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=314';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=314';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=314';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=314';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=314';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=314';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=314';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=314';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=314';
-import { drawMalfAir, limpPose } from './malf.js?v=314';
-import { drawShieldAir } from './shield.js?v=314';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=314';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=314';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=314';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=314';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=314';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=314';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=314';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=315';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=315';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=315';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=315';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=315';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=315';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=315';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=315';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=315';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=315';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=315';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=315';
+import { drawMalfAir, limpPose } from './malf.js?v=315';
+import { drawShieldAir } from './shield.js?v=315';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=315';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=315';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=315';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=315';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=315';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=315';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=315';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2688,7 +2688,7 @@ function drawDruid(ctx, dpr, sprites, u) {
   eggBase(ctx, dpr, sprites, A, u);
   // the staff taps along with his steps
   const step = u.moving && !u.tilt ? Math.sin(u.anim * Math.PI) : 0;
-  ctx.translate(18 * K, (29 - Math.abs(step) * 2.4) * K);
+  ctx.translate(21.5 * K, (29 - Math.abs(step) * 2.4) * K);
   ctx.rotate(0.14 + step * 0.07);
   drawLayer(ctx, A.staff);
 }
@@ -3556,8 +3556,8 @@ const ICONS = {
     drawLayer(g, S.wand);
   }],
   genie: [96, 43.5, 43.5, () => {}],
-  druid: [92, 40, 39, (g, S) => {
-    g.translate(18 * K, 29 * K);
+  druid: [100, 41.7, 44.4, (g, S) => {
+    g.translate(21.5 * K, 29 * K);
     g.rotate(0.14);
     drawLayer(g, S.staff);
   }],
