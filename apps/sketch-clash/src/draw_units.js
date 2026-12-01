@@ -1,27 +1,27 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=326';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=326';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=326';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=326';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=326';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=326';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=326';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=326';
-import { drawVampireAir, drawFlock, drawBat } from './vampire.js?v=326';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=326';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=326';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=326';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=326';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=326';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=326';
-import { drawMalfAir, limpPose } from './malf.js?v=326';
-import { drawShieldAir } from './shield.js?v=326';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=326';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=326';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=326';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=326';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=326';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=326';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=326';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=327';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=327';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=327';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=327';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=327';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=327';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=327';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=327';
+import { drawVampireAir, drawFlock, drawBat, drawCapeWings } from './vampire.js?v=327';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=327';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=327';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=327';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=327';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=327';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=327';
+import { drawMalfAir, limpPose } from './malf.js?v=327';
+import { drawShieldAir } from './shield.js?v=327';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=327';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=327';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=327';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=327';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=327';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=327';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=327';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2691,7 +2691,9 @@ function drawVampire(ctx, dpr, sprites, u) {
     if (here <= 0.02) return;
   }
   const bite = dead ? null : u.sip;
-  const mood = bite ? A.bite : !dead && !f && u.satisfied > 0 ? A.sip : null;
+  const calling = !dead && !f && !bite && u.calling > 0 ? 1 - u.calling / u.def.swarm.call : 0;
+  const flung = !dead && !f && !bite && !calling && u.flung > 0 ? u.flung / 0.34 : 0;
+  const mood = bite || calling ? A.bite : !dead && !f && u.satisfied > 0 && !flung ? A.sip : flung ? A.bite : null;
   const look = mood ? { ...A, torso: mood, torsoSide: [mood, mood, mood] } : A;
   const flare = !dead && u.reform > 0 ? u.reform / 0.24 : 0;
   const y = u.y;
@@ -2699,6 +2701,12 @@ function drawVampire(ctx, dpr, sprites, u) {
   ctx.save();
   ctx.globalAlpha *= here;
   eggBase(ctx, dpr, sprites, look, u, bite ? null : () => {
+    // for the swarm his cape flies open into a pair of great wings behind him, which fold away once it is out
+    if (calling || flung) {
+      const q = Math.min(1, calling * 1.25);
+      const open = calling ? 1 - Math.cos(q * Math.PI * 2.4) * (1 - q) ** 1.6 : 1 + (1 - flung) * 0.28;
+      drawCapeWings(ctx, Math.max(0.05, open), calling ? Math.sin(clock * 22) * 0.035 * calling : -(1 - flung) * 0.45, calling ? 1 : flung);
+    }
     const sweep = f ? 1.2 : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.14 + Math.sin(clock * 1.9) * 0.12, flare * 1.2);
     drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (flare > 0 ? 9 : moving ? 11 : 2.7)), VAMP_CAPE);
   });
@@ -2706,6 +2714,8 @@ function drawVampire(ctx, dpr, sprites, u) {
     // the light in his eyes
     const glow = Math.min(1, bite.t / 0.15) * (0.75 + 0.25 * Math.sin(bite.t * 9));
     for (const x of [-2.8, 12]) botGlow(ctx, x * K, -3.6 * K, 8.5 * K, '255, 40, 70', 0.55 * glow);
+  } else if (calling || flung) {
+    for (const x of [-2.8, 12]) botGlow(ctx, x * K, -3.6 * K, 8.5 * K, '255, 40, 70', 0.6 * (calling || flung));
   }
   ctx.restore();
   u.y = y;
