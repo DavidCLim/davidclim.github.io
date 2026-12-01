@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=310';
-import { makeLayer, rr, OUT } from './sprites.js?v=310';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=310';
+import { TAU } from './config.js?v=311';
+import { makeLayer, rr, OUT } from './sprites.js?v=311';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=311';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1012,10 +1012,9 @@ export function drawGenieKnotWorn(g) {
 }
 
 // ------------------------------------------------------------ the Druid
-// A pale tan egg wrapped in a deep green hooded cloak, the point of the hood hanging down behind, with a sprig of
-// leaves and red berries pinned at its side, a rope belt and a round wooden charm with a green stone in it. His staff
-// is a forked branch holding a green crystal.
-const DRUID = { skin: '#f3d8ae', shade: '#cfa376', cloak: '#3f7d4c', deep: '#27513a', trim: '#b5da62', wood: '#9a6a3e', woodLite: '#c99c67', rope: '#d9b06a', berry: '#e2473f', leaf: '#8cc944', pale: '#bfe36c' };
+// A little tree spirit, kept plain: an egg of warm bark with a few grooves in it, moss grown over the bottom of him, and
+// a little sprout of two leaves on top of his head. His staff is a forked branch with a leaf on it.
+const DRUID = { bark: '#d3a26c', barkDeep: '#9c6c40', groove: '#7c522f', wood: '#9a6a3e', woodLite: '#c99c67', leaf: '#5aab3c', pale: '#8fd04c', moss: '#8ba33a', mossLite: '#a9c04c' };
 
 function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
   g.save();
@@ -1041,230 +1040,110 @@ function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
   g.restore();
 }
 
-// His hood, up: all round his face, with its long point flopping down behind. `cx`: where the face is
-function drawDruidHood(g, cx) {
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  const opening = () => {
-    g.moveTo(cx - 15.4, 9);
-    g.bezierCurveTo(cx - 18.6, -6, cx - 13, -17.4, cx + 0.6, -17.4);
-    g.bezierCurveTo(cx + 13.4, -17.4, cx + 18.2, -6, cx + 15.6, 9);
-  };
-  const outline = () => {
-    g.moveTo(-23.4, 10.5);
-    g.bezierCurveTo(-26.4, -6, -22, -20, -13, -27);
-    g.bezierCurveTo(-22, -30.6, -31, -26.6, -35, -15.6); // the point, falling away behind
-    g.bezierCurveTo(-34.6, -30, -20, -40, -3, -34.6);
-    g.bezierCurveTo(14, -33.4, 27, -17, 23.4, 10.5);
-  };
-  // the cloth: everything inside the outline but outside the face
-  g.beginPath();
-  outline();
-  g.lineTo(cx + 15.6, 9);
-  g.bezierCurveTo(cx + 18.2, -6, cx + 13.4, -17.4, cx + 0.6, -17.4);
-  g.bezierCurveTo(cx - 13, -17.4, cx - 18.6, -6, cx - 15.4, 9);
-  g.closePath();
-  const gr = g.createLinearGradient(0, -36, 0, 10);
-  gr.addColorStop(0, '#4d9159');
-  gr.addColorStop(1, DRUID.cloak);
-  g.fillStyle = gr;
-  g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.7;
-  g.stroke();
-  // a fold or two
-  g.strokeStyle = DRUID.deep;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(-13, -26.4);
-  g.quadraticCurveTo(-5, -30, 4, -28.4);
-  g.moveTo(-20.6, -8);
-  g.quadraticCurveTo(-19, -18, -13, -23);
-  g.stroke();
-  // the pale band round the opening
-  for (const [col, wide] of [[OUT, 5.2], [DRUID.trim, 2.8]]) {
+// a branch or root: dark round the edge, brown within, with a line of light along it
+function bough(g, wide, path) {
+  for (const [col, w] of [[OUT, wide + 3], [DRUID.wood, wide], [DRUID.woodLite, wide * 0.3]]) {
     g.strokeStyle = col;
-    g.lineWidth = wide;
+    g.lineWidth = w;
     g.beginPath();
-    opening();
+    path();
     g.stroke();
   }
-  // a sprig pinned at the side: two leaves and three berries
-  blade(g, 13.4, -22, -1.05, 15, 5, DRUID.leaf);
-  blade(g, 13.8, -21, -0.25, 13, 4.4, DRUID.pale);
-  g.fillStyle = DRUID.berry;
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.1;
-  for (const [x, y, r] of [[13, -22.4, 3], [17.4, -19.4, 2.5], [12.4, -17.6, 2.3]]) {
-    g.beginPath();
-    g.arc(x, y, r, 0, TAU);
-    g.fill();
-    g.stroke();
-    g.fillStyle = '#ffb3a8';
-    g.beginPath();
-    g.arc(x - r * 0.3, y - r * 0.35, r * 0.28, 0, TAU);
-    g.fill();
-    g.fillStyle = DRUID.berry;
-  }
+}
+
+// the sprout on his head: a short stem and two leaves. Origin: the middle of his body
+function drawDruidSprout(g) {
+  bough(g, 1.8, () => {
+    g.moveTo(0, -21.4);
+    g.quadraticCurveTo(-0.8, -26, 0.6, -29.4);
+  });
+  blade(g, 0.4, -29, -2.62, 13.4, 5.6, DRUID.leaf, 1.5);
+  blade(g, 0.6, -29.4, -0.62, 15, 6.2, DRUID.pale, 1.5);
 }
 
 function drawDruidBody(g, front, gz) {
   const cx = front ? 0 : 4.2;
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  eggBody(g, DRUID.skin, DRUID.shade);
+  eggBody(g, DRUID.bark, DRUID.barkDeep);
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
-  // the cloak closed over him below the chin
-  g.fillStyle = DRUID.cloak;
-  g.fillRect(-24, 8.4, 48, 20);
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.3;
+  // a few grooves in his bark
+  g.strokeStyle = DRUID.groove;
+  g.lineWidth = 1.7;
   g.beginPath();
-  g.moveTo(-24, 8.4);
-  g.lineTo(24, 8.4);
+  g.moveTo(-14.6, -15);
+  g.quadraticCurveTo(-12.4, -9, -15.6, -3);
+  g.moveTo(-18.4, -1);
+  g.quadraticCurveTo(-16.8, 3, -18.6, 7);
+  g.moveTo(17.8, -9);
+  g.quadraticCurveTo(16, -4, 18.8, 1);
   g.stroke();
-  // where its two sides meet
-  g.strokeStyle = DRUID.deep;
-  g.lineWidth = 1.8;
+  // moss grown over the bottom of him, with one wavy edge
   g.beginPath();
-  g.moveTo(cx, 9);
-  g.quadraticCurveTo(cx - 2, 16, cx + 1, 24);
-  g.stroke();
-  // his rope belt, twisted
-  g.fillStyle = DRUID.rope;
-  g.fillRect(-24, 15.4, 48, 3.8);
-  g.strokeStyle = OUT;
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(-24, 15.4);
-  g.lineTo(24, 15.4);
-  g.moveTo(-24, 19.2);
-  g.lineTo(24, 19.2);
-  for (let x = -21; x <= 21; x += 4.2) {
-    g.moveTo(x, 19.2);
-    g.lineTo(x + 2.4, 15.4);
-  }
-  g.stroke();
-  g.restore();
-  const xs = [cx - 7, cx + 7.2];
-  bigEyes(g, xs, gz, -3.2, 4.3, 4.4, 1.4, 2.7);
-  // calm eyebrows
-  g.strokeStyle = '#7a5230';
-  g.lineWidth = 1.9;
-  g.beginPath();
-  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
-    g.moveTo(x - side * 3, -10.4);
-    g.quadraticCurveTo(x + side * 1, -11.6, x + side * 4, -9.6);
-  }
-  g.stroke();
-  g.fillStyle = 'rgba(240, 130, 100, 0.4)';
-  g.beginPath();
-  g.ellipse(cx - 10, 3.2, 3, 1.9, 0, 0, TAU);
-  g.ellipse(cx + 10.4, 3.2, 3, 1.9, 0, 0, TAU);
+  g.moveTo(-24, 10.4);
+  g.quadraticCurveTo(-19, 7.4, -14, 11);
+  g.quadraticCurveTo(-9, 14.6, -4, 11.6);
+  g.quadraticCurveTo(1, 8.8, 6, 12);
+  g.quadraticCurveTo(11, 15, 15.4, 11);
+  g.quadraticCurveTo(19, 7.8, 24, 10);
+  g.lineTo(24, 28);
+  g.lineTo(-24, 28);
+  g.closePath();
+  g.fillStyle = DRUID.moss;
   g.fill();
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
-  g.beginPath();
-  g.arc(cx + 0.4, 1.6, 3.4, Math.PI * 0.2, Math.PI * 0.8);
   g.stroke();
-  drawDruidHood(g, cx);
-  // the charm that fastens the cloak
+  g.fillStyle = DRUID.mossLite;
   g.beginPath();
-  g.arc(cx, 10.6, 4.6, 0, TAU);
-  g.fillStyle = DRUID.wood;
+  for (const [x, y, r] of [[-12, 17, 1.9], [-1, 15.6, 1.4], [10.4, 18, 2]]) {
+    g.moveTo(x + r, y);
+    g.arc(x, y, r, 0, TAU);
+  }
   g.fill();
+  g.restore();
+  const xs = [cx - 7, cx + 7.2];
+  bigEyes(g, xs, gz, -3.8, 4.4, 4.6, 1.5, 2.8);
   g.strokeStyle = OUT;
-  g.lineWidth = 1.3;
-  g.stroke();
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.arc(cx, 10.6, 2.3, 0, TAU);
-  g.fillStyle = '#6ff0a0';
-  g.fill();
-  g.lineWidth = 0.9;
+  g.arc(cx + 0.3, 1.6, 3.5, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
+  drawDruidSprout(g);
 }
 
 export const DRUID_STAFF = 54;
-// a forked branch with a green crystal held in the fork, bound about with twine. Origin: its foot
+// a forked branch with one leaf on it. Origin: its foot
 function drawDruidStaff(g) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  const wood = () => {
-    g.beginPath();
+  bough(g, 3.5, () => {
     g.moveTo(0, 0);
-    g.bezierCurveTo(2.4, -14, -2.6, -28, 0, -44);
-    g.moveTo(0.1, -42);
-    g.bezierCurveTo(-3, -48, -9.4, -50, -8.4, -61);
-    g.moveTo(0.1, -42);
-    g.bezierCurveTo(3.6, -48, 9.6, -50, 8.8, -62);
-    g.moveTo(-7.8, -52);
-    g.lineTo(-12.4, -55.4);
-  };
-  for (const [col, wide] of [[OUT, 5.8], [DRUID.wood, 3.5], [DRUID.woodLite, 1]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    wood();
-    g.stroke();
-  }
-  // the crystal
-  g.beginPath();
-  g.moveTo(0, -DRUID_STAFF - 11);
-  g.lineTo(5.4, -DRUID_STAFF - 2.6);
-  g.lineTo(0, -DRUID_STAFF + 5.4);
-  g.lineTo(-5.4, -DRUID_STAFF - 2.6);
-  g.closePath();
-  g.fillStyle = '#6ff0a0';
-  g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  g.stroke();
-  g.fillStyle = '#dcffe9';
-  g.beginPath();
-  g.moveTo(0, -DRUID_STAFF - 9);
-  g.lineTo(-3.6, -DRUID_STAFF - 2.8);
-  g.lineTo(-0.8, -DRUID_STAFF - 2);
-  g.closePath();
-  g.fill();
-  // twine round the fork, and a leaf left growing on the shaft
-  for (const [col, wide] of [[OUT, 3.2], [DRUID.rope, 1.6]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    g.beginPath();
-    for (const y of [-43.4, -40.4]) {
-      g.moveTo(-3, y - 1);
-      g.lineTo(3, y + 1);
-    }
-    g.stroke();
-  }
-  blade(g, 0.4, -31, -0.55, 9.4, 3.5, DRUID.leaf, 1.3);
+    g.bezierCurveTo(1.8, -16, -1.8, -32, 0, -45);
+    g.quadraticCurveTo(-1, -51, -6, -56);
+    g.moveTo(0, -44);
+    g.quadraticCurveTo(2, -51, 6.4, -58);
+  });
+  blade(g, 5.2, -55.6, -0.3, 11, 4.4, DRUID.pale, 1.4);
 }
 
-// his hood as his ghost wears it: the origin sits on the crown of its head
-export function drawDruidHoodWorn(g) {
+// his sprout as his ghost wears it: the origin sits on the crown of its head
+export function drawDruidSproutWorn(g) {
   g.save();
-  g.translate(0, 18.5);
-  drawDruidHood(g, 0);
+  g.translate(0, 22);
+  drawDruidSprout(g);
   g.restore();
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
   druid(g) {
-    // the sprig from his hood
-    blade(g, -3, 2, -2.7, 15, 5, '#8cc944', 1.3);
-    blade(g, -2, 2, -0.45, 14, 4.6, '#bfe36c', 1.3);
-    g.fillStyle = '#e2473f';
-    g.strokeStyle = OUT;
-    g.lineWidth = 1.1;
-    for (const [x, y, r] of [[-3, 2, 3.4], [2, 4, 2.9], [-2.4, 6.6, 2.6]]) {
-      g.beginPath();
-      g.arc(x, y, r, 0, TAU);
-      g.fill();
-      g.stroke();
-    }
+    // the two leaves off his head
+    blade(g, 0, 3, -2.62, 12, 5, '#5aab3c', 1.3);
+    blade(g, 0, 3, -0.5, 13, 5.4, '#8fd04c', 1.3);
   },
   genie(g) {
     // his gold earring
@@ -1382,7 +1261,7 @@ export function buildEggArt() {
     },
     druid: {
       feet: feetSet('#5a3a20'),
-      // (room behind and above for the point of his hood)
+      // (room above for his sprout and the top of his staff)
       torso: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, gz))),
