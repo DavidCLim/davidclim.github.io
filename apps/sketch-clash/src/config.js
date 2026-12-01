@@ -243,6 +243,36 @@ export const DRILL = {
   parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'drilltrooper'],
 };
 
+// Volt Trooper (volt.js): a Robo Trooper with a pair of coils on his back. His lightning leaps from one enemy to the next,
+// and he strings a live line to a friendly robot that shocks any enemy crossing it. (In free-for-all only other Volt
+// Troopers are on his side.)
+export const VOLT = {
+  ...TROOPER,
+  kind: 'volt',
+  hp: 300,
+  speed: 48,
+  sight: 400,
+  range: 190,
+  holdDist: 155,
+  keepOff: 70, // anything nearer than this he backs away from
+  burst: 0,
+  kick: false,
+  casing: false,
+  noDrop: true,
+  boom: 15,
+  pivot: { x: 8 * K, y: 11 * K }, // where he holds his rod
+  muzzleLen: 34 * K,
+  // the chain. cooldown: seconds between strikes; wind: seconds the coils charge first; damage: to the first one it
+  // hits, and each one after takes `keep` times as much; jumps: how many more it goes on to, each within `leap` of the
+  // last; hop: seconds it takes over each jump
+  zap: { cooldown: [1.2, 1.6], wind: 0.4, damage: 38, keep: 0.76, jumps: 3, leap: 55, hop: 0.07 },
+  // the line. reach: how far apart the two ends may be; damage: to an enemy crossing it, no oftener than every `every`
+  // seconds however many lines they are in; wide: how near it they must be (beyond their own size); apart: how far two
+  // Volt Troopers try to spread out, to stretch it
+  link: { reach: 175, damage: 13, every: 0.4, wide: 3, apart: 85 },
+  parts: ['botplate', 'botplate', 'botpod', 'botpod', 'botlens', 'volttrooper'],
+};
+
 // Magnet Trooper: second only to MechaZaur among the robots, and master of metal. All he fights with is what he takes
 // (see magnet.js): other people's weapons, and other robots. Fire, magic and poison get straight through.
 export const MAGNET = {
@@ -751,6 +781,7 @@ export const SPECIES = {
   shieldtrooper: { id: 'shieldtrooper', label: 'Shield Trooper', def: SHIELD },
   drilltrooper: { id: 'drilltrooper', label: 'Drill Trooper', def: DRILL },
   magnettrooper: { id: 'magnettrooper', label: 'Magnet Trooper', def: MAGNET },
+  volttrooper: { id: 'volttrooper', label: 'Volt Trooper', def: VOLT },
   jettrooper: { id: 'jettrooper', label: 'Jet Trooper', def: JETTROOPER },
   malftrooper: { id: 'malftrooper', label: 'Malfunction Trooper', def: MALF },
   gatlingtrooper: { id: 'gatlingtrooper', label: 'Gatling Trooper', def: GATLING },
@@ -782,7 +813,7 @@ export const SPECIES = {
 // The order of the palette (the knight only ever comes from a cavalry).
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
-  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'magnettrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's and Drill Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' here to bring him back)
+  { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
   { id: 'magic', label: 'Magic', items: ['mage', 'bubblewitch', 'gibbondore'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },

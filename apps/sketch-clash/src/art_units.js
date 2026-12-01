@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=291';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=291';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=291';
-import { drawGatorHatDrop } from './gator.js?v=291';
+import { TAU, K } from './config.js?v=292';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=292';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=292';
+import { drawGatorHatDrop } from './gator.js?v=292';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1502,6 +1502,13 @@ export const DROPS = {
     drawTrooperCap(g);
     g.restore();
   },
+  volttrooper(g) {
+    g.save();
+    g.scale(0.66, 0.66);
+    g.translate(0, 18);
+    drawTrooperCap(g);
+    g.restore();
+  },
   drilltrooper(g) {
     g.save();
     g.scale(0.66, 0.66);
@@ -1772,6 +1779,51 @@ function drawTrooperBody(g, bare) {
   g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
   g.stroke();
   if (bare !== true) drawTrooperCap(g);
+}
+
+// ---------------------------------------------------------------- Volt Trooper
+// where the balls on top of his two coils are, near one and far one
+export const VOLT_COILS = [[-30, -33], [-17, -39]];
+
+// a coil: a post rising from his pack, wound with copper, with a steel ball on top
+function drawCoil(g, [tx, ty], fx, fy, r) {
+  const len = Math.hypot(tx - fx, ty - fy);
+  g.save();
+  g.translate(fx, fy);
+  g.rotate(Math.atan2(ty - fy, tx - fx));
+  botPoly(g, BOT.noz, [[0, -2.2], [len, -2.2], [len, 2.2], [0, 2.2]], 1.4);
+  // the windings, narrowing as they go up
+  for (let i = 0; i < 4; i++) {
+    const w = 6.4 - i * 0.7;
+    botPart(g, i % 2 ? '#d9853f' : '#eca052', 1.2, () => g.roundRect(len * 0.2 + i * len * 0.155, -w, len * 0.115, w * 2, 1.4));
+  }
+  g.restore();
+  const gr = g.createRadialGradient(tx - r * 0.35, ty - r * 0.4, 0.5, tx, ty, r);
+  gr.addColorStop(0, '#f2fbff');
+  gr.addColorStop(1, '#8fb4c8');
+  botBall(g, gr, tx, ty, r, 1.5);
+}
+
+// the trooper's own thruster pack, with the coils standing up out of it
+function drawVoltPack(g) {
+  g.lineJoin = 'round';
+  drawCoil(g, VOLT_COILS[1], -15, -9, 4.6);
+  drawCoil(g, VOLT_COILS[0], -23, -6, 5.4);
+  drawTrooperPack(g);
+}
+
+// Origin: the grip. A short rod ringed with copper, with a ball at the end for the lightning to leave from
+function drawVoltRod(g) {
+  g.lineJoin = 'round';
+  botPoly(g, BOT.gunDark, [[-9, -2.6], [-2, -3.8], [-2, 3.6], [-9, 4.6]]);
+  botPoly(g, BOT.gun, [[-3, -4.6], [11, -4.6], [11, 3.8], [-3, 3.8]], 1.6);
+  botPoly(g, BOT.gunLite, [[10, -2.4], [29, -2], [29, 1.4], [10, 1.8]]);
+  for (const [x, w] of [[14.5, 6], [21, 5.2]]) botPart(g, '#eca052', 1.2, () => g.roundRect(x, -w, 3.4, w * 2, 1.4));
+  botBall(g, '#cfe8f4', 33, -0.3, 4.6, 1.5);
+  g.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  g.fillRect(0, -3.6, 9, 1.2);
+  // his hand round the grip
+  botBall(g, BOT.lite, 0.5, 3.6, 4.2, 1.5);
 }
 
 // the armoured helmet, with a brim like the soldiers'
@@ -2649,6 +2701,18 @@ export function buildUnitArt() {
     foot: art.trooper.foot,
     shade: art.trooper.shade,
     arm: makeLayer(-8, -11, 26, 12, drawShieldArm),
+    ghost: makeLayer(-26, -30, 26, 26, (g) => ghostBody(g)),
+  };
+
+  art.volttrooper = {
+    feet: art.trooper.feet,
+    pack: makeLayer(-44, -48, -8, 22, drawVoltPack),
+    torso: art.trooper.torso,
+    torsoBare: art.trooper.torsoBare,
+    cap: art.trooper.cap,
+    foot: art.trooper.foot,
+    shade: art.trooper.shade,
+    gun: makeLayer(-18, -14, 44, 14, drawVoltRod),
     ghost: makeLayer(-26, -30, 26, 26, (g) => ghostBody(g)),
   };
 

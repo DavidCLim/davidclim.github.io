@@ -1,20 +1,21 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=291';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=291';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=291';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=291';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=291';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=291';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=291';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=291';
-import { drawMalfAir, limpPose } from './malf.js?v=291';
-import { drawShieldAir } from './shield.js?v=291';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=291';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=291';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=291';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=291';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=291';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=291';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=291';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=292';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=292';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=292';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=292';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=292';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=292';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=292';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=292';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=292';
+import { drawMalfAir, limpPose } from './malf.js?v=292';
+import { drawShieldAir } from './shield.js?v=292';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=292';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=292';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=292';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=292';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=292';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=292';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=292';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -443,6 +444,7 @@ function drawTrooper(ctx, dpr, sprites, u) {
   ctx.save();
   ctx.translate(0, R.pack * K);
   drawLayer(ctx, A.pack);
+  if (u.species === 'volttrooper' && !dead) drawVoltCoils(ctx, u, t);
   if (heavy) {
     ctx.save();
     ctx.scale(K, K);
@@ -507,11 +509,12 @@ function drawTrooper(ctx, dpr, sprites, u) {
   burnGlow(ctx, u, 20.7 * K, 23 * K);
   if (!dead) drawHitFlash(ctx, u, 20.9 * K, 23.2 * K);
 
-  // ---- the magnet, the blaster, or the cannon (or empty hands, if a magnet has had it off him)
+  // ---- the magnet, the rod, the blaster, or the cannon (or empty hands, if a magnet has had it off him)
   if (u.species === 'magnettrooper') drawMagnetHand(ctx, A, u, { dead, pose, t }, R);
   else if (u.disarmed > 0) {
     // nothing to hold
   } else if (heavy) drawCannon(ctx, A, u, { dead, pose, t }, mood, R);
+  else if (u.species === 'volttrooper') drawVoltRodLive(ctx, A, u, { dead, pose, t }, R);
   else {
     // waiting about, he brings the blaster up to look it over, and gives it a pat of a shake
     const check = R.fidget === 'tinker' ? Math.sin(Math.min(1, R.q * 1.15) * Math.PI) ** 0.6 : 0;
@@ -2540,6 +2543,7 @@ const DRAWERS = {
   flamethrower: drawFlamethrower,
   trooper: drawTrooper,
   magnettrooper: drawTrooper,
+  volttrooper: drawTrooper,
   gatlingtrooper: drawTrooper,
   malftrooper: drawMalf,
   shieldtrooper: drawShieldBot,
@@ -2906,6 +2910,7 @@ export function drawFlames(ctx, world, under) {
     drawMalfAir(ctx, world);
     drawShieldAir(ctx, world);
     drawDrillAir(ctx, world);
+    drawVoltAir(ctx, world);
     drawBubbleAir(ctx, world);
   }
 }
@@ -3224,6 +3229,15 @@ const ICONS = {
   malftrooper: [...BOT_ICON, null],
   shieldtrooper: [...BOT_ICON, null],
   drilltrooper: [...BOT_ICON, null],
+  volttrooper: [...BOT_ICON, (g, S) => {
+    g.save();
+    g.scale(K, K);
+    trooperEyes(g, { lx: 0.7, ly: 0.2 });
+    g.restore();
+    g.translate(8 * K, 12 * K);
+    g.rotate(0.2);
+    drawLayer(g, S.gun);
+  }],
   magnettrooper: [...BOT_ICON, (g, S) => {
     g.save();
     g.scale(K, K);
@@ -3343,7 +3357,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   g.translate((ox * canvas.width) / w, (oy * canvas.width) / w);
   g.scale(m, m);
   if (species === 'magnettrooper') drawWizardCape(g, 0.25, 0, MAGNET_CAPE);
-  if (species === 'trooper' || species === 'magnettrooper' || species === 'jettrooper' || species === 'gatlingtrooper' || species === 'drilltrooper') drawLayer(g, S.pack);
+  if (species === 'trooper' || species === 'volttrooper' || species === 'magnettrooper' || species === 'jettrooper' || species === 'gatlingtrooper' || species === 'drilltrooper') drawLayer(g, S.pack);
   if (species === 'shieldtrooper') {
     drawLayer(g, S.pack);
     drawLayer(g, S.feet[0]);

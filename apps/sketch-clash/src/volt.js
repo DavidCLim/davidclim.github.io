@@ -1,0 +1,431 @@
+// The Volt Trooper. Alone, he throws lightning that leaps from one enemy on to the next. With friends, he strings a live
+// line to a friendly robot (another Volt Trooper first of all) that shocks any enemy crossing it. In free-for-all only
+// other Volt Troopers are on his side, so it is only them he links to there.
+//
+// None of the lightning is thrown afresh every frame (that looks like static): a strike keeps the shape it was made
+// with while it fades, and a line only sways, smoothly.
+import { TAU, K } from './config.js?v=292';
+import { drawLayer } from './sprites.js?v=292';
+import { VOLT_COILS } from './art_units.js?v=292';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const BOLT_LIFE = 0.26; // seconds a strike takes to fade
+const ROD_TIP = 33; // art px from his grip to the ball on the end of his rod
+
+export function resetVoltFx(world) {
+  world.volts = []; // strikes, and the little ones off the lines, fading
+  world.voltHops = []; // jumps of a chain still to come
+  world.voltLinks = []; // the live lines
+  world.voltSparks = [];
+}
+
+// how high off his middle a unit is struck, or has a line fixed to him
+function chest(u) {
+  const d = u.def;
+  const high = d.fly ? (u.alt || 0) * d.fly.height : d.airborne ? (u.alt || 0) * d.hoverH : 0;
+  return u.y - 2 - high;
+}
+
+// where a line is fixed to one of its ends: a Volt Trooper's between the balls of his coils
+function post(u) {
+  if (u.def.kind !== 'volt') return { x: u.x, y: chest(u) - 4 };
+  const [[ax, ay], [bx, by]] = VOLT_COILS;
+  return { x: u.x + u.facing * ((ax + bx) / 2) * K, y: u.y + ((ay + by) / 2) * K };
+}
+
+// a jagged path from one point to another, made once and then kept
+function jagged(x0, y0, x1, y1) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const n = Math.max(3, Math.round(len / 9));
+  const nx = -dy / len;
+  const ny = dx / len;
+  const most = Math.min(5, len * 0.12);
+  const pts = [[x0, y0]];
+  let side = Math.random() < 0.5 ? 1 : -1;
+  for (let i = 1; i < n; i++) {
+    const q = (i + rand(-0.42, 0.42)) / n;
+    const off = side * rand(0.15, 1.2) * most;
+    if (Math.random() < 0.75) side = -side;
+    pts.push([x0 + dx * q + nx * off, y0 + dy * q + ny * off]);
+  }
+  pts.push([x1, y1]);
+  return pts;
+}
+
+function addBolt(world, x0, y0, x1, y1, w = 1, life = BOLT_LIFE) {
+  const pts = jagged(x0, y0, x1, y1);
+  // a short fork off the middle of a big one
+  let fork = null;
+  if (w >= 0.8 && pts.length > 3) {
+    const [px, py] = pts[1 + Math.floor(Math.random() * (pts.length - 2))];
+    const a = Math.atan2(y1 - y0, x1 - x0) + (Math.random() < 0.5 ? 1 : -1) * rand(0.6, 1.2);
+    const l = rand(7, 13);
+    fork = jagged(px, py, px + Math.cos(a) * l, py + Math.sin(a) * l);
+  }
+  world.volts.push({ pts, fork, w, age: 0, life });
+}
+
+function burst(world, x, y, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU);
+    const sp = speed * rand(0.4, 1.2);
+    world.voltSparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 16, age: 0, life: rand(0.16, 0.36) });
+  }
+}
+
+// ---------------------------------------------------------------- the chain
+function rodTip(world, u) {
+  return world.muzzleOf(u);
+}
+
+function strike(world, u, t, from, damage, jumps, struck) {
+  const y = chest(t);
+  addBolt(world, from.x, from.y, t.x, y, 0.55 + 0.45 * (jumps / u.def.zap.jumps));
+  burst(world, t.x, y, 4, 70);
+  struck.add(t);
+  world.hurt(t, damage * rand(0.9, 1.1), t.x, y, undefined, u);
+  if (jumps > 0) world.voltHops.push({ u, last: t, x: t.x, y, damage: damage * u.def.zap.keep, jumps: jumps - 1, struck, wait: u.def.zap.hop });
+}
+
+// on to the nearest one it hasn't been through yet
+function hop(world, h) {
+  const z = h.u.def.zap;
+  let best = null;
+  let bestD = Infinity;
+  world.eachEnemyNear(h.u.side, h.x, h.y, z.leap + 30, (o) => {
+    if (o.buried || h.struck.has(o)) return;
+    const dist = Math.hypot(o.x - h.x, chest(o) - h.y);
+    if (dist <= z.leap + o.def.radius && dist < bestD) {
+      best = o;
+      bestD = dist;
+    }
+  });
+  if (best) strike(world, h.u, best, { x: h.x, y: h.y }, h.damage, h.jumps, h.struck);
+}
+
+export function stepVolt(world, u, dt) {
+  const d = u.def;
+  const z = d.zap;
+  const speed = d.speed * u.speedMul;
+  const t = world.acquire(u, dt);
+  let vx = 0;
+  let vy = 0;
+  if (t) {
+    const dx = t.x - u.x;
+    const dy = t.y - u.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
+    world.aimAt(u, t, dt);
+    if (dist > d.holdDist) {
+      vx = (dx / dist) * speed;
+      vy = (dy / dist) * speed;
+    } else if (dist < d.keepOff + t.def.radius) {
+      vx = (-dx / dist) * speed * 0.8;
+      vy = (-dy / dist) * speed * 0.8;
+    }
+    u.cdT -= dt;
+    if (u.cdT <= 0 && dist <= d.range + t.def.radius && !t.buried) {
+      strike(world, u, t, rodTip(world, u), z.damage, z.jumps, new Set());
+      u.cdT = rand(z.cooldown[0], z.cooldown[1]);
+      u.recoil = 1;
+      u.flash = 0.1;
+      if (world.sfx) world.sfx('volt', u.x);
+    }
+    // two Volt Troopers on a line spread out sideways to the fight, to stretch it across more ground, without
+    // letting it break
+    const p = u.mate;
+    if (p && !p.dead && p.def.kind === 'volt') {
+      const px = p.x - u.x;
+      const py = p.y - u.y;
+      const gap = Math.hypot(px, py) || 1;
+      if (gap < d.link.apart) {
+        const ax = -dy / dist;
+        const ay = dx / dist;
+        let sign = Math.sign(-(px * ax + py * ay));
+        if (Math.abs(px * ax + py * ay) < 2) sign = u.id < p.id ? 1 : -1;
+        vx += ax * sign * speed * 0.7;
+        vy += ay * sign * speed * 0.7;
+      } else if (gap > d.link.reach * 0.88) {
+        vx += (px / gap) * speed * 0.7;
+        vy += (py / gap) * speed * 0.7;
+      }
+    }
+    const v = Math.hypot(vx, vy);
+    if (v > 4) {
+      const k = Math.min(1, speed / v);
+      u.x += vx * k * dt;
+      u.y += vy * k * dt;
+      u.moving = true;
+    }
+    u.pose = Math.min(1, u.pose + dt * 6);
+  } else {
+    u.aim -= u.aim * Math.min(1, dt * 6);
+    world.marchStep(u, dt, speed * 0.85);
+    if (u.moving) u.pose = Math.min(1, u.pose + dt * 6);
+    else world.idleStep(u, dt);
+  }
+  if (u.moving) u.anim += dt * 7.3;
+}
+
+// ---------------------------------------------------------------- the lines
+// can a line be fixed to him just now?
+const sound = (u) => !u.dead && !u.buried && !(u.slip > 0) && !(u.dazed > 0);
+
+// Each Volt Trooper holds one line, to a friendly robot within reach: another Volt Trooper if there is one, and one who
+// isn't already holding the line to him, so that three or more join up into a net rather than pairing off. He keeps it
+// to the same one for as long as he can.
+function relink(world) {
+  const links = world.voltLinks;
+  const volts = [];
+  const robots = [];
+  for (const u of world.units) {
+    if (!u.def.robot || !sound(u)) {
+      if (u.mate) u.mate = null;
+      continue;
+    }
+    robots.push(u);
+    if (u.def.kind === 'volt') volts.push(u);
+  }
+  for (const u of volts) {
+    const reach = u.def.link.reach;
+    const p = u.mate;
+    if (p && (!sound(p) || p.side !== u.side || Math.hypot(p.x - u.x, p.y - u.y) > reach * 1.08 || (p.def.kind === 'volt' && p.mate === u && p.id < u.id))) u.mate = null;
+    // (a spare line to some other robot is given up for a Volt Trooper who has come within reach)
+    const spare = u.mate && u.mate.def.kind !== 'volt';
+    if (u.mate && !spare) continue;
+    let best = u.mate;
+    let bestScore = best ? 1000 + Math.hypot(best.x - u.x, best.y - u.y) : Infinity;
+    for (const o of robots) {
+      if (o === u || o.side !== u.side || o.mate === u) continue;
+      const dist = Math.hypot(o.x - u.x, o.y - u.y);
+      if (dist > reach) continue;
+      const score = (o.def.kind === 'volt' ? 0 : 1000) + (dist < 24 ? 500 : 0) + dist;
+      if (score < bestScore - (o === best ? 0 : 1)) {
+        best = o;
+        bestScore = score;
+      }
+    }
+    u.mate = best || null;
+  }
+  // the lines that are up, keeping the ones that already were
+  const was = new Map(links.map((l) => [l.key, l]));
+  world.voltLinks = [];
+  for (const u of volts) {
+    const p = u.mate;
+    if (!p) continue;
+    const key = u.id < p.id ? u.id + ':' + p.id : p.id + ':' + u.id;
+    if (world.voltLinks.some((l) => l.key === key)) continue;
+    const old = was.get(key);
+    world.voltLinks.push(old || { key, a: u, b: p, age: 0, phase: rand(0, TAU), hot: 0 });
+  }
+}
+
+// whoever of another side is crossing it is shocked
+function shockAlong(world, l) {
+  const { a, b } = l;
+  const g = a.def.link;
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const len2 = abx * abx + aby * aby;
+  if (len2 < 100) return; // (too close together for anyone to get between them)
+  world.eachEnemyNear(a.side, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.sqrt(len2) / 2 + 40, (o) => {
+    if (o.buried || (o.voltAt !== undefined && world.clock - o.voltAt < g.every)) return;
+    const q = clamp(((o.x - a.x) * abx + (o.y - a.y) * aby) / len2, 0, 1);
+    if (q < 0.06 || q > 0.94) return;
+    const x = a.x + abx * q;
+    const y = a.y + aby * q;
+    if (Math.hypot(o.x - x, o.y - y) > o.def.radius * 0.7 + g.wide) return;
+    o.voltAt = world.clock;
+    const A = post(a);
+    const B = post(b);
+    const lx = A.x + (B.x - A.x) * q;
+    const ly = A.y + (B.y - A.y) * q;
+    addBolt(world, lx, ly, o.x, chest(o), 0.6, 0.2);
+    burst(world, o.x, chest(o), 5, 65);
+    l.hot = 0.25;
+    world.hurt(o, g.damage * rand(0.9, 1.1), o.x, chest(o), undefined, a);
+    if (world.sfx) world.sfx('volt', o.x);
+  });
+}
+
+export function stepVoltFx(world, dt) {
+  if (world.voltHops.length) {
+    const due = [];
+    world.voltHops = world.voltHops.filter((h) => {
+      h.wait -= dt;
+      if (h.wait > 0) return true;
+      due.push(h);
+      return false;
+    });
+    for (const h of due) hop(world, h);
+  }
+  if (world.live) {
+    relink(world);
+    for (const l of world.voltLinks) {
+      l.age += dt;
+      if (l.hot > 0) l.hot -= dt;
+      if (l.age > 0.25) shockAlong(world, l); // (once it has reached across)
+    }
+  } else if (world.voltLinks.length) world.voltLinks = [];
+  for (const b of world.volts) b.age += dt;
+  if (world.volts.some((b) => b.age >= b.life)) world.volts = world.volts.filter((b) => b.age < b.life);
+  for (const s of world.voltSparks) {
+    s.age += dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 200 * dt;
+  }
+  if (world.voltSparks.some((s) => s.age >= s.life)) world.voltSparks = world.voltSparks.filter((s) => s.age < s.life);
+}
+
+// ---------------------------------------------------------------- drawing
+const alive = (l) => !l.a.dead && !l.b.dead && !l.a.buried && !l.b.buried;
+
+const trace = (path, pts) => pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+
+// a glow, then the blue of it, then its white-hot middle
+const STROKES = [['80, 165, 255', 0.3, 5.2], ['60, 140, 250', 0.95, 2.3], ['236, 250, 255', 1, 0.95]];
+
+function strokeBolt(ctx, path, fade, w) {
+  for (const [rgb, a, wide] of STROKES) {
+    ctx.strokeStyle = `rgba(${rgb}, ${a * fade})`;
+    ctx.lineWidth = wide * w;
+    ctx.stroke(path);
+  }
+}
+
+// a line's own shape: it sways and ripples from end to end, never jumping
+function linePath(l, clock) {
+  const A = post(l.a);
+  const B = post(l.b);
+  const dx = B.x - A.x;
+  const dy = B.y - A.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const grown = Math.min(1, l.age / 0.22);
+  const n = clamp(Math.round(len / 5), 6, 40);
+  const path = new Path2D();
+  const at = (q) => {
+    const swell = Math.sin(Math.PI * q) ** 0.6 * Math.min(3.4, 1 + len * 0.025);
+    const wave = Math.sin(q * len * 0.2 + clock * 6 + l.phase) * 0.62 + Math.sin(q * len * 0.41 - clock * 9.5 + l.phase * 2.3) * 0.38;
+    return [A.x + dx * q + nx * wave * swell, A.y + dy * q + ny * wave * swell];
+  };
+  // it reaches out from both ends and meets in the middle
+  const half = grown / 2;
+  for (const [from, to] of grown < 1 ? [[0, half], [1, 1 - half]] : [[0, 1]]) {
+    const steps = Math.max(2, Math.round(n * Math.abs(to - from)));
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = at(from + ((to - from) * i) / steps);
+      if (i) path.lineTo(x, y);
+      else path.moveTo(x, y);
+    }
+  }
+  return { path, at, len, grown };
+}
+
+// over the units
+export function drawVoltAir(ctx, world) {
+  if (!world.volts || (!world.volts.length && !world.voltLinks.length && !world.voltSparks.length)) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const clock = world.clock;
+  // with a great many lines up, each is drawn finer and fainter, so that the field can still be seen through the net
+  const crowd = clamp((world.voltLinks.length - 6) / 24, 0, 1);
+  for (const l of world.voltLinks) {
+    if (!alive(l)) continue;
+    const { path, at, len, grown } = linePath(l, clock);
+    const hot = l.hot > 0;
+    strokeBolt(ctx, path, hot ? 0.9 : 0.9 - 0.45 * crowd, hot ? 1.15 : 0.85 - 0.35 * crowd);
+    if (grown < 1 || crowd > 0.4) continue;
+    // beads of light running along it
+    const beads = Math.max(1, Math.round(len / 45));
+    for (let i = 0; i < beads; i++) {
+      const [x, y] = at((i / beads + (clock * 55) / len + l.phase) % 1);
+      ctx.fillStyle = 'rgba(80, 165, 255, 0.4)';
+      ctx.beginPath();
+      ctx.arc(x, y, 2.8, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#eefaff';
+      ctx.beginPath();
+      ctx.arc(x, y, 1.2, 0, TAU);
+      ctx.fill();
+    }
+  }
+  for (const b of world.volts) {
+    const fade = 1 - (b.age / b.life) ** 2;
+    const path = new Path2D();
+    trace(path, b.pts);
+    if (b.fork) trace(path, b.fork);
+    strokeBolt(ctx, path, fade, b.w * (1.2 - 0.4 * (b.age / b.life)));
+  }
+  for (const s of world.voltSparks) {
+    const fade = 1 - (s.age / s.life) ** 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x - s.vx * 0.026, s.y - s.vy * 0.026);
+    ctx.lineTo(s.x, s.y);
+    ctx.strokeStyle = `rgba(60, 140, 250, ${fade})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(236, 250, 255, ${fade})`;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function glow(ctx, x, y, r, a) {
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(150, 215, 255, ${a})`);
+  gr.addColorStop(1, 'rgba(90, 170, 255, 0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+
+// how nearly charged his next strike is, 0..1
+function charge(u) {
+  if (!u.target || u.pose < 0.6) return 0;
+  const wind = u.def.zap.wind;
+  return u.cdT < wind ? clamp(1 - u.cdT / wind, 0, 1) : 0;
+}
+
+// drawn with him, over his pack: the glow of his coils, and as a strike charges an arc from one ball to the other
+export function drawVoltCoils(ctx, u, t) {
+  const c = charge(u);
+  const lit = Math.max(c, u.mate ? 0.35 : 0);
+  for (const [x, y] of VOLT_COILS) glow(ctx, x * K, y * K, (9 + 6 * lit + Math.sin(t * 3.4) * 0.8) * K, 0.28 + 0.6 * lit);
+  if (c <= 0.05) return;
+  const [[ax, ay], [bx, by]] = VOLT_COILS;
+  const path = new Path2D();
+  for (let i = 0; i <= 8; i++) {
+    const q = i / 8;
+    const wave = Math.sin(Math.PI * q) * (5 + Math.sin(q * 9 + t * 13) * 2.4);
+    const x = (ax + (bx - ax) * q + wave * 0.3) * K;
+    const y = (ay + (by - ay) * q - wave) * K;
+    if (i) path.lineTo(x, y);
+    else path.moveTo(x, y);
+  }
+  ctx.save();
+  ctx.lineCap = 'round';
+  strokeBolt(ctx, path, c, 0.55);
+  ctx.restore();
+}
+
+// his rod, held low until there is someone to point it at, and kicking as it lets go
+export function drawVoltRodLive(ctx, A, u, { dead, pose, t }, R) {
+  const kick = u.recoil || 0;
+  const held = 0.3 + Math.cos(R.phase) * 0.17 * R.move + Math.sin(t * 2.5) * 0.035;
+  ctx.save();
+  ctx.translate((8 + R.gunX - 3 * kick) * K, 11 * K);
+  ctx.rotate(dead ? 0.9 : held + (u.aim - held) * pose + R.gunA * 0.6 - kick * 0.16);
+  drawLayer(ctx, A.gun);
+  const c = dead ? 0 : Math.max(charge(u), kick);
+  if (!dead) glow(ctx, ROD_TIP * K, -0.3 * K, (7 + 9 * c) * K, 0.3 + 0.6 * c);
+  ctx.restore();
+}

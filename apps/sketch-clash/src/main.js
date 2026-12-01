@@ -1,17 +1,17 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=291';
-import { buildCreatureArt } from './creatures.js?v=291';
-import { buildEggArt } from './art_eggs.js?v=291';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=291';
-import { WaterLayer } from './water.js?v=291';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=291';
-import { Sfx } from './sfx.js?v=291';
-import { World } from './world.js?v=291';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=291';
-import { buildUnitArt, drawDrop } from './art_units.js?v=291';
-import { drawGibbonHatWorn } from './gibbon.js?v=291';
-import { drawGatorHatWorn } from './gator.js?v=291';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=291';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=291';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=292';
+import { buildCreatureArt } from './creatures.js?v=292';
+import { buildEggArt } from './art_eggs.js?v=292';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=292';
+import { WaterLayer } from './water.js?v=292';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=292';
+import { Sfx } from './sfx.js?v=292';
+import { World } from './world.js?v=292';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=292';
+import { buildUnitArt, drawDrop } from './art_units.js?v=292';
+import { drawGibbonHatWorn } from './gibbon.js?v=292';
+import { drawGatorHatWorn } from './gator.js?v=292';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=292';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=292';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -197,6 +197,7 @@ const LATTICE = {
   shieldtrooper: [26, 20, true],
   drilltrooper: [22, 17, true],
   magnettrooper: [22, 17, true],
+  volttrooper: [22, 17, true],
   malftrooper: [20, 16, true],
   gatlingtrooper: [26, 20, true],
   juggernaut: [43, 31, true],
@@ -1457,7 +1458,7 @@ function render() {
       ctx.ellipse(0, 0, 20.5 * 0.31, 22.8 * 0.31, 0, 0, TAU);
       ctx.fill();
     }
-    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'drilltrooper' && c.u.species !== 'magnettrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
+    if (c.u.species !== 'sniper' && c.u.species !== 'trooper' && c.u.species !== 'jettrooper' && c.u.species !== 'malftrooper' && c.u.species !== 'shieldtrooper' && c.u.species !== 'drilltrooper' && c.u.species !== 'magnettrooper' && c.u.species !== 'volttrooper' && c.u.species !== 'gatlingtrooper' && c.u.species !== 'juggernaut' && c.u.species !== 'mechazord' && c.u.species !== 'gibbondore' && c.u.species !== 'gandalligator' && c.u.species !== 'chimera') {
       placeUnit(ctx, dpr, c.u);
       ctx.globalAlpha = a;
       drawDizzyEyes(ctx, c.u);

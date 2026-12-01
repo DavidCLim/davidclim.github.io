@@ -1,16 +1,17 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=291';
-import { TerrainMap, WALL } from './terrain.js?v=291';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=291';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=291';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=291';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=291';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=291';
-import { installBeasts } from './beasts.js?v=291';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=291';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=291';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=291';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=291';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=291';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=292';
+import { TerrainMap, WALL } from './terrain.js?v=292';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=292';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=292';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=292';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=292';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=292';
+import { installBeasts } from './beasts.js?v=292';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=292';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=292';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=292';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=292';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=292';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=292';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -94,6 +95,7 @@ export class World {
     resetShieldFx(this);
     resetDrillFx(this);
     resetMagnetFx(this);
+    resetVoltFx(this);
     this.bombs = []; // grenades in the air
     this.arrows = []; // arrows in the air
     this.blasts = []; // explosions
@@ -495,6 +497,7 @@ export class World {
     resetShieldFx(this);
     resetDrillFx(this);
     resetMagnetFx(this);
+    resetVoltFx(this);
     resetBubbleFx(this);
     this.terrain.clear();
     this.groups = [];
@@ -1130,6 +1133,7 @@ export class World {
       case 'shield': stepShield(this, u, dt); break;
       case 'drill': stepDrill(this, u, dt); break;
       case 'magnet': stepMagnet(this, u, dt); break;
+      case 'volt': stepVolt(this, u, dt); break;
       case 'grenade': this.stepGrenade(u, dt); break;
       case 'archer': this.stepArcher(u, dt); break;
       case 'cavalry': this.stepCavalry(u, dt); break;
@@ -2269,6 +2273,7 @@ export class World {
     stepShieldFx(this, dt);
     stepDrillFx(this, dt);
     stepMagnetFx(this, dt);
+    stepVoltFx(this, dt);
 
     for (const f of this.flames) {
       f.age += dt;
