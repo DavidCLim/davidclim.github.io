@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=292';
-import { WALL, WATER } from './terrain.js?v=292';
+import { TAU, FEET } from './config.js?v=293';
+import { WALL, WATER } from './terrain.js?v=293';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -204,7 +204,10 @@ function drift(world, b, dt) {
   });
   const there = left - step < 2;
   if (weight) {
+    // too heavy to lift, but bursting against them still stings
     splash(world, b.x, b.y, b.r * 1.3);
+    const w = b.owner.def;
+    world.hurt(weight, (b.big ? w.big.damage : w.bubble.damage) * w.bubble.onHeavy * rand(0.9, 1.1), weight.x, weight.y, 'magic', b.owner);
     return false;
   }
   if (b.big) {

@@ -4,9 +4,9 @@
 //
 // None of the lightning is thrown afresh every frame (that looks like static): a strike keeps the shape it was made
 // with while it fades, and a line only sways, smoothly.
-import { TAU, K } from './config.js?v=292';
-import { drawLayer } from './sprites.js?v=292';
-import { VOLT_COILS } from './art_units.js?v=292';
+import { TAU, K } from './config.js?v=293';
+import { drawLayer } from './sprites.js?v=293';
+import { VOLT_COILS } from './art_units.js?v=293';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

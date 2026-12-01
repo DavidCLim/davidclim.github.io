@@ -591,16 +591,17 @@ export const MAGE = {
   // and lightning that leaps from enemy to enemy, leaving each one alight
   chain: { damage: 28, jumps: 5, hop: 62, burn: 2.2 },
 };
-// The Bubble Witch: the Wizard's build in a floppy plum hat, with a bubble wand. She hardly hurts anyone; what she does
-// is take them out of the fight for a moment (bubble.js). She is fragile, and slow between bubbles.
+// The Bubble Witch: the Wizard's build, green, in a tall black hat, with a bubble wand. She shuts them in a bubble,
+// floats them up and lets them drop, which hits hard (bubble.js).
 export const BUBBLEWITCH = {
-  kind: 'bubble', hp: 120, ...BODY, speed: 31, sight: 400, range: 205, holdDist: 145,
-  cooldownMin: 2.1, cooldownMax: 2.7, castTime: 0.65, egg: true,
+  kind: 'bubble', hp: 140, ...BODY, speed: 31, sight: 400, range: 205, holdDist: 145,
+  cooldownMin: 1.7, cooldownMax: 2.2, castTime: 0.65, egg: true,
   // speed: how fast her bubble drifts; hold: seconds they float before it pops; damage: from the fall;
-  // rest: seconds after landing before any bubble can take them again
-  bubble: { speed: 118, hold: 2.1, damage: 51, rest: 0.6 },
+  // rest: seconds after landing before any bubble can take them again; onHeavy: how much of that damage one too heavy
+  // to lift takes when a bubble bursts against them
+  bubble: { speed: 128, hold: 1.5, damage: 115, rest: 0.6, onHeavy: 0.5 },
   // now and then a huge one, sent where `least` or more stand within `radius` of each other; it takes up to `most`
-  big: { first: 4.5, cooldown: [10, 12], castTime: 1.15, speed: 92, radius: 30, least: 3, most: 5, hold: 2.5, damage: 42 },
+  big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
@@ -814,7 +815,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'bubblewitch', 'gibbondore'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];
