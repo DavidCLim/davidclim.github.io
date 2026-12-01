@@ -652,7 +652,7 @@ export const GENIE = {
   sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
 // The Druid (druid.js): a wizard of plants, who never has to cast: they come up out of the ground for him. Vines that
-// grab and hold several at once, a wave of thorns, spore mushrooms, and a wall of leaves.
+// grab and hold several at once, a great root that sweeps round, spore mushrooms, and a wall of leaves.
 export const DRUID = {
   kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150, egg: true,
   apart: 0.6, // seconds between one kind of plant and the next
@@ -661,11 +661,12 @@ export const DRUID = {
   // someone; reach: how near the spot they must still be; hold: seconds; every / damage: their squeezing; lash: to one
   // too strong to hold; again: seconds before vines can take the same one; alone: how much harder they squeeze when there
   // was only the one to go for (less so the more there were)
-  vines: { first: 1.5, cooldown: [6, 7], range: 220, most: 5, warn: 0.4, follow: 75, reach: 13, hold: 1.8, every: 0.5, damage: 7, alone: 5, lash: 14, again: 4 },
-  // the thorn wave. range; start: how far ahead of him the first one comes; gap: from one to the next; delay: seconds
-  // from one to the next; past: how far it runs on beyond the last it is aimed at; wide: how near one must be to be
-  // stabbed; damage; knock; rise / stay / sink: seconds each thorn takes; size: how big they are drawn
-  spikes: { first: 0.7, cooldown: [4.6, 5.6], range: 200, start: 18, gap: 13, delay: 0.045, past: 26, wide: 11, damage: 30, again: 0.8, stack: 0.32, knock: 70, rise: 0.12, stay: 0.4, sink: 0.26, size: 1 },
+  vines: { first: 1.5, cooldown: [6, 7], range: 220, most: 5, warn: 0.4, follow: 75, reach: 13, hold: 1.8, every: 0.5, damage: 7, alone: 6, lash: 14, again: 4 },
+  // the root whip. range; reach: how far out its end sweeps; arc: how much of a circle it swings through (radians);
+  // rumble / rise / wind / sweep / rest / sink: seconds the ground cracks, it comes out, draws back, swings, settles and
+  // goes under; damage; knock: how hard it throws whoever it catches; again / stack: what another druid's root so soon
+  // after is worth
+  whip: { first: 0.7, cooldown: [4.2, 5.2], range: 205, reach: 50, arc: 5.4, rumble: 0.34, rise: 0.2, wind: 0.22, sweep: 0.34, rest: 0.22, sink: 0.3, damage: 40, knock: 170, again: 1.2, stack: 0.1 },
   // spore mushrooms. range; count: how many at a time; apart: how far from one another; swell: seconds till they burst;
   // radius: how far the burst and its cloud reach; burst: damage; cloud: seconds the cloud hangs; every / spore: what it
   // does to whoever stays in it
