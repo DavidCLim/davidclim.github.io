@@ -1,24 +1,25 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=321';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=321';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=321';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=321';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=321';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=321';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=321';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=321';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=321';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=321';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=321';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=321';
-import { drawMalfAir, limpPose } from './malf.js?v=321';
-import { drawShieldAir } from './shield.js?v=321';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=321';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=321';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=321';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=321';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=321';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=321';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=321';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=322';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=322';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=322';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=322';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=322';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=322';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=322';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=322';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=322';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=322';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=322';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=322';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=322';
+import { drawMalfAir, limpPose } from './malf.js?v=322';
+import { drawShieldAir } from './shield.js?v=322';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=322';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=322';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=322';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=322';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=322';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=322';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=322';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2659,6 +2660,43 @@ function drawGenie(ctx, dpr, sprites, u) {
   }
 }
 
+// ---------------------------------------------------------------- the Gravity Wizard
+const GRAVITY_CAPE = { cloth: '#262040', lining: '#e8752c', hem: '#ff9a2e', spot: null, stars: false };
+
+// three stones circling him, nothing holding them up; `front` picks the half of their round that passes before him
+function drawCirclingStones(ctx, clock, front) {
+  for (let i = 0; i < 3; i++) {
+    const a = clock * 1.5 + (i / 3) * TAU;
+    if ((Math.sin(a) > 0) !== front) continue;
+    drawStone(ctx, Math.cos(a) * 30 * K, (7 + Math.sin(a) * 8.4 + Math.sin(clock * 2.6 + i * 2) * 2.2) * K, (3.2 - i * 0.4) * K, a * 0.8 + i, i);
+  }
+}
+
+// He throws with a lift of the hand he hasn't got: the orb at his side swings up before him, swelling, and away it goes.
+// Another gathers at his side once that one has done its work
+function drawGravity(ctx, dpr, sprites, u) {
+  const A = sprites.gravity;
+  const dead = !!u.tilt;
+  const casting = !dead && u.castT > 0 && !!u.castFire;
+  const p = casting ? clamp01(1 - u.castT / u.def.castTime) : 0;
+  const clock = performance.now() / 1000 + (u.id || 0) * 0.37;
+  const moving = u.moving && !dead;
+  const look = casting ? { ...A, torso: A.cast, torsoSide: [A.cast, A.cast, A.cast] } : A;
+  eggBase(ctx, dpr, sprites, look, u, () => {
+    const sweep = casting ? 0.3 + 0.7 * p : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (casting ? 15 : moving ? 11 : 2.7)), GRAVITY_CAPE);
+    if (!dead) drawCirclingStones(ctx, clock, false);
+  });
+  if (dead) return;
+  drawCirclingStones(ctx, clock, true);
+  if (u.wellOut && !u.wellOut.gone) return;
+  const back = u.orbBack === undefined ? 1 : u.orbBack;
+  const q = casting ? 1 - (1 - Math.min(1, p * 1.5)) ** 2 : 0;
+  const x = lerp(ORB_REST[0], ORB_UP[0], q);
+  const y = lerp(ORB_REST[1] + Math.sin(clock * 2.3) * 2.4, ORB_UP[1], q);
+  drawOrb(ctx, x * K, y * K, lerp(6.6, 8.6, q) * K * back, clock * (1 + q * 2));
+}
+
 // ---------------------------------------------------------------- the Druid
 // He has nothing to cast: he strolls about with his root staff while the plants see to the rest, his old brown cape
 // stirring behind him
@@ -2742,6 +2780,7 @@ const DRAWERS = {
   magicdouble: drawMagician,
   genie: drawGenie,
   druid: drawDruid,
+  gravity: drawGravity,
   necromancer: (ctx, dpr, sprites, u) => drawStaffUnit(ctx, dpr, sprites, u, 'necromancer'),
   ...Object.fromEntries(CREATURE_IDS.map((id) => [id, (ctx, dpr, sprites, u) => drawCreature(ctx, dpr, sprites, u, burnOverlay)])),
   flamethrower: drawFlamethrower,
@@ -3100,6 +3139,7 @@ export function drawFlames(ctx, world, under) {
     drawBubbleGround(ctx, world);
     drawGenieGround(ctx, world);
     drawDruidGround(ctx, world);
+    drawGravityGround(ctx, world);
   }
   let many = 0;
   for (const f of world.flames) if (!!f.under === under) many++;
@@ -3121,6 +3161,7 @@ export function drawFlames(ctx, world, under) {
     drawMagicianAir(ctx, world);
     drawGenieAir(ctx, world);
     drawDruidAir(ctx, world);
+    drawGravityAir(ctx, world);
   }
 }
 
@@ -3546,6 +3587,11 @@ const ICONS = {
     drawLayer(g, S.wand);
   }],
   genie: [96, 43.8, 45, () => {}],
+  gravity: [...MAGIC_ICON, (g) => {
+    drawStone(g, -25 * K, 15 * K, 3.2 * K, 0.5, 0);
+    drawStone(g, 15 * K, 24 * K, 2.8 * K, 2.1, 1);
+    drawOrb(g, 33.5 * K, 1 * K, 7.2 * K, 0.4);
+  }],
   druid: [...MAGIC_ICON, (g, S) => {
     g.translate(21 * K, 29 * K);
     g.rotate(0.15);
@@ -3680,6 +3726,7 @@ export function paintUnitIcon(canvas, sprites, species) {
     if (species === 'bubblewitch') drawWizardCape(g, 0.2, 0, WITCH_CAPE);
   if (species === 'magician') drawWizardCape(g, 0.2, 0, MAGICIAN_CAPE);
     if (species === 'druid') drawWizardCape(g, 0.2, 0, DRUID_CAPE);
+    if (species === 'gravity') drawWizardCape(g, 0.2, 0, GRAVITY_CAPE);
     drawLayer(g, S.torso);
     extra(g, S);
   }

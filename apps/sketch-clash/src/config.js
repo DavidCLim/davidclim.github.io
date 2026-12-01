@@ -568,6 +568,22 @@ export const CHEETAH = {
   creature: true, body: [28, 12, 4], ring: 1.4,
 };
 
+// The Gravity Wizard (gravity.js): a dark orb of his draws whoever is near into a clump, lifts them and slams them down.
+export const GRAVITY = {
+  kind: 'gravity', hp: 150, ...BODY, speed: 33, sight: 400, range: 250, holdDist: 172, egg: true,
+  cooldownMin: 2.9, cooldownMax: 3.4, castTime: 0.55,
+  // the orb. first: seconds before his first; flight: how long it takes to get there; pull: how far off it takes hold;
+  // most: how many it can hold; draw / lift / hang / fall: seconds spent drawing them in, rising, poised and coming
+  // down; high: how far up it takes them; tug: how fast it draws them to their places; tick / every: what it does to
+  // them while it holds them; damage: the slam; alone: how much more each gets when it holds only a few. Just one gets
+  // only `one` of the slam, and waits `againOne` seconds, not `again`, before he can lift it again; apart / stack:
+  // within `apart` seconds of another Gravity Wizard's slam, one does only `stack` of that; splash / splashDamage: who
+  // else near by it catches, and how hard;
+  // dazed / knock: how it leaves them; again: seconds before the same Gravity Wizard can lift them again, and others:
+  // before any other one can; heavy: what it does each beat to one too big to shift
+  well: { first: 0.4, flight: 0.34, pull: 60, most: 6, draw: 0.75, lift: 0.75, hang: 0.3, fall: 0.15, high: 30, tug: 6, tick: 4, every: 0.3, damage: 53, alone: 40, apart: 3, stack: 0.3, splash: 30, splashDamage: 14, dazed: 0.9, knock: 70, again: 2.4, againOne: 4.6, one: 0.92, others: 7, heavy: 9 },
+};
+
 // ------------------------------------------------------------------ the Mythical tab
 export const ZOMBIE = {
   ...BEAST, hp: 105, ...BODY, speed: 27, reach: 11, damage: 13, cooldownMin: 0.8, cooldownMax: 1.1, atkTime: 0.3,
@@ -878,6 +894,7 @@ export const SPECIES = {
   magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
   genie: { id: 'genie', label: 'Genie', def: GENIE },
   druid: { id: 'druid', label: 'Druid', def: DRUID },
+  gravity: { id: 'gravity', label: 'Gravity Wizard', def: GRAVITY },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -895,7 +912,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'druid'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'druid', 'gravity'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];

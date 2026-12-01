@@ -1,6 +1,7 @@
-import { TAU } from './config.js?v=321';
-import { makeLayer, rr, OUT } from './sprites.js?v=321';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=321';
+import { TAU, K } from './config.js?v=322';
+import { makeLayer, rr, OUT } from './sprites.js?v=322';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=322';
+import { drawOrb } from './gravity.js?v=322';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1321,8 +1322,145 @@ export function drawDruidHatWorn(g) {
   g.restore();
 }
 
+// ------------------------------------------------------------ the Gravity Wizard
+// A slate-blue egg whose white hair floats straight up, as though nothing pulled on it: a tall dark collar edged in
+// orange, a dark sash with a little ringed world for a clasp, and calm white brows. (His cape is drawn live behind him,
+// with the stones that circle him and the dark orb he keeps at his side.)
+const GRAV = { skin: '#93a6e6', shade: '#5260a6', hair: '#f6f4ff', strand: '#bdb6e4', dark: '#262040', orange: '#ff9a2e', gold: '#ffd58a' };
+
+// the hair, rising off the top of his head in locks. Origin: the middle of his body
+function drawGravityHair(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-18.4, -11.6);
+  g.bezierCurveTo(-24.6, -19, -17.6, -26.4, -26, -34.6);
+  g.bezierCurveTo(-16.4, -32.4, -14.6, -27, -12.6, -26);
+  g.bezierCurveTo(-16.4, -34, -8, -37.4, -11.4, -44);
+  g.bezierCurveTo(-1.6, -41, 0.8, -33, 1, -29.4);
+  g.bezierCurveTo(1.4, -36.4, 9.4, -37, 7.6, -43.4);
+  g.bezierCurveTo(16.8, -37, 13.8, -29.6, 12.4, -25.4);
+  g.bezierCurveTo(15.4, -29, 18.8, -29.4, 20.4, -33);
+  g.bezierCurveTo(24.4, -24, 21.4, -17, 18.4, -11.8);
+  g.quadraticCurveTo(12.4, -17.6, 4.6, -14.6);
+  g.quadraticCurveTo(0.6, -17.8, -5, -14.4);
+  g.quadraticCurveTo(-12, -17.4, -18.4, -11.6);
+  g.closePath();
+  g.fillStyle = GRAV.hair;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.strokeStyle = GRAV.strand;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(-14.6, -17.6);
+  g.bezierCurveTo(-18, -23, -17.4, -27, -21.4, -31.4);
+  g.moveTo(-5.4, -19.4);
+  g.bezierCurveTo(-9.4, -28, -4, -33.4, -8.4, -39.6);
+  g.moveTo(5.4, -20.4);
+  g.bezierCurveTo(3.4, -29, 10, -32.6, 9, -39);
+  g.moveTo(14.4, -18.4);
+  g.quadraticCurveTo(17.6, -23, 19, -29);
+  g.stroke();
+}
+
+// his tall collar, standing up behind him on either side
+function drawGravityCollar(g) {
+  g.lineJoin = 'round';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 12, 6);
+    g.quadraticCurveTo(side * 24, 2, side * 28.6, -13);
+    g.quadraticCurveTo(side * 29, 5, side * 20, 15);
+    g.closePath();
+    g.fillStyle = GRAV.dark;
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 3.8;
+    g.stroke();
+    g.strokeStyle = GRAV.orange;
+    g.lineWidth = 1.7;
+    g.stroke();
+  }
+}
+
+function drawGravityBody(g, front, gz, casting) {
+  const cx = front ? 0 : 4.6;
+  drawGravityCollar(g);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, GRAV.skin, GRAV.shade);
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = GRAV.dark;
+  g.fillRect(-24, 12.4, 48, 7);
+  g.strokeStyle = GRAV.orange;
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.moveTo(-24, 12.9);
+  g.lineTo(24, 12.9);
+  g.moveTo(-24, 18.9);
+  g.lineTo(24, 18.9);
+  g.stroke();
+  g.restore();
+  // the clasp: a little world with a ring round it
+  g.beginPath();
+  g.arc(cx, 15.9, 3.8, 0, TAU);
+  g.fillStyle = GRAV.orange;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.stroke();
+  for (const [colour, wide] of [[OUT, 3], [GRAV.gold, 1.3]]) {
+    g.strokeStyle = colour;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.ellipse(cx, 15.9, 6.8, 2, -0.3, 0, TAU);
+    g.stroke();
+  }
+  const xs = [cx - 7.2, cx + 7.4];
+  bigEyes(g, xs, gz, -3.4, 4.4, 4.5, 1.5, 2.6);
+  // calm white brows, drawn down toward the middle as he throws
+  g.fillStyle = GRAV.hair;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.1;
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    const dip = casting ? 1.5 : 0;
+    g.beginPath();
+    g.moveTo(x - side * 4.2, -9.2 + dip);
+    g.quadraticCurveTo(x + side * 0.4, -12.6 + dip * 0.4, x + side * 6.4, -11.2 - dip * 0.4);
+    g.quadraticCurveTo(x + side * 0.6, -10.2 + dip * 0.4, x - side * 4.2, -7.8 + dip);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  if (casting) g.ellipse(cx + 0.6, 5.6, 2.2, 2.6, 0, 0, TAU);
+  else g.arc(cx + 0.4, 2.8, 3.8, Math.PI * 0.22, Math.PI * 0.78);
+  g.stroke();
+  drawGravityHair(g);
+}
+
+// his hair as his ghost wears it: the origin sits on the crown of its head
+export function drawGravityHairWorn(g) {
+  g.save();
+  g.translate(0, 19);
+  drawGravityHair(g);
+  g.restore();
+}
+
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  gravity(g) {
+    // the dark orb, gone to rest on the ground
+    g.scale(1 / K, 1 / K);
+    drawOrb(g, 0, -1.6 * K, 6.4 * K, 0.9);
+  },
   druid(g) {
     g.scale(0.55, 0.55);
     g.translate(1, 20);
@@ -1386,6 +1524,7 @@ const GHOSTS = {
   magician: ['#e8f8f6', '#bfe2de', () => {}],
   genie: ['#fdeaf4', '#f0c0da', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
+  gravity: ['#eef0ff', '#cdd2f2', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -1441,6 +1580,14 @@ export function buildEggArt() {
       hand: makeLayer(-12, -10, 8, 8, drawGenieHand),
       lamp: makeLayer(-24, -22, 26, 3, drawGenieLamp),
       feet: feetSet('#4a2f8c'),
+    },
+    gravity: {
+      feet: feetSet('#262040'),
+      // (room above for his hair)
+      torso: makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, gz, false))),
+      cast: makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, GAZE3[0], true)),
     },
     druid: {
       feet: feetSet('#5a3a20'),

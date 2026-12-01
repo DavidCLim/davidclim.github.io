@@ -1,20 +1,21 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=321';
-import { buildCreatureArt } from './creatures.js?v=321';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn } from './art_eggs.js?v=321';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=321';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=321';
-import { WaterLayer } from './water.js?v=321';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=321';
-import { Sfx } from './sfx.js?v=321';
-import { World } from './world.js?v=321';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=321';
-import { buildUnitArt, drawDrop } from './art_units.js?v=321';
-import { drawGibbonHatWorn } from './gibbon.js?v=321';
-import { drawGatorHatWorn } from './gator.js?v=321';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=321';
-import { drawRabbitUnit } from './magician.js?v=321';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=321';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=321';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=322';
+import { buildCreatureArt } from './creatures.js?v=322';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn } from './art_eggs.js?v=322';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=322';
+import { drawWellUnit } from './gravity.js?v=322';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=322';
+import { WaterLayer } from './water.js?v=322';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=322';
+import { Sfx } from './sfx.js?v=322';
+import { World } from './world.js?v=322';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=322';
+import { buildUnitArt, drawDrop } from './art_units.js?v=322';
+import { drawGibbonHatWorn } from './gibbon.js?v=322';
+import { drawGatorHatWorn } from './gator.js?v=322';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=322';
+import { drawRabbitUnit } from './magician.js?v=322';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=322';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=322';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -222,6 +223,7 @@ const LATTICE = {
   bubblewitch: [16, 13, true],
   magician: [16, 13, true],
   druid: [18, 15, true],
+  gravity: [18, 15, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -1342,6 +1344,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.06 * face);
     ctx.scale(face * 0.5, 0.5);
     drawDruidHatWorn(ctx);
+  } else if (g.species === 'gravity') {
+    // his ghost keeps the floating hair
+    ctx.translate(face * 0.2, -10.2);
+    ctx.rotate(-0.06 * face);
+    ctx.scale(face * 0.5, 0.5);
+    drawGravityHairWorn(ctx);
   } else if (g.species === 'genie') {
     // his ghost keeps the topknot
     ctx.translate(face * 0.2, -10.4);
@@ -1562,6 +1570,11 @@ function render() {
     w.sk = w.y + 1;
     drawList.push(w);
   }
+  // (an orb has those on the near side of it drawn over it, and those beyond it under)
+  for (const w of world.gvWells) {
+    w.sk = w.y - 1;
+    drawList.push(w);
+  }
   for (const l of world.gnLamps) {
     l.sk = l.y - 0.5;
     drawList.push(l);
@@ -1599,6 +1612,10 @@ function render() {
     }
     if (u.wall) {
       drawWallUnit(ctx, dpr, u);
+      continue;
+    }
+    if (u.well) {
+      drawWellUnit(ctx, dpr, u);
       continue;
     }
     if (u.lampLeft) {
