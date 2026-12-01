@@ -1,17 +1,18 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=298';
-import { buildCreatureArt } from './creatures.js?v=298';
-import { buildEggArt, drawMagicHatWorn } from './art_eggs.js?v=298';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=298';
-import { WaterLayer } from './water.js?v=298';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=298';
-import { Sfx } from './sfx.js?v=298';
-import { World } from './world.js?v=298';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=298';
-import { buildUnitArt, drawDrop } from './art_units.js?v=298';
-import { drawGibbonHatWorn } from './gibbon.js?v=298';
-import { drawGatorHatWorn } from './gator.js?v=298';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=298';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=298';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=299';
+import { buildCreatureArt } from './creatures.js?v=299';
+import { buildEggArt, drawMagicHatWorn } from './art_eggs.js?v=299';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=299';
+import { WaterLayer } from './water.js?v=299';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=299';
+import { Sfx } from './sfx.js?v=299';
+import { World } from './world.js?v=299';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=299';
+import { buildUnitArt, drawDrop } from './art_units.js?v=299';
+import { drawGibbonHatWorn } from './gibbon.js?v=299';
+import { drawGatorHatWorn } from './gator.js?v=299';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=299';
+import { drawRabbitUnit } from './magician.js?v=299';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=299';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1505,6 +1506,10 @@ function render() {
     u.sk = u.y;
     drawList.push(u);
   }
+  for (const r of world.mgRabbits) {
+    r.sk = r.y;
+    drawList.push(r);
+  }
   for (const p of world.props) {
     if (p.type !== 'barrel' && p.type !== 'tree' && p.type !== 'tower') continue;
     p.sk = p.y - FEET;
@@ -1514,6 +1519,10 @@ function render() {
   for (const u of drawList) {
     if (u.type) {
       drawProp(u);
+      continue;
+    }
+    if (u.rabbit) {
+      drawRabbitUnit(ctx, dpr, u);
       continue;
     }
     if (u.team && !u.buried) {

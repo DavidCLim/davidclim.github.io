@@ -603,15 +603,16 @@ export const BUBBLEWITCH = {
   // now and then a huge one, sent where `least` or more stand within `radius` of each other; it takes up to `most`
   big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
-// The Magician (magician.js): a showman in teal with a flame-coloured feather in his hat. He casts a phoenix that swoops
-// through his enemies, and his vanishing act whisks him away and leaves doubles of him behind to draw the enemy's fire.
+// The Magician (magician.js): a showman in teal with a feather in his hat. He pulls rabbits out of the hat, which
+// stampede into the biggest crowd of enemies, and his vanishing act whisks him away and leaves doubles of him behind to
+// draw the enemy's fire.
 export const MAGICIAN = {
-  kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 195, holdDist: 135,
-  cooldownMin: 2.1, cooldownMax: 2.7, castTime: 0.55, egg: true,
-  // the phoenix. damage: to the first it goes through, each one after taking `keep` times as much, `most` in all; burn:
-  // seconds they stay alight; reach: how far it flies; seek: how far ahead it will lean after someone; steer: how
-  // sharply (radians a second); weave: how far it swings from side to side; wide: how near it they must be
-  phoenix: { speed: 210, reach: 260, damage: 30, keep: 0.75, most: 3, burn: 0.6, knock: 90, seek: 90, steer: 3.2, weave: 9, wide: 8, scale: 1.05 },
+  kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 250, holdDist: 165,
+  cooldownMin: 3, cooldownMax: 3.8, castTime: 1.35, egg: true,
+  // the hat trick. out: seconds into it that each rabbit comes out; leap: seconds from hat to ground; speed, hops
+  // (bounds a second), steer (radians a second); life: seconds before it goes; bumps: how many knocks it gives, each
+  // doing `damage`; wide: how near it must get; horde: how close together enemies count as one crowd
+  rabbits: { out: [0.5, 0.64, 0.78, 0.92, 1.06], leap: 0.38, speed: 122, hops: 3.2, steer: 6.5, life: 3.4, bumps: 3, damage: 10, knock: 110, wide: 4, horde: 46 },
   // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
   // anyone gets this near (and it is ready); hop: how far off he turns up; doubles: how many he leaves; life: how long
   // they last
@@ -619,7 +620,7 @@ export const MAGICIAN = {
 };
 // one of his doubles: looks just like him, but harmless until it bursts (damage to those within radius)
 export const MAGICDOUBLE = {
-  kind: 'double', hp: 90, ...BODY, speed: 34, sight: 400, holdDist: 70, egg: true, noDrop: true,
+  kind: 'double', hp: 90, ...BODY, speed: 34, sight: 400, holdDist: 70, castTime: 1.35, egg: true, noDrop: true,
   double: true, // not counted as a unit of anybody's army
   faction: 'magician', // in free-for-all it is on the Magician's side
   pop: { radius: 30, damage: 26 },

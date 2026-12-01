@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=298';
-import { makeLayer, rr, OUT } from './sprites.js?v=298';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=298';
+import { TAU } from './config.js?v=299';
+import { makeLayer, rr, OUT } from './sprites.js?v=299';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=299';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -584,7 +584,7 @@ function drawBoneSword(g) {
 // midnight top hat with a flame-coloured band and a long phoenix feather.
 const SHOW = { skin: '#35c6bd', shade: '#17848c', coat: '#14293f', coatLite: '#25476a', flame: '#ff7a1c', ember: '#e23d1c', gold: '#ffc531' };
 
-function drawMagicianBody(g, front, gz) {
+function drawMagicianBody(g, front, gz, bare) {
   const cx = front ? 0 : 4.8;
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -672,7 +672,23 @@ function drawMagicianBody(g, front, gz) {
     g.closePath();
     g.fill();
   }
-  drawTopHat(g, 0);
+  if (!bare) {
+    drawTopHat(g, 0);
+    return;
+  }
+  // with his hat off: a neat curl of dark hair
+  g.fillStyle = '#10202e';
+  g.beginPath();
+  g.moveTo(cx - 11, -18.6);
+  g.quadraticCurveTo(cx - 4, -28.4, cx + 7, -24.4);
+  g.quadraticCurveTo(cx + 13.4, -22, cx + 9.6, -18.6);
+  g.quadraticCurveTo(cx + 9, -22, cx + 4.4, -21.4);
+  g.quadraticCurveTo(cx - 3, -23, cx - 11, -18.6);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.1;
+  g.stroke();
 }
 
 // a midnight top hat with a curled brim, leaning back, with a flame-coloured band and a long feather swept up out of it
@@ -882,6 +898,8 @@ export function buildEggArt() {
       torso: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, gz))),
+      bare: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0], true)),
+      hat: makeLayer(-44, -56, 40, 12, (g) => drawTopHat(g, 0)),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
     },
     bubblewitch: {

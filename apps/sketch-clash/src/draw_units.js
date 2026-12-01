@@ -1,22 +1,22 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=298';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=298';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=298';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=298';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND } from './art_eggs.js?v=298';
-import { drawMagicianAir, drawMagicCircle, CAST_AT } from './magician.js?v=298';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=298';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=298';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=298';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=298';
-import { drawMalfAir, limpPose } from './malf.js?v=298';
-import { drawShieldAir } from './shield.js?v=298';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=298';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=298';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=298';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=298';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=298';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=298';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=298';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=299';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=299';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=299';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=299';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND } from './art_eggs.js?v=299';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=299';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=299';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=299';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=299';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=299';
+import { drawMalfAir, limpPose } from './malf.js?v=299';
+import { drawShieldAir } from './shield.js?v=299';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=299';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=299';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=299';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=299';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=299';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=299';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=299';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2484,34 +2484,71 @@ function drawBubbleWitch(ctx, dpr, sprites, u) {
 
 const MAGICIAN_CAPE = { cloth: '#14293f', lining: '#e23d1c', hem: '#ff8a1c', spot: null, stars: false };
 
-// The Magician (and his doubles, who look just the same): to attack, he circles his wand while a ring of fire runes
-// opens in front of him, then thrusts the wand through it and a phoenix bursts out; for the vanishing act he whirls his cape out and raises the wand while stars circle it
+// The Magician (and his doubles, who look just the same). For the hat trick he lifts off his hat, flips it over and
+// holds it out beside him, taps it with his wand, and each rabbit shows its ears over the brim before it springs out
+// (the hat bobbing as it goes); then the hat flips back onto his head. For the vanishing act he whirls his cape out and
+// raises the wand while stars circle it
+const HAT_UP = 0.34; // seconds to get the hat off and over
+const HAT_BACK = 0.24; // and to put it back
+
 function drawMagician(ctx, dpr, sprites, u) {
   const A = sprites.magician;
   const dead = !!u.tilt;
   const casting = !dead && u.castT > 0 && !!u.castFire;
   const trick = casting && u.spell === 'trick';
-  const len = u.spell === 'trick' && u.def.trick ? u.def.trick.castTime : u.def.castTime || 0.35;
+  const rabbits = casting && u.spell === 'rabbits';
+  const len = trick ? u.def.trick.castTime : u.def.castTime || 0.35;
   const p = casting ? clamp01(1 - u.castT / len) : 0;
+  const since = p * len;
   const flash = dead ? 0 : (u.castFlash || 0) / 0.24;
   const clock = performance.now() / 1000 + (u.id || 0) * 0.53;
   const moving = u.moving && !dead;
-  eggBase(ctx, dpr, sprites, A, u, () => {
+  // how far the hat is from his head to his side, 0..1, eased
+  const raw = rabbits ? Math.min(clamp01(since / HAT_UP), clamp01((len - since) / HAT_BACK)) : 0;
+  const off = raw * raw * (3 - 2 * raw);
+  const look = off > 0.01 ? { ...A, torso: A.bare, torsoSide: [A.bare, A.bare, A.bare] } : A;
+  eggBase(ctx, dpr, sprites, look, u, () => {
     const sweep = trick ? 0.3 + 0.9 * p : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
     drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (trick ? 15 : moving ? 11 : 2.7)), MAGICIAN_CAPE);
   });
-  // (casting, he draws a ring in the air with it before thrusting it forward)
-  const stir = casting && !trick ? Math.sin(p * TAU * 1.5) * 0.42 * (1 - p) - 0.2 : 0;
-  const tilt = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : casting ? 0.35 + stir : 0.35 + flash * 0.9;
-  // the circle opens as he casts, and flashes shut as the bird leaves it
-  const ring = casting && !trick ? Math.min(1, p * 1.35) : u.spell === 'phoenix' ? flash : 0;
-  if (ring > 0.04) drawMagicCircle(ctx, CAST_AT.x, CAST_AT.y, ring * (1 + (casting ? 0 : (1 - flash) * 0.5)), clock * 3.4);
-  ctx.translate(19 * K, 10 * K);
-  ctx.rotate(tilt);
+  if (off > 0.01) {
+    const outs = u.def.double ? [] : u.def.rabbits.out;
+    // it gives a bob as each one leaves it
+    let bob = 0;
+    for (const at of outs) if (since >= at && since < at + 0.13) bob = Math.sin(((since - at) / 0.13) * Math.PI);
+    const hx = HAT_AT.x * off;
+    const hy = -13.1 * K * (1 - off) + HAT_AT.y * off - Math.sin(off * Math.PI) * 6 + bob * 1.4;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(off * Math.PI);
+    ctx.scale(1 + bob * 0.07, 1 - bob * 0.09);
+    ctx.translate(0, 13.1 * K);
+    drawLayer(ctx, A.hat);
+    ctx.restore();
+    // the next one's head and ears rising out of it
+    const next = outs.find((at) => at > since && at - since < 0.15);
+    if (next !== undefined && off > 0.97) {
+      const up = 1 - (next - since) / 0.15;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(hx - 14, hy - 30, 28, 30.4); // (only what is over the brim shows)
+      ctx.clip();
+      drawRabbit(ctx, hx - 3.8, hy + 14 - 7 * up, 1, 0, 0, 1.05);
+      ctx.restore();
+    }
+  }
+  // his wand: at his side; swung over to tap the hat and stir it while he works it
+  const lean = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : 0.35 + (u.spell === 'trick' ? flash * 0.9 : 0);
+  const reach = rabbits ? clamp01((since - 0.18) / 0.2) * clamp01((len - since) / HAT_BACK) : 0;
+  const tap = reach * (since < 0.5 ? Math.sin(clamp01((since - 0.34) / 0.16) * Math.PI) * 0.3 : Math.sin(since * 22) * 0.13);
+  // (once they start coming he holds it up out of their way)
+  const lifted = rabbits ? clamp01((since - 0.44) / 0.08) : 0;
+  ctx.translate(lerp(19 * K, 5.5 - 2.5 * lifted, reach), lerp(10 * K, -10 - 4.5 * lifted, reach));
+  ctx.rotate(lerp(lean, 2.28 + tap, reach));
   const top = -MAGIC_WAND * K;
   drawLayer(ctx, A.wand);
   if (dead) return;
-  const power = trick ? p : flash * 0.7;
+  const power = trick ? p : u.spell === 'trick' ? flash * 0.7 : 0;
   if (power <= 0.04) return;
   botGlow(ctx, 0, top, (9 + 9 * power) * K, '255, 210, 70', 0.7 * Math.min(1, power * 1.6));
   ctx.fillStyle = '#ffd447';

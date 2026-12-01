@@ -5,9 +5,9 @@
 // His is machine lightning, angled like the tracks on a circuit board, to look unlike the Wizard's wavy arcs. None of it is thrown afresh every frame
 // (that looks like static): a strike keeps the shape it was made with while it fades, and the pulses on a line only
 // slide along it.
-import { TAU, K } from './config.js?v=298';
-import { drawLayer } from './sprites.js?v=298';
-import { VOLT_COILS } from './art_units.js?v=298';
+import { TAU, K } from './config.js?v=299';
+import { drawLayer } from './sprites.js?v=299';
+import { VOLT_COILS } from './art_units.js?v=299';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -348,17 +348,18 @@ export function drawVoltAir(ctx, world) {
   const clock = world.clock;
   // with a great many lines up, each is drawn finer and fainter, so that the field can still be seen through the net
   const crowd = clamp((world.voltLinks.length - 6) / 24, 0, 1);
+  const wire = 0.72 - 0.28 * crowd; // how thick a line is drawn, and his strikes just the same
   for (const l of world.voltLinks) {
     if (!alive(l)) continue;
     const hot = l.hot > 0;
-    strokeBolt(ctx, linePath(l, clock), hot ? 0.95 : 0.9 - 0.45 * crowd, hot ? 1.05 : 0.72 - 0.28 * crowd);
+    strokeBolt(ctx, linePath(l, clock), hot ? 0.95 : 0.9 - 0.45 * crowd, hot ? 1.05 : wire);
   }
   for (const b of world.volts) {
     const fade = 1 - (b.age / b.life) ** 2;
     const q = b.age / b.life;
     const path = new Path2D();
     trace(path, b.pts);
-    strokeBolt(ctx, path, fade, b.w * (1.2 - 0.4 * q));
+    strokeBolt(ctx, path, fade, wire);
     // where it lands: a ring snapping outwards, with a square contact in the middle
     const r = (3 + 7 * Math.min(1, q * 1.6)) * b.w;
     const ring = new Path2D();
