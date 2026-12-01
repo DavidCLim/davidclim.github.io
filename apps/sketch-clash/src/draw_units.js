@@ -1,23 +1,24 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=305';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=305';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=305';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=305';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=305';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=305';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=305';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=305';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=305';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=305';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=305';
-import { drawMalfAir, limpPose } from './malf.js?v=305';
-import { drawShieldAir } from './shield.js?v=305';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=305';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=305';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=305';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=305';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=305';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=305';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=305';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=306';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=306';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=306';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=306';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT, DRUID_STAFF } from './art_eggs.js?v=306';
+import { drawDruidGround, drawDruidAir, drawLeaf } from './druid.js?v=306';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=306';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=306';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=306';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=306';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=306';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=306';
+import { drawMalfAir, limpPose } from './malf.js?v=306';
+import { drawShieldAir } from './shield.js?v=306';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=306';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=306';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=306';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=306';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=306';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=306';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=306';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2680,6 +2681,58 @@ function drawGenie(ctx, dpr, sprites, u) {
   }
 }
 
+// ---------------------------------------------------------------- the Druid
+const DRUID_CAPE = { cloth: '#4f9a34', lining: '#2f6b22', hem: '#a6d95a', spot: null, stars: false };
+
+// leaves drawn round and round the seed on his staff as he gathers a spell; `front` picks the half that passes in front
+function druidMotes(ctx, x, y, clock, power, front) {
+  for (let i = 0; i < 4; i++) {
+    const an = clock * (3 + power * 6) + (i / 4) * TAU;
+    if ((Math.sin(an) > 0) !== front) continue;
+    const r = (13 - 3 * power) * K;
+    const px = x + Math.cos(an) * r;
+    const py = y + Math.sin(an) * r * 0.42 + Math.cos(an + i) * 2 * K;
+    drawLeaf(ctx, px, py, an + Math.PI / 2, (5 + 3 * power) * K * (front ? 1.15 : 0.9), 2.6 * K, i % 2 ? '#a6d95a' : '#78bf3c', 0.34);
+  }
+}
+
+// He raises his staff while leaves gather round its seed, then brings its foot down hard to send the spell into the
+// ground. When the leaf wall springs up he sweeps the staff upward with it
+function drawDruid(ctx, dpr, sprites, u) {
+  const A = sprites.druid;
+  const dead = !!u.tilt;
+  const casting = !dead && u.castT > 0 && !!u.castFire;
+  const len = casting ? (u.spell === 'flower' ? u.def.flower.castTime : u.def.castTime) : 1;
+  const p = casting ? clamp01(1 - u.castT / len) : 0;
+  const flash = dead ? 0 : (u.castFlash || 0) / 0.3;
+  const hedge = dead ? 0 : Math.sin(clamp01(1 - (u.hedging || 0) / 0.4) * Math.PI) * ((u.hedging || 0) > 0 ? 1 : 0);
+  const clock = performance.now() / 1000 + (u.id || 0) * 0.67;
+  const moving = u.moving && !dead;
+  const look = casting ? { ...A, torso: A.cast, torsoSide: [A.cast, A.cast, A.cast] } : A;
+  const power = casting ? p : flash;
+  if (!dead && power > 0.03) {
+    placeUnit(ctx, dpr, u);
+    drawRuneRing(ctx, '130, 225, 70', power, clock * 1.4);
+  }
+  eggBase(ctx, dpr, sprites, look, u, () => {
+    const sweep = moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.12 + Math.sin(clock * 1.9) * 0.12, power * 0.8, hedge);
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (moving || power > 0.02 ? 11 : 2.7)), DRUID_CAPE);
+  });
+  // up as he gathers it, and down with a thump as it goes
+  const raise = casting ? Math.min(1, p / 0.7) : 0;
+  const slam = !casting && flash > 0 ? flash : 0;
+  const tilt = 0.14 - 0.24 * raise + 0.34 * slam - 0.5 * hedge;
+  ctx.translate((16 + 4 * slam) * K, (29 - 12 * raise + 2 * slam - 8 * hedge) * K);
+  ctx.rotate(tilt);
+  const sx = 5.6 * K;
+  const sy = -(DRUID_STAFF + 2.4) * K;
+  const live = !dead && Math.max(power, hedge);
+  if (live > 0.03) druidMotes(ctx, sx, sy, clock, live, false);
+  if (!dead) botGlow(ctx, sx, sy, (10 + 11 * live) * K, '160, 235, 70', live > 0.03 ? 0.75 : 0.28 + 0.08 * Math.sin(clock * 2.5));
+  drawLayer(ctx, A.staff);
+  if (live > 0.03) druidMotes(ctx, sx, sy, clock, live, true);
+}
+
 // his spells: pink bolts with a soft tail, the round pink burst where one lands, and the lightning
 const WIZARD_ARC = [['150, 190, 255', 0.22, 6.5], ['160, 200, 255', 0.55, 3], ['255, 255, 255', 1, 1.1]];
 
@@ -2741,6 +2794,7 @@ const DRAWERS = {
   magician: drawMagician,
   magicdouble: drawMagician,
   genie: drawGenie,
+  druid: drawDruid,
   necromancer: (ctx, dpr, sprites, u) => drawStaffUnit(ctx, dpr, sprites, u, 'necromancer'),
   ...Object.fromEntries(CREATURE_IDS.map((id) => [id, (ctx, dpr, sprites, u) => drawCreature(ctx, dpr, sprites, u, burnOverlay)])),
   flamethrower: drawFlamethrower,
@@ -3098,6 +3152,7 @@ export function drawFlames(ctx, world, under) {
     drawDrillGround(ctx, world);
     drawBubbleGround(ctx, world);
     drawGenieGround(ctx, world);
+    drawDruidGround(ctx, world);
   }
   let many = 0;
   for (const f of world.flames) if (!!f.under === under) many++;
@@ -3118,6 +3173,7 @@ export function drawFlames(ctx, world, under) {
     drawBubbleAir(ctx, world);
     drawMagicianAir(ctx, world);
     drawGenieAir(ctx, world);
+    drawDruidAir(ctx, world);
   }
 }
 
@@ -3540,6 +3596,11 @@ const ICONS = {
     drawLayer(g, S.wand);
   }],
   genie: [104, 48, 48, () => {}],
+  druid: [108, 50, 51, (g, S) => {
+    g.translate(18 * K, 29 * K);
+    g.rotate(0.14);
+    drawLayer(g, S.staff);
+  }],
   necromancer: [128, 54, 68, (g, S) => {
     g.translate(25 * K, 0);
     drawLayer(g, S.staff);
@@ -3668,6 +3729,7 @@ export function paintUnitIcon(canvas, sprites, species) {
     if (species === 'mage') drawWizardCape(g, 0.2, 0);
     if (species === 'bubblewitch') drawWizardCape(g, 0.2, 0, WITCH_CAPE);
   if (species === 'magician') drawWizardCape(g, 0.2, 0, MAGICIAN_CAPE);
+    if (species === 'druid') drawWizardCape(g, 0.2, 0, DRUID_CAPE);
     drawLayer(g, S.torso);
     extra(g, S);
   }

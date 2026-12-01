@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=305';
-import { makeLayer, rr, OUT } from './sprites.js?v=305';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=305';
+import { TAU } from './config.js?v=306';
+import { makeLayer, rr, OUT } from './sprites.js?v=306';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=306';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1011,8 +1011,200 @@ export function drawGenieKnotWorn(g) {
   g.restore();
 }
 
+// ------------------------------------------------------------ the Druid
+// A warm brown egg like a young tree, in a collar of overlapping leaves with an acorn clasp, with leaves for eyebrows,
+// a wreath on his head and two branching wooden antlers with blossom on them. He carries a gnarled staff.
+const DRUID = { bark: '#c08a56', shade: '#8a5a34', wood: '#a4713f', woodLite: '#caa06a', leaf: '#78bf3c', deep: '#4c8f28', pale: '#a6d95a', pink: '#ffa2cc', gold: '#ffd23f' };
+
+function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(long * 0.22, -wide, long * 0.72, -wide * 0.82, long, 0);
+  g.bezierCurveTo(long * 0.72, wide * 0.82, long * 0.22, wide, 0, 0);
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = line;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.strokeStyle = 'rgba(236, 255, 196, 0.75)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(long * 0.16, 0);
+  g.lineTo(long * 0.72, 0);
+  g.stroke();
+  g.restore();
+}
+
+function blossom(g, x, y, r) {
+  g.fillStyle = DRUID.pink;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU - 0.4;
+    g.beginPath();
+    g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(x, y, r * 0.72, 0, TAU);
+  g.fillStyle = DRUID.gold;
+  g.fill();
+}
+
+// his antlers and the wreath they grow out of
+function drawDruidCrown(g, cx) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    const X = (x) => cx + side * x;
+    const branch = () => {
+      g.beginPath();
+      g.moveTo(X(8), -19);
+      g.quadraticCurveTo(X(11), -30, X(20), -33);
+      g.quadraticCurveTo(X(27), -36, X(26), -45);
+      g.moveTo(X(13), -28);
+      g.quadraticCurveTo(X(10), -36, X(13), -43);
+      g.moveTo(X(21), -33.4);
+      g.quadraticCurveTo(X(28), -32, X(32), -37);
+    };
+    for (const [col, wide] of [[OUT, 5.6], [DRUID.wood, 3.1], [DRUID.woodLite, 0.9]]) {
+      g.strokeStyle = col;
+      g.lineWidth = wide;
+      branch();
+      g.stroke();
+    }
+    blade(g, X(13), -43, side > 0 ? -1.2 : Math.PI + 1.2, 8, 3.2, DRUID.pale, 1.2);
+    blade(g, X(26), -45, side > 0 ? -0.5 : Math.PI + 0.5, 8.4, 3.2, DRUID.leaf, 1.2);
+  }
+  blossom(g, cx + 29, -37.6, 3);
+  blossom(g, cx - 23, -34, 2.4);
+  // the wreath
+  for (const [x, a, long, fill] of [[-15, 3.5, 11, DRUID.deep], [15, -0.35, 11, DRUID.deep], [-10, 3.9, 11, DRUID.leaf], [10, -0.75, 11, DRUID.leaf], [-4, 4.35, 10.5, DRUID.pale], [4, -1.2, 10.5, DRUID.pale], [-12, 0.15, 12, DRUID.leaf], [12, 2.99, 12, DRUID.leaf]]) {
+    blade(g, cx + x, -17.6, a, long, 4.4, fill);
+  }
+  blossom(g, cx + 0.5, -20.4, 3.6);
+}
+
+function drawDruidBody(g, front, gz, casting) {
+  const cx = front ? 0 : 4.8;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, DRUID.bark, DRUID.shade);
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  // lines in his bark
+  g.strokeStyle = 'rgba(90, 54, 26, 0.45)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-16, -9);
+  g.quadraticCurveTo(-12, -4, -15, 3);
+  g.moveTo(-11, -12);
+  g.quadraticCurveTo(-8.6, -9.6, -10, -6);
+  g.stroke();
+  g.fillStyle = DRUID.deep;
+  g.fillRect(-24, 13, 48, 15);
+  g.restore();
+  // two rows of leaves hung round him, the upper over the lower
+  for (const [y, long, shift, fills] of [[11.4, 13.5, 3.4, [DRUID.deep, DRUID.leaf]], [8.2, 11.5, 0, [DRUID.leaf, DRUID.pale]]]) {
+    let i = 0;
+    for (let x = -17.5 + shift; x <= 18.5; x += 7) {
+      blade(g, x, y + (x * x) / -140 + 1.4, Math.PI / 2 - x * 0.025, long, 4.3, fills[i++ % 2]);
+    }
+  }
+  // an acorn where it fastens
+  g.beginPath();
+  g.ellipse(cx, 13.6, 3.4, 4.2, 0, 0, TAU);
+  g.fillStyle = '#d9a04e';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.beginPath();
+  g.ellipse(cx, 11, 4.3, 2.6, 0, Math.PI, TAU);
+  g.closePath();
+  g.fillStyle = '#7a5230';
+  g.fill();
+  g.stroke();
+  const xs = [cx - 7.4, cx + 7.4];
+  bigEyes(g, xs, gz, -3.8, 4.4, 4.5, 1.4, 2.7);
+  // leaves for eyebrows, drawn down a little as he casts
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    blade(g, x - side * 3.6, casting ? -10 : -11, side > 0 ? (casting ? -0.34 : -0.12) : Math.PI + (casting ? 0.34 : 0.12), 9.2, 2.7, DRUID.leaf, 1.1);
+  }
+  g.fillStyle = 'rgba(255, 140, 110, 0.4)';
+  g.beginPath();
+  g.ellipse(cx - 10.4, 3, 3, 1.9, 0, 0, TAU);
+  g.ellipse(cx + 11, 3, 3, 1.9, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  if (casting) g.ellipse(cx + 0.6, 5, 2.4, 2.8, 0, 0, TAU);
+  else g.arc(cx + 0.4, 2, 3.8, Math.PI * 0.18, Math.PI * 0.82);
+  if (casting) {
+    g.fillStyle = '#5a2414';
+    g.fill();
+  }
+  g.stroke();
+  drawDruidCrown(g, 0);
+}
+
+export const DRUID_STAFF = 54;
+// a crooked wooden staff curling over at the top round a glowing green seed. Origin: its foot
+function drawDruidStaff(g) {
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const shaft = () => {
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(2.6, -14, -2.8, -28, 0.6, -42);
+    g.bezierCurveTo(2.4, -52, -4, -62, 5, -63.4);
+    g.bezierCurveTo(13.4, -64.4, 14.4, -53.6, 8, -51.4);
+  };
+  for (const [col, wide] of [[OUT, 6], [DRUID.wood, 3.7], [DRUID.woodLite, 1.1]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    shaft();
+    g.stroke();
+  }
+  blade(g, 0, -33, -0.5, 10, 3.8, DRUID.leaf, 1.3);
+  blade(g, -0.4, -44, Math.PI + 0.45, 8.6, 3.2, DRUID.pale, 1.3);
+  g.beginPath();
+  g.arc(5.6, -DRUID_STAFF - 2.4, 5, 0, TAU);
+  g.fillStyle = '#bdf25a';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.fillStyle = '#f4ffd8';
+  g.beginPath();
+  g.arc(4.2, -DRUID_STAFF - 4, 1.7, 0, TAU);
+  g.fill();
+}
+
+// his antlers and wreath as his ghost wears them: the origin sits on the crown of its head
+export function drawDruidCrownWorn(g) {
+  g.save();
+  g.translate(0, 19);
+  drawDruidCrown(g, 0);
+  g.restore();
+}
+
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  druid(g) {
+    g.scale(0.5, 0.5);
+    g.translate(0, 28);
+    drawDruidCrown(g, 0);
+  },
   genie(g) {
     // his gold earring
     for (const [col, wide] of [[OUT, 4.6], ['#ffc531', 2.4]]) {
@@ -1070,6 +1262,7 @@ const GHOSTS = {
   bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
   magician: ['#e8f8f6', '#bfe2de', () => {}],
   genie: ['#fdeaf4', '#f0c0da', () => {}],
+  druid: ['#f0f8e4', '#cfe2ba', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -1125,6 +1318,15 @@ export function buildEggArt() {
       hand: makeLayer(-12, -10, 8, 8, drawGenieHand),
       lamp: makeLayer(-24, -22, 26, 3, drawGenieLamp),
       feet: feetSet('#4a2f8c'),
+    },
+    druid: {
+      feet: feetSet('#5a3a20'),
+      // (room to the sides and above for his antlers)
+      torso: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, gz, false))),
+      cast: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0], true)),
+      staff: makeLayer(-14, -72, 20, 6, drawDruidStaff),
     },
     bubblewitch: {
       feet: feetSet('#1f1a2a'),

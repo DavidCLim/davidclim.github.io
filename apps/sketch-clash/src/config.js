@@ -651,6 +651,23 @@ export const GENIE = {
   // gets through
   sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
+// The Druid (druid.js): a wizard of plants. Vines that grab and hold, a great flower that snaps, and a wall of leaves.
+export const DRUID = {
+  kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150,
+  cooldownMin: 3.2, cooldownMax: 4, castTime: 0.6, egg: true,
+  // grabbing vines. speed: how fast the root runs; radius: how far round where it comes up they reach; most: how many
+  // they hold; hold: seconds; every / damage: their squeezing; lash: to one too strong to hold; again: seconds before
+  // vines can take the same one
+  vines: { speed: 300, radius: 37, most: 5, hold: 2.2, every: 0.5, damage: 12, lash: 14, again: 1.6 },
+  // the snapping flower. first / cooldown: seconds before his first and between them; range: how far off he can plant
+  // it; most: how many of his can stand at once; life: seconds; reach: how far it can bite; every: seconds between
+  // bites; bite: damage
+  flower: { first: 1.6, cooldown: [7, 8.5], castTime: 0.7, range: 215, most: 2, life: 7, reach: 34, every: 0.95, bite: 32, knock: 120 },
+  // the leaf wall. near: it springs up when an enemy is this close (or he is hit); ahead: how far in front of him; half:
+  // how far it reaches up and down the field; hp: what it takes to flatten it; thorns / every / prick / knock: what it
+  // does to whoever pushes against it
+  wall: { near: 90, cooldown: 7.5, ahead: 17, half: 22, hp: 240, life: 4.2, thorns: 9, every: 0.5, prick: 6, knock: 150 },
+};
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
 export const GIBBONDORE = {
@@ -849,6 +866,7 @@ export const SPECIES = {
   bubblewitch: { id: 'bubblewitch', label: 'Bubble Witch', def: BUBBLEWITCH },
   magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
   genie: { id: 'genie', label: 'Genie', def: GENIE },
+  druid: { id: 'druid', label: 'Druid', def: DRUID },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -866,7 +884,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'druid'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];

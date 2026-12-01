@@ -1,6 +1,7 @@
 // The Shield Trooper: he goes in front behind a shield that stops shots, charges into whoever is close, and when it is
 // shattered backs off until it comes up again.
-import { TAU, FEET } from './config.js?v=305';
+import { TAU, FEET } from './config.js?v=306';
+import { wallHit } from './druid.js?v=306';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -48,6 +49,11 @@ function shatter(world, u) {
 }
 
 export function shieldHit(world, u, dmg, x, y) {
+  // (the Druid's wall of leaves stands among the shields, and looks after itself)
+  if (u.leafWall) {
+    wallHit(world, u, dmg, x, y);
+    return;
+  }
   if (u.dead || u.shieldHp <= 0) return;
   u.shieldHp -= dmg;
   u.shieldFlash = 0.18;

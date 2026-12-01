@@ -1,19 +1,20 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=305';
-import { buildCreatureArt } from './creatures.js?v=305';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=305';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=305';
-import { WaterLayer } from './water.js?v=305';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=305';
-import { Sfx } from './sfx.js?v=305';
-import { World } from './world.js?v=305';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=305';
-import { buildUnitArt, drawDrop } from './art_units.js?v=305';
-import { drawGibbonHatWorn } from './gibbon.js?v=305';
-import { drawGatorHatWorn } from './gator.js?v=305';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=305';
-import { drawRabbitUnit } from './magician.js?v=305';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=305';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=305';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=306';
+import { buildCreatureArt } from './creatures.js?v=306';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidCrownWorn } from './art_eggs.js?v=306';
+import { drawVineUnit, drawFlowerUnit, drawWallUnit } from './druid.js?v=306';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=306';
+import { WaterLayer } from './water.js?v=306';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=306';
+import { Sfx } from './sfx.js?v=306';
+import { World } from './world.js?v=306';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=306';
+import { buildUnitArt, drawDrop } from './art_units.js?v=306';
+import { drawGibbonHatWorn } from './gibbon.js?v=306';
+import { drawGatorHatWorn } from './gator.js?v=306';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=306';
+import { drawRabbitUnit } from './magician.js?v=306';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=306';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=306';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -220,6 +221,7 @@ const LATTICE = {
   mage: [16, 13, true],
   bubblewitch: [16, 13, true],
   magician: [16, 13, true],
+  druid: [18, 15, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -1334,6 +1336,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.09 * face);
     ctx.scale(face * 0.64, 0.64);
     drawGatorHatWorn(ctx);
+  } else if (g.species === 'druid') {
+    // his ghost keeps the antlers
+    ctx.translate(face * 0.2, -10.2);
+    ctx.rotate(-0.06 * face);
+    ctx.scale(face * 0.5, 0.5);
+    drawDruidCrownWorn(ctx);
   } else if (g.species === 'genie') {
     // his ghost keeps the topknot
     ctx.translate(face * 0.2, -10.4);
@@ -1538,6 +1546,18 @@ function render() {
     r.sk = r.y;
     drawList.push(r);
   }
+  // the Druid's plants take their turn in the drawing order: vines in two halves, so that whoever they hold is between
+  for (const v of world.drVines) {
+    drawList.push({ vinePart: true, v, front: false, sk: v.y - 0.05 }, { vinePart: true, v, front: true, sk: v.y + 0.05 });
+  }
+  for (const f of world.drFlowers) {
+    f.sk = f.y;
+    drawList.push(f);
+  }
+  for (const w of world.drWalls) {
+    w.sk = w.y + 1;
+    drawList.push(w);
+  }
   for (const l of world.gnLamps) {
     l.sk = l.y - 0.5;
     drawList.push(l);
@@ -1559,6 +1579,18 @@ function render() {
     }
     if (u.rabbit) {
       drawRabbitUnit(ctx, dpr, u);
+      continue;
+    }
+    if (u.vinePart) {
+      drawVineUnit(ctx, dpr, u);
+      continue;
+    }
+    if (u.flower) {
+      drawFlowerUnit(ctx, dpr, u);
+      continue;
+    }
+    if (u.wall) {
+      drawWallUnit(ctx, dpr, u);
       continue;
     }
     if (u.lampLeft) {
@@ -1583,7 +1615,7 @@ function render() {
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);
-      if (u.dazed > 0) drawDazeStars(u);
+      if (u.dazed > 0 && !u.vined) drawDazeStars(u);
     }
     else if (u.perch.state === 'enter') {
       // slipping in at the door
