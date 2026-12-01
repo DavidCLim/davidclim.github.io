@@ -603,6 +603,25 @@ export const BUBBLEWITCH = {
   // now and then a huge one, sent where `least` or more stand within `radius` of each other; it takes up to `most`
   big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
+// The Magician (magician.js): a stage magician in a top hat. He throws fans of playing cards, and his vanishing act
+// whisks him away and leaves doubles of him behind to draw the enemy's fire.
+export const MAGICIAN = {
+  kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 195, holdDist: 135,
+  cooldownMin: 1, cooldownMax: 1.35, castTime: 0.35, egg: true,
+  // n cards at once, `spread` radians apart, each doing `damage`; reach: how far one flies
+  cards: { n: 3, spread: 0.17, speed: 235, damage: 20, reach: 235 },
+  // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
+  // anyone gets this near (and it is ready); hop: how far off he turns up; doubles: how many he leaves; life: how long
+  // they last
+  trick: { first: 1.4, cooldown: [7.5, 9], castTime: 0.4, close: 55, hop: 85, doubles: 2, life: 5.5 },
+};
+// one of his doubles: looks just like him, but harmless until it bursts (damage to those within radius)
+export const MAGICDOUBLE = {
+  kind: 'double', hp: 90, ...BODY, speed: 34, sight: 400, holdDist: 70, egg: true, noDrop: true,
+  double: true, // not counted as a unit of anybody's army
+  faction: 'magician', // in free-for-all it is on the Magician's side
+  pop: { radius: 30, damage: 26 },
+};
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
 export const GIBBONDORE = {
@@ -799,6 +818,8 @@ export const SPECIES = {
   slime: { id: 'slime', label: 'Slime', def: SLIME },
   mage: { id: 'mage', label: 'Wizard', def: MAGE },
   bubblewitch: { id: 'bubblewitch', label: 'Bubble Witch', def: BUBBLEWITCH },
+  magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
+  magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
   giant: { id: 'giant', label: 'Giant', def: GIANT },
@@ -815,7 +836,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];

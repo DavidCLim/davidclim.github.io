@@ -1,17 +1,17 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=295';
-import { buildCreatureArt } from './creatures.js?v=295';
-import { buildEggArt } from './art_eggs.js?v=295';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=295';
-import { WaterLayer } from './water.js?v=295';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=295';
-import { Sfx } from './sfx.js?v=295';
-import { World } from './world.js?v=295';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=295';
-import { buildUnitArt, drawDrop } from './art_units.js?v=295';
-import { drawGibbonHatWorn } from './gibbon.js?v=295';
-import { drawGatorHatWorn } from './gator.js?v=295';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=295';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=295';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=296';
+import { buildCreatureArt } from './creatures.js?v=296';
+import { buildEggArt } from './art_eggs.js?v=296';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=296';
+import { WaterLayer } from './water.js?v=296';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=296';
+import { Sfx } from './sfx.js?v=296';
+import { World } from './world.js?v=296';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=296';
+import { buildUnitArt, drawDrop } from './art_units.js?v=296';
+import { drawGibbonHatWorn } from './gibbon.js?v=296';
+import { drawGatorHatWorn } from './gator.js?v=296';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=296';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=296';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -217,6 +217,7 @@ const LATTICE = {
   mechazord: [36, 26, true],
   mage: [16, 13, true],
   bubblewitch: [16, 13, true],
+  magician: [16, 13, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
   chimera: [132, 94, true],

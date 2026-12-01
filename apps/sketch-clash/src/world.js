@@ -1,17 +1,18 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=295';
-import { TerrainMap, WALL } from './terrain.js?v=295';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=295';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=295';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=295';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=295';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=295';
-import { installBeasts } from './beasts.js?v=295';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=295';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=295';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=295';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=295';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=295';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=295';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=296';
+import { TerrainMap, WALL } from './terrain.js?v=296';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=296';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=296';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=296';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=296';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=296';
+import { installBeasts } from './beasts.js?v=296';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=296';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=296';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=296';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=296';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=296';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=296';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=296';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -107,6 +108,7 @@ export class World {
     this.orbs = []; // the wizard's bolts
     this.bursts = []; // where they burst
     this.arcs = []; // and his chain lightning
+    resetMagicianFx(this);
     resetBubbleFx(this); // the Bubble Witch's bubbles
     this.rises = []; // the fallen getting back up as zombies
     this.sfx = null; // sound hook: (name, x)
@@ -349,7 +351,7 @@ export class World {
   beginBattle() {
     const initial = { red: {}, blue: {} };
     for (const u of this.units) {
-      if (u.dead || !u.team) continue;
+      if (u.dead || !u.team || u.def.double) continue;
       initial[u.team][u.species] = (initial[u.team][u.species] || 0) + 1;
     }
     this.time = 0;
@@ -365,7 +367,7 @@ export class World {
 
   countTeam(team) {
     let n = 0;
-    for (const u of this.units) if (!u.dead && u.team === team) n++;
+    for (const u of this.units) if (!u.dead && u.team === team && !u.def.double) n++;
     return n;
   }
 
@@ -376,7 +378,7 @@ export class World {
     st.samples.push([this.time, this.countTeam('red'), this.countTeam('blue')]);
     const final = { red: {}, blue: {} };
     for (const u of this.units) {
-      if (u.dead || !u.team) continue;
+      if (u.dead || !u.team || u.def.double) continue;
       final[u.team][u.species] = (final[u.team][u.species] || 0) + 1;
     }
     st.final = final;
@@ -498,6 +500,7 @@ export class World {
     resetDrillFx(this);
     resetMagnetFx(this);
     resetVoltFx(this);
+    resetMagicianFx(this);
     resetBubbleFx(this);
     this.terrain.clear();
     this.groups = [];
@@ -527,9 +530,11 @@ export class World {
     this.sideSpecies = {};
     for (const u of this.units) {
       if (u.dead) continue;
-      this.speciesCounts[u.species] = (this.speciesCounts[u.species] || 0) + 1;
-      const mine = this.sideSpecies[u.side] || (this.sideSpecies[u.side] = {});
-      mine[u.species] = (mine[u.species] || 0) + 1;
+      if (!u.def.double) {
+        this.speciesCounts[u.species] = (this.speciesCounts[u.species] || 0) + 1;
+        const mine = this.sideSpecies[u.side] || (this.sideSpecies[u.side] = {});
+        mine[u.species] = (mine[u.species] || 0) + 1;
+      }
       // (one tunnelling underground is in nobody's sight or reach)
       if (!u.buried) this.grids.get(u.side)[this.cellRow(u.y) * this.cols + this.cellCol(u.x)].push(u);
       this.counts[u.side] = (this.counts[u.side] || 0) + 1;
@@ -861,6 +866,10 @@ export class World {
       }
     }
     if (u.hp <= 0) {
+      if (u.def.double) {
+        popDouble(this, u);
+        return;
+      }
       u.dead = true;
       this.anyDead = true;
       if (u.def.magnet) scatterScrap(this, u);
@@ -1140,6 +1149,8 @@ export class World {
       case 'beast': this.stepBeast(u, dt); break;
       case 'mage': this.stepMage(u, dt); break;
       case 'bubble': stepBubbleWitch(this, u, dt); break;
+      case 'magician': stepMagician(this, u, dt); break;
+      case 'double': stepDouble(this, u, dt); break;
       case 'gibbon': stepGibbon(this, u, dt); break;
       case 'gator': stepGator(this, u, dt); break;
       case 'chimera': stepChimera(this, u, dt); break;
@@ -2274,6 +2285,7 @@ export class World {
     stepDrillFx(this, dt);
     stepMagnetFx(this, dt);
     stepVoltFx(this, dt);
+    stepMagicianFx(this, dt);
 
     for (const f of this.flames) {
       f.age += dt;

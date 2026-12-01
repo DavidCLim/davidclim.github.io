@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=295';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=296';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -130,8 +130,8 @@ export function neckScarf(g, front, color) {
   g.stroke();
 }
 
-// Pupil offsets from the eye centre: right, up, up-left, up-right, left.
-const GAZES = [[1.9, 0.8], [0, -2.6], [-1.7, -2.2], [1.7, -2.2], [-2.2, 0.3]];
+// Where he looks, the five ways he can idly (right, centre, left, right, left), as the rest of the army does.
+const GAZES = [[1.6, -2], [0, -2.5], [-1.6, -2], [1.6, -2], [-1.6, -2]];
 
 // `front` is the idle pose (both eyes centred, facing the viewer); the
 // default is the side-on pose used while walking and shooting.
@@ -198,28 +198,29 @@ function drawSoldierTorso(g, front, gaze) {
   g.fill();
   g.stroke();
 
-  // eyes: white ovals in a heavy navy ring, a big black pupil pushed to the
-  // upper right of each one
-  for (const ex of front ? [-8.4, 8.4] : [-3.3, 12.6]) {
-    g.fillStyle = '#fbfbf6';
-    g.strokeStyle = '#13244a';
-    g.lineWidth = 2.3;
+  // eyes like the rest of the army's (art_units.js `bigEyes`): white discs in a thin dark ring, with big plain
+  // pupils sitting low and to the right
+  for (const ex of front ? [-8.2, 8.2] : [-2.6, 11.4]) {
+    g.fillStyle = '#fdfdf8';
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.5;
     g.beginPath();
-    g.ellipse(ex, -4.2, 4.4, 4.9, 0, 0, TAU);
+    g.ellipse(ex, -4.2, 4.4, 4.6, 0, 0, TAU);
     g.fill();
     g.stroke();
-    g.fillStyle = '#0b0c12';
+    g.fillStyle = '#0d0b10';
     g.beginPath();
-    g.arc(ex + 1.5 + gaze[0] * 0.5, -4.6 + gaze[1] * 0.5, 2.9, 0, TAU);
+    g.arc(ex + 2 + gaze[0] * 0.5, -3.7 + gaze[1] * 0.4, 2.7, 0, TAU);
     g.fill();
   }
 
-  // the smile: a thick navy bowl
-  g.strokeStyle = '#13244a';
-  g.lineWidth = 2;
+  // and the same small smile
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.lineCap = 'round';
   g.beginPath();
-  if (front) g.arc(0, 2.8, 4.3, Math.PI * 0.12, Math.PI * 0.88);
-  else g.arc(6.5, 2.4, 4.2, Math.PI * 0.12, Math.PI * 0.88);
+  if (front) g.arc(0, 2.4, 3.6, Math.PI * 0.18, Math.PI * 0.82);
+  else g.arc(6, 2.2, 3.6, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
 
   g.fillStyle = '#2e4358';

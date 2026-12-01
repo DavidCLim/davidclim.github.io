@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=295';
-import { makeLayer, rr, OUT } from './sprites.js?v=295';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=295';
+import { TAU } from './config.js?v=296';
+import { makeLayer, rr, OUT } from './sprites.js?v=296';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=296';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -579,8 +579,160 @@ function drawBoneSword(g) {
   g.stroke();
 }
 
-// What the Wizard and the Bubble Witch drop, and the ghosts they all leave behind.
+// ------------------------------------------------------------ the Magician
+// A raspberry-pink egg in a black dress coat with a white shirt front and a red bow tie, under a tall black top hat
+// with a card tucked in its band.
+function drawMagicianBody(g, front, gz) {
+  const cx = front ? 0 : 5;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, '#f27aa8', '#cf4c82');
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  // his coat, with its lapels open over the shirt
+  g.fillStyle = '#2b2636';
+  g.fillRect(-24, 9, 48, 18);
+  g.beginPath();
+  g.moveTo(cx - 8.4, 9);
+  g.lineTo(cx + 8.4, 9);
+  g.lineTo(cx, 23);
+  g.closePath();
+  g.fillStyle = '#fbfaf5';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-24, 9);
+  g.lineTo(24, 9);
+  g.stroke();
+  g.fillStyle = '#ffc531';
+  for (const y of [17.2, 20.4]) {
+    g.beginPath();
+    g.arc(cx, y, 0.95, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+  // the bow tie
+  g.fillStyle = '#e0303f';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx, 11.4);
+    g.lineTo(cx + side * 7, 8);
+    g.lineTo(cx + side * 7, 14.8);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(cx, 11.4, 2, 0, TAU);
+  g.fill();
+  g.stroke();
+  bigEyes(g, [cx - 7.4, cx + 7.4], gz, -3.6, 4.4, 4.6, 1.5, 2.7);
+  g.fillStyle = 'rgba(255, 190, 205, 0.7)';
+  g.beginPath();
+  g.ellipse(cx - 10.4, 3, 3, 1.9, 0, 0, TAU);
+  g.ellipse(cx + 11, 3, 3, 1.9, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(cx + 0.4, 1.8, 3.6, Math.PI * 0.18, Math.PI * 0.82);
+  g.stroke();
+  drawTopHat(g, 0);
+}
+
+// a tall black hat, tipped back a little, with a red band and a playing card in it
+function drawTopHat(g, cx) {
+  g.save();
+  g.translate(cx, -12.5);
+  g.rotate(-0.09);
+  g.lineJoin = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  // the card, behind the crown's band
+  g.save();
+  g.translate(9.5, -14);
+  g.rotate(0.35);
+  g.fillStyle = '#fffdf6';
+  g.beginPath();
+  g.roundRect(-3.6, -7, 7.2, 11, 1.2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#e0303f';
+  g.beginPath();
+  g.moveTo(0, -1.4);
+  g.bezierCurveTo(-3, -3.6, -1.6, -5.8, 0, -4.2);
+  g.bezierCurveTo(1.6, -5.8, 3, -3.6, 0, -1.4);
+  g.fill();
+  g.restore();
+  g.fillStyle = '#2b2636';
+  g.beginPath();
+  g.moveTo(-12.4, -2);
+  g.lineTo(-13.8, -27);
+  g.quadraticCurveTo(0, -31, 13.8, -27);
+  g.lineTo(12.4, -2);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#e0303f';
+  g.beginPath();
+  g.moveTo(-12.8, -9.6);
+  g.quadraticCurveTo(0, -11.4, 12.8, -9.6);
+  g.lineTo(12.4, -3.4);
+  g.quadraticCurveTo(0, -5, -12.4, -3.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(200, 195, 230, 0.45)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(-8.8, -24);
+  g.lineTo(-8, -13.4);
+  g.stroke();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = '#2b2636';
+  g.beginPath();
+  g.ellipse(0, -0.6, 22, 3.9, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.restore();
+}
+
+// his wand, black with white ends, held in a white glove. Origin: his grip
+function drawMagicWand(g) {
+  g.lineCap = 'round';
+  for (const [col, wide, from, to] of [[OUT, 5.6, 7, -30], ['#2b2636', 3.4, 7, -30], ['#fbfaf5', 3.4, -22, -30], ['#fbfaf5', 3.4, 7, 4]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(0, from);
+    g.lineTo(0, to);
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(0, 0, 4.6, 0, TAU);
+  g.fillStyle = '#fbfaf5';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+}
+
+export const MAGIC_WAND = 30;
+
+// What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  magician(g) {
+    g.scale(0.58, 0.58);
+    g.translate(0, 26);
+    drawTopHat(g, 0);
+  },
   bubblewitch(g) {
     g.scale(0.55, 0.55);
     g.translate(0, 20);
@@ -621,6 +773,7 @@ const GHOSTS = {
     g.stroke();
   }],
   bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
+  magician: ['#fdeef4', '#e8c4d4', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -657,6 +810,13 @@ export function buildEggArt() {
       staff: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#8ff0fb')),
       staffPink: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#ff62ea')),
     },
+    magician: {
+      feet: feetSet('#1f1a2a'),
+      torso: makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
+      torsoAngry: makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0])),
+      torsoSide: GAZE3.map((gz) => makeLayer(-40, -48, 40, 36, (g) => drawMagicianBody(g, false, gz))),
+      wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
+    },
     bubblewitch: {
       feet: feetSet('#1f1a2a'),
       torso: witch(false, GAZE3[0], false),
@@ -680,5 +840,6 @@ export function buildEggArt() {
   for (const [id, [tint, edge, head]] of Object.entries(GHOSTS)) {
     art[id].ghost = makeLayer(-26, -30, 26, 26, (g) => ghostBody(g));
   }
+  art.magicdouble = art.magician; // (the whole point: you can't tell them apart)
   return art;
 }
