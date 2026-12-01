@@ -1,10 +1,10 @@
 // The Magician. He takes off his hat and pulls rabbits out of it, one after another, and they stampede for the biggest
-// crowd of enemies and bowl them about. Now and then he does his vanishing act: in a puff of smoke he is somewhere else,
-// and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them apart and waste
-// their attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those
-// standing close.
-import { TAU, K, FEET } from './config.js?v=320';
-import { WALL, WATER } from './terrain.js?v=320';
+// crowd of enemies and bowl them about. Now and then he does his vanishing act: all at once there are three of him, and
+// any one of them may be the real one. The doubles can do no harm, but enemies can't tell them apart and waste their
+// attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those standing
+// close. He keeps swapping places with them, and nothing at all shows when he does.
+import { TAU, K, FEET } from './config.js?v=321';
+import { WALL, WATER } from './terrain.js?v=321';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -215,39 +215,46 @@ function landing(world, u, from) {
   return null;
 }
 
+// Three where there was one, with nothing to show how: no smoke, no sparkle, no sound. They stand evenly round a point a
+// step back from the trouble, so that no one of them stands out, and which of them is the real one is anybody's guess
 function vanish(world, u, from) {
   const m = u.def.trick;
-  const to = landing(world, u, from);
-  const ox = u.x;
-  const oy = u.y;
   // his last lot of doubles go as the new ones come
   for (const o of world.units) if (o.def.double && o.owner === u && !o.dead) popDouble(world, o);
-  smoke(world, ox, oy);
-  if (to) {
-    u.x = to.x;
-    u.y = to.y;
-    u.kx = u.ky = 0;
-    u.form = null;
-    smoke(world, to.x, to.y);
+  const back = landing(world, u, from) || { x: u.x, y: u.y };
+  const mid = { x: u.x + (back.x - u.x) * m.retreat, y: u.y + (back.y - u.y) * m.retreat };
+  if (blocked(world, mid.x, mid.y)) Object.assign(mid, back);
+  const first = rand(0, TAU);
+  const spots = [];
+  for (let i = 0; i <= m.doubles; i++) {
+    const turn = first + (i / (m.doubles + 1)) * TAU;
+    const x = clamp(mid.x + Math.cos(turn) * m.spread, 16, world.w - 16);
+    const y = clamp(mid.y + Math.sin(turn) * m.spread * 0.75, 26, world.h - 26);
+    spots.push(blocked(world, x, y) ? { x: mid.x, y: mid.y } : { x, y });
   }
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [spots[i], spots[j]] = [spots[j], spots[i]];
+  }
+  u.x = spots[0].x;
+  u.y = spots[0].y;
+  u.kx = u.ky = 0;
+  u.form = null;
+  // (nothing about him is left to pick him out by: no flash from a knock, no glow left over from the act)
+  u.hit = u.flash = u.castFlash = 0;
+  if (u.sway === undefined) u.sway = (u.id || 0) * 0.53;
   for (let i = 0; i < m.doubles; i++) {
-    const side = i % 2 ? 1 : -1;
-    let x = clamp(ox + (i ? 2 : -2), 16, world.w - 16);
-    let y = clamp(oy + side * 13, 26, world.h - 26);
-    if (blocked(world, x, y)) {
-      x = ox;
-      y = oy;
-    }
-    const k = world.addUnit('magicdouble', u.team, x, y);
+    const k = world.addUnit('magicdouble', u.team, spots[i + 1].x, spots[i + 1].y);
     k.owner = u;
-    k.facing = u.facing;
-    k.pose = 1;
+    // each stands and moves just as he does
+    for (const key of ['facing', 'anim', 'breath', 'gaze', 'gazeT', 'sway']) k[key] = u[key];
+    k.pose = u.pose = 1;
     k.left = m.life * rand(0.9, 1.1);
     k.cdT = rand(0.2, 0.9);
     k.speedMul = u.speedMul * (i % 2 ? 1.12 : 0.9); // (so they drift apart as they go)
     k.keepBack = i % 2 ? u.def.holdDist * 0.92 : 0; // one walks right at them; the other stands back as he would
   }
-  if (world.sfx) world.sfx('magic', ox);
+  u.swapCd = 0.3;
 }
 
 export function popDouble(world, k) {
@@ -277,38 +284,26 @@ function safety(world, side, x, y) {
   return Math.sqrt(near);
 }
 
-// a curl of stars from one spot to another, the far end lasting longest so that it seems to travel
-function trail(world, a, b, bow) {
-  for (let i = 1; i < 10; i++) {
-    const q = i / 10;
-    world.mgSparks.push({ x: a.x + (b.x - a.x) * q, y: a.y - 4 + (b.y - a.y) * q - Math.sin(q * Math.PI) * bow, vx: 0, vy: -6, r: 1.5 + Math.sin(q * Math.PI) * 1.3, turn: i, age: 0, life: 0.18 + 0.3 * q });
-  }
-}
+// everything that can be seen of one of them, and everything that is happening to the spot it is on
+const SEEN = ['x', 'y', 'facing', 'anim', 'moving', 'pose', 'breath', 'gaze', 'gazeT', 'sway', 'hit', 'flash', 'kx', 'ky', 'burn', 'burnTick', 'burnSrc', 'poison', 'poisonTick', 'poisonDps', 'poisonSrc', 'slow', 'spirit', 'target', 'retargetT'];
 
-// he and one of his doubles change places in two puffs of smoke. Whoever had their eye on one of them is now looking at
-// the other: it is the one in the same spot
+// not in anybody's grip, and in the middle of nothing: only then can two be exchanged without it showing
+const atEase = (o) => !o.dead && !o.buried && !o.swept && !o.mired && !o.vined && !(o.dazed > 0) && !(o.slip > 0) && !o.roll && !o.squash && !o.tilt && !(o.perch && o.perch.state !== 'walk') && !o.castFire && !(o.castT > 0) && !(o.castFlash > 0);
+
+// He and one of his doubles change places, and there is nothing whatever to see: all that shows stays just where it
+// was, and only which of the two is the real one has moved. Whoever had their eye on one spot still has it there
 function swap(world, u, k) {
-  const a = { x: u.x, y: u.y };
-  const b = { x: k.x, y: k.y };
-  u.x = b.x;
-  u.y = b.y;
-  k.x = a.x;
-  k.y = a.y;
-  u.kx = u.ky = k.kx = k.ky = 0;
+  if (u.sway === undefined) u.sway = (u.id || 0) * 0.53;
+  for (const key of SEEN) {
+    const was = u[key];
+    u[key] = k[key];
+    k[key] = was;
+  }
   u.form = k.form = null;
-  smoke(world, a.x, a.y, 8, 0.85);
-  smoke(world, b.x, b.y, 8, 0.85);
-  trail(world, a, b, 16);
-  trail(world, b, a, -7);
   for (const o of world.units) {
     if (o.side === u.side) continue;
     if (o.target === u) o.target = k;
     else if (o.target === k) o.target = u;
-  }
-  u.retargetT = k.retargetT = 0;
-  if (world.sfx) {
-    world.sfx('whoosh', a.x);
-    world.sfx('magic', b.x);
   }
 }
 
@@ -321,10 +316,10 @@ function shellGame(world, u, dt) {
   u.stung = Math.max(0, (u.stung || 0) - dt);
   u.swapCd = (u.swapCd === undefined ? 0 : u.swapCd) - dt;
   u.shuffle = (u.shuffle === undefined ? rand(m.idle[0], m.idle[1]) * 0.5 : u.shuffle) - dt;
-  if (u.swapCd > 0 || u.castFire) return;
+  if (u.swapCd > 0 || !atEase(u)) return;
   const near = [];
   for (const o of world.units) {
-    if (o.def.double && o.owner === u && !o.dead && !o.buried && !o.swept && !(o.slip > 0) && Math.hypot(o.x - u.x, o.y - u.y) <= m.range) near.push(o);
+    if (o.def.double && o.owner === u && atEase(o) && Math.hypot(o.x - u.x, o.y - u.y) <= m.range) near.push(o);
   }
   if (!near.length) return;
   const mine = safety(world, u.side, u.x, u.y);
@@ -356,13 +351,13 @@ function shellGame(world, u, dt) {
 // ---------------------------------------------------------------- the man himself
 export function stepMagician(world, u, dt) {
   const d = u.def;
+  shellGame(world, u, dt);
   const t = world.acquire(u, dt);
   const speed = d.speed * u.speedMul;
   u.cdT -= dt;
   u.trickCd = (u.trickCd === undefined ? d.trick.first : u.trickCd) - dt;
   u.castT = Math.max(0, u.castT - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
-  shellGame(world, u, dt);
   // part way through the hat trick, out they come as each one's moment arrives
   if (u.castFire && u.spell === 'rabbits') {
     const elapsed = d.castTime - u.castT;
@@ -405,6 +400,7 @@ export function stepMagician(world, u, dt) {
     u.castFlash = 0.24;
     if (u.spell === 'trick') {
       vanish(world, u, t);
+      u.castFlash = 0;
       u.cdT = 0.45;
     } else u.cdT = rand(d.cooldownMin, d.cooldownMax);
   }

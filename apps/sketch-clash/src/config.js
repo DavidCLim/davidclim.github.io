@@ -604,11 +604,12 @@ export const BUBBLEWITCH = {
   big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
 // The Magician (magician.js): a showman in teal with a feather in his hat. He pulls rabbits out of the hat, which
-// stampede into the biggest crowd of enemies, and his vanishing act whisks him away and leaves doubles of him behind to
-// draw the enemy's fire.
+// stampede into the biggest crowd of enemies, and his vanishing act makes three of him to draw the enemy's fire, with
+// nothing to show which is real.
 export const MAGICIAN = {
   kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 250, holdDist: 165,
   cooldownMin: 3, cooldownMax: 3.8, castTime: 1.35, egg: true,
+  noMarks: true, // (no scratches show on him or his doubles: they would give him away)
   // the hat trick. out: seconds into it that each rabbit comes out; leap: seconds from hat to ground; speed, hops
   // (bounds a second), steer (radians a second); life: seconds before it goes; bumps: how many knocks it gives, each
   // doing `damage`; wide: how near it must get; horde: how close together enemies count as one crowd
@@ -618,14 +619,15 @@ export const MAGICIAN = {
   // range: how far off the double may be
   swap: { cooldown: [1.4, 2.2], idle: [2.2, 3.4], close: 70, better: 10, range: 190 },
   // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
-  // anyone gets this near (and it is ready); hop: how far off he turns up; doubles: how many he leaves; life: how long
-  // they last
-  trick: { first: 1.4, cooldown: [7.5, 9], castTime: 0.4, close: 55, hop: 85, doubles: 2, life: 5.5 },
+  // anyone gets this near (and it is ready); hop: how far off he can get; retreat: how much of that way back the middle
+  // of the three is; spread: how far each stands from that middle; doubles: how many he makes; life: how long they last
+  trick: { first: 1.4, cooldown: [7.5, 9], castTime: 0.4, close: 55, hop: 85, retreat: 1, spread: 40, doubles: 2, life: 5.5 },
 };
 // one of his doubles: looks just like him, but harmless until it bursts (damage to those within radius)
 export const MAGICDOUBLE = {
   kind: 'double', hp: 90, ...BODY, speed: 34, sight: 400, holdDist: 70, castTime: 1.35, egg: true, noDrop: true,
   double: true, // not counted as a unit of anybody's army
+  noMarks: true,
   faction: 'magician', // in free-for-all it is on the Magician's side
   pop: { radius: 30, damage: 26 },
 };
