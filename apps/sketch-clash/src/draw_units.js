@@ -1,25 +1,26 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=322';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=322';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=322';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=322';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=322';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=322';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=322';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=322';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=322';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=322';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=322';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=322';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=322';
-import { drawMalfAir, limpPose } from './malf.js?v=322';
-import { drawShieldAir } from './shield.js?v=322';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=322';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=322';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=322';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=322';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=322';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=322';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=322';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=323';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=323';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=323';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=323';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=323';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=323';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=323';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=323';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=323';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=323';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=323';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=323';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=323';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=323';
+import { drawMalfAir, limpPose } from './malf.js?v=323';
+import { drawShieldAir } from './shield.js?v=323';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=323';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=323';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=323';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=323';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=323';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=323';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=323';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2660,6 +2661,52 @@ function drawGenie(ctx, dpr, sprites, u) {
   }
 }
 
+// ---------------------------------------------------------------- the Bard
+const BARD_CAPE = { cloth: '#8a2540', lining: '#f2a62e', hem: '#ffcf4a', spot: null, stars: false };
+
+// For a chord he draws his hand back across the strings and flicks the lute up as the sound leaves it. For his tune he
+// shuts his eyes, sings, and swings the lute about to the beat. At rest a note or two drifts up off the strings
+function drawBard(ctx, dpr, sprites, u) {
+  const A = sprites.bard;
+  const dead = !!u.tilt;
+  const casting = !dead && u.castT > 0 && !!u.castFire;
+  const tune = u.spell === 'tune';
+  const flash = dead ? 0 : (u.castFlash || 0) / 0.24;
+  const p = casting ? clamp01(1 - u.castT / (tune ? u.def.tune.castTime : u.def.castTime)) : 0;
+  const clock = performance.now() / 1000 + (u.id || 0) * 0.41;
+  const moving = u.moving && !dead;
+  const singing = tune && (casting || flash > 0);
+  const look = singing ? { ...A, torso: A.sing, torsoSide: [A.sing, A.sing, A.sing] } : A;
+  const sway = singing && casting ? Math.sin(p * Math.PI * 4) : 0;
+  eggBase(ctx, dpr, sprites, look, u, () => {
+    const sweep = singing ? 0.45 + 0.3 * Math.abs(sway) : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (casting ? 15 : moving ? 11 : 2.7)), BARD_CAPE);
+  });
+  const step = moving ? Math.sin(u.anim * Math.PI) : 0;
+  let turn = -0.6 + step * 0.06;
+  if (casting && !tune) turn += Math.sin(p * Math.PI * 0.5) * 0.24 + Math.sin(p * Math.PI * 5) * 0.05 * p;
+  else if (singing) turn += sway * 0.3 - 0.12;
+  else if (flash > 0) turn -= flash * 0.34;
+  ctx.save();
+  ctx.translate(LUTE_AT[0] * K, (LUTE_AT[1] - Math.abs(step) * 1.4 - Math.abs(sway) * 3) * K);
+  ctx.rotate(turn);
+  drawLayer(ctx, A.lute);
+  ctx.restore();
+  if (dead) return;
+  // (notes are kept the right way round, whichever way he faces)
+  for (let i = 0; i < 2; i++) {
+    const q = (clock * (singing ? 1.5 : 0.5) + i * 0.5) % 1;
+    const alpha = Math.min(1, Math.sin(q * Math.PI) * 1.5) * (singing ? 1 : 0.85);
+    if (alpha <= 0.05) continue;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate((29 + q * 11 + Math.sin(q * 8 + i) * 2) * K, (2 - q * 30) * K);
+    ctx.scale(u.facing, 1);
+    drawNote(ctx, 0, 0, singing ? 0.62 : 0.5, i, NOTE_COLOURS[(i + Math.floor(clock * 0.5 + i * 0.5) * 2) % 4], Math.sin(q * 7) * 0.3);
+    ctx.restore();
+  }
+}
+
 // ---------------------------------------------------------------- the Gravity Wizard
 const GRAVITY_CAPE = { cloth: '#262040', lining: '#e8752c', hem: '#ff9a2e', spot: null, stars: false };
 
@@ -2781,6 +2828,7 @@ const DRAWERS = {
   genie: drawGenie,
   druid: drawDruid,
   gravity: drawGravity,
+  bard: drawBard,
   necromancer: (ctx, dpr, sprites, u) => drawStaffUnit(ctx, dpr, sprites, u, 'necromancer'),
   ...Object.fromEntries(CREATURE_IDS.map((id) => [id, (ctx, dpr, sprites, u) => drawCreature(ctx, dpr, sprites, u, burnOverlay)])),
   flamethrower: drawFlamethrower,
@@ -3162,6 +3210,7 @@ export function drawFlames(ctx, world, under) {
     drawGenieAir(ctx, world);
     drawDruidAir(ctx, world);
     drawGravityAir(ctx, world);
+    drawBardAir(ctx, world);
   }
 }
 
@@ -3592,6 +3641,15 @@ const ICONS = {
     drawStone(g, 15 * K, 24 * K, 2.8 * K, 2.1, 1);
     drawOrb(g, 33.5 * K, 1 * K, 7.2 * K, 0.4);
   }],
+  bard: [...MAGIC_ICON, (g, S) => {
+    g.save();
+    g.translate(LUTE_AT[0] * K, LUTE_AT[1] * K);
+    g.rotate(-0.6);
+    drawLayer(g, S.lute);
+    g.restore();
+    drawNote(g, 36 * K, -16 * K, 0.66, 1, NOTE_COLOURS[0], 0.15);
+    drawNote(g, 29 * K, -31 * K, 0.52, 0, NOTE_COLOURS[1], -0.2);
+  }],
   druid: [...MAGIC_ICON, (g, S) => {
     g.translate(21 * K, 29 * K);
     g.rotate(0.15);
@@ -3727,6 +3785,7 @@ export function paintUnitIcon(canvas, sprites, species) {
   if (species === 'magician') drawWizardCape(g, 0.2, 0, MAGICIAN_CAPE);
     if (species === 'druid') drawWizardCape(g, 0.2, 0, DRUID_CAPE);
     if (species === 'gravity') drawWizardCape(g, 0.2, 0, GRAVITY_CAPE);
+    if (species === 'bard') drawWizardCape(g, 0.2, 0, BARD_CAPE);
     drawLayer(g, S.torso);
     extra(g, S);
   }

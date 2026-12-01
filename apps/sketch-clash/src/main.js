@@ -1,21 +1,21 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=322';
-import { buildCreatureArt } from './creatures.js?v=322';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn } from './art_eggs.js?v=322';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=322';
-import { drawWellUnit } from './gravity.js?v=322';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=322';
-import { WaterLayer } from './water.js?v=322';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=322';
-import { Sfx } from './sfx.js?v=322';
-import { World } from './world.js?v=322';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=322';
-import { buildUnitArt, drawDrop } from './art_units.js?v=322';
-import { drawGibbonHatWorn } from './gibbon.js?v=322';
-import { drawGatorHatWorn } from './gator.js?v=322';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=322';
-import { drawRabbitUnit } from './magician.js?v=322';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=322';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=322';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=323';
+import { buildCreatureArt } from './creatures.js?v=323';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn } from './art_eggs.js?v=323';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=323';
+import { drawWellUnit } from './gravity.js?v=323';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=323';
+import { WaterLayer } from './water.js?v=323';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=323';
+import { Sfx } from './sfx.js?v=323';
+import { World } from './world.js?v=323';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=323';
+import { buildUnitArt, drawDrop } from './art_units.js?v=323';
+import { drawGibbonHatWorn } from './gibbon.js?v=323';
+import { drawGatorHatWorn } from './gator.js?v=323';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=323';
+import { drawRabbitUnit } from './magician.js?v=323';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=323';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=323';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -224,6 +224,7 @@ const LATTICE = {
   magician: [16, 13, true],
   druid: [18, 15, true],
   gravity: [18, 15, true],
+  bard: [18, 15, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -1344,6 +1345,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.06 * face);
     ctx.scale(face * 0.5, 0.5);
     drawDruidHatWorn(ctx);
+  } else if (g.species === 'bard') {
+    // his ghost keeps the feathered cap
+    ctx.translate(face * 0.2, -10.4);
+    ctx.rotate(-0.06 * face);
+    ctx.scale(face * 0.5, 0.5);
+    drawBardCapWorn(ctx);
   } else if (g.species === 'gravity') {
     // his ghost keeps the floating hair
     ctx.translate(face * 0.2, -10.2);
@@ -1635,7 +1642,7 @@ function render() {
       drawLayer(ctx, sprites.ring[u.team]);
     }
     const inside = u.perch && u.perch.state !== 'walk';
-    if (u.bubble || u.swept) drawAfloat(u);
+    if (u.bubble || u.swept || (u.dancing && !u.mired && !(u.slip > 0) && !inside)) drawAfloat(u);
     else if (u.mired && !inside && !(u.slip > 0)) drawSunk(u);
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {

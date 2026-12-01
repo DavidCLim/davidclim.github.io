@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=322';
-import { makeLayer, rr, OUT } from './sprites.js?v=322';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=322';
-import { drawOrb } from './gravity.js?v=322';
+import { TAU, K } from './config.js?v=323';
+import { makeLayer, rr, OUT } from './sprites.js?v=323';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=323';
+import { drawOrb } from './gravity.js?v=323';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1454,8 +1454,216 @@ export function drawGravityHairWorn(g) {
   g.restore();
 }
 
+// ------------------------------------------------------------ the Bard
+// A golden egg with rosy cheeks, a floppy green cap with a long red feather, and a white ruffled collar. (His wine-red
+// cape and his lute are drawn live.) `singing`: eyes shut tight with joy and mouth wide open.
+const BARDIC = { skin: '#fdc54c', shade: '#cf8220', cap: '#2f8a58', capLite: '#4bae74', band: '#1f6240', feather: '#ec4458', quill: '#ffd3cc', gold: '#ffd23f' };
+
+// Origin: the middle of his body
+function drawBardCap(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the soft crown, flopping back
+  g.beginPath();
+  g.moveTo(-23, -12);
+  g.bezierCurveTo(-31.6, -23.4, -17, -34.6, 1.6, -32.6);
+  g.bezierCurveTo(19, -31.4, 26.6, -23, 20.4, -13.4);
+  g.quadraticCurveTo(0, -19.4, -23, -12);
+  g.closePath();
+  g.fillStyle = BARDIC.cap;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.strokeStyle = BARDIC.capLite;
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(-20.6, -19.6);
+  g.quadraticCurveTo(-14.6, -29.4, -1, -29.4);
+  g.stroke();
+  // its band
+  g.beginPath();
+  g.moveTo(-23, -12);
+  g.quadraticCurveTo(0, -19.6, 20.4, -13.4);
+  g.lineTo(19.6, -9.4);
+  g.quadraticCurveTo(0, -15, -21.8, -8);
+  g.closePath();
+  g.fillStyle = BARDIC.band;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  // the long feather, sweeping up and back out of it
+  g.beginPath();
+  g.moveTo(8.6, -15);
+  g.bezierCurveTo(12.4, -33.4, -5.4, -46.2, -29.4, -40.6);
+  g.bezierCurveTo(-21.4, -39.6, -18.4, -38, -19.4, -35.6);
+  g.bezierCurveTo(-13.4, -37, -10, -35.2, -10.6, -32);
+  g.bezierCurveTo(-3.4, -33.4, 3.6, -26.4, 5.6, -15);
+  g.closePath();
+  g.fillStyle = BARDIC.feather;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.strokeStyle = BARDIC.quill;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(7.2, -17);
+  g.bezierCurveTo(8, -31.4, -6, -41.4, -25, -40.4);
+  g.stroke();
+  // and the gold button that holds it
+  g.beginPath();
+  g.arc(7.2, -14.4, 3, 0, TAU);
+  g.fillStyle = BARDIC.gold;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+}
+
+function drawBardBody(g, front, gz, singing) {
+  const cx = front ? 0 : 4.8;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, BARDIC.skin, BARDIC.shade);
+  // his ruffled collar
+  g.beginPath();
+  g.moveTo(cx - 10.6, 9.4);
+  g.quadraticCurveTo(cx, 7.6, cx + 10.6, 9.4);
+  g.quadraticCurveTo(cx + 11.4, 14, cx + 7, 13.8);
+  g.quadraticCurveTo(cx + 6, 18.4, cx + 1.8, 16.2);
+  g.quadraticCurveTo(cx - 1.6, 19.8, cx - 4.8, 16);
+  g.quadraticCurveTo(cx - 9.4, 17, cx - 8.4, 12.6);
+  g.quadraticCurveTo(cx - 11.8, 12.4, cx - 10.6, 9.4);
+  g.closePath();
+  g.fillStyle = '#fbfaf5';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.stroke();
+  const xs = [cx - 7.4, cx + 7.4];
+  if (singing) {
+    g.strokeStyle = OUT;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const x of xs) {
+      g.moveTo(x - 3.8, -2.4);
+      g.quadraticCurveTo(x, -8, x + 3.8, -2.4);
+    }
+    g.stroke();
+  } else bigEyes(g, xs, gz, -3.4, 4.4, 4.5, 1.5, 2.8);
+  g.fillStyle = 'rgba(236, 84, 70, 0.42)';
+  g.beginPath();
+  g.ellipse(cx - 11.4, 3.2, 3.4, 2.1, 0, 0, TAU);
+  g.ellipse(cx + 12, 3.2, 3.4, 2.1, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  if (singing) {
+    g.ellipse(cx + 0.4, 3.8, 3.5, 3.9, 0, 0, TAU);
+    g.fillStyle = '#5a1a24';
+    g.fill();
+  } else {
+    g.moveTo(cx - 3.8, 2.4);
+    g.quadraticCurveTo(cx + 0.6, 7.6, cx + 5, 2.4);
+  }
+  g.stroke();
+  drawBardCap(g);
+}
+
+// His lute, lying along x with the neck to the right. Origin: the middle of its belly
+function drawLute(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = OUT;
+  // the neck and its bent-back head
+  g.lineWidth = 1.5;
+  g.fillStyle = '#7a4a24';
+  g.beginPath();
+  g.roundRect(7.6, -2.1, 15, 4.2, 1.2);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(21.4, -2.1);
+  g.lineTo(27.4, -7);
+  g.lineTo(29.8, -3.8);
+  g.lineTo(23, 2.1);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffd23f';
+  g.lineWidth = 1;
+  for (const [x, y] of [[23.6, -6], [26.4, -8.2], [27, 0]]) {
+    g.beginPath();
+    g.arc(x, y, 1.6, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+  // its round belly
+  const belly = () => {
+    g.beginPath();
+    g.moveTo(-11.4, 0);
+    g.bezierCurveTo(-11.4, -9.8, -1.8, -11, 3.4, -6.6);
+    g.quadraticCurveTo(6.4, -3.4, 9.6, -2.8);
+    g.lineTo(9.6, 2.8);
+    g.quadraticCurveTo(6.4, 3.4, 3.4, 6.6);
+    g.bezierCurveTo(-1.8, 11, -11.4, 9.8, -11.4, 0);
+    g.closePath();
+  };
+  belly();
+  g.fillStyle = '#b0662c';
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = '#f2b866';
+  g.beginPath();
+  g.ellipse(-1.8, -1, 8.4, 7.2, 0, 0, TAU);
+  g.fill();
+  g.restore();
+  belly();
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.beginPath();
+  g.arc(-0.6, 0, 3, 0, TAU);
+  g.fillStyle = '#4a2610';
+  g.fill();
+  g.strokeStyle = '#ffd23f';
+  g.lineWidth = 1.1;
+  g.stroke();
+  // the strings and the bridge
+  g.strokeStyle = '#fff4d8';
+  g.lineWidth = 0.7;
+  g.beginPath();
+  for (const y of [-1.2, 1.2]) {
+    g.moveTo(-7.4, y);
+    g.lineTo(22, y * 0.7);
+  }
+  g.stroke();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(-7.4, -3);
+  g.lineTo(-7.4, 3);
+  g.stroke();
+}
+
+// his cap as his ghost wears it: the origin sits on the crown of its head
+export function drawBardCapWorn(g) {
+  g.save();
+  g.translate(0, 17);
+  drawBardCap(g);
+  g.restore();
+}
+
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  bard(g) {
+    g.scale(0.55, 0.55);
+    g.translate(2, 20);
+    drawBardCap(g);
+  },
   gravity(g) {
     // the dark orb, gone to rest on the ground
     g.scale(1 / K, 1 / K);
@@ -1525,6 +1733,7 @@ const GHOSTS = {
   genie: ['#fdeaf4', '#f0c0da', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
+  bard: ['#fff5e2', '#f2dcb2', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -1588,6 +1797,15 @@ export function buildEggArt() {
       torsoAngry: makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, GAZE3[0], false)),
       torsoSide: GAZE3.map((gz) => makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, gz, false))),
       cast: makeLayer(-40, -52, 40, 36, (g) => drawGravityBody(g, false, GAZE3[0], true)),
+    },
+    bard: {
+      feet: feetSet('#5a2a1c'),
+      // (room above for his feather)
+      torso: makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, gz, false))),
+      sing: makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, GAZE3[0], true)),
+      lute: makeLayer(-14, -13, 34, 13, drawLute),
     },
     druid: {
       feet: feetSet('#5a3a20'),

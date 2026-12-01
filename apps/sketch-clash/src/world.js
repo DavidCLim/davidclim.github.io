@@ -1,21 +1,22 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=322';
-import { TerrainMap, WALL } from './terrain.js?v=322';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=322';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=322';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=322';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=322';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=322';
-import { installBeasts } from './beasts.js?v=322';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=322';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=322';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=322';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=322';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=322';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=322';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=322';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=322';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=322';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=322';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=323';
+import { TerrainMap, WALL } from './terrain.js?v=323';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=323';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=323';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=323';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=323';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=323';
+import { installBeasts } from './beasts.js?v=323';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=323';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=323';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=323';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=323';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=323';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=323';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=323';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=323';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=323';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=323';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=323';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -115,6 +116,7 @@ export class World {
     resetGenieFx(this);
     resetDruidFx(this);
     resetGravityFx(this);
+    resetBardFx(this);
     resetBubbleFx(this); // the Bubble Witch's bubbles
     this.rises = []; // the fallen getting back up as zombies
     this.sfx = null; // sound hook: (name, x)
@@ -511,6 +513,7 @@ export class World {
     resetGenieFx(this);
     resetDruidFx(this);
     resetGravityFx(this);
+    resetBardFx(this);
     resetBubbleFx(this);
     this.terrain.clear();
     this.groups = [];
@@ -1174,6 +1177,7 @@ export class World {
       case 'genie': stepGenie(this, u, dt); break;
       case 'druid': stepDruid(this, u, dt); break;
       case 'gravity': stepGravity(this, u, dt); break;
+      case 'bard': stepBard(this, u, dt); break;
       case 'gibbon': stepGibbon(this, u, dt); break;
       case 'gator': stepGator(this, u, dt); break;
       case 'chimera': stepChimera(this, u, dt); break;
@@ -2312,6 +2316,7 @@ export class World {
     stepGenieFx(this, dt);
     stepDruidFx(this, dt);
     stepGravityFx(this, dt);
+    stepBardFx(this, dt);
 
     for (const f of this.flames) {
       f.age += dt;
