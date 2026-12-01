@@ -1,24 +1,24 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=319';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=319';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=319';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=319';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=319';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=319';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=319';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=319';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=319';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=319';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=319';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=319';
-import { drawMalfAir, limpPose } from './malf.js?v=319';
-import { drawShieldAir } from './shield.js?v=319';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=319';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=319';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=319';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=319';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=319';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=319';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=319';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=320';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=320';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=320';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=320';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=320';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=320';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=320';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=320';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=320';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=320';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=320';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=320';
+import { drawMalfAir, limpPose } from './malf.js?v=320';
+import { drawShieldAir } from './shield.js?v=320';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=320';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=320';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=320';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=320';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=320';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=320';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=320';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -3446,6 +3446,9 @@ export function drawMarks(ctx, dpr, marks) {
 const BOT_ICON = [96, 42.5, 44.5];
 // (the MechaZaur's horns and tail need a little more room: a bit smaller, standing on the same ground)
 const ZORD_ICON = [108, 52.5, 54];
+// The magic eggs are the same build as the robots, so they are framed the same and come out the same size. (Just a hair
+// lower, to find room for their tall hats.)
+const MAGIC_ICON = [96, 42.5, 45];
 const ICONS = {
   jettrooper: [...BOT_ICON, (g, S) => {
     g.save();
@@ -3494,7 +3497,7 @@ const ICONS = {
     drawLayer(g, S.gun);
     drawLayer(g, S.hand);
   }],
-  gibbondore: [134, 63, 68, null],
+  gibbondore: [116, 50.5, 61.9, null],
   gandalligator: [102, 47, 50, null],
   chimera: [176, 88, 124, null],
   mechazord: [...ZORD_ICON, null],
@@ -3546,12 +3549,12 @@ const ICONS = {
     g.rotate(-0.8);
     drawLayer(g, S.sword);
   }],
-  mage: [104, 48, 48, (g, S) => {
+  mage: [...MAGIC_ICON, (g, S) => {
     g.translate(14 * K, 29 * K);
     g.rotate(0.12);
     drawLayer(g, S.staff);
   }],
-  bubblewitch: [104, 48, 48, (g, S) => {
+  bubblewitch: [96, 42.5, 45.7, (g, S) => { // (the very tip of her hat needs a fraction more)
     g.translate(15 * K, 29 * K);
     g.rotate(0.16);
     drawLayer(g, S.wand);
@@ -3559,13 +3562,13 @@ const ICONS = {
     drawSoap(g, 9.4 * K, -(WITCH_WAND + 9) * K, 7 * K, 0, 1, 2 * K);
     drawSoap(g, 17 * K, -(WITCH_WAND - 11) * K, 4.2 * K, 0, 1, 1.7 * K);
   }],
-  magician: [104, 48, 48, (g, S) => {
+  magician: [...MAGIC_ICON, (g, S) => {
     g.translate(19 * K, 10 * K);
     g.rotate(0.35);
     drawLayer(g, S.wand);
   }],
-  genie: [103, 54, 47.6, () => {}],
-  druid: [110, 49, 50.6, (g, S) => {
+  genie: [96, 43.8, 45, () => {}],
+  druid: [...MAGIC_ICON, (g, S) => {
     g.translate(21 * K, 29 * K);
     g.rotate(0.15);
     drawLayer(g, S.staff);

@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=319';
-import { makeLayer, rr, OUT } from './sprites.js?v=319';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=319';
+import { TAU } from './config.js?v=320';
+import { makeLayer, rr, OUT } from './sprites.js?v=320';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=320';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1162,13 +1162,13 @@ function drawDruidHat(g) {
     g.bezierCurveTo(3, -22, -4, -26, -8.8, -29.4);
   });
   vine(1.3, () => {
-    g.moveTo(-6.6, -35.8);
-    g.bezierCurveTo(-1, -37, 5, -37.8, 10.6, -39);
-    g.bezierCurveTo(14.8, -39.8, 15.6, -43.6, 12.6, -43.8);
-    g.bezierCurveTo(10.8, -43.6, 11, -41.2, 12.8, -41.4);
+    g.moveTo(-6.6, -35.4);
+    g.bezierCurveTo(-1, -36.4, 5, -37, 10.6, -38.2);
+    g.bezierCurveTo(14.8, -39, 15.6, -42.4, 12.6, -42.6);
+    g.bezierCurveTo(10.8, -42.4, 11, -40.2, 12.8, -40.4);
   });
   blade(g, -8.4, -29.4, -2.75, 9.6, 3.9, DRUID.pale, 1.3);
-  blade(g, 4, -39, -1.05, 8.4, 3.5, DRUID.leaf, 1.3);
+  blade(g, 4, -38.6, -0.72, 7, 3.2, DRUID.leaf, 1.3);
 
   // the wide brim, drooping and uneven with age
   g.beginPath();
