@@ -9,10 +9,10 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=329';
-import { WALL, WATER } from './terrain.js?v=329';
-import { interrupt, tooHeavy } from './bubble.js?v=329';
-import { popLamp } from './genie.js?v=329';
+import { TAU, K, FEET } from './config.js?v=330';
+import { WALL, WATER } from './terrain.js?v=330';
+import { interrupt, tooHeavy } from './bubble.js?v=330';
+import { popLamp } from './genie.js?v=330';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -1061,7 +1061,7 @@ export function drawVampireAir(ctx, world) {
       ctx.globalAlpha = 1;
     } else {
       ctx.globalAlpha = Math.min(1, (1 - q) * 2.4);
-      plus(ctx, b.x, b.y, b.size * 1.35);
+      plus(ctx, b.x, b.y, b.size * 0.85);
       ctx.fillStyle = '#ff2f45';
       ctx.fill();
       ctx.strokeStyle = INK;
