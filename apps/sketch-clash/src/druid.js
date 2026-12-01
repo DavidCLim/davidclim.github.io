@@ -1,15 +1,17 @@
 // The Druid, a wizard of plants. He does no casting: the plants rise out of the ground for him while he goes about.
-//   grabbing vines    the soil cracks under the thickest crowd and vines burst up and wrap round them: held fast, they
-//                     can neither move nor attack, but everyone else can still shoot them
-//   venus flytraps    something burrows up under an enemy: a flytrap comes part way out of the ground, gapes, snaps
-//                     shut on them and sinks away again
+//   grabbing vines    the soil cracks under as many as five enemies at once, however spread out, and vines burst up and
+//                     wrap round them: held fast, they can neither move nor attack, but everyone else can still shoot them
+//   thorn wave        great wooden thorns break out of the ground one after another in a line that races toward the
+//                     enemy, stabbing everyone along it, and then sink back
+//   spore mushrooms   fat toadstools pop up among them, swell, and burst into soft clouds of spores that go on hurting
+//                     whoever stays in them
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=308';
-import { WALL, WATER } from './terrain.js?v=308';
-import { interrupt, tooHeavy } from './bubble.js?v=308';
-import { popLamp } from './genie.js?v=308';
+import { TAU, K, FEET } from './config.js?v=309';
+import { WALL, WATER } from './terrain.js?v=309';
+import { interrupt, tooHeavy } from './bubble.js?v=309';
+import { popLamp } from './genie.js?v=309';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -19,14 +21,16 @@ const spring = (q) => (q >= 1 ? 1 : 1 - Math.cos(q * Math.PI * 2.4) * (1 - q) **
 export function resetDruidFx(world) {
   world.drRoots = []; // places where the soil is cracking and vines are about to come up
   world.drVines = []; // the vines round each one they hold
-  world.drTraps = []; // flytraps
+  world.drThorns = []; // thorns breaking out of the ground, each on its own
+  world.drShrooms = []; // mushrooms, and the clouds they leave
   world.drWalls = [];
   world.drBits = []; // leaves and crumbs of earth in the air
 }
 
 const LEAVES = ['#7cc23e', '#559a2c', '#9ed452', '#3f7d24'];
 const EARTH = ['#8a5f3a', '#6e4a2c', '#a9794c'];
-const CHOMP = ['#d43b52', '#78bf3c', '#a6d95a'];
+const SPLINTER = ['#a9733f', '#7a4f2a', '#e8d4a2'];
+const SPORES = ['#c8ea5a', '#a26bd6', '#e4f79a'];
 
 function scatter(world, x, y, n, speed, colours, kind = 'leaf') {
   for (let i = 0; i < n; i++) {
@@ -36,7 +40,7 @@ function scatter(world, x, y, n, speed, colours, kind = 'leaf') {
   }
 }
 
-// can the vines or a flytrap get hold of them at all (a lamp only takes the knock, and one up in a tower is behind walls)
+// can the plants get hold of them at all (a lamp only takes the knock, and one up in a tower is behind walls)
 const reachable = (o) => !o.dead && !o.buried && !(o.perch && o.perch.state !== 'walk');
 
 // plants only come up through ground: never out of water or a wall
@@ -76,61 +80,126 @@ const nearestFoe = (world, u) => {
 };
 
 // ---------------------------------------------------------------- calling up the plants
-// the soil starts to crack where the vines are going to come up
-function stirVines(world, u, spot) {
+// enemies of this side that can be got at, within `far` of him, nearest first
+function inReach(world, u, far) {
+  const near = [];
+  for (const o of world.units) {
+    if (o.side === u.side || !reachable(o) || !soil(world, o.x, o.y)) continue;
+    const dist = Math.hypot(o.x - u.x, o.y - u.y);
+    if (dist <= far) near.push({ o, dist });
+  }
+  return near.sort((a, b) => a.dist - b.dist).map((n) => n.o);
+}
+
+// the soil starts to crack under as many as `most` of them, each on their own, wherever they are
+function stirVines(world, u) {
   const m = u.def.vines;
-  world.drRoots.push({ x1: spot.x, y1: spot.y, age: 0, time: m.warn, seed: rand(0, TAU), side: u.side, owner: u, spec: m, crumb: 0 });
-  if (world.sfx) world.sfx('slam', spot.x);
+  const taken = new Set(world.drRoots.map((r) => r.prey));
+  const prey = inReach(world, u, m.range).filter((o) => !taken.has(o) && !o.vined && !o.swept && !o.mired && !(o.drDry > world.clock) && o.popT == null).slice(0, m.most);
+  for (const o of prey) world.drRoots.push({ prey: o, many: prey.length, x1: o.x, y1: o.y, age: 0, time: m.warn, seed: rand(0, TAU), side: u.side, owner: u, spec: m, crumb: 0 });
+  if (prey.length && world.sfx) world.sfx('slam', prey[0].x);
+  return prey.length;
 }
 
 function erupt(world, r) {
   const m = r.spec;
   const x = r.x1;
   const y = r.y1;
-  scatter(world, x, y + FEET, 14, 75, EARTH, 'earth');
-  scatter(world, x, y, 10, 60, LEAVES);
-  const found = [];
-  world.eachEnemyNear(r.side, x, y, m.radius + 20, (o) => {
-    if (reachable(o) && soil(world, o.x, o.y) && Math.hypot(o.x - x, o.y - y) <= m.radius + o.def.radius) found.push(o);
-  });
-  found.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-  let held = 0;
-  for (const o of found) {
-    if (o.lamped) popLamp(world, o);
-    else if (tooHeavy(o)) world.hurt(o, m.lash * rand(0.9, 1.1), o.x, o.y, 'magic', r.owner);
-    else if (held < m.most && !o.vined && !o.swept && !o.mired && !(o.drDry > world.clock) && o.popT == null) {
-      interrupt(o);
-      const v = { vine: true, o, x: o.x, y: o.y, age: 0, tick: m.every, seed: rand(0, TAU), spec: m, side: r.side, owner: r.owner, wide: 4.5 + o.def.radius * 0.75, going: null };
-      o.vined = v;
-      o.kx = o.ky = 0;
-      world.drVines.push(v);
-      held++;
-    }
+  scatter(world, x, y + FEET, 7, 65, EARTH, 'earth');
+  scatter(world, x, y, 5, 55, LEAVES);
+  // the one they came for, or else whoever has stepped onto the spot
+  const free = (o) => reachable(o) && soil(world, o.x, o.y) && !o.vined && !o.swept && !o.mired && o.popT == null && Math.hypot(o.x - x, o.y - y) <= m.reach + o.def.radius;
+  let got = free(r.prey) ? r.prey : null;
+  if (!got) {
+    world.eachEnemyNear(r.side, x, y, m.reach + 18, (o) => {
+      if (!got && free(o) && !(o.drDry > world.clock)) got = o;
+    });
   }
-  if (world.sfx) world.sfx('smash', x);
+  if (!got) return;
+  if (got.lamped) popLamp(world, got);
+  else if (tooHeavy(got)) world.hurt(got, m.lash * rand(0.9, 1.1), got.x, got.y, 'magic', r.owner);
+  else {
+    interrupt(got);
+    // the fewer he went for, the harder each of them is squeezed
+    const squeeze = m.damage + (m.alone * (m.most - r.many)) / (m.most - 1);
+    const v = { vine: true, o: got, squeeze, x: got.x, y: got.y, age: 0, tick: m.every, seed: rand(0, TAU), spec: m, side: r.side, owner: r.owner, wide: 4.5 + got.def.radius * 0.75, going: null };
+    got.vined = v;
+    got.kx = got.ky = 0;
+    world.drVines.push(v);
+  }
+  if (world.sfx) world.sfx('hit', x);
 }
 
-// flytraps go after enemies in reach of him, each a different one, and not one that already has a trap coming for it
-function setTraps(world, u) {
-  const m = u.def.trap;
-  const taken = new Set(world.drTraps.filter((p) => !p.snapped).map((p) => p.prey));
-  const near = [];
-  for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || o.swept || taken.has(o)) continue;
-    const dist = Math.hypot(o.x - u.x, o.y - u.y);
-    if (dist <= m.range) near.push({ o, dist });
+// which way to send the thorns: toward whichever enemy has the most others in line with them
+function aimThorns(world, u) {
+  const m = u.def.spikes;
+  const near = inReach(world, u, m.range);
+  let best = null;
+  for (const t of near) {
+    const len = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    const dx = (t.x - u.x) / len;
+    const dy = (t.y - u.y) / len;
+    let n = 0;
+    let far = 0;
+    for (const o of near) {
+      const along = (o.x - u.x) * dx + (o.y - u.y) * dy;
+      const off = Math.abs((o.x - u.x) * dy - (o.y - u.y) * dx);
+      if (along > 0 && off <= m.wide + o.def.radius) {
+        n++;
+        far = Math.max(far, along);
+      }
+    }
+    const score = n - len / 400;
+    if (!best || score > best.score) best = { dx, dy, far, score };
   }
-  near.sort((a, b) => a.dist - b.dist);
-  let set = 0;
-  for (const { o } of near) {
-    if (set >= m.count) break;
-    // (it comes up just to one side of them, on his side, facing them)
-    const face = o.x >= u.x ? 1 : -1;
-    if (!soil(world, o.x - face * m.beside, o.y + 0.6)) continue;
-    world.drTraps.push({ trap: true, x: o.x - face * m.beside, y: o.y + 0.6, face, prey: o, age: -set * 0.22, snapped: false, risen: false, seed: rand(0, TAU), crumb: 0, spec: m, side: u.side, owner: u });
-    set++;
+  return best;
+}
+
+function sendThorns(world, u) {
+  const m = u.def.spikes;
+  const aim = aimThorns(world, u);
+  if (!aim) return false;
+  const wave = { hit: new Set() };
+  const end = Math.min(m.range + 12, aim.far + m.past);
+  let n = 0;
+  for (let along = m.start; along <= end; along += m.gap, n++) {
+    // (a little to one side and the other by turns, so that the line is ragged)
+    const off = (n % 2 ? 2.6 : -2.6) + rand(-1, 1);
+    const x = u.x + aim.dx * along - aim.dy * off;
+    const y = u.y + aim.dy * along + aim.dx * off;
+    if (x < 4 || x > world.w - 4 || y < 4 || y > world.h - 4) break;
+    const ground = world.terrain.at(x, y + FEET);
+    if (ground & WALL) break; // a wall stops them
+    if (ground & WATER) continue;
+    world.drThorns.push({ thorn: true, x, y, age: -n * m.delay, up: false, lean: aim.dx >= 0 ? 1 : -1, size: m.size * rand(0.86, 1.1) * (0.82 + 0.3 * Math.min(1, along / 90)), seed: rand(0, TAU), wave, spec: m, side: u.side, owner: u });
   }
-  return set;
+  if (world.sfx) world.sfx('slam', u.x);
+  return true;
+}
+
+// mushrooms come up among the thickest crowd, one beside each of a few of them
+function growShrooms(world, u) {
+  const m = u.def.shrooms;
+  const spot = crowd(world, u, m.radius, m.range);
+  if (!spot) return false;
+  const near = inReach(world, u, m.range + 30).sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y));
+  const placed = [];
+  const plant = (x, y) => {
+    if (placed.length >= m.count || x < 10 || x > world.w - 10 || y < 14 || y > world.h - 12 || !soil(world, x, y)) return;
+    if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < m.apart)) return;
+    const p = { shroom: true, x, y, age: -placed.length * 0.16, risen: false, burst: false, tick: 0, seed: rand(0, TAU), spec: m, side: u.side, owner: u };
+    placed.push(p);
+    world.drShrooms.push(p);
+  };
+  // (just to his side of each, and a touch in front)
+  for (const o of near) {
+    if (Math.hypot(o.x - spot.x, o.y - spot.y) > m.radius * 2.2) break;
+    plant(o.x - (o.x >= u.x ? 10 : -10), o.y + 2);
+  }
+  // any left over go round the edges of the crowd
+  const turn = rand(0, TAU);
+  for (let i = 0; i < 5; i++) plant(spot.x + Math.cos(turn + i * 2.4) * (m.apart + 3), spot.y + Math.sin(turn + i * 2.4) * (m.apart + 3) * 0.7);
+  return placed.length > 0;
 }
 
 function raiseWall(world, u, from) {
@@ -163,7 +232,8 @@ export function stepDruid(world, u, dt) {
   const t = world.acquire(u, dt);
   const speed = d.speed * u.speedMul;
   u.vineCd = (u.vineCd === undefined ? d.vines.first : u.vineCd) - dt;
-  u.trapCd = (u.trapCd === undefined ? d.trap.first : u.trapCd) - dt;
+  u.spikeCd = (u.spikeCd === undefined ? d.spikes.first : u.spikeCd) - dt;
+  u.shroomCd = (u.shroomCd === undefined ? d.shrooms.first : u.shroomCd) - dt;
   u.wallCd = (u.wallCd || 0) - dt;
   const hurtNow = u.druidHp !== undefined && u.hp < u.druidHp;
   u.druidHp = u.hp;
@@ -185,15 +255,21 @@ export function stepDruid(world, u, dt) {
       u.y -= (dy / dist) * speed * 0.8 * dt;
       u.moving = true;
     }
-    // the plants see to themselves: no stopping and no casting
-    if (u.vineCd <= 0) {
-      const spot = crowd(world, u, d.vines.radius, d.vines.range);
-      if (spot) {
-        stirVines(world, u, spot);
-        u.vineCd = rand(d.vines.cooldown[0], d.vines.cooldown[1]);
-      } else u.vineCd = 0.3;
+    // the plants see to themselves: no stopping and no casting. One kind at a time, a moment apart, so that each can be
+    // seen for what it is
+    u.plantGap = (u.plantGap || 0) - dt;
+    if (u.plantGap <= 0) {
+      const wait = (key, done, spec) => {
+        u[key] = done ? rand(spec.cooldown[0], spec.cooldown[1]) : 0.3;
+        if (done) u.plantGap = d.apart;
+        return done;
+      };
+      if (!(u.spikeCd <= 0 && wait('spikeCd', sendThorns(world, u), d.spikes))) {
+        if (!(u.vineCd <= 0 && wait('vineCd', stirVines(world, u) > 0, d.vines))) {
+          if (u.shroomCd <= 0) wait('shroomCd', growShrooms(world, u), d.shrooms);
+        }
+      }
     }
-    if (u.trapCd <= 0) u.trapCd = setTraps(world, u) ? rand(d.trap.cooldown[0], d.trap.cooldown[1]) : 0.3;
   } else world.marchStep(u, dt, speed * 0.85);
   if (u.moving) u.anim += dt * 7.3;
   u.pose = u.target || u.moving ? Math.min(1, u.pose + dt * 6) : Math.max(0, u.pose - dt * 5);
@@ -204,6 +280,8 @@ function loosen(world, v) {
   const o = v.o;
   if (o.vined === v) {
     o.vined = null;
+    // (the holding goes with the vines: no stars flashing up for an instant as they let go)
+    if (o.dazed <= 0.1) o.dazed = 0;
     o.drDry = world.clock + v.spec.again;
   }
   if (v.going === null) v.going = 0;
@@ -238,7 +316,7 @@ function gripping(world, v, dt) {
   if (v.tick <= 0) {
     v.tick = m.every;
     // (a quiet kind of hurt, so that they don't flash white at every squeeze)
-    world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'poison', v.owner);
+    world.hurt(o, v.squeeze * rand(0.9, 1.1), o.x, o.y, 'poison', v.owner);
     scatter(world, o.x, o.y - 2, 2, 35, LEAVES);
   }
   return true;
@@ -247,73 +325,94 @@ function gripping(world, v, dt) {
 // the soil cracking before vines come through it
 function stirring(world, r, dt) {
   r.age += dt;
+  // (the cracks keep under their feet as they go)
+  const o = r.prey;
+  if (reachable(o)) {
+    const dist = Math.hypot(o.x - r.x1, o.y - r.y1);
+    const step = Math.min(dist, r.spec.follow * dt);
+    if (dist > 0.5) {
+      const nx = r.x1 + ((o.x - r.x1) / dist) * step;
+      const ny = r.y1 + ((o.y - r.y1) / dist) * step;
+      if (soil(world, nx, ny)) {
+        r.x1 = nx;
+        r.y1 = ny;
+      }
+    }
+  }
   r.crumb -= dt;
   if (r.crumb <= 0) {
-    r.crumb = 0.07;
-    scatter(world, r.x1 + rand(-11, 11), r.y1 + FEET + rand(-3, 3), 2, 30, EARTH, 'earth');
+    r.crumb = 0.1;
+    scatter(world, r.x1 + rand(-8, 8), r.y1 + FEET + rand(-2, 2), 1, 28, EARTH, 'earth');
   }
   if (r.age < r.time) return true;
   erupt(world, r);
   return false;
 }
 
-// One flytrap, from the first stir of the soil to the last of it going under. `age` runs: burrowing (till `rumble`),
-// coming up and gaping, the snap (at `snap`), chewing, and going down again (done at `gone`)
-function hunting(world, p, dt) {
+// One thorn: it breaks the ground when its turn comes, stabbing whoever stands there (each is only stabbed once by a
+// wave), stands a moment and goes back down
+function jutting(world, t, dt) {
+  t.age += dt;
+  if (t.age < 0) return true;
+  const m = t.spec;
+  if (!t.up) {
+    t.up = true;
+    scatter(world, t.x, t.y + FEET, 2, 55, EARTH, 'earth');
+    world.eachEnemyNear(t.side, t.x, t.y, m.wide + 20, (o) => {
+      if (!reachable(o) || t.wave.hit.has(o) || Math.hypot(o.x - t.x, o.y - t.y) > m.wide + o.def.radius) return;
+      t.wave.hit.add(o);
+      // (so soon after another druid's wave it bites less: a crowd of druids can't pile it all onto one)
+      const less = o.drStab > world.clock && o.drStabBy !== t.owner ? m.stack : 1;
+      o.drStab = world.clock + m.again;
+      o.drStabBy = t.owner;
+      if (!o.def.noKnock && !o.vined) o.kx += t.lean * m.knock;
+      scatter(world, o.x, o.y - 3, 4, 55, SPLINTER, 'earth');
+      world.hurt(o, m.damage * less * rand(0.9, 1.1), o.x, o.y, undefined, t.owner);
+    });
+    if (world.sfx && Math.random() < 0.4) world.sfx('hit', t.x);
+  }
+  return t.age < m.rise + m.stay + m.sink;
+}
+
+// One mushroom: up it pops, swells, and bursts (at `swell`) into a cloud that hangs for `cloud` seconds
+function puffing(world, p, dt) {
   p.age += dt;
   if (p.age < 0) return true;
   const m = p.spec;
-  const o = p.prey;
-  p.crumb -= dt;
-  if (p.age < m.rumble) {
-    // while it is still under the ground it keeps after them
-    if (o && reachable(o) && !o.swept) {
-      const tx = o.x - p.face * m.beside;
-      const ty = o.y + 0.6;
-      const dist = Math.hypot(tx - p.x, ty - p.y);
-      const step = Math.min(dist, m.burrow * dt);
-      const nx = p.x + ((tx - p.x) / (dist || 1)) * step;
-      const ny = p.y + ((ty - p.y) / (dist || 1)) * step;
-      if (dist > 0.5 && soil(world, nx, ny)) {
-        p.x = nx;
-        p.y = ny;
-      }
-    }
-    if (p.crumb <= 0) {
-      p.crumb = 0.07;
-      scatter(world, p.x + rand(-6, 6), p.y + FEET, 2, 28, EARTH, 'earth');
-    }
-    return true;
-  }
   if (!p.risen) {
     p.risen = true;
-    scatter(world, p.x, p.y + FEET, 12, 70, EARTH, 'earth');
+    scatter(world, p.x, p.y + FEET, 7, 55, EARTH, 'earth');
     if (world.sfx) world.sfx('whoosh', p.x);
   }
-  if (!p.snapped && p.age >= m.snap) {
-    p.snapped = true;
-    // the jaws close on whoever is in them: the one it came for, or else whoever is nearest
-    let got = o && reachable(o) && Math.hypot(o.x - p.x, o.y - p.y) <= m.reach + o.def.radius ? o : null;
-    if (!got) {
-      let best = Infinity;
-      world.eachEnemyNear(p.side, p.x, p.y, m.reach + 18, (q) => {
-        const dist = Math.hypot(q.x - p.x, q.y - p.y);
-        if (reachable(q) && dist <= m.reach + q.def.radius && dist < best) {
-          best = dist;
-          got = q;
-        }
-      });
-    }
-    if (got) {
-      p.bit = true;
-      scatter(world, got.x, got.y - 3, 9, 60, CHOMP);
-      world.hurt(got, m.bite * rand(0.9, 1.1), got.x, got.y, undefined, p.owner);
-    }
-    if (world.sfx) world.sfx(got ? 'smash' : 'hit', p.x);
+  if (!p.burst) {
+    if (p.age < m.swell) return true;
+    p.burst = true;
+    p.tick = m.every;
+    scatter(world, p.x, p.y + FEET - 11, 7, 75, SPORES, 'spore');
+    world.eachEnemyNear(p.side, p.x, p.y, m.radius + 20, (o) => {
+      if (!reachable(o) || Math.hypot(o.x - p.x, o.y - p.y) > m.radius + o.def.radius) return;
+      // (and likewise for another druid's mushrooms going off about them just after)
+      const less = o.drBurst > world.clock && o.drBurstBy !== p.owner ? m.stack : 1;
+      o.drBurst = world.clock + m.again;
+      o.drBurstBy = p.owner;
+      world.hurt(o, m.burst * less * rand(0.9, 1.1), o.x, o.y, 'magic', p.owner);
+    });
+    if (world.sfx) world.sfx('smash', p.x);
+    return true;
   }
-  if (p.age < m.gone) return true;
-  scatter(world, p.x, p.y + FEET, 6, 35, EARTH, 'earth');
-  return false;
+  const since = p.age - m.swell;
+  if (since >= m.cloud) return false;
+  p.tick -= dt;
+  if (p.tick <= 0 && since < m.cloud - 0.3) {
+    p.tick = m.every;
+    world.eachEnemyNear(p.side, p.x, p.y, m.radius + 20, (o) => {
+      // (standing where two clouds lie over one another is no worse than standing in one)
+      if (!reachable(o) || o.drSpore > world.clock || Math.hypot(o.x - p.x, o.y - p.y) > m.radius + o.def.radius) return;
+      o.drSpore = world.clock + m.every * 0.9;
+      world.hurt(o, m.spore * rand(0.9, 1.1), o.x, o.y, 'poison', p.owner);
+    });
+  }
+  return true;
 }
 
 // false once it has dropped to nothing
@@ -352,7 +451,8 @@ export function findWalls(world) {
 export function stepDruidFx(world, dt) {
   if (world.drRoots.length) world.drRoots = world.drRoots.filter((r) => stirring(world, r, dt));
   if (world.drVines.length) world.drVines = world.drVines.filter((v) => gripping(world, v, dt));
-  if (world.drTraps.length) world.drTraps = world.drTraps.filter((p) => hunting(world, p, dt));
+  if (world.drThorns.length) world.drThorns = world.drThorns.filter((t) => jutting(world, t, dt));
+  if (world.drShrooms.length) world.drShrooms = world.drShrooms.filter((p) => puffing(world, p, dt));
   if (world.drWalls.length) world.drWalls = world.drWalls.filter((w) => standing(world, w, dt));
   for (const b of world.drBits) {
     b.age += dt;
@@ -531,175 +631,25 @@ export function drawVineUnit(ctx, dpr, item) {
   }
 }
 
-// ---------------------------------------------------------------- the venus flytrap
+// ---------------------------------------------------------------- the thorns and the mushrooms
 const smooth = (q) => {
   const c = q < 0 ? 0 : q > 1 ? 1 : q;
   return c * c * (3 - 2 * c);
 };
-const LOBE = 13; // how long each half of the trap is
 
-// Each half is seen from the side: a plump green clam shell lying along +x from the hinge, `side` being which way its
-// back bulges. Its free edge runs straight from hinge to tip and carries a row of long fine teeth; inside that edge is
-// as much of its red mouth as can be seen, more the wider it gapes
-function lobeShape(ctx, side) {
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(0.4, side * 7.6, 10.4, side * 9.4, LOBE, side * 0.3);
-  ctx.quadraticCurveTo(LOBE * 0.52, -side * 0.5, 0, 0);
-  ctx.closePath();
-}
-
-function lobe(ctx, side, gape) {
-  lobeShape(ctx, side);
-  ctx.fillStyle = side > 0 ? '#74ad32' : '#8cc63f';
-  ctx.fill();
-  // a shine along its back
-  ctx.strokeStyle = 'rgba(214, 240, 142, 0.85)';
-  ctx.lineWidth = 1;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(3, side * 4.9);
-  ctx.quadraticCurveTo(7.4, side * 7.1, 10.6, side * 4.6);
-  ctx.stroke();
-  // the red inside
-  const deep = 5.4 * gape;
-  if (deep > 0.6) {
-    ctx.beginPath();
-    ctx.moveTo(0.9, side * 0.2);
-    ctx.bezierCurveTo(2, side * deep, 9.8, side * deep * 1.12, LOBE - 0.9, side * 0.4);
-    ctx.quadraticCurveTo(LOBE * 0.52, -side * 0.1, 0.9, side * 0.2);
-    ctx.closePath();
-    ctx.fillStyle = '#c4294a';
-    ctx.fill();
-    ctx.strokeStyle = '#7c1230';
-    ctx.lineWidth = 0.55;
-    ctx.stroke();
-    // the little trigger hairs
-    if (deep > 2.8) {
-      ctx.strokeStyle = '#5c0d1e';
-      ctx.lineWidth = 0.55;
-      ctx.beginPath();
-      for (const [x, y] of [[4, 0.55], [6.8, 0.66], [9.4, 0.5]]) {
-        ctx.moveTo(x, side * deep * y);
-        ctx.lineTo(x + 0.5, side * (deep * y - 1.6));
-      }
-      ctx.stroke();
-    }
-  }
-  lobeShape(ctx, side);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = EDGE;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-}
-
-// the teeth along one half's edge, reaching across toward the other half; the two rows are set between one another,
-// so that they lace together when it shuts
-function teeth(ctx, side) {
-  ctx.lineJoin = 'round';
-  for (let i = 0; i < 6; i++) {
-    const t = 0.2 + i * 0.135 + (side > 0 ? 0.065 : 0);
-    const x = LOBE * t;
-    const y = side * (0.5 - Math.sin(Math.PI * t) * 0.35);
-    const long = 4.3 - Math.abs(i - 2.5) * 0.36;
-    const tx = x + long * 0.5;
-    const ty = y - side * long * 0.86;
-    ctx.beginPath();
-    ctx.moveTo(x - 0.75, y);
-    ctx.quadraticCurveTo(x + 0.1, y - side * long * 0.5, tx, ty);
-    ctx.quadraticCurveTo(x + 1.2, y - side * long * 0.42, x + 0.75, y);
-    ctx.closePath();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = FINE * 0.9;
-    ctx.stroke();
-    ctx.fillStyle = '#f1f7b8';
-    ctx.fill();
-  }
-}
-
-// the trap itself, pointing along +x from the hinge: `open` radians each half stands apart
-function trapHead(ctx, open) {
-  const gape = Math.min(1, 0.04 + open / 0.78);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.rotate(side * open);
-    lobe(ctx, side, gape);
-    ctx.restore();
-  }
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.rotate(side * open);
-    teeth(ctx, side);
-    ctx.restore();
-  }
-  // the knuckle where they hinge
-  ctx.beginPath();
-  ctx.arc(0.3, 0, 2, 0, TAU);
-  ctx.fillStyle = '#5f9e2e';
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = FINE;
-  ctx.stroke();
-}
-
-export function drawTrapUnit(ctx, dpr, p) {
-  if (p.age < 0) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const m = p.spec;
-  const x = p.x;
-  const ground = p.y + FEET + 1;
-  const face = p.face;
-  const burrowing = p.age < m.rumble;
-  // how far out of the ground it is: up quickly, held there, and down again at the end. It never comes right out
-  const up = burrowing ? 0 : Math.min(spring(Math.min(1, (p.age - m.rumble) / 0.24)), 1 - smooth((p.age - (m.gone - 0.4)) / 0.34));
-  // the broken ground: it heaves while the thing is under it, and settles when it has gone
-  const heave = burrowing ? smooth(p.age / 0.16) : Math.min(1, (m.gone - p.age) / 0.14);
-  if (heave <= 0.02) return;
-  const jolt = burrowing ? Math.sin(p.age * 48 + p.seed) * 0.9 : 0;
-  ctx.fillStyle = '#4a2e18';
-  ctx.beginPath();
-  ctx.ellipse(x + jolt, ground, 8.6 * heave, 3 * heave, 0, 0, TAU);
-  ctx.fill();
-  if (up > 0.02) {
-    // the gape as it rises, the snap, and a couple of chews
-    const wide = 0.92 * smooth((p.age - m.rumble) / (m.snap - m.rumble - 0.12));
-    const shut = smooth((p.age - (m.snap - 0.09)) / 0.09);
-    const chew = p.snapped ? Math.max(0, Math.sin((p.age - m.snap) * 19)) * 0.13 * Math.max(0, 1 - (p.age - m.snap) / 0.45) : 0;
-    const open = wide * (1 - shut) + 0.03 + chew;
-    // it leans at them, and throws itself forward as it snaps
-    const lunge = Math.sin(Math.PI * smooth((p.age - (m.snap - 0.14)) / 0.32));
-    const lean = -Math.PI / 2 + face * (0.34 + 0.62 * lunge) + Math.sin(p.age * 11 + p.seed) * 0.04;
-    const high = 7.5 * up + lunge * 1.6;
-    const hx = x + face * (0.8 + lunge * 3.4) * up;
-    const hy = ground - high;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x - 40, ground - 60, 80, 60); // (whatever is below the ground is not to be seen)
-    ctx.clip();
-    // a couple of the flat leaves it grows from, coming up with it
-    for (const [angle, long] of [[-2.62, 11], [-0.52, 11.5]]) {
-      drawLeaf(ctx, x, ground + 2.5 - up * 2, angle, long * Math.min(1, up), 3.5 * Math.min(1, up), '#5f9e2e', EDGE);
-    }
-    // its stalk: short, broad and flat
-    tendril(ctx, [x - face * 2.2, ground + 6, x - face * 4, ground - high * 0.35, hx - face * 2.4, hy + high * 0.45, hx, hy + 0.6], 5.4 * Math.min(1, up), 1, '#5f9e2e', 0.7);
-    ctx.translate(hx, hy);
-    ctx.rotate(lean);
-    const size = Math.min(1.06, 0.45 + 0.55 * up) * m.size;
-    ctx.scale(size, size * face);
-    trapHead(ctx, open);
-    ctx.restore();
-  }
-  // broken earth heaped round the near side of the hole, over the foot of the stalk: a ragged row of clods
+// broken earth heaped round the near side of a hole: a ragged row of clods
+function clods(ctx, x, ground, wide, grown) {
+  if (grown <= 0.05) return;
   ctx.strokeStyle = INK;
   ctx.lineWidth = FINE;
   ctx.lineJoin = 'round';
-  for (const [dx, dy, wide, high, turn] of [[-9, 0.4, 2.6, 1.8, 0.5], [8.8, 0.2, 2.8, 1.9, -0.3], [-5.4, 2, 3.4, 2.3, -0.4], [5.2, 2.1, 3.2, 2.2, 0.7], [-0.4, 2.9, 4, 2.4, 0.15]]) {
+  for (const [dx, dy, w, h, turn] of [[-8, 0.2, 2.6, 1.8, 0.5], [7.8, 0, 2.8, 1.9, -0.3], [-4.4, 1.6, 3.2, 2.2, -0.4], [4.2, 1.7, 3, 2.1, 0.7], [-0.4, 2.4, 3.7, 2.2, 0.15]]) {
     ctx.beginPath();
     for (let n = 0; n < 6; n++) {
       const a = turn + (n / 6) * TAU;
       const far = n % 2 ? 0.82 : 1.12;
-      const px = x + jolt + (dx + Math.cos(a) * wide * far) * heave;
-      const py = ground + (dy + Math.sin(a) * high * far) * heave;
+      const px = x + (dx + Math.cos(a) * w * far) * grown * wide;
+      const py = ground + (dy + Math.sin(a) * h * far) * grown * wide;
       if (n) ctx.lineTo(px, py);
       else ctx.moveTo(px, py);
     }
@@ -708,20 +658,274 @@ export function drawTrapUnit(ctx, dpr, p) {
     ctx.fill();
     ctx.stroke();
   }
-  if (burrowing) {
-    // the soil humped up, with cracks running through it
-    mound(ctx, x + jolt, ground + 1.5, 9 * heave, 0.75 + 0.25 * smooth(p.age / m.rumble));
-    ctx.strokeStyle = '#3a2412';
-    ctx.lineWidth = 0.7;
+}
+
+function hole(ctx, x, ground, wide, grown) {
+  if (grown <= 0.05) return;
+  ctx.fillStyle = '#4a2e18';
+  ctx.beginPath();
+  ctx.ellipse(x, ground, wide * grown, wide * grown * 0.34, 0, 0, TAU);
+  ctx.fill();
+}
+
+// one wooden horn, curving up from its foot, `bend` to one side or the other: brown, pale toward its point
+function horn(ctx, x, foot, wide, high, bend) {
+  const tx = x + bend;
+  const ty = foot - high;
+  const shape = () => {
     ctx.beginPath();
-    for (const side of [-1, 1]) {
-      ctx.moveTo(x + jolt, ground - 1.2);
-      ctx.lineTo(x + jolt + side * 4 * heave, ground + 0.2);
-      ctx.lineTo(x + jolt + side * 6.4 * heave, ground - 1.4);
-      ctx.lineTo(x + jolt + side * 10 * heave, ground + 0.8);
+    ctx.moveTo(x - wide, foot + 2);
+    ctx.bezierCurveTo(x - wide * 0.75, foot - high * 0.42, tx - bend * 0.55 - wide * 0.28, ty + high * 0.3, tx, ty);
+    ctx.bezierCurveTo(tx - bend * 0.2 + wide * 0.34, ty + high * 0.34, x + wide * 1.02, foot - high * 0.36, x + wide, foot + 2);
+    ctx.closePath();
+  };
+  shape();
+  const g = ctx.createLinearGradient(0, foot, 0, ty);
+  g.addColorStop(0, '#6e4423');
+  g.addColorStop(0.55, '#a8723c');
+  g.addColorStop(0.82, '#d9b478');
+  g.addColorStop(1, '#f6e8c0');
+  ctx.fillStyle = g;
+  ctx.fill();
+  // a ridge of light up one side
+  ctx.strokeStyle = 'rgba(255, 226, 170, 0.6)';
+  ctx.lineWidth = wide * 0.22;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - wide * 0.34, foot - high * 0.08);
+  ctx.quadraticCurveTo(x - wide * 0.24 + bend * 0.12, foot - high * 0.45, x + bend * 0.52, foot - high * 0.7);
+  ctx.stroke();
+  shape();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = EDGE;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+// A whole clump of thorn is drawn just once for each size and way of leaning, and that picture is stamped wherever one
+// breaks the ground: there can be a great many up at once
+const WIDE = 40;
+const ABOVE = 31;
+const BELOW = 4;
+const SHARP = 8; // picture pixels to one of the world's
+const thornPictures = new Map();
+
+function thornPicture(lean, k) {
+  const key = lean * k;
+  let c = thornPictures.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = WIDE * SHARP;
+  c.height = (ABOVE + BELOW) * SHARP;
+  const g = c.getContext('2d');
+  g.setTransform(SHARP, 0, 0, SHARP, (WIDE / 2) * SHARP, ABOVE * SHARP);
+  const foot = 1;
+  // a smaller one at each side, behind the great one
+  horn(g, -lean * 4.2 * k, foot, 2.5 * k, 13 * k, -lean * 6 * k);
+  horn(g, lean * 4.4 * k, foot, 2.4 * k, 10.5 * k, lean * 6.4 * k);
+  horn(g, 0, foot, 3.4 * k, 22.5 * k, lean * 6.6 * k);
+  // the sharp barbs standing out from the great one, hooked upward
+  for (const [h, side, size] of [[0.27, -1, 1.9], [0.45, 1, 1.75], [0.63, -1, 1.45]]) {
+    thorn(g, [lean * 6.6 * k * h * h + side * 3.4 * k * (1 - h) * 0.9, foot - 22.5 * k * h, side * 0.8, -0.6], 1, size * k);
+  }
+  // a green tendril still wound about its foot
+  drawLeaf(g, -3 * k, foot - 3.4 * k, -2.75, 6.4 * k, 2.3 * k, LEAVES[1]);
+  drawLeaf(g, 3 * k, foot - 3 * k, -0.4, 6 * k, 2.2 * k, LEAVES[0]);
+  thornPictures.set(key, c);
+  return c;
+}
+
+export function drawThornUnit(ctx, dpr, t) {
+  if (t.age < 0) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const m = t.spec;
+  const x = t.x;
+  const ground = t.y + FEET + 1;
+  const sunk = smooth((t.age - m.rise - m.stay) / m.sink);
+  // up with a jerk, a touch too far, and settling
+  const q = Math.min(1, t.age / m.rise);
+  const up = Math.min(1.14, spring(q)) * (1 - sunk);
+  const open = Math.min(1, t.age / 0.05) * (1 - smooth((sunk - 0.7) / 0.3));
+  const k = t.size;
+  hole(ctx, x, ground, 7.4 * k, open);
+  if (up > 0.03) {
+    // (when it jerks up too far it stretches, so that its foot never leaves the ground)
+    const size = Math.round(k * 10) / 10;
+    const long = Math.max(1, up);
+    const top = ground - ABOVE * long + Math.max(0, 1 - up) * 22 * size;
+    const whole = (ABOVE + BELOW) * long;
+    // whatever is below the ground is not to be seen
+    const seen = Math.min(1, (ground + 0.4 - top) / whole);
+    if (seen > 0) {
+      const img = thornPicture(t.lean, size);
+      ctx.drawImage(img, 0, 0, img.width, img.height * seen, x - WIDE / 2, top, WIDE, whole * seen);
     }
+  }
+  clods(ctx, x, ground, 0.8 * k, open);
+}
+
+// a toadstool: cream stalk, gills, and a round violet cap with pale green spots. `plump` swells the cap, `flat` squashes
+// it down as it bursts
+function toadstool(ctx, x, foot, size, plump, flat, lean) {
+  ctx.save();
+  ctx.translate(x, foot);
+  ctx.rotate(lean);
+  ctx.scale(size, size);
+  ctx.lineJoin = 'round';
+  // the stalk, wider at its foot
+  ctx.beginPath();
+  ctx.moveTo(-3.6, 1.5);
+  ctx.bezierCurveTo(-4.4, -2.4, -2, -4.6, -2.3, -9);
+  ctx.lineTo(2.3, -9);
+  ctx.bezierCurveTo(2, -4.6, 4.4, -2.4, 3.6, 1.5);
+  ctx.closePath();
+  ctx.fillStyle = '#f1e2c2';
+  ctx.fill();
+  ctx.fillStyle = 'rgba(176, 138, 92, 0.38)';
+  ctx.beginPath();
+  ctx.moveTo(0.8, -9);
+  ctx.bezierCurveTo(0.6, -4.6, 2.6, -2.4, 1.8, 1.5);
+  ctx.lineTo(3.6, 1.5);
+  ctx.bezierCurveTo(4.4, -2.4, 2, -4.6, 2.3, -9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-3.6, 1.5);
+  ctx.bezierCurveTo(-4.4, -2.4, -2, -4.6, -2.3, -9);
+  ctx.moveTo(2.3, -9);
+  ctx.bezierCurveTo(2, -4.6, 4.4, -2.4, 3.6, 1.5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = EDGE / size;
+  ctx.stroke();
+  // the cap
+  ctx.translate(0, -8.6 + flat * 2.2);
+  ctx.scale(plump * (1 + flat * 0.35), plump * (1 - flat * 0.55));
+  const edge = EDGE / (size * plump);
+  // its underside, with the gills
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8.6, 2.5, 0, 0, TAU);
+  ctx.fillStyle = '#e9d6f2';
+  ctx.fill();
+  ctx.strokeStyle = '#9a72b8';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  for (let n = -3; n <= 3; n++) {
+    ctx.moveTo(n * 0.8, 0.2);
+    ctx.lineTo(n * 2.5, 2.3 - Math.abs(n) * 0.3);
+  }
+  ctx.stroke();
+  const dome = () => {
+    ctx.beginPath();
+    ctx.moveTo(-9.4, 0.2);
+    ctx.bezierCurveTo(-9.6, -6.4, -5, -10.2, 0, -10.2);
+    ctx.bezierCurveTo(5, -10.2, 9.6, -6.4, 9.4, 0.2);
+    ctx.quadraticCurveTo(0, 2.2, -9.4, 0.2);
+    ctx.closePath();
+  };
+  dome();
+  ctx.fillStyle = '#8a48c2';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#a966de';
+  ctx.beginPath();
+  ctx.ellipse(-1.8, -6, 7, 4.6, -0.2, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#d6f26e';
+  for (const [dx, dy, rx, ry] of [[-4.8, -4.2, 2, 1.6], [1.4, -7.4, 2.3, 1.7], [5.6, -2.8, 1.7, 1.5], [-0.6, -1.7, 1.2, 0.9], [-7.8, -0.9, 1.2, 1]]) {
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, rx, ry, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  dome();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = edge;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawShroomUnit(ctx, dpr, p) {
+  if (p.age < 0) return;
+  const m = p.spec;
+  const since = p.age - m.swell;
+  if (since > 0.5) return; // only the cloud is left
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const x = p.x;
+  const ground = p.y + FEET + 1;
+  const pop = Math.min(1.12, spring(Math.min(1, p.age / 0.28)));
+  // it swells, heaving a little more each time, until it can hold no more
+  const full = smooth((p.age - 0.24) / (m.swell - 0.24));
+  const heave = Math.sin(p.age * 17) * 0.045 * full;
+  const flat = since > 0 ? smooth(since / 0.16) : 0;
+  const gone = since > 0 ? smooth((since - 0.18) / 0.3) : 0;
+  const open = Math.min(1, p.age / 0.06) * (1 - smooth((gone - 0.7) / 0.3));
+  hole(ctx, x, ground, 8.6, open);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 30, ground - 50, 60, 50.6);
+  ctx.clip();
+  const size = m.size * (0.35 + 0.65 * pop);
+  const drop = (1 - pop) * 9 + gone * 17;
+  // a little one beside it
+  toadstool(ctx, x + 7.2, ground + drop * 0.7, size * 0.5, 1 + full * 0.12, flat * 0.7, 0.28);
+  toadstool(ctx, x - 0.6, ground + drop, size, 1 + full * 0.26 + heave, flat, -0.05);
+  ctx.restore();
+  clods(ctx, x, ground, 0.9, open);
+}
+
+// a soft round puff, made once and stamped wherever one is wanted
+let puffPicture = null;
+function puff() {
+  if (puffPicture) return puffPicture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, 'rgba(190, 228, 70, 0.95)');
+  f.addColorStop(0.6, 'rgba(178, 214, 74, 0.6)');
+  f.addColorStop(1, 'rgba(170, 206, 80, 0)');
+  g.fillStyle = f;
+  g.fillRect(0, 0, 64, 64);
+  puffPicture = c;
+  return c;
+}
+
+// the cloud a mushroom bursts into: soft puffs rolling slowly outward, with spores drifting round in them
+function sporeCloud(ctx, p) {
+  const m = p.spec;
+  const since = p.age - m.swell;
+  if (since < 0) return;
+  const out = 1 - (1 - Math.min(1, since / 0.4)) ** 3;
+  const fade = Math.min(1, (m.cloud - since) / 0.55);
+  if (fade <= 0) return;
+  const x = p.x;
+  const y = p.y + FEET - 7;
+  const img = puff();
+  for (let n = 0; n < 7; n++) {
+    const a = p.seed + n * 2.4 + since * 0.45 * (n % 2 ? 1 : -1);
+    const far = n ? m.radius * (0.34 + (n % 3) * 0.17) * out : 0;
+    const r = m.radius * (n ? 0.5 - (n % 3) * 0.06 : 0.66) * (0.35 + 0.65 * out) + since * 1.5;
+    const px = x + Math.cos(a) * far;
+    const py = y + Math.sin(a) * far * 0.5 - since * (2 + (n % 3));
+    ctx.globalAlpha = 0.5 * fade;
+    ctx.drawImage(img, px - r, py - r * 0.74, r * 2, r * 1.48);
+  }
+  ctx.globalAlpha = fade;
+  for (let n = 0; n < 10; n++) {
+    const a = p.seed + n * 2.4 + since * (0.9 - (n % 4) * 0.12);
+    const far = m.radius * (0.2 + ((n * 7) % 10) / 12.5) * out;
+    const px = x + Math.cos(a) * far;
+    const py = y + Math.sin(a) * far * 0.55 - since * (3 + (n % 5)) - Math.sin(since * 3 + n) * 1.5;
+    ctx.beginPath();
+    ctx.arc(px, py, n % 3 ? 0.85 : 1.35, 0, TAU);
+    ctx.fillStyle = SPORES[n % 3];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(62, 50, 78, 0.7)';
+    ctx.lineWidth = FINE * 0.55;
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
 }
 
 const CLUMP = [[-3, -17, -0.9], [4, -14, -0.2], [-4, -9, -2.5], [3.5, -6, 0.35], [-3.5, -1, 2.9], [4, 2, 0.15], [-4.5, 7, -2.8], [3, 9, 0.7], [-1, 14, 2.2], [1, -11, -1.6], [-1, -4, -2], [1.5, 4.5, -0.8], [0, 11, 1.3], [0, -19, -1.57]];
@@ -805,7 +1009,7 @@ export function drawDruidGround(ctx, world) {
       ctx.beginPath();
       for (let n = 0; n < 7; n++) {
         const a = r.seed + (n / 7) * TAU;
-        const far = r.spec.radius * (0.34 + (n % 3) * 0.1) * Math.min(1, q * 1.5);
+        const far = r.spec.reach * (0.74 + (n % 3) * 0.2) * Math.min(1, q * 1.5);
         ctx.moveTo(x, y);
         for (let i = 1; i <= 3; i++) {
           const bend = a + (i % 2 ? 0.28 : -0.22);
@@ -814,24 +1018,30 @@ export function drawDruidGround(ctx, world) {
       }
       ctx.stroke();
     }
-    mound(ctx, x, y, 11, q);
+    mound(ctx, x, y, 8.6, q);
     // and little shoots already poking through
-    for (let n = 0; n < 5; n++) {
+    for (let n = 0; n < 4; n++) {
       const a = r.seed + n * 2.4;
-      const far = r.spec.radius * 0.62;
+      const far = r.spec.reach * 0.72;
       drawLeaf(ctx, x + Math.cos(a) * far, y + Math.sin(a) * far * 0.5, -Math.PI / 2 + Math.cos(a) * 0.6, 5.5 * Math.max(0, q - 0.35), 2 * Math.max(0, q - 0.35), LEAVES[n % 2 ? 0 : 2]);
     }
   }
   ctx.restore();
 }
 
-// over the units: leaves and crumbs of earth
+// over the units: the spore clouds, then leaves, spores and crumbs of earth
 export function drawDruidAir(ctx, world) {
-  if (!world.drBits || !world.drBits.length) return;
+  if (!world.drBits || (!world.drBits.length && !world.drShrooms.length)) return;
   ctx.save();
+  for (const p of world.drShrooms) sporeCloud(ctx, p);
   for (const b of world.drBits) {
     ctx.globalAlpha = Math.min(1, (b.life - b.age) * 4);
-    if (b.kind === 'earth') {
+    if (b.kind === 'spore') {
+      ctx.fillStyle = b.colour;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.size * 0.48, 0, TAU);
+      ctx.fill();
+    } else if (b.kind === 'earth') {
       ctx.fillStyle = b.colour;
       ctx.fillRect(b.x - b.size * 0.4, b.y - b.size * 0.4, b.size * 0.8, b.size * 0.8);
     } else drawLeaf(ctx, b.x, b.y, b.turn, b.size * 2, b.size * 0.68, b.colour, FINE * 0.65);

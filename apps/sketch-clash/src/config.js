@@ -652,23 +652,28 @@ export const GENIE = {
   sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
 // The Druid (druid.js): a wizard of plants, who never has to cast: they come up out of the ground for him. Vines that
-// grab and hold, venus flytraps that burst up, bite and go back under, and a wall of leaves.
+// grab and hold several at once, a wave of thorns, spore mushrooms, and a wall of leaves.
 export const DRUID = {
   kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150, egg: true,
-  // grabbing vines. first / cooldown: seconds before the first and between them; range: how far off; warn: seconds the
-  // ground cracks before they come through; radius: how far round that they reach; most: how many they hold; hold:
-  // seconds; every / damage: their squeezing; lash: to one too strong to hold; again: seconds before vines can take the
-  // same one
-  vines: { first: 1.2, cooldown: [4.4, 5.2], range: 220, warn: 0.34, radius: 37, most: 4, hold: 2.2, every: 0.5, damage: 12, lash: 14, again: 2.4 },
-  // venus flytraps. first / cooldown; range: how far off he can send them; count: how many at a time; beside: how far to
-  // one side of their prey they come up; rumble / snap / gone: seconds till it breaks the surface, till the jaws shut,
-  // and till it is under again; burrow: how fast it can follow while underground; reach: how near its prey must still be
-  // when it snaps; bite: damage; size: how big it is drawn
-  trap: { first: 0.7, cooldown: [3.1, 3.9], range: 215, count: 2, beside: 8, rumble: 0.34, snap: 0.78, gone: 1.6, burrow: 70, reach: 17, bite: 36, size: 1.08 },
+  apart: 0.6, // seconds between one kind of plant and the next
+  // grabbing vines. first / cooldown: seconds before the first and between them; range: how far off; most: how many they
+  // go for at once; warn: seconds the ground cracks before they come through; follow: how fast the cracks keep under
+  // someone; reach: how near the spot they must still be; hold: seconds; every / damage: their squeezing; lash: to one
+  // too strong to hold; again: seconds before vines can take the same one; alone: how much harder they squeeze when there
+  // was only the one to go for (less so the more there were)
+  vines: { first: 1.5, cooldown: [6, 7], range: 220, most: 5, warn: 0.4, follow: 75, reach: 13, hold: 1.8, every: 0.5, damage: 7, alone: 5, lash: 14, again: 4 },
+  // the thorn wave. range; start: how far ahead of him the first one comes; gap: from one to the next; delay: seconds
+  // from one to the next; past: how far it runs on beyond the last it is aimed at; wide: how near one must be to be
+  // stabbed; damage; knock; rise / stay / sink: seconds each thorn takes; size: how big they are drawn
+  spikes: { first: 0.7, cooldown: [4.6, 5.6], range: 200, start: 18, gap: 13, delay: 0.045, past: 26, wide: 11, damage: 30, again: 0.8, stack: 0.32, knock: 70, rise: 0.12, stay: 0.4, sink: 0.26, size: 1 },
+  // spore mushrooms. range; count: how many at a time; apart: how far from one another; swell: seconds till they burst;
+  // radius: how far the burst and its cloud reach; burst: damage; cloud: seconds the cloud hangs; every / spore: what it
+  // does to whoever stays in it
+  shrooms: { first: 3, cooldown: [7.6, 9], range: 215, count: 3, apart: 21, swell: 0.95, radius: 25, burst: 17, again: 0.8, stack: 0.32, cloud: 1.5, every: 0.45, spore: 4, size: 0.9 },
   // the leaf wall. near: it springs up when an enemy is this close (or he is hit); ahead: how far in front of him; half:
   // how far it reaches up and down the field; hp: what it takes to flatten it; thorns / every / prick / knock: what it
   // does to whoever pushes against it
-  wall: { near: 90, cooldown: 8.5, ahead: 17, half: 22, hp: 180, life: 4.2, thorns: 9, every: 0.5, prick: 6, knock: 150 },
+  wall: { near: 90, cooldown: 10, ahead: 17, half: 22, hp: 100, life: 3.4, thorns: 9, every: 0.5, prick: 6, knock: 150 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
