@@ -576,12 +576,14 @@ export const VAMPIRE = {
   // burst / form: seconds to break up and to come together; speed: of the flock; least / most: shortest and longest
   // flight; behind: how far beyond the prey he turns up; flee: below this much of his health a knock breaks off a drink
   bats: { first: 0.9, cooldown: [3.7, 4.4], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.5, swoop: { burst: 0.08, least: 0.16, most: 0.3, form: 0.12 } },
-  // the swarm. first / cooldown: seconds before his first and between them; call: how long he takes to let it loose;
-  // range: how far off the knot of them may be; fly / circle / back: seconds getting there, wheeling round them and
-  // coming home; radius: how far round its middle it nips; follow: how fast it drifts after them; bats: how many;
-  // every / nip: how often and how hard it nips; distract: seconds they flail at it, up to `most` of them; again:
-  // seconds before a flock can put anyone off again
-  swarm: { first: 3, cooldown: [8.2, 9.4], call: 0.5, range: 215, fly: 0.42, circle: 2, back: 0.5, radius: 34, follow: 40, bats: 13, every: 0.35, nip: 3, distract: 0.65, most: 6, again: 5 },
+  // the carry. first / cooldown: seconds before his first and between them; call: how long he takes to send the bats;
+  // range: how far off the one they seize may be; reach: how far they can carry them; out / grab / lift: seconds getting
+  // there, taking hold and heaving up; speed / least / most: of the flight across, and its shortest and longest; fall /
+  // back: seconds coming down, and for the bats to get home; high: how far up; bats: how many; damage: to the one
+  // dropped; splash / crush / knock: how far round the landing others are caught, how hard, and how they are flung;
+  // daze: how long they all see stars; stack: how much of that those flattened again soon after take; again: seconds
+  // before any can be seized again
+  carry: { first: 3, cooldown: [8.2, 9.4], call: 0.45, range: 225, reach: 150, out: 0.34, grab: 0.18, lift: 0.46, speed: 105, least: 0.5, most: 1.15, fall: 0.2, back: 0.55, high: 40, bats: 9, damage: 26, splash: 28, crush: 18, knock: 150, daze: 0.45, stack: 0.4, again: 6 },
   // swoop: the quick flit round to someone's back (burst, shortest and longest, form), when he is already near
   // the bite. near: how close before he goes in; gap / lift: where he is, back of and above them, while his fangs are
   // in; reach: how far off they can get before it breaks; chomp: what the bite itself takes; every / damage: how often

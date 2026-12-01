@@ -1,22 +1,22 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=327';
-import { buildCreatureArt } from './creatures.js?v=327';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=327';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=327';
-import { drawWellUnit } from './gravity.js?v=327';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=327';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=327';
-import { WaterLayer } from './water.js?v=327';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=327';
-import { Sfx } from './sfx.js?v=327';
-import { World } from './world.js?v=327';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=327';
-import { buildUnitArt, drawDrop } from './art_units.js?v=327';
-import { drawGibbonHatWorn } from './gibbon.js?v=327';
-import { drawGatorHatWorn } from './gator.js?v=327';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=327';
-import { drawRabbitUnit } from './magician.js?v=327';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=327';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=327';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=328';
+import { buildCreatureArt } from './creatures.js?v=328';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=328';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=328';
+import { drawWellUnit } from './gravity.js?v=328';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=328';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=328';
+import { WaterLayer } from './water.js?v=328';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=328';
+import { Sfx } from './sfx.js?v=328';
+import { World } from './world.js?v=328';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=328';
+import { buildUnitArt, drawDrop } from './art_units.js?v=328';
+import { drawGibbonHatWorn } from './gibbon.js?v=328';
+import { drawGatorHatWorn } from './gator.js?v=328';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=328';
+import { drawRabbitUnit } from './magician.js?v=328';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=328';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=328';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1562,7 +1562,8 @@ function render() {
   beginUnitPictures(units);
   drawList.length = 0;
   for (const u of units) {
-    u.sk = u.y;
+    // (one being carried off by bats is high enough to pass in front of those below)
+    u.sk = u.swept && u.swept.carry ? u.y + 60 : u.y;
     drawList.push(u);
   }
   for (const r of world.mgRabbits) {
@@ -1668,7 +1669,7 @@ function render() {
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);
-      if (u.dazed > 0 && !u.vined && !u.sipped && !u.batted) drawDazeStars(u);
+      if (u.dazed > 0 && !u.vined && !u.sipped) drawDazeStars(u);
     }
     else if (u.perch.state === 'enter') {
       // slipping in at the door

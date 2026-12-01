@@ -6,13 +6,13 @@
 //               still lose by it). His wings shield him from everyone else meanwhile. Then they snap open and he lets
 //               them drop. With one enemy alone he takes less, waits longer before the next, and they soon shake off the
 //               swoon and fight him while he hangs on
-//   the swarm   he flings his cape wide and a flock pours out of it, swoops into a knot of enemies, wheels round them
-//               nipping, and then flies home to him. As it arrives they flinch and flail at it, and for that moment can do
-//               nothing else (the very big only get nipped)
-import { TAU, K, FEET } from './config.js?v=327';
-import { WALL, WATER } from './terrain.js?v=327';
-import { interrupt, tooHeavy } from './bubble.js?v=327';
-import { popLamp } from './genie.js?v=327';
+//   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
+//               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
+//               heavy to be carried)
+import { TAU, K, FEET } from './config.js?v=328';
+import { WALL, WATER } from './terrain.js?v=328';
+import { interrupt, tooHeavy } from './bubble.js?v=328';
+import { popLamp } from './genie.js?v=328';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -33,7 +33,8 @@ export function resetVampireFx(world) {
   world.vmDrinkers = []; // those with their fangs in someone just now
   world.vmBits = []; // dark mist, hearts, drops of blood, the flash of the bite, bats let loose
   world.vmPale = []; // those still pale from it
-  world.vmSwarms = []; // flocks he has let loose
+  world.vmCarries = []; // flocks off carrying somebody
+  world.vmThumps = []; // where one has come down
 }
 
 const soil = (world, x, y) => !(world.terrain.at(x, y + FEET) & (WALL | WATER));
@@ -295,204 +296,274 @@ function biting(world, u, dt) {
   return false;
 }
 
-// ---------------------------------------------------------------- the swarm
-// the thickest knot of this side's enemies within `far` of him (the nearer of two alike)
-function knot(world, u, reach, far) {
-  let spot = null;
-  let best = -Infinity;
+// ---------------------------------------------------------------- the carry
+// can the bats get hold of them just now (not the very big, nor one up in a tower, in another's grip or being bitten)
+const liftable = (o) => prey(o) && !o.lamped && !tooHeavy(o) && !o.leap && !o.swept && !o.mired && !o.vined && !o.latched && !o.sipped && !o.dancing && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1);
+
+// whom to seize, and where to drop them: someone near, and the thickest knot of their friends the bats can reach with
+// them. With no friends about, they go straight up and straight down again
+function pickCarry(world, u) {
+  const m = u.def.carry;
+  const near = [];
   for (const o of world.units) {
-    if (o.side === u.side || !prey(o) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
-    let n = 0;
-    let x = 0;
-    let y = 0;
-    world.eachEnemyNear(u.side, o.x, o.y, reach, (p) => {
-      if (!prey(p) || Math.hypot(p.x - o.x, p.y - o.y) > reach) return;
-      n++;
-      x += p.x;
-      y += p.y;
+    if (o.side === u.side || !liftable(o) || o.vmCarried > world.clock) continue;
+    const far = Math.hypot(o.x - u.x, o.y - u.y);
+    if (far <= m.range) near.push({ o, far });
+  }
+  near.sort((a, b) => a.far - b.far);
+  let best = null;
+  let score = -Infinity;
+  for (const { o, far } of near.slice(0, 8)) {
+    let drop = { x: o.x, y: o.y, n: 0 };
+    let tried = 0;
+    world.eachEnemyNear(u.side, o.x, o.y, m.reach, (p) => {
+      if (tried >= 14 || p === o || !prey(p)) return;
+      const d = Math.hypot(p.x - o.x, p.y - o.y);
+      // (it has to be a real flight: dropping them where they stood would be no use)
+      if (d > m.reach || d < m.splash * 0.8 || !soil(world, p.x, p.y)) return;
+      tried++;
+      let n = 0;
+      world.eachEnemyNear(u.side, p.x, p.y, m.splash + 14, (q) => {
+        if (q !== o && prey(q) && Math.hypot(q.x - p.x, q.y - p.y) <= m.splash) n++;
+      });
+      if (n > drop.n) drop = { x: p.x, y: p.y, n };
     });
-    const score = n - Math.hypot(o.x - u.x, o.y - u.y) / 260;
-    if (n && score > best) {
-      best = score;
-      spot = { x: x / n, y: y / n, n };
+    const mine = drop.n * 10 - far / 30;
+    if (mine > score) {
+      score = mine;
+      best = { o, x: drop.x, y: drop.y, n: drop.n };
     }
   }
-  return spot;
+  return best;
 }
 
-function loose(world, u, spot) {
-  const m = u.def.swarm;
-  world.vmSwarms.push({ x: spot.x, y: spot.y, fx: u.x, fy: u.y - 4, age: 0, tick: 0, arrived: false, held: [], seed: rand(0, TAU), spec: m, side: u.side, owner: u, home: { x: u.x, y: u.y - 4 } });
-  u.flung = 0.34;
-  mist(world, u.x, u.y - 3, 8, 15);
+function sendBats(world, u, plan) {
+  const m = u.def.carry;
+  const o = plan.o;
+  const dist = Math.hypot(plan.x - o.x, plan.y - o.y);
+  world.vmCarries.push({ carry: true, o, toX: plan.x, toY: plan.y, alone: !plan.n, age: 0, fly: clamp(dist / m.speed, m.least, m.most), taken: false, dropped: false, fromX: 0, fromY: 0, endAt: null, grip: { x: o.x, y: o.y, up: 0 }, fx: u.x, fy: u.y - 4, home: { x: u.x, y: u.y - 4 }, seed: rand(0, TAU), spec: m, side: u.side, owner: u });
+  mist(world, u.x, u.y - 3, 5, 12);
   if (world.sfx) world.sfx('whoosh', u.x);
 }
 
-// done flailing (or something else has them now, and what becomes of them is its affair)
-function unswat(world, sw, h) {
-  const o = h.o;
-  if (o.batted !== sw) return;
-  o.batted = null;
-  o.vmBatDry = world.clock + sw.spec.again;
-  if (o.sipped || o.latched || o.swept || o.vined) return;
+// when each part of a carry ends, in seconds from the bats leaving him
+function legs(c) {
+  const m = c.spec;
+  const reach = m.out;
+  const lift = reach + m.grab + m.lift;
+  const fly = lift + c.fly;
+  const fall = fly + m.fall;
+  return { reach, grab: reach + m.grab, lift, fly, fall };
+}
+
+function release(world, c) {
+  const o = c.o;
+  if (o.swept !== c) return false;
+  o.swept = null;
+  o.lift = 0;
   o.roll = 0;
-  // (the flinch goes with the flailing: no stars flashing up for an instant as it stops)
   if (o.dazed <= 0.1) o.dazed = 0;
+  o.vmCarried = world.clock + c.spec.again;
+  return true;
 }
 
-// as the flock arrives, those in its way throw up their guard and flail at it
-function descend(world, sw) {
-  const m = sw.spec;
-  const caught = [];
-  world.eachEnemyNear(sw.side, sw.x, sw.y, m.radius + 20, (o) => {
-    const far = Math.hypot(o.x - sw.x, o.y - sw.y);
-    if (far <= m.radius + o.def.radius && !o.dead && !o.buried) caught.push({ o, far });
-  });
-  caught.sort((a, b) => a.far - b.far);
-  for (const { o } of caught) {
-    if (o.lamped) {
-      popLamp(world, o);
-      continue;
-    }
-    if (sw.held.length >= m.most || !prey(o) || tooHeavy(o) || o.sipped || o.latched || o.swept || o.mired || o.vined || o.batted || o.vmBatDry > world.clock) continue;
-    interrupt(o);
-    o.batted = sw;
-    o.dazed = Math.max(o.dazed || 0, 0.1);
-    sw.held.push({ o, i: sw.held.length });
+// the bats give up (or have let go) and start for home
+function quit(world, c) {
+  release(world, c);
+  if (c.endAt === null) c.endAt = c.age;
+}
+
+// down they come, on whoever is underneath
+function thump(world, c) {
+  const m = c.spec;
+  const o = c.o;
+  c.dropped = true;
+  o.x = c.toX;
+  o.y = c.toY;
+  release(world, c);
+  c.endAt = c.age;
+  const u = c.owner;
+  if (!o.dead) {
+    o.dazed = Math.max(o.dazed || 0, m.daze);
+    world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, undefined, u);
   }
-  if (world.sfx) world.sfx('hit', sw.x);
+  world.eachEnemyNear(c.side, c.toX, c.toY, m.splash + 20, (p) => {
+    const dx = p.x - c.toX;
+    const dy = p.y - c.toY;
+    const far = Math.hypot(dx, dy);
+    if (p === o || p.dead || p.buried || far > m.splash + p.def.radius) return;
+    if (p.lamped) {
+      popLamp(world, p);
+      return;
+    }
+    // (so soon after another has been dropped among them, it knocks them about less)
+    const less = p.vmFlat > world.clock ? m.stack : 1;
+    p.vmFlat = world.clock + 2.5;
+    if (!p.def.noKnock && !p.swept && !p.vined && !p.latched) {
+      const a = far > 1 ? Math.atan2(dy, dx) : rand(0, TAU);
+      p.kx += Math.cos(a) * m.knock * less;
+      p.ky += Math.sin(a) * m.knock * 0.7 * less;
+      if (!tooHeavy(p) && less === 1) p.dazed = Math.max(p.dazed || 0, m.daze);
+    }
+    world.hurt(p, m.crush * less * rand(0.9, 1.1), p.x, p.y, undefined, u);
+  });
+  const ground = c.toY + FEET;
+  world.vmThumps.push({ x: c.toX, y: ground, age: 0, life: 0.42 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + rand(-0.2, 0.2);
+    world.puffs.push({ x: c.toX + Math.cos(a) * 8, y: ground + Math.sin(a) * 3.6, vx: Math.cos(a) * rand(30, 62), vy: Math.sin(a) * rand(12, 22) - rand(3, 12), age: 0, life: rand(0.35, 0.6), size: rand(2.4, 4.4), dust: true });
+  }
+  if (world.sfx) world.sfx('slam', c.toX);
 }
 
-// false once the flock is home
-function swarming(world, sw, dt) {
-  const m = sw.spec;
-  sw.age += dt;
-  const u = sw.owner;
+// false once the bats are home
+function carrying(world, c, dt) {
+  const m = c.spec;
+  const o = c.o;
+  const u = c.owner;
+  const t = legs(c);
+  const was = c.age;
+  c.age += dt;
   // (home is wherever he is now; if he is gone, wherever he was last seen)
-  if (!u.dead && !u.flight) sw.home = { x: u.x, y: u.y - 4 - (u.sip ? u.sip.lift : 0) };
-  const circling = sw.age >= m.fly && sw.age < m.fly + m.circle;
-  if (!sw.arrived && sw.age >= m.fly) {
-    sw.arrived = true;
-    descend(world, sw);
-  }
-  sw.held = sw.held.filter((h) => {
-    const o = h.o;
-    if (o.dead || o.buried || o.sipped || o.latched || o.swept || o.mired || o.vined || o.batted !== sw || sw.age >= m.fly + m.distract) {
-      unswat(world, sw, h);
-      return false;
+  if (!u.dead && !u.flight) c.home = { x: u.x, y: u.y - 4 - (u.sip ? u.sip.lift : 0) };
+  if (c.endAt !== null) return c.age - c.endAt < m.back;
+  if (!c.taken) {
+    if (o.dead || o.buried) {
+      quit(world, c);
+      return true;
     }
-    o.moving = false;
+    // making for them, wherever they have got to
+    c.grip = { x: o.x, y: o.y, up: 0 };
+    if (c.age < t.reach) return true;
+    // with nobody to drop them on, it is straight up from where they are caught, and straight back down
+    if (c.alone) {
+      c.toX = o.x;
+      c.toY = o.y;
+    }
+    // (never one to be let go over water or into a wall)
+    if (!liftable(o) || !soil(world, c.toX, c.toY)) {
+      quit(world, c);
+      return true;
+    }
+    interrupt(o);
+    o.swept = c;
     o.dazed = Math.max(o.dazed || 0, 0.1);
-    // ducking and weaving as they flail at the bats
-    o.roll = Math.sin(sw.age * 12 + h.i * 2.1) * 0.16 * Math.min(1, (sw.age - m.fly) / 0.12, (m.fly + m.distract - sw.age) / 0.15);
+    c.taken = true;
+    c.fromX = o.x;
+    c.fromY = o.y;
+    if (world.sfx) world.sfx('hit', o.x);
     return true;
-  });
-  if (circling) {
-    // it drifts after them
-    const at = knot(world, u, m.radius, Infinity);
-    let near = null;
-    let n = 0;
-    let x = 0;
-    let y = 0;
-    world.eachEnemyNear(sw.side, sw.x, sw.y, m.radius * 1.8, (o) => {
-      if (!prey(o) || Math.hypot(o.x - sw.x, o.y - sw.y) > m.radius * 1.8) return;
-      n++;
-      x += o.x;
-      y += o.y;
-    });
-    near = n ? { x: x / n, y: y / n } : at;
-    if (near) {
-      const d = Math.hypot(near.x - sw.x, near.y - sw.y);
-      const step = Math.min(d, m.follow * dt);
-      if (d > 0.5) {
-        sw.x += ((near.x - sw.x) / d) * step;
-        sw.y += ((near.y - sw.y) / d) * step;
-      }
-    }
-    sw.tick -= dt;
-    if (sw.tick <= 0) {
-      sw.tick = m.every;
-      world.eachEnemyNear(sw.side, sw.x, sw.y, m.radius + 20, (o) => {
-        // (two flocks on one spot nip no harder than one)
-        if (o.dead || o.buried || o.vmNip > world.clock || Math.hypot(o.x - sw.x, o.y - sw.y) > m.radius + o.def.radius) return;
-        o.vmNip = world.clock + m.every * 0.9;
-        world.vmBits.push({ nip: true, x: o.x + rand(-4, 4), y: o.y + rand(-9, 1), turn: rand(-0.6, 0.6), vx: 0, vy: 0, age: 0, life: 0.22 });
-        world.hurt(o, m.nip * rand(0.9, 1.1), o.x, o.y, 'poison', u);
-      });
-    }
   }
-  if (sw.age < m.fly + m.circle + m.back) return true;
-  for (const h of sw.held) unswat(world, sw, h);
-  sw.held = [];
-  if (!u.dead && !u.flight) mist(world, sw.home.x, sw.home.y, 5, 10);
-  return false;
+  // (shot out of their grasp, or something else has them)
+  if (o.dead || o.buried || o.swept !== c) {
+    quit(world, c);
+    return true;
+  }
+  o.moving = false;
+  o.kx = o.ky = 0;
+  o.dazed = Math.max(o.dazed || 0, 0.1);
+  const heave = smooth((c.age - t.grab) / m.lift);
+  const across = smooth((c.age - t.lift) / c.fly);
+  const down = clamp((c.age - t.fly) / m.fall, 0, 1);
+  o.x = lerp(c.fromX, c.toX, across);
+  o.y = lerp(c.fromY, c.toY, across);
+  // up in jerks as the wings beat, a swoop higher on the way over, then straight down
+  const high = m.high * heave + Math.sin(across * Math.PI) * 9 + (heave < 1 ? Math.sin(heave * Math.PI * 4) * 2.4 * (1 - heave) : Math.sin(c.age * 15) * 1.6);
+  o.lift = high * (1 - down * down);
+  o.roll = Math.sin(c.age * 7.4) * 0.3 * heave * (1 - down) + down * 1.1;
+  if (down <= 0) c.grip = { x: o.x, y: o.y, up: o.lift };
+  if (was < t.fall && c.age >= t.fall) thump(world, c);
+  return true;
 }
 
-// where the i-th bat of a flock is: out of his cape, round and round them, and home again
-function batAt(sw, i) {
-  const m = sw.spec;
-  const t = sw.age;
-  const lag = (i / m.bats) * 0.16;
-  const a = sw.seed + i * 2.4 + t * (4.4 + (i % 4) * 0.9) * (i % 3 ? 1 : -1);
-  // in to nip and out again
-  const far = m.radius * (0.28 + 0.8 * Math.abs(Math.sin(t * 2.7 + i * 1.7)));
-  const ox = sw.x + Math.cos(a) * far;
-  const oy = sw.y - 8 + Math.sin(a) * far * 0.55 + Math.sin(t * 7 + i * 1.3) * 3.4;
-  const wide = Math.sin(i * 2.9) * 15;
-  const home = t - m.fly - m.circle;
-  if (home > 0) {
-    const q = smooth((home - lag) / (m.back - 0.16));
+// where each bat takes hold, about the middle of whoever they have
+const HOLDS = [[-9.6, -11.6], [9.6, -11.6], [-3.6, -15.4], [3.6, -15.4], [-13, -4.4], [13, -4.4], [-9, -21], [9, -21], [0, -23.4]];
+
+function batOf(c, i) {
+  const m = c.spec;
+  const [hx, hy] = HOLDS[i % HOLDS.length];
+  const big = 1 + Math.max(0, (c.o.def.radius || 6) - 6) * 0.07;
+  // gripping on, and straining
+  const tug = Math.sin(c.age * 19 + i * 2.1) * 1.3;
+  const gx = c.grip.x + hx * big + Math.cos(c.age * 11 + i) * 0.7;
+  const gy = c.grip.y - c.grip.up + hy * big + tug;
+  const lag = (i / m.bats) * 0.12;
+  if (c.endAt !== null) {
+    // off they go: scattering up, and home
+    const q = smooth((c.age - c.endAt - lag) / (m.back - 0.14));
     if (q >= 1) return null;
-    return [lerp(ox, sw.home.x, q) + wide * Math.sin(q * Math.PI), lerp(oy, sw.home.y, q) - Math.sin(q * Math.PI) * 15];
+    return [lerp(gx, c.home.x, q) + hx * Math.sin(q * Math.PI) * 1.5, lerp(gy, c.home.y, q) - Math.sin(q * Math.PI) * 20];
   }
-  if (t < lag) return null;
-  const q = smooth((t - lag) / (m.fly - 0.04));
-  return [lerp(sw.fx, ox, q) + wide * Math.sin(q * Math.PI), lerp(sw.fy, oy, q) - Math.sin(q * Math.PI) * 20];
+  if (c.age < lag) return null;
+  const q = smooth((c.age - lag) / (m.out - 0.12));
+  return [lerp(c.fx, gx, q) + Math.sin(i * 2.9) * 12 * Math.sin(q * Math.PI), lerp(c.fy, gy, q) - Math.sin(q * Math.PI) * 18];
 }
 
-function drawSwarm(ctx, sw) {
-  const m = sw.spec;
+function drawCarry(ctx, c) {
+  const m = c.spec;
   const flock = [];
   for (let i = 0; i < m.bats; i++) {
-    const at = batAt(sw, i);
-    if (at) flock.push([at[0], at[1], 0.66 + (i % 3) * 0.13, sw.age * 27 + i * 1.9]);
-  }
-  ctx.fillStyle = 'rgba(34, 24, 52, 0.15)';
-  for (const [x, y] of flock) {
-    ctx.beginPath();
-    ctx.ellipse(x, y + FEET + 9, 4, 1.2, 0, 0, TAU);
-    ctx.fill();
+    const at = batOf(c, i);
+    // (they beat hardest while they have the weight)
+    if (at) flock.push([at[0], at[1], 0.6 + (i % 3) * 0.08, c.age * (c.taken && c.endAt === null ? 34 : 27) + i * 1.9]);
   }
   flock.sort((a, b) => a[1] - b[1]);
   for (const [x, y, size, beat] of flock) drawBat(ctx, x, y, size, beat);
 }
 
-// two quick little tooth-marks where a bat has nipped
-function nipMark(ctx, b) {
-  const q = b.age / b.life;
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  ctx.rotate(b.turn);
-  ctx.globalAlpha = 1 - q * q;
-  ctx.lineCap = 'round';
-  const long = 2 + 3.6 * smooth(q * 2.4);
-  for (const [colour, wide] of [[INK, 1.5 + FINE], ['#ff3a5c', 1.5], ['#ffffff', 0.5]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = wide;
+// under everyone: the shadow of the one aloft, and where they are about to land
+export function drawVampireGround(ctx, world) {
+  if (!world.vmCarries || !world.vmCarries.length) return;
+  for (const c of world.vmCarries) {
+    if (!c.taken || c.endAt !== null) continue;
+    const o = c.o;
+    const up = clamp(c.grip.up / c.spec.high, 0, 1);
+    ctx.fillStyle = `rgba(34, 24, 52, ${0.3 - 0.12 * up})`;
     ctx.beginPath();
-    for (const x of [-1.9, 1.9]) {
-      ctx.moveTo(x - 0.8, -long / 2);
-      ctx.lineTo(x + 0.8, long / 2);
-    }
-    ctx.stroke();
+    ctx.ellipse(o.x, o.y + FEET + 1, (o.def.radius || 6) * (1.25 - 0.45 * up), (o.def.radius || 6) * (0.4 - 0.14 * up), 0, 0, TAU);
+    ctx.fill();
   }
-  ctx.restore();
-  ctx.globalAlpha = 1;
 }
 
-// his cape flung open into wings behind him, as the flock pours out. Drawn about his own middle
-export function drawCapeWings(ctx, open, flex, alpha, big = 0.92) {
-  wings(ctx, 0, -1, 1, big, open, flex, alpha);
+// the smack of landing: a spiked white-and-gold burst along the ground, with lines flying off it
+function smack(ctx, b) {
+  const q = b.age / b.life;
+  ctx.globalAlpha = 1 - q * q;
+  const r = 6 + 17 * smooth(q * 2.1);
+  ctx.beginPath();
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU + 0.17;
+    const far = r * (i % 2 ? 0.58 : i % 4 ? 0.9 : 1.14);
+    const x = b.x + Math.cos(a) * far;
+    const y = b.y - 2 + Math.sin(a) * far * 0.5;
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffe27a';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = FINE;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(b.x, b.y - 2, r * 0.46, r * 0.22, 0, 0, TAU);
+  ctx.fill();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI * (0.08 + (i / 5) * 0.84);
+    const from = r * 1.15 + q * 8;
+    for (const [colour, wide] of [[INK, 1.3 + FINE], ['#ffffff', 1.3]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = wide;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a) * from, b.y - 3 + Math.sin(a) * from * 0.75);
+      ctx.lineTo(b.x + Math.cos(a) * (from + 6 * (1 - q)), b.y - 3 + Math.sin(a) * (from + 6 * (1 - q)) * 0.75);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---------------------------------------------------------------- the man himself
@@ -500,10 +571,9 @@ export function stepVampire(world, u, dt) {
   const d = u.def;
   u.batCd = (u.batCd === undefined ? d.bats.first : u.batCd) - dt;
   u.drainCd = (u.drainCd || 0) - dt;
-  u.swarmCd = (u.swarmCd === undefined ? d.swarm.first : u.swarmCd) - dt;
+  u.carryCd = (u.carryCd === undefined ? d.carry.first : u.carryCd) - dt;
   if (u.reform > 0) u.reform -= dt;
   if (u.satisfied > 0) u.satisfied -= dt;
-  if (u.flung > 0) u.flung -= dt;
   if (u.flight) {
     winging(world, u, dt);
     return;
@@ -526,7 +596,7 @@ export function stepVampire(world, u, dt) {
       return;
     }
   }
-  // calling up the swarm: he plants his feet and flings his cape open. (A knock he can dodge breaks it off)
+  // sending the bats off: he rears back and flings them at the one he means. (A knock he can dodge breaks it off)
   if (u.calling > 0) {
     if (hurtNow && u.batCd <= 0) u.calling = 0;
     else {
@@ -534,24 +604,25 @@ export function stepVampire(world, u, dt) {
       u.pose = 1;
       if (u.calling <= 0) {
         u.calling = 0;
-        // (where they are now, if they have moved on)
-        loose(world, u, knot(world, u, d.swarm.radius, d.swarm.range + 30) || u.callAt);
+        // (thinking again, if things have changed)
+        const plan = (u.plan && liftable(u.plan.o) ? u.plan : null) || pickCarry(world, u);
+        if (plan) sendBats(world, u, plan);
       }
       return;
     }
   }
-  if (t && u.swarmCd <= 0) {
-    const spot = knot(world, u, d.swarm.radius, d.swarm.range);
-    if (spot) {
-      u.callAt = spot;
-      u.calling = d.swarm.call;
-      u.swarmCd = rand(d.swarm.cooldown[0], d.swarm.cooldown[1]);
-      if (Math.abs(spot.x - u.x) > 3) u.facing = spot.x > u.x ? 1 : -1;
+  if (t && u.carryCd <= 0) {
+    const plan = pickCarry(world, u);
+    if (plan) {
+      u.plan = plan;
+      u.calling = d.carry.call;
+      u.carryCd = rand(d.carry.cooldown[0], d.carry.cooldown[1]);
+      if (Math.abs(plan.o.x - u.x) > 3) u.facing = plan.o.x > u.x ? 1 : -1;
       u.pose = 1;
       if (world.sfx) world.sfx('magic', u.x);
       return;
     }
-    u.swarmCd = 0.3;
+    u.carryCd = 0.3;
   }
   if (t) {
     const dx = t.x - u.x;
@@ -590,7 +661,9 @@ export function stepVampire(world, u, dt) {
 }
 
 export function stepVampireFx(world, dt) {
-  if (world.vmSwarms.length) world.vmSwarms = world.vmSwarms.filter((sw) => swarming(world, sw, dt));
+  if (world.vmCarries.length) world.vmCarries = world.vmCarries.filter((c) => carrying(world, c, dt));
+  for (const b of world.vmThumps) b.age += dt;
+  if (world.vmThumps.some((b) => b.age >= b.life)) world.vmThumps = world.vmThumps.filter((b) => b.age < b.life);
   // (one who has died or been seized lets go; the rest hold on, wherever the day's shoving has put them)
   if (world.vmDrinkers.length) {
     world.vmDrinkers = world.vmDrinkers.filter((u) => {
@@ -944,11 +1017,12 @@ function chomp(ctx, b) {
 
 // over the units: the flash of the bite, the drops running into his mouth, mist, hearts and bats let loose
 export function drawVampireAir(ctx, world) {
-  if (!world.vmBits || (!world.vmBits.length && !world.vmSwarms.length)) return;
+  if (!world.vmBits || (!world.vmBits.length && !world.vmCarries.length && !world.vmThumps.length)) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const sw of world.vmSwarms) drawSwarm(ctx, sw);
+  for (const b of world.vmThumps) smack(ctx, b);
+  for (const c of world.vmCarries) drawCarry(ctx, c);
   for (const b of world.vmBits) {
     if (b.age < 0) continue;
     const q = b.age / b.life;
@@ -965,8 +1039,6 @@ export function drawVampireAir(ctx, world) {
       wings(ctx, b.x, b.y - 4, b.face, b.big * (1 + q * 0.35), 1, -q * 0.4, (1 - q) ** 1.4);
     } else if (b.chomp) {
       chomp(ctx, b);
-    } else if (b.nip) {
-      nipMark(ctx, b);
     } else if (b.bat) {
       ctx.globalAlpha = Math.min(1, (1 - q) * 2.2);
       drawBat(ctx, b.x, b.y, b.size, b.age * 30 + b.seed);
