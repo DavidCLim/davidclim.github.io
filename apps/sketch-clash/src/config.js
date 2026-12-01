@@ -568,6 +568,22 @@ export const CHEETAH = {
   creature: true, body: [28, 12, 4], ring: 1.4,
 };
 
+// The Vampire (vampire.js): he bursts into bats to be gone from harm and to drop in behind an enemy, and up close draws
+// the life out of them to heal himself.
+export const VAMPIRE = {
+  kind: 'vampire', hp: 150, ...BODY, speed: 42, sight: 400, holdDist: 52, egg: true,
+  // the bats. first / cooldown: seconds before his first flight and between them; range: how far off the prey may be;
+  // burst / form: seconds to break up and to come together; speed: of the flock; least / most: shortest and longest
+  // flight; behind: how far beyond the prey he turns up; flee: below this much of his health a knock breaks off a drink
+  bats: { first: 0.4, cooldown: [3.4, 4.1], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.7 },
+  // the drain. range: how near; most: how many at once; side: what the second and third give, beside the first; lone:
+  // what one gives when there is nobody else to feed on, beside that; time:
+  // how long a drink lasts; every / damage: how often and how much it takes; heal: how much of that comes back to him;
+  // cooldown: between drinks; stretch: how far past range they may get before it breaks; swoon: how long into a drink the
+  // one he fixes on is helpless; again: seconds after that before they can be made to swoon again
+  drain: { range: 74, most: 3, side: 0.75, lone: 0.75, time: 1.6, every: 0.25, damage: 9.1, heal: 0.43, cooldown: [0.8, 1.1], stretch: 1.35, swoon: 0.9, again: 3.5 },
+};
+
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
 // his tune sets a crowd of them dancing, so that they can't attack.
 export const BARD = {
@@ -911,6 +927,7 @@ export const SPECIES = {
   druid: { id: 'druid', label: 'Druid', def: DRUID },
   gravity: { id: 'gravity', label: 'Gravity Wizard', def: GRAVITY },
   bard: { id: 'bard', label: 'Bard', def: BARD },
+  vampire: { id: 'vampire', label: 'Vampire', def: VAMPIRE },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -928,7 +945,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'druid', 'bard'] }, // The Gandalligator's and Gravity Wizard's code is kept, but they aren't in the palette: add 'gandalligator' or 'gravity' here to bring one back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'druid', 'vampire'] }, // The Gandalligator's, Gravity Wizard's and Bard's code is kept, but they aren't in the palette: add 'gandalligator', 'gravity' or 'bard' here to bring one back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];

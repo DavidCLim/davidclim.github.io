@@ -1,21 +1,21 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=323';
-import { buildCreatureArt } from './creatures.js?v=323';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn } from './art_eggs.js?v=323';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=323';
-import { drawWellUnit } from './gravity.js?v=323';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=323';
-import { WaterLayer } from './water.js?v=323';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=323';
-import { Sfx } from './sfx.js?v=323';
-import { World } from './world.js?v=323';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=323';
-import { buildUnitArt, drawDrop } from './art_units.js?v=323';
-import { drawGibbonHatWorn } from './gibbon.js?v=323';
-import { drawGatorHatWorn } from './gator.js?v=323';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=323';
-import { drawRabbitUnit } from './magician.js?v=323';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=323';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=323';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=324';
+import { buildCreatureArt } from './creatures.js?v=324';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=324';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=324';
+import { drawWellUnit } from './gravity.js?v=324';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=324';
+import { WaterLayer } from './water.js?v=324';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=324';
+import { Sfx } from './sfx.js?v=324';
+import { World } from './world.js?v=324';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=324';
+import { buildUnitArt, drawDrop } from './art_units.js?v=324';
+import { drawGibbonHatWorn } from './gibbon.js?v=324';
+import { drawGatorHatWorn } from './gator.js?v=324';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=324';
+import { drawRabbitUnit } from './magician.js?v=324';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=324';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=324';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -225,6 +225,7 @@ const LATTICE = {
   druid: [18, 15, true],
   gravity: [18, 15, true],
   bard: [18, 15, true],
+  vampire: [18, 15, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -1345,6 +1346,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.06 * face);
     ctx.scale(face * 0.5, 0.5);
     drawDruidHatWorn(ctx);
+  } else if (g.species === 'vampire') {
+    // his ghost keeps the slick black hair
+    ctx.translate(face * 0.2, -10.2);
+    ctx.rotate(-0.04 * face);
+    ctx.scale(face * 0.5, 0.5);
+    drawVampHairWorn(ctx);
   } else if (g.species === 'bard') {
     // his ghost keeps the feathered cap
     ctx.translate(face * 0.2, -10.4);
@@ -1647,7 +1654,7 @@ function render() {
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);
-      if (u.dazed > 0 && !u.vined) drawDazeStars(u);
+      if (u.dazed > 0 && !u.vined && !u.sipped) drawDazeStars(u);
     }
     else if (u.perch.state === 'enter') {
       // slipping in at the door

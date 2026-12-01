@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=323';
-import { makeLayer, rr, OUT } from './sprites.js?v=323';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=323';
-import { drawOrb } from './gravity.js?v=323';
+import { TAU, K } from './config.js?v=324';
+import { makeLayer, rr, OUT } from './sprites.js?v=324';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=324';
+import { drawOrb } from './gravity.js?v=324';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1657,8 +1657,241 @@ export function drawBardCapWorn(g) {
   g.restore();
 }
 
+// ------------------------------------------------------------ the Vampire
+// A pale lilac egg with slick black hair coming to a point between his eyes, pointed ears, red eyes and two little
+// fangs, a tall collar lined in red, a black waistcoat over a white shirt front, and a red jewel at his throat. (His
+// cape is drawn live.) `sipping`: eyes shut in contentment and mouth open.
+const VAMP = { skin: '#ddd6f4', shade: '#9a8fc4', hair: '#231c33', shine: '#6a5a92', black: '#201929', vest: '#55407e', red: '#c1203c', gem: '#ff3f5e', gold: '#ffc94a' };
+
+// Origin: the middle of his body
+function drawVampHair(g, cx) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = VAMP.hair;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  // a swept-back lock behind
+  g.beginPath();
+  g.moveTo(-9, -26.4);
+  g.bezierCurveTo(-18, -32.6, -27.4, -29.4, -30, -20.4);
+  g.bezierCurveTo(-24.6, -23.8, -21, -22.4, -17.4, -17.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-20.8, -5.6);
+  g.bezierCurveTo(-23.6, -19.4, -13.4, -28.4, 1, -28.2);
+  g.bezierCurveTo(14.6, -28.2, 23, -19.4, 20.8, -5.6);
+  g.bezierCurveTo(19, -11.6, 15.8, -15, 11.4, -15.4);
+  g.quadraticCurveTo(cx + 3.4, -16, cx, -8.4);
+  g.quadraticCurveTo(cx - 3.4, -16, -11.4, -15.4);
+  g.bezierCurveTo(-15.8, -15, -19, -11.6, -20.8, -5.6);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = VAMP.shine;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(-13.6, -19.6);
+  g.bezierCurveTo(-8, -26.4, 6, -27, 13.6, -21);
+  g.moveTo(-20.4, -26.2);
+  g.quadraticCurveTo(-25, -25.4, -26.8, -23);
+  g.stroke();
+}
+
+function drawVampBody(g, front, gz, sipping) {
+  const cx = front ? 0 : 4.6;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the tall collar behind him, then his ears
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 10, 13);
+    g.quadraticCurveTo(side * 22.4, 6, side * 31, -17);
+    g.quadraticCurveTo(side * 32.4, 6, side * 20.4, 19);
+    g.closePath();
+    g.fillStyle = VAMP.black;
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(side * 15, 10);
+    g.quadraticCurveTo(side * 23.6, 3.6, side * 29, -10.6);
+    g.quadraticCurveTo(side * 29.4, 5.4, side * 20.4, 15);
+    g.closePath();
+    g.fillStyle = VAMP.red;
+    g.fill();
+  }
+  eggBody(g, VAMP.skin, VAMP.shade);
+  // his waistcoat and the white shirt front
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = VAMP.vest;
+  g.beginPath();
+  g.moveTo(-26, 9.4);
+  g.quadraticCurveTo(cx, 12.4, 26, 9.4);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.fillStyle = '#fbfaf5';
+  g.beginPath();
+  g.moveTo(cx - 7.6, 10.4);
+  g.quadraticCurveTo(cx, 11.8, cx + 7.6, 10.4);
+  g.lineTo(cx, 23);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = VAMP.red;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - 9.4, 11.4);
+  g.lineTo(cx - 1.2, 24);
+  g.moveTo(cx + 9.4, 11.4);
+  g.lineTo(cx + 1.2, 24);
+  g.stroke();
+  g.restore();
+  g.beginPath();
+  g.arc(cx, 12.4, 3.1, 0, TAU);
+  g.fillStyle = VAMP.gem;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 3;
+  g.stroke();
+  g.strokeStyle = VAMP.gold;
+  g.lineWidth = 1.2;
+  g.stroke();
+
+  const xs = [cx - 7.4, cx + 7.4];
+  if (sipping) {
+    g.strokeStyle = OUT;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const x of xs) {
+      g.moveTo(x - 3.8, -4.6);
+      g.quadraticCurveTo(x, 0.2, x + 3.8, -4.6);
+    }
+    g.stroke();
+  } else {
+    // red eyes with a bright glint
+    xs.forEach((x) => {
+      g.beginPath();
+      g.ellipse(x, -3.2, 4.4, 4.5, 0, 0, TAU);
+      g.fillStyle = '#ffffff';
+      g.fill();
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.5;
+      g.stroke();
+      const px = x + 0.7 + gz[0] * 0.5;
+      const py = -2.6 + gz[1] * 0.2;
+      g.beginPath();
+      g.arc(px, py, 2.7, 0, TAU);
+      g.fillStyle = '#c3142f';
+      g.fill();
+      g.beginPath();
+      g.arc(px, py, 1.4, 0, TAU);
+      g.fillStyle = OUT;
+      g.fill();
+      g.beginPath();
+      g.arc(px - 0.9, py - 1.1, 0.8, 0, TAU);
+      g.fillStyle = '#ffffff';
+      g.fill();
+    });
+  }
+  // his pointed ears
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 18.4, -8.4);
+    g.quadraticCurveTo(side * 25, -9.6, side * 30.4, -17.4);
+    g.quadraticCurveTo(side * 29.4, -3.4, side * 19.8, 2.6);
+    g.fillStyle = '#c9c0ea';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.strokeStyle = '#8d7fbc';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(side * 21.6, -4.6);
+    g.quadraticCurveTo(side * 25.6, -7, side * 27.6, -11.4);
+    g.stroke();
+  }
+  drawVampHair(g, cx);
+  // thin brows, arched high toward the outside
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.7;
+  g.beginPath();
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    g.moveTo(x - side * 3.4, -9);
+    g.quadraticCurveTo(x + side * 1.4, -12.6, x + side * 5.6, -10.6);
+  }
+  g.stroke();
+  // a sly smile with two little fangs showing under it
+  g.lineWidth = 1.5;
+  if (sipping) {
+    g.beginPath();
+    g.moveTo(cx - 5, 2.6);
+    g.quadraticCurveTo(cx + 0.4, 3.4, cx + 6, 2.4);
+    g.quadraticCurveTo(cx + 4, 8.6, cx + 0.5, 8.6);
+    g.quadraticCurveTo(cx - 3.2, 8.6, cx - 5, 2.6);
+    g.closePath();
+    g.fillStyle = '#5a0e22';
+    g.fill();
+    g.stroke();
+  }
+  g.fillStyle = '#ffffff';
+  g.lineWidth = 0.9;
+  for (const [x, y] of sipping ? [[cx - 2.4, 3.1], [cx + 3.4, 3]] : [[cx - 2.4, 4.7], [cx + 3.2, 4.5]]) {
+    g.beginPath();
+    g.moveTo(x - 1.4, y);
+    g.lineTo(x + 1.4, y);
+    g.lineTo(x, y + 3.5);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  if (!sipping) {
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(cx - 5.2, 3);
+    g.quadraticCurveTo(cx + 0.4, 6.6, cx + 6.2, 2.4);
+    g.stroke();
+  }
+}
+
+// his hair as his ghost wears it: the origin sits on the crown of its head
+export function drawVampHairWorn(g) {
+  g.save();
+  g.translate(0, 17);
+  drawVampHair(g, 0);
+  g.restore();
+}
+
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  vampire(g) {
+    // the jewel from his throat
+    g.beginPath();
+    g.arc(0, 0, 5.4, 0, TAU);
+    g.fillStyle = '#ff3f5e';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 5;
+    g.stroke();
+    g.strokeStyle = '#ffc94a';
+    g.lineWidth = 2.2;
+    g.stroke();
+    g.beginPath();
+    g.arc(-1.8, -1.8, 1.4, 0, TAU);
+    g.fillStyle = '#ffffff';
+    g.fill();
+  },
   bard(g) {
     g.scale(0.55, 0.55);
     g.translate(2, 20);
@@ -1734,6 +1967,7 @@ const GHOSTS = {
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
   bard: ['#fff5e2', '#f2dcb2', () => {}],
+  vampire: ['#f3effc', '#d4cbec', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -1806,6 +2040,14 @@ export function buildEggArt() {
       torsoSide: GAZE3.map((gz) => makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, gz, false))),
       sing: makeLayer(-40, -52, 40, 36, (g) => drawBardBody(g, false, GAZE3[0], true)),
       lute: makeLayer(-14, -13, 34, 13, drawLute),
+    },
+    vampire: {
+      feet: feetSet('#201929'),
+      // (room above for his hair, and to the sides for his collar)
+      torso: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, gz, false))),
+      sip: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], true)),
     },
     druid: {
       feet: feetSet('#5a3a20'),
