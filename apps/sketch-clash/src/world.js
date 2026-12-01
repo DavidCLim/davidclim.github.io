@@ -1,19 +1,19 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=302';
-import { TerrainMap, WALL } from './terrain.js?v=302';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=302';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=302';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=302';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=302';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=302';
-import { installBeasts } from './beasts.js?v=302';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=302';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=302';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=302';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=302';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=302';
-import { resetGenieFx, stepGenie, stepGenieFx } from './genie.js?v=302';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=302';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=302';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=303';
+import { TerrainMap, WALL } from './terrain.js?v=303';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=303';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=303';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=303';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=303';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=303';
+import { installBeasts } from './beasts.js?v=303';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=303';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=303';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=303';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=303';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=303';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=303';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=303';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=303';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -466,6 +466,7 @@ export class World {
       owner: null, // a skeleton's necromancer
       small: false,
     };
+    if (def.lamp) u.lamped = true; // (a Genie is put down inside his lamp)
     this.units.push(u);
     return u;
   }
@@ -854,6 +855,16 @@ export class World {
   // | 'burn' | 'blast' (or nothing for melee); armour only stops the first two.
   hurt(u, dmg, x, y, kind, src) {
     if (u.dead || u.buried) return;
+    // a Genie's lamp takes the first blow for him, and out he comes; on his way out nothing touches him
+    if (u.lamped) {
+      popLamp(this, u);
+      return;
+    }
+    if (u.popT != null) return;
+    if (u.sandT > 0) {
+      dmg = sandSoak(this, u, dmg, x, y, kind);
+      if (dmg <= 0) return;
+    }
     if (u.def.armor && (kind === 'bullet' || kind === 'arrow')) dmg *= u.def.armor;
     // inside a tower, its stone takes most of the knocks
     if (u.perch && u.perch.state !== 'walk' && kind !== 'burn' && kind !== 'poison') dmg *= u.def.perch.cover;

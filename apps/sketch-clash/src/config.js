@@ -629,17 +629,27 @@ export const MAGICDOUBLE = {
   faction: 'magician', // in free-for-all it is on the Magician's side
   pop: { radius: 30, damage: 26 },
 };
-// The Genie (genie.js): he floats on a tail of smoke from his lamp, and whirls up sand tornadoes that sweep enemies off
-// their feet and fling them about.
+// The Genie (genie.js): put down, he is only his lamp until something damages it. Then he is out, and fights with sand:
+// tornadoes that fling people about, quicksand that holds them, and a ring of sand that guards him.
 export const GENIE = {
-  kind: 'genie', hp: 140, ...BODY, speed: 34, sight: 400, range: 228, holdDist: 150,
-  cooldownMin: 2.6, cooldownMax: 3.3, castTime: 0.85, egg: true,
+  kind: 'genie', hp: 135, ...BODY, speed: 34, sight: 400, range: 228, holdDist: 150,
+  cooldownMin: 3.2, cooldownMax: 4, castTime: 0.85, egg: true,
+  // the lamp. leap: seconds from spout to ground; step: how far in front he lands; linger: seconds before the empty lamp
+  // goes; alone: if only lamps are left against him, how long before he comes out anyway
+  lamp: { leap: 0.62, step: 15, linger: 0.8, alone: 1.2 },
   // the tornado. speed / steer (radians a second): how it travels; life: seconds; horde: how close together enemies
   // count as one crowd; pull: how near its middle it catches them; most: how many at once; hold: seconds each goes
   // round; spin: how fast (radians a second); every / tick: seconds between its scourings of those inside, and their
   // damage; damage / fling / dizzy: when it throws them out; again: seconds before it can catch the same one; heavy:
   // each scouring of one too heavy to lift
-  twister: { speed: 66, steer: 3.2, life: 3, horde: 46, pull: 22, most: 5, hold: 1.45, spin: 9, every: 0.45, tick: 16, damage: 56, fling: 300, dizzy: 0.55, again: 2.4, heavy: 8 },
+  twister: { speed: 66, steer: 3.2, life: 3, horde: 46, pull: 25, most: 4, hold: 1.45, spin: 9, every: 0.45, tick: 12, damage: 46, fling: 300, dizzy: 0.55, again: 2.4, heavy: 8 },
+  // quicksand. first / cooldown: seconds before his first and between them; range: how far off; least: enemies close
+  // enough together to be worth it; radius: of the pit; life: seconds; drag: how fast it draws them in; every / damage
+  quicksand: { first: 2.2, cooldown: [9, 10.5], castTime: 0.6, range: 215, least: 2, radius: 33, life: 3.2, drag: 7, every: 0.5, damage: 7 },
+  // the ring of sand. near: it goes up when an enemy is this close (or he is hit); time: how long it lasts; cooldown:
+  // from one going up to the next; radius / every / knock / damage: its shoving; soften: how much of what isn't a shot
+  // gets through
+  sandring: { near: 56, time: 1.5, cooldown: 10.5, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.

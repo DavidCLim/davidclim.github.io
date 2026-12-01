@@ -1,19 +1,19 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=302';
-import { buildCreatureArt } from './creatures.js?v=302';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=302';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=302';
-import { WaterLayer } from './water.js?v=302';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=302';
-import { Sfx } from './sfx.js?v=302';
-import { World } from './world.js?v=302';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=302';
-import { buildUnitArt, drawDrop } from './art_units.js?v=302';
-import { drawGibbonHatWorn } from './gibbon.js?v=302';
-import { drawGatorHatWorn } from './gator.js?v=302';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=302';
-import { drawRabbitUnit } from './magician.js?v=302';
-import { drawTwisterUnit } from './genie.js?v=302';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=302';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=303';
+import { buildCreatureArt } from './creatures.js?v=303';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=303';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=303';
+import { WaterLayer } from './water.js?v=303';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=303';
+import { Sfx } from './sfx.js?v=303';
+import { World } from './world.js?v=303';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=303';
+import { buildUnitArt, drawDrop } from './art_units.js?v=303';
+import { drawGibbonHatWorn } from './gibbon.js?v=303';
+import { drawGatorHatWorn } from './gator.js?v=303';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=303';
+import { drawRabbitUnit } from './magician.js?v=303';
+import { drawTwisterUnit } from './genie.js?v=303';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=303';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1196,6 +1196,38 @@ function drawAfloat(u) {
   u.y = y;
 }
 
+// Sinking in the Genie's quicksand: drawn that much lower, with whatever is under the sand hidden, and the sand heaped
+// round them where they go in
+function drawSunk(u) {
+  const deep = (u.sunk || 0) * Math.min(9, 4 + (u.def.radius || 6) * 0.55);
+  const line = u.y + FEET - 0.5;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.beginPath();
+  ctx.rect(u.x - 90, line - 150, 180, 150);
+  ctx.clip();
+  const { y } = u;
+  u.y = y + deep;
+  drawBody(u);
+  u.y = y;
+  ctx.restore();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const wide = 5.4 + (u.def.radius || 6) * 0.5;
+  ctx.fillStyle = '#e0ad52';
+  ctx.strokeStyle = '#6e4516';
+  ctx.lineWidth = 0.56;
+  ctx.beginPath();
+  ctx.ellipse(u.x, line, wide, wide * 0.18, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#ffe9ae';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.ellipse(u.x, line + 0.3, wide * 0.68, wide * 0.13, 0, (u.sunk || 0) * 3 + world.clock * 7, (u.sunk || 0) * 3 + world.clock * 7 + 3.6);
+  ctx.stroke();
+  if (u.dazed > 0) drawDazeStars(u);
+}
+
 // Left dazed by the Chimera's roar: little stars going round over its head.
 function drawDazeStars(u) {
   const size = Math.max(1, Math.min(2.2, (u.def.radius || 6) / 5.5));
@@ -1518,6 +1550,10 @@ function render() {
     r.sk = r.y;
     drawList.push(r);
   }
+  for (const l of world.gnLamps) {
+    l.sk = l.y - 0.5;
+    drawList.push(l);
+  }
   for (const w of world.gnTwisters) {
     w.sk = w.y;
     drawList.push(w);
@@ -1537,6 +1573,12 @@ function render() {
       drawRabbitUnit(ctx, dpr, u);
       continue;
     }
+    if (u.lampLeft) {
+      // the lamp he has just left, rocking from his going
+      ctx.setTransform(u.face * dpr, 0, 0, dpr, u.x * dpr, u.y * dpr);
+      drawLamp(ctx, sprites.genie, 1, Math.sin(u.age * 26) * 0.32 * Math.max(0, 1 - u.age / u.life));
+      continue;
+    }
     if (u.twister) {
       drawTwisterUnit(ctx, dpr, u);
       continue;
@@ -1549,6 +1591,7 @@ function render() {
     }
     const inside = u.perch && u.perch.state !== 'walk';
     if (u.bubble || u.swept) drawAfloat(u);
+    else if (u.mired && !inside && !(u.slip > 0)) drawSunk(u);
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);

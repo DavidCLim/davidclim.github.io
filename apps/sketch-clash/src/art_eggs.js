@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=302';
-import { makeLayer, rr, OUT } from './sprites.js?v=302';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=302';
+import { TAU } from './config.js?v=303';
+import { makeLayer, rr, OUT } from './sprites.js?v=303';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=303';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -810,7 +810,7 @@ export const MAGIC_WAND = 30;
 
 // ------------------------------------------------------------ the Genie
 // A rose-pink egg in an open violet waistcoat with gold edges and a gold sash, a black topknot tied with a gold band and
-// a gold hoop in his ear. He has no feet: below him is a tail of smoke coming out of his golden lamp.
+// a gold hoop in his ear, on little violet feet like everyone else's. Put down, he is only his golden lamp.
 const GENIE = { skin: '#f47ab4', shade: '#c23f80', vest: '#4a2f8c', gold: '#ffc531', goldDark: '#d98f12', hair: '#241a33' };
 
 // the topknot, sweeping up and back from the top of his head
@@ -1014,9 +1014,14 @@ export function drawGenieKnotWorn(g) {
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
   genie(g) {
-    g.scale(0.74, 0.74);
-    g.translate(-3, 9);
-    drawGenieLamp(g);
+    // his gold earring
+    for (const [col, wide] of [[OUT, 4.6], ['#ffc531', 2.4]]) {
+      g.strokeStyle = col;
+      g.lineWidth = wide;
+      g.beginPath();
+      g.ellipse(0, 0, 7.4, 5.6, 0, 0, TAU);
+      g.stroke();
+    }
   },
   magician(g) {
     g.scale(0.54, 0.54);
@@ -1119,7 +1124,7 @@ export function buildEggArt() {
       cast: makeLayer(-40, -48, 40, 36, (g) => drawGenieBody(g, false, GAZE3[0], true)),
       hand: makeLayer(-12, -10, 8, 8, drawGenieHand),
       lamp: makeLayer(-24, -22, 26, 3, drawGenieLamp),
-      feet: feetSet('#4a2f8c'), // (never drawn standing, but the shared egg set has them)
+      feet: feetSet('#4a2f8c'),
     },
     bubblewitch: {
       feet: feetSet('#1f1a2a'),
