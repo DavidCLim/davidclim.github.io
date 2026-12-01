@@ -9,10 +9,10 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=328';
-import { WALL, WATER } from './terrain.js?v=328';
-import { interrupt, tooHeavy } from './bubble.js?v=328';
-import { popLamp } from './genie.js?v=328';
+import { TAU, K, FEET } from './config.js?v=329';
+import { WALL, WATER } from './terrain.js?v=329';
+import { interrupt, tooHeavy } from './bubble.js?v=329';
+import { popLamp } from './genie.js?v=329';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -31,7 +31,7 @@ export const MOUTH_AT = [7, 5];
 
 export function resetVampireFx(world) {
   world.vmDrinkers = []; // those with their fangs in someone just now
-  world.vmBits = []; // dark mist, hearts, drops of blood, the flash of the bite, bats let loose
+  world.vmBits = []; // dark mist, plus signs as he heals, drops of blood, the flash of the bite, bats let loose
   world.vmPale = []; // those still pale from it
   world.vmCarries = []; // flocks off carrying somebody
   world.vmThumps = []; // where one has come down
@@ -202,7 +202,7 @@ function drink(world, u, amount) {
   if (u.hp < u.def.hp) {
     u.hp = Math.min(u.def.hp, u.hp + got * u.def.bite.heal);
     u.vmHp = u.hp;
-    world.vmBits.push({ heart: true, x: u.x + rand(-7, 5), y: u.y - rand(10, 15), vx: rand(-5, 5), vy: -rand(14, 22), size: rand(1.8, 2.6), age: 0, life: rand(0.55, 0.8) });
+    world.vmBits.push({ plus: true, x: u.x + rand(-7, 5), y: u.y - rand(10, 15), vx: rand(-5, 5), vy: -rand(14, 22), size: rand(1.8, 2.6), age: 0, life: rand(0.55, 0.8) });
   }
   // drops spurt from the bite and are drawn back into his mouth
   const neck = neckOf(u);
@@ -770,11 +770,14 @@ export function drawFlock(ctx, dpr, u) {
   ctx.globalAlpha = 1;
 }
 
-function heart(ctx, x, y, r) {
+// a stout plus sign, `r` from its middle to the end of an arm
+function plus(ctx, x, y, r) {
+  const t = r * 0.36; // half as thick as an arm is across
   ctx.beginPath();
-  ctx.moveTo(x, y + r);
-  ctx.bezierCurveTo(x - r * 1.7, y - r * 0.15, x - r * 0.85, y - r * 1.35, x, y - r * 0.4);
-  ctx.bezierCurveTo(x + r * 0.85, y - r * 1.35, x + r * 1.7, y - r * 0.15, x, y + r);
+  for (const [i, [px, py]] of [[-t, -r], [t, -r], [t, -t], [r, -t], [r, t], [t, t], [t, r], [-t, r], [-t, t], [-r, t], [-r, -t], [-t, -t]].entries()) {
+    if (i) ctx.lineTo(x + px, y + py);
+    else ctx.moveTo(x + px, y + py);
+  }
   ctx.closePath();
 }
 
@@ -1015,7 +1018,7 @@ function chomp(ctx, b) {
   ctx.globalAlpha = 1;
 }
 
-// over the units: the flash of the bite, the drops running into his mouth, mist, hearts and bats let loose
+// over the units: the flash of the bite, the drops running into his mouth, mist, plus signs and bats let loose
 export function drawVampireAir(ctx, world) {
   if (!world.vmBits || (!world.vmBits.length && !world.vmCarries.length && !world.vmThumps.length)) return;
   ctx.save();
@@ -1058,8 +1061,8 @@ export function drawVampireAir(ctx, world) {
       ctx.globalAlpha = 1;
     } else {
       ctx.globalAlpha = Math.min(1, (1 - q) * 2.4);
-      heart(ctx, b.x, b.y, b.size);
-      ctx.fillStyle = '#ff4d6d';
+      plus(ctx, b.x, b.y, b.size * 1.35);
+      ctx.fillStyle = '#ff2f45';
       ctx.fill();
       ctx.strokeStyle = INK;
       ctx.lineWidth = FINE * 0.75;
