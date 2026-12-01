@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=324';
-import { makeLayer, rr, OUT } from './sprites.js?v=324';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=324';
-import { drawOrb } from './gravity.js?v=324';
+import { TAU, K } from './config.js?v=325';
+import { makeLayer, rr, OUT } from './sprites.js?v=325';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=325';
+import { drawOrb } from './gravity.js?v=325';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1699,7 +1699,9 @@ function drawVampHair(g, cx) {
   g.stroke();
 }
 
-function drawVampBody(g, front, gz, sipping) {
+function drawVampBody(g, front, gz, mood) {
+  const sipping = mood === 'sip';
+  const fierce = mood === 'bite';
   const cx = front ? 0 : 4.6;
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -1778,6 +1780,24 @@ function drawVampBody(g, front, gz, sipping) {
       g.quadraticCurveTo(x, 0.2, x + 3.8, -4.6);
     }
     g.stroke();
+  } else if (fierce) {
+    // narrowed eyes burning red, each with a slit down it
+    for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+      g.beginPath();
+      g.moveTo(x - side * 4.6, -2.6);
+      g.quadraticCurveTo(x - side * 0.6, -6.2, x + side * 5, -6.6);
+      g.quadraticCurveTo(x + side * 3.4, 1, x - side * 4.6, -2.6);
+      g.closePath();
+      g.fillStyle = '#ff2442';
+      g.fill();
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.ellipse(x + 0.6, -3.2, 0.9, 2.1, 0, 0, TAU);
+      g.fillStyle = '#4a0010';
+      g.fill();
+    }
   } else {
     // red eyes with a bright glint
     xs.forEach((x) => {
@@ -1834,7 +1854,7 @@ function drawVampBody(g, front, gz, sipping) {
   g.stroke();
   // a sly smile with two little fangs showing under it
   g.lineWidth = 1.5;
-  if (sipping) {
+  if (sipping || fierce) {
     g.beginPath();
     g.moveTo(cx - 5, 2.6);
     g.quadraticCurveTo(cx + 0.4, 3.4, cx + 6, 2.4);
@@ -1847,16 +1867,17 @@ function drawVampBody(g, front, gz, sipping) {
   }
   g.fillStyle = '#ffffff';
   g.lineWidth = 0.9;
-  for (const [x, y] of sipping ? [[cx - 2.4, 3.1], [cx + 3.4, 3]] : [[cx - 2.4, 4.7], [cx + 3.2, 4.5]]) {
+  for (const [x, y] of sipping || fierce ? [[cx - 2.4, 3.1], [cx + 3.4, 3]] : [[cx - 2.4, 4.7], [cx + 3.2, 4.5]]) {
+    const long = fierce ? 6.4 : 3.5;
     g.beginPath();
     g.moveTo(x - 1.4, y);
     g.lineTo(x + 1.4, y);
-    g.lineTo(x, y + 3.5);
+    g.lineTo(x, y + long);
     g.closePath();
     g.fill();
     g.stroke();
   }
-  if (!sipping) {
+  if (!sipping && !fierce) {
     g.lineWidth = 1.5;
     g.beginPath();
     g.moveTo(cx - 5.2, 3);
@@ -2044,10 +2065,11 @@ export function buildEggArt() {
     vampire: {
       feet: feetSet('#201929'),
       // (room above for his hair, and to the sides for his collar)
-      torso: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], false)),
-      torsoAngry: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], false)),
-      torsoSide: GAZE3.map((gz) => makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, gz, false))),
-      sip: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], true)),
+      torso: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], null)),
+      torsoAngry: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], null)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, gz, null))),
+      sip: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], 'sip')),
+      bite: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], 'bite')),
     },
     druid: {
       feet: feetSet('#5a3a20'),

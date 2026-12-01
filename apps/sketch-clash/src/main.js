@@ -1,21 +1,22 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=324';
-import { buildCreatureArt } from './creatures.js?v=324';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=324';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=324';
-import { drawWellUnit } from './gravity.js?v=324';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=324';
-import { WaterLayer } from './water.js?v=324';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=324';
-import { Sfx } from './sfx.js?v=324';
-import { World } from './world.js?v=324';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=324';
-import { buildUnitArt, drawDrop } from './art_units.js?v=324';
-import { drawGibbonHatWorn } from './gibbon.js?v=324';
-import { drawGatorHatWorn } from './gator.js?v=324';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=324';
-import { drawRabbitUnit } from './magician.js?v=324';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=324';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=324';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=325';
+import { buildCreatureArt } from './creatures.js?v=325';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=325';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=325';
+import { drawWellUnit } from './gravity.js?v=325';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=325';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=325';
+import { WaterLayer } from './water.js?v=325';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=325';
+import { Sfx } from './sfx.js?v=325';
+import { World } from './world.js?v=325';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=325';
+import { buildUnitArt, drawDrop } from './art_units.js?v=325';
+import { drawGibbonHatWorn } from './gibbon.js?v=325';
+import { drawGatorHatWorn } from './gator.js?v=325';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=325';
+import { drawRabbitUnit } from './magician.js?v=325';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=325';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=325';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1589,6 +1590,11 @@ function render() {
     w.sk = w.y - 1;
     drawList.push(w);
   }
+  // a vampire's bite is drawn in two halves too: wings behind the pair, the wrap of his cape in front
+  for (const v of world.vmDrinkers) {
+    if (!v.sip) continue;
+    drawList.push({ biteBack: v, sk: v.sip.o.y - 0.6 }, { biteFront: v, sk: v.sip.o.y + 0.8 });
+  }
   for (const l of world.gnLamps) {
     l.sk = l.y - 0.5;
     drawList.push(l);
@@ -1630,6 +1636,14 @@ function render() {
     }
     if (u.well) {
       drawWellUnit(ctx, dpr, u);
+      continue;
+    }
+    if (u.biteBack) {
+      drawBiteBack(ctx, dpr, u.biteBack);
+      continue;
+    }
+    if (u.biteFront) {
+      drawBiteFront(ctx, dpr, u.biteFront);
       continue;
     }
     if (u.lampLeft) {

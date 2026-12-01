@@ -1,23 +1,23 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=324';
-import { TerrainMap, WALL } from './terrain.js?v=324';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=324';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=324';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=324';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=324';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=324';
-import { installBeasts } from './beasts.js?v=324';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=324';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=324';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=324';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=324';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=324';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=324';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=324';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=324';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=324';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=324';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=324';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=324';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=325';
+import { TerrainMap, WALL } from './terrain.js?v=325';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=325';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=325';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=325';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=325';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=325';
+import { installBeasts } from './beasts.js?v=325';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=325';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=325';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=325';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=325';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=325';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=325';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=325';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=325';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=325';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=325';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=325';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=325';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -878,6 +878,8 @@ export class World {
       if (dmg <= 0) return;
     }
     if (u.def.armor && (kind === 'bullet' || kind === 'arrow')) dmg *= u.def.armor;
+    // with his fangs in someone, a vampire's wings are about him: only the one he is biting gets at him in full
+    if (u.sip && u.def.bite && src !== u.sip.o) dmg *= u.sip.shield;
     // inside a tower, its stone takes most of the knocks
     if (u.perch && u.perch.state !== 'walk' && kind !== 'burn' && kind !== 'poison') dmg *= u.def.perch.cover;
     if (u.def.magnet) dmg = magnetSoak(this, u, dmg, x, kind, src);
@@ -2131,7 +2133,7 @@ export class World {
     head.fill(-1);
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      if (u.dead || u.buried) continue;
+      if (u.dead || u.buried || u.latched) continue;
       let c = (u.x / SEP_CELL) | 0;
       let r = (u.y / SEP_CELL) | 0;
       c = c < 0 ? 0 : c >= cols ? cols - 1 : c;
@@ -2141,7 +2143,7 @@ export class World {
     }
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
-      if (u.dead || u.buried) continue;
+      if (u.dead || u.buried || u.latched) continue;
       let cx = (u.x / SEP_CELL) | 0;
       let cy = (u.y / SEP_CELL) | 0;
       cx = cx < 0 ? 0 : cx >= cols ? cols - 1 : cx;

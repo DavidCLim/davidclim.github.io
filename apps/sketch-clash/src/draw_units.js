@@ -1,27 +1,27 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=324';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=324';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=324';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=324';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=324';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=324';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=324';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=324';
-import { drawVampireAir, drawFlock, drawBat } from './vampire.js?v=324';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=324';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=324';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=324';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=324';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=324';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=324';
-import { drawMalfAir, limpPose } from './malf.js?v=324';
-import { drawShieldAir } from './shield.js?v=324';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=324';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=324';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=324';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=324';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=324';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=324';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=324';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=325';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=325';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=325';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=325';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=325';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=325';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=325';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=325';
+import { drawVampireAir, drawFlock, drawBat } from './vampire.js?v=325';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=325';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=325';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=325';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=325';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=325';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=325';
+import { drawMalfAir, limpPose } from './malf.js?v=325';
+import { drawShieldAir } from './shield.js?v=325';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=325';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=325';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=325';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=325';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=325';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=325';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=325';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -51,6 +51,13 @@ function drawHurtMarks(ctx, sprites, u) {
 
 // A burning unit goes flat orange all over with a soft glow around it, as in the video.
 export function burnOverlay(ctx, u, rx, ry, cx = 0, cy = 0) {
+  // drained pale by a vampire
+  if (u.pale > 0) {
+    ctx.fillStyle = `rgba(222, 226, 248, ${0.6 * Math.min(1, u.pale)})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+    ctx.fill();
+  }
   if (u.slow > 0) {
     ctx.fillStyle = `rgba(140, 210, 255, ${0.5 * Math.min(1, u.slow / 0.5)})`;
     ctx.beginPath();
@@ -2666,7 +2673,8 @@ function drawGenie(ctx, dpr, sprites, u) {
 const VAMP_CAPE = { cloth: '#201929', lining: '#c1203c', hem: '#e83a56', spot: null, stars: false };
 
 // As a flock of bats there is only the flock to see, and he fades back in out of it as it draws together, his cape
-// flaring. While he drinks he shuts his eyes and his cape spreads
+// flaring. With his fangs in someone he is up on his toes leaning over them, eyes alight (the wings and the wrap round
+// the pair are drawn on their own, one behind them and one in front). After, he shuts his eyes, well pleased
 function drawVampire(ctx, dpr, sprites, u) {
   const A = sprites.vampire;
   const dead = !!u.tilt;
@@ -2682,16 +2690,25 @@ function drawVampire(ctx, dpr, sprites, u) {
     here = Math.max(here, going);
     if (here <= 0.02) return;
   }
-  const sipping = !dead && !!u.sip;
-  const look = sipping ? { ...A, torso: A.sip, torsoSide: [A.sip, A.sip, A.sip] } : A;
+  const bite = dead ? null : u.sip;
+  const mood = bite ? A.bite : !dead && !f && u.satisfied > 0 ? A.sip : null;
+  const look = mood ? { ...A, torso: mood, torsoSide: [mood, mood, mood] } : A;
   const flare = !dead && u.reform > 0 ? u.reform / 0.24 : 0;
+  const y = u.y;
+  if (bite) u.y = y - bite.lift;
   ctx.save();
   ctx.globalAlpha *= here;
-  eggBase(ctx, dpr, sprites, look, u, () => {
-    const sweep = f ? 1.2 : sipping ? 0.62 + Math.sin(clock * 5) * 0.08 : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.14 + Math.sin(clock * 1.9) * 0.12, flare * 1.2);
-    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (sipping || flare > 0 ? 9 : moving ? 11 : 2.7)), VAMP_CAPE);
+  eggBase(ctx, dpr, sprites, look, u, bite ? null : () => {
+    const sweep = f ? 1.2 : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.14 + Math.sin(clock * 1.9) * 0.12, flare * 1.2);
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (flare > 0 ? 9 : moving ? 11 : 2.7)), VAMP_CAPE);
   });
+  if (bite) {
+    // the light in his eyes
+    const glow = Math.min(1, bite.t / 0.15) * (0.75 + 0.25 * Math.sin(bite.t * 9));
+    for (const x of [-2.8, 12]) botGlow(ctx, x * K, -3.6 * K, 8.5 * K, '255, 40, 70', 0.55 * glow);
+  }
   ctx.restore();
+  u.y = y;
 }
 
 // ---------------------------------------------------------------- the Bard

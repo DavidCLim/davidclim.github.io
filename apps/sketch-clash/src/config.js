@@ -575,13 +575,17 @@ export const VAMPIRE = {
   // the bats. first / cooldown: seconds before his first flight and between them; range: how far off the prey may be;
   // burst / form: seconds to break up and to come together; speed: of the flock; least / most: shortest and longest
   // flight; behind: how far beyond the prey he turns up; flee: below this much of his health a knock breaks off a drink
-  bats: { first: 0.4, cooldown: [3.4, 4.1], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.7 },
-  // the drain. range: how near; most: how many at once; side: what the second and third give, beside the first; lone:
-  // what one gives when there is nobody else to feed on, beside that; time:
-  // how long a drink lasts; every / damage: how often and how much it takes; heal: how much of that comes back to him;
-  // cooldown: between drinks; stretch: how far past range they may get before it breaks; swoon: how long into a drink the
-  // one he fixes on is helpless; again: seconds after that before they can be made to swoon again
-  drain: { range: 74, most: 3, side: 0.75, lone: 0.75, time: 1.6, every: 0.25, damage: 9.1, heal: 0.43, cooldown: [0.8, 1.1], stretch: 1.35, swoon: 0.9, again: 3.5 },
+  bats: { first: 0.4, cooldown: [3.4, 4.1], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.5, swoop: { burst: 0.08, least: 0.16, most: 0.3, form: 0.12 } },
+  // swoop: the quick flit round to someone's back (burst, shortest and longest, form), when he is already near
+  // the bite. near: how close before he goes in; gap / lift: where he is, back of and above them, while his fangs are
+  // in; reach: how far off they can get before it breaks; chomp: what the bite itself takes; every / damage: how often
+  // and how much he drinks after; time: how long; heal: how much of it all comes back to him; reel: how long they see
+  // stars after; cooldown: between bites
+  // shield / crowd: how much of others' harm gets through his wings while he bites: the first with `crowd[0]` others by
+  // (or fewer), the second with `crowd[1]` or more; company: how near they count. With none that near,
+  // the one he bites is alone: he drinks only `alone` of it, waits `wait` seconds longer for the next, and after
+  // `struggle` seconds they shake off the swoon
+  bite: { near: 74, gap: 9.6, lift: 5.2, reach: 30, chomp: 22, every: 0.25, damage: 17, time: 1.5, heal: 0.24, reel: 0.3, cooldown: [1.4, 1.8], shield: [1, 0.15], crowd: [2, 5], company: 150, alone: 0.55, wait: 1.8, struggle: 0.6 },
 };
 
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
