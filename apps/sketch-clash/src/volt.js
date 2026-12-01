@@ -2,12 +2,12 @@
 // line to a friendly robot (another Volt Trooper first of all) that shocks any enemy crossing it. In free-for-all only
 // other Volt Troopers are on his side, so it is only them he links to there.
 //
-// His is machine lightning, gold and angled, to look nothing like the Wizard's. None of it is thrown afresh every frame
+// His is machine lightning, angled like the tracks on a circuit board, to look unlike the Wizard's wavy arcs. None of it is thrown afresh every frame
 // (that looks like static): a strike keeps the shape it was made with while it fades, and the pulses on a line only
 // slide along it.
-import { TAU, K } from './config.js?v=294';
-import { drawLayer } from './sprites.js?v=294';
-import { VOLT_COILS } from './art_units.js?v=294';
+import { TAU, K } from './config.js?v=295';
+import { drawLayer } from './sprites.js?v=295';
+import { VOLT_COILS } from './art_units.js?v=295';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -289,8 +289,8 @@ const alive = (l) => !l.a.dead && !l.b.dead && !l.a.buried && !l.b.buried;
 
 const trace = (path, pts) => pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
 
-// a dark amber edge, the gold of it, and a pale middle: crisp and flat, with no soft haze about it
-const STROKES = [['134, 72, 0', 0.92, 3.7], ['255, 200, 0', 1, 2.2], ['255, 250, 206', 1, 0.75]];
+// a deep blue edge, the bright blue of it, and a pale middle: crisp and flat, with no soft haze about it
+const STROKES = [['18, 58, 160', 0.92, 3.7], ['52, 142, 255', 1, 2.2], ['232, 248, 255', 1, 0.75]];
 
 function strokeBolt(ctx, path, fade, w) {
   for (const [rgb, a, wide] of STROKES) {
@@ -378,10 +378,10 @@ export function drawVoltAir(ctx, world) {
     ctx.beginPath();
     ctx.moveTo(s.x - s.vx * 0.026, s.y - s.vy * 0.026);
     ctx.lineTo(s.x, s.y);
-    ctx.strokeStyle = `rgba(160, 86, 0, ${fade})`;
+    ctx.strokeStyle = `rgba(20, 70, 180, ${fade})`;
     ctx.lineWidth = 1.7;
     ctx.stroke();
-    ctx.strokeStyle = `rgba(255, 224, 70, ${fade})`;
+    ctx.strokeStyle = `rgba(140, 205, 255, ${fade})`;
     ctx.lineWidth = 0.9;
     ctx.stroke();
   }
@@ -390,8 +390,8 @@ export function drawVoltAir(ctx, world) {
 
 function glow(ctx, x, y, r, a) {
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, `rgba(255, 222, 90, ${a})`);
-  gr.addColorStop(1, 'rgba(255, 186, 20, 0)');
+  gr.addColorStop(0, `rgba(150, 215, 255, ${a})`);
+  gr.addColorStop(1, 'rgba(90, 170, 255, 0)');
   ctx.fillStyle = gr;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);

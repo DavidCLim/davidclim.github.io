@@ -1,17 +1,17 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=294';
-import { TerrainMap, WALL } from './terrain.js?v=294';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=294';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=294';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=294';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=294';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=294';
-import { installBeasts } from './beasts.js?v=294';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=294';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=294';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=294';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=294';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=294';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=294';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=295';
+import { TerrainMap, WALL } from './terrain.js?v=295';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=295';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=295';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=295';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=295';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=295';
+import { installBeasts } from './beasts.js?v=295';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=295';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=295';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=295';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=295';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=295';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=295';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -106,8 +106,7 @@ export class World {
     this.props = []; // mines, barrels, trees
     this.orbs = []; // the wizard's bolts
     this.bursts = []; // where they burst
-    this.arcs = [];
-    this.meteors = []; // and his chain lightning
+    this.arcs = []; // and his chain lightning
     resetBubbleFx(this); // the Bubble Witch's bubbles
     this.rises = []; // the fallen getting back up as zombies
     this.sfx = null; // sound hook: (name, x)
@@ -488,7 +487,6 @@ export class World {
     this.orbs = [];
     this.bursts = [];
     this.arcs = [];
-    this.meteors = [];
     this.rises = [];
     resetZordFx(this);
     resetGatlingFx(this);

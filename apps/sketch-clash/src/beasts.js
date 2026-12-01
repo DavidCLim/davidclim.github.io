@@ -1,5 +1,5 @@
-import { TAU, FEET, GAIT } from './config.js?v=294';
-import { WATER, ICE, WALL } from './terrain.js?v=294';
+import { TAU, FEET, GAIT } from './config.js?v=295';
+import { WATER, ICE, WALL } from './terrain.js?v=295';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4 };
@@ -606,7 +606,6 @@ export function installBeasts(World) {
     u.cdT -= dt;
     u.castT = Math.max(0, u.castT - dt);
     u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
-    u.meteorCd = (u.meteorCd === undefined ? d.meteor.first : u.meteorCd) - dt;
     if (d.perch && this.stepPerch(u, dt)) {
       u.castFire = false;
       u.castT = 0;
@@ -634,22 +633,15 @@ export function installBeasts(World) {
         }
       }
       if (u.cdT <= 0 && dist <= (up ? d.perch.range : d.range) && u.castT <= 0) {
-        const spot = u.meteorCd <= 0 ? this.meteorSpot(u, up ? d.perch.range : d.range) : null;
+        u.castT = d.castTime;
         u.castFire = true;
-        u.spell = spot ? 'meteor' : Math.random() < 0.5 ? 'burst' : 'chain';
-        if (spot) {
-          u.spot = spot;
-          u.meteorCd = rand(d.meteor.cooldown[0], d.meteor.cooldown[1]);
-        }
-        u.castT = spot ? d.meteor.castTime : d.castTime;
-        // (while the rock is still on its way down he is free to get on with the next one)
-        u.cdT = u.castT + (spot ? d.meteor.rest : rand(d.cooldownMin, d.cooldownMax));
+        u.spell = Math.random() < 0.5 ? 'burst' : 'chain';
+        u.cdT = d.castTime + rand(d.cooldownMin, d.cooldownMax);
       }
       if (u.castFire && u.castT <= 0) {
         u.castFire = false;
         u.castFlash = 0.24;
-        if (u.spell === 'meteor') this.castMeteor(u);
-        else if (u.spell === 'chain') this.castChain(u, t);
+        if (u.spell === 'chain') this.castChain(u, t);
         else this.castOrb(u, t);
       }
     } else {
@@ -755,71 +747,7 @@ export function installBeasts(World) {
     if (this.sfx) this.sfx('zap', u.x);
   };
 
-  // where a meteor would do the most: the middle of the thickest knot of enemies within reach, or on someone very tough.
-  // Null if nobody is worth one yet
-  P.meteorSpot = function (u, reach) {
-    const m = u.def.meteor;
-    let best = null;
-    let bestScore = 0;
-    for (const o of this.units) {
-      if (o.side === u.side || o.dead || o.buried || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
-      let n = 0;
-      let x = 0;
-      let y = 0;
-      this.eachEnemyNear(u.side, o.x, o.y, m.radius, (p) => {
-        if (p.buried || Math.hypot(p.x - o.x, p.y - o.y) > m.radius * 0.85) return;
-        n++;
-        x += p.x;
-        y += p.y;
-      });
-      const tough = o.def.hp >= m.tough;
-      if (n < m.least && !tough) continue;
-      const score = n + (tough ? 2.5 : 0);
-      if (score > bestScore) {
-        bestScore = score;
-        best = tough ? { x: o.x, y: o.y } : { x: x / n, y: y / n };
-      }
-    }
-    return best;
-  };
-
-  P.castMeteor = function (u) {
-    const m = u.def.meteor;
-    const { x, y } = u.spot;
-    // it comes in slanting, from the side he stands on
-    this.meteors.push({ x, y, from: x < u.x ? 1 : -1, age: 0, fall: m.fall, spec: m, side: u.side, owner: u, turn: Math.random() * TAU });
-    if (this.sfx) this.sfx('whoosh', x);
-  };
-
-  P.landMeteor = function (e) {
-    const m = e.spec;
-    this.blasts.push({ x: e.x, y: e.y, age: 0, life: 4.4, r: m.radius * 0.85, seed: Math.random() });
-    this.eachEnemyNear(e.side, e.x, e.y, m.radius + 24, (o) => {
-      const dx = o.x - e.x;
-      const dy = o.y - e.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      if (o.buried || dist > m.radius + o.def.radius) return;
-      const near = 1 - 0.45 * Math.min(1, dist / m.radius);
-      if (!o.def.noKnock) {
-        o.kx += (dx / dist) * m.knock * near;
-        o.ky += (dy / dist) * m.knock * near * 0.7;
-      }
-      o.burn = Math.max(o.burn || 0, m.burn);
-      o.burnSrc = e.owner;
-      this.hurt(o, m.damage * near * rand(0.92, 1.08), o.x, o.y, 'magic', e.owner);
-    });
-    this.hitProps(e.x, e.y + 4, m.radius, m.damage);
-    if (this.sfx) this.sfx('boom', e.x);
-  };
-
   P.stepSpells = function (dt) {
-    if (this.meteors.length) {
-      for (const e of this.meteors) {
-        e.age += dt;
-        if (e.age >= e.fall) this.landMeteor(e);
-      }
-      this.meteors = this.meteors.filter((e) => e.age < e.fall);
-    }
     for (const list of [this.bursts, this.arcs]) for (const e of list) e.age += dt;
     if (this.bursts.some((e) => e.age > e.life)) this.bursts = this.bursts.filter((e) => e.age <= e.life);
     if (this.arcs.some((e) => e.age > e.life)) this.arcs = this.arcs.filter((e) => e.age <= e.life);

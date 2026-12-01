@@ -1,21 +1,21 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=294';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=294';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=294';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=294';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=294';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=294';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=294';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=294';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=294';
-import { drawMalfAir, limpPose } from './malf.js?v=294';
-import { drawShieldAir } from './shield.js?v=294';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=294';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=294';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=294';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=294';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=294';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=294';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=294';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=295';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=295';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=295';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=295';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND } from './art_eggs.js?v=295';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=295';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=295';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=295';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=295';
+import { drawMalfAir, limpPose } from './malf.js?v=295';
+import { drawShieldAir } from './shield.js?v=295';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=295';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=295';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=295';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=295';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=295';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=295';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=295';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -396,7 +396,7 @@ function drawTrooper(ctx, dpr, sprites, u) {
   // ---- on the ground: the shockwave of each shot
   const kick = u.recoil || 0;
   if (!heavy && kick > 0.05 && !dead) {
-    ctx.strokeStyle = u.species === 'volttrooper' ? `rgba(224, 160, 0, ${0.6 * kick})` : `rgba(120, 190, 235, ${0.5 * kick})`;
+    ctx.strokeStyle = `rgba(120, 190, 235, ${0.5 * kick})`;
     ctx.lineWidth = 0.6 + 1.6 * kick;
     ctx.beginPath();
     ctx.ellipse(-2, FEET + 1, 10 + 17 * (1 - kick), 3.4 + 5.4 * (1 - kick), 0, 0, TAU);
@@ -2405,12 +2405,11 @@ function drawWizard(ctx, dpr, sprites, u) {
   const A = sprites.mage;
   const dead = !!u.tilt;
   const casting = u.castT > 0 && u.castFire;
-  const p = casting ? 1 - u.castT / (u.spell === 'meteor' ? u.def.meteor.castTime : u.def.castTime) : 0;
+  const p = casting ? 1 - u.castT / u.def.castTime : 0;
   const flash = (u.castFlash || 0) / 0.24;
   const clock = performance.now() / 1000 + (u.id || 0);
   const pink = casting && u.spell === 'burst';
-  const fire = casting && u.spell === 'meteor';
-  const rgb = pink ? '255, 100, 232' : fire ? '255, 138, 36' : '140, 235, 255';
+  const rgb = pink ? '255, 100, 232' : '140, 235, 255';
   const power = casting ? p : flash;
   const inTower = u.perch && u.perch.state !== 'walk';
   if (!dead && !inTower && power > 0.02) {
@@ -2441,7 +2440,7 @@ function drawWizard(ctx, dpr, sprites, u) {
     ctx.closePath();
     ctx.fill();
   } else botGlow(ctx, 0, oy, 10 * K, rgb, 0.4 + 0.1 * Math.sin(clock * 2.5));
-  drawLayer(ctx, pink ? A.staffPink : fire ? A.staffFire : A.staff);
+  drawLayer(ctx, pink ? A.staffPink : A.staff);
   if (!dead) drawOrbMotes(ctx, oy, rgb, clock, power, true);
 }
 
@@ -2481,94 +2480,7 @@ function drawBubbleWitch(ctx, dpr, sprites, u) {
   }
 }
 
-// The ring on the ground where a meteor is coming down: it draws in as the rock nears
-function drawMeteorMarks(ctx, world) {
-  if (!world.meteors.length) return;
-  ctx.save();
-  for (const e of world.meteors) {
-    const q = Math.min(1, e.age / e.fall);
-    const r = e.spec.radius;
-    ctx.save();
-    ctx.translate(e.x, e.y + FEET);
-    ctx.scale(1, 0.46);
-    const a = Math.min(1, q * 5);
-    ctx.fillStyle = `rgba(255, 130, 30, ${0.1 + 0.2 * q})`;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * (0.25 + 0.75 * q), 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(225, 90, 20, ${0.9 * a})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, TAU);
-    ctx.stroke();
-    // a second ring closing in on the middle, turning, in four dashes
-    ctx.lineWidth = 2.2;
-    for (let i = 0; i < 4; i++) {
-      const from = e.turn + q * 2.4 + (i / 4) * TAU;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * (1.35 - 0.8 * q), from, from + 0.75);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-// the meteor itself: a cracked, glowing rock with a long tongue of flame behind it, growing as it comes down
-function drawMeteors(ctx, world) {
-  for (const e of world.meteors) {
-    const q = Math.min(1, e.age / e.fall);
-    const left = 1 - q * q; // it gathers speed
-    const hx = e.x + e.from * 130 * left;
-    const hy = e.y - 250 * left;
-    const ang = Math.atan2(-250, e.from * 130); // pointing back the way it came
-    const r = 6 + 5 * q;
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(ang);
-    const flick = Math.sin(e.age * 26) * 0.07; // (the flame breathes smoothly)
-    for (const [rgb, long, wide] of [['255, 96, 20', 6.4, 1.45], ['255, 158, 30', 4.6, 1.05], ['255, 226, 110', 3, 0.68]]) {
-      const tail = r * long * (1 + flick);
-      const gr = ctx.createLinearGradient(0, 0, tail, 0);
-      gr.addColorStop(0, `rgba(${rgb}, 0.95)`);
-      gr.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.moveTo(0, -r * wide);
-      ctx.quadraticCurveTo(tail * 0.45, -r * wide * 0.8, tail, 0);
-      ctx.quadraticCurveTo(tail * 0.45, r * wide * 0.8, 0, r * wide);
-      ctx.arc(0, 0, r * wide, Math.PI / 2, Math.PI * 1.5);
-      ctx.fill();
-    }
-    // the rock, turning over as it falls
-    ctx.rotate(e.turn + e.age * 5);
-    ctx.beginPath();
-    [1, 0.82, 1.02, 0.86, 0.98, 0.8, 1.04].forEach((k, i, all) => {
-      const a = (i / all.length) * TAU;
-      if (i) ctx.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k);
-      else ctx.moveTo(Math.cos(a) * r * k, Math.sin(a) * r * k);
-    });
-    ctx.closePath();
-    ctx.fillStyle = '#6a3b34';
-    ctx.fill();
-    ctx.strokeStyle = OUT;
-    ctx.lineWidth = 1.4;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    ctx.strokeStyle = '#ffb62e';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.6, -r * 0.15);
-    ctx.lineTo(-r * 0.1, r * 0.1);
-    ctx.lineTo(r * 0.05, r * 0.6);
-    ctx.moveTo(-r * 0.1, r * 0.1);
-    ctx.lineTo(r * 0.45, -r * 0.35);
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-
-// his spells: pink bolts with a soft tail, the round pink burst where one lands, the lightning, and the meteor
+// his spells: pink bolts with a soft tail, the round pink burst where one lands, and the lightning
 const WIZARD_ARC = [['150, 190, 255', 0.22, 6.5], ['160, 200, 255', 0.55, 3], ['255, 255, 255', 1, 1.1]];
 
 function drawSpells(ctx, world) {
@@ -2618,7 +2530,6 @@ function drawSpells(ctx, world) {
     const fade = Math.min(1, (a.life - a.age) / 0.2);
     drawArcLine(ctx, a.pts, a.age, Math.floor(a.pts[0][0] * 7) + 5, fade, WIZARD_ARC);
   }
-  drawMeteors(ctx, world);
   ctx.restore();
 }
 
@@ -2983,7 +2894,6 @@ export function drawFlames(ctx, world, under) {
     drawChimeraGround(ctx, world);
     drawDrillGround(ctx, world);
     drawBubbleGround(ctx, world);
-    drawMeteorMarks(ctx, world);
   }
   let many = 0;
   for (const f of world.flames) if (!!f.under === under) many++;
