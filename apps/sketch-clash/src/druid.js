@@ -1,32 +1,32 @@
-// The Druid, a wizard of plants. Three things he can do:
-//   grabbing vines    he strikes the ground, a root races along under it to the thickest crowd, and vines burst up and
-//                     wrap round them: held fast, they can neither move nor attack, but everyone else can still shoot them
-//   snapping flower   a great flower sprouts among his enemies and lunges at whoever comes in reach until it withers
+// The Druid, a wizard of plants. He does no casting: the plants rise out of the ground for him while he goes about.
+//   grabbing vines    the soil cracks under the thickest crowd and vines burst up and wrap round them: held fast, they
+//                     can neither move nor attack, but everyone else can still shoot them
+//   venus flytraps    something burrows up under an enemy: a flytrap comes part way out of the ground, gapes, snaps
+//                     shut on them and sinks away again
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=307';
-import { WALL, WATER } from './terrain.js?v=307';
-import { interrupt, tooHeavy } from './bubble.js?v=307';
-import { popLamp } from './genie.js?v=307';
+import { TAU, K, FEET } from './config.js?v=308';
+import { WALL, WATER } from './terrain.js?v=308';
+import { interrupt, tooHeavy } from './bubble.js?v=308';
+import { popLamp } from './genie.js?v=308';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const ease = (q) => 1 - (1 - q) ** 3;
 // springs up past full size and settles back
 const spring = (q) => (q >= 1 ? 1 : 1 - Math.cos(q * Math.PI * 2.4) * (1 - q) ** 1.6);
 
 export function resetDruidFx(world) {
-  world.drRoots = []; // roots on their way under the ground
+  world.drRoots = []; // places where the soil is cracking and vines are about to come up
   world.drVines = []; // the vines round each one they hold
-  world.drFlowers = [];
+  world.drTraps = []; // flytraps
   world.drWalls = [];
-  world.drBits = []; // leaves, petals and crumbs of earth in the air
+  world.drBits = []; // leaves and crumbs of earth in the air
 }
 
 const LEAVES = ['#7cc23e', '#559a2c', '#9ed452', '#3f7d24'];
 const EARTH = ['#8a5f3a', '#6e4a2c', '#a9794c'];
-const PETALS = ['#ff77b4', '#ffa2cc', '#e64f95'];
+const CHOMP = ['#d43b52', '#78bf3c', '#a6d95a'];
 
 function scatter(world, x, y, n, speed, colours, kind = 'leaf') {
   for (let i = 0; i < n; i++) {
@@ -36,20 +36,23 @@ function scatter(world, x, y, n, speed, colours, kind = 'leaf') {
   }
 }
 
-// can the vines or a flower get hold of them at all (a lamp only takes the knock, and one up in a tower is behind walls)
+// can the vines or a flytrap get hold of them at all (a lamp only takes the knock, and one up in a tower is behind walls)
 const reachable = (o) => !o.dead && !o.buried && !(o.perch && o.perch.state !== 'walk');
+
+// plants only come up through ground: never out of water or a wall
+const soil = (world, x, y) => !(world.terrain.at(x, y + FEET) & (WALL | WATER));
 
 // the middle of the thickest crowd of this side's enemies within `far` of him (the nearer of two alike)
 function crowd(world, u, reach, far) {
   let spot = null;
   let best = 0;
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || o.vined || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
+    if (o.side === u.side || !reachable(o) || o.vined || !soil(world, o.x, o.y) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
     let n = 0;
     let x = 0;
     let y = 0;
     world.eachEnemyNear(u.side, o.x, o.y, reach, (p) => {
-      if (!reachable(p) || p.vined || Math.hypot(p.x - o.x, p.y - o.y) > reach) return;
+      if (!reachable(p) || p.vined || !soil(world, p.x, p.y) || Math.hypot(p.x - o.x, p.y - o.y) > reach) return;
       n++;
       x += p.x;
       y += p.y;
@@ -72,14 +75,12 @@ const nearestFoe = (world, u) => {
   return best;
 };
 
-// ---------------------------------------------------------------- casting
-function sendRoot(world, u, spot) {
+// ---------------------------------------------------------------- calling up the plants
+// the soil starts to crack where the vines are going to come up
+function stirVines(world, u, spot) {
   const m = u.def.vines;
-  const sx = u.x + u.facing * 11;
-  const far = Math.hypot(spot.x - sx, spot.y - u.y);
-  world.drRoots.push({ x0: sx, y0: u.y, x1: spot.x, y1: spot.y, age: 0, time: clamp(far / m.speed, 0.15, 0.6), seed: rand(0, TAU), side: u.side, owner: u, spec: m, crumb: 0 });
-  scatter(world, sx, u.y + FEET, 8, 55, EARTH, 'earth');
-  if (world.sfx) world.sfx('slam', u.x);
+  world.drRoots.push({ x1: spot.x, y1: spot.y, age: 0, time: m.warn, seed: rand(0, TAU), side: u.side, owner: u, spec: m, crumb: 0 });
+  if (world.sfx) world.sfx('slam', spot.x);
 }
 
 function erupt(world, r) {
@@ -90,7 +91,7 @@ function erupt(world, r) {
   scatter(world, x, y, 10, 60, LEAVES);
   const found = [];
   world.eachEnemyNear(r.side, x, y, m.radius + 20, (o) => {
-    if (reachable(o) && Math.hypot(o.x - x, o.y - y) <= m.radius + o.def.radius) found.push(o);
+    if (reachable(o) && soil(world, o.x, o.y) && Math.hypot(o.x - x, o.y - y) <= m.radius + o.def.radius) found.push(o);
   });
   found.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
   let held = 0;
@@ -109,23 +110,27 @@ function erupt(world, r) {
   if (world.sfx) world.sfx('smash', x);
 }
 
-function sprout(world, u, spot) {
-  const m = u.def.flower;
-  // his oldest withers if he already has as many as he can keep
-  const mine = world.drFlowers.filter((f) => f.owner === u && f.life - f.age > 0.4);
-  if (mine.length >= m.most) mine[0].life = mine[0].age + 0.4;
-  // a little to his side of the crowd, and never in water or a wall
-  const toward = Math.atan2(u.y - spot.y, u.x - spot.x);
-  let x = clamp(spot.x + Math.cos(toward) * 12, 12, world.w - 12);
-  let y = clamp(spot.y + Math.sin(toward) * 12, 22, world.h - 14);
-  if (world.terrain.at(x, y + FEET) & (WALL | WATER)) {
-    x = spot.x;
-    y = spot.y;
+// flytraps go after enemies in reach of him, each a different one, and not one that already has a trap coming for it
+function setTraps(world, u) {
+  const m = u.def.trap;
+  const taken = new Set(world.drTraps.filter((p) => !p.snapped).map((p) => p.prey));
+  const near = [];
+  for (const o of world.units) {
+    if (o.side === u.side || !reachable(o) || o.swept || taken.has(o)) continue;
+    const dist = Math.hypot(o.x - u.x, o.y - u.y);
+    if (dist <= m.range) near.push({ o, dist });
   }
-  world.drFlowers.push({ flower: true, x, y, age: 0, life: m.life, spec: m, side: u.side, owner: u, face: u.facing, cd: 0.45, bite: null, prey: null, seed: rand(0, TAU) });
-  scatter(world, x, y + FEET, 12, 65, EARTH, 'earth');
-  scatter(world, x, y - 4, 12, 55, PETALS, 'petal');
-  if (world.sfx) world.sfx('magic', x);
+  near.sort((a, b) => a.dist - b.dist);
+  let set = 0;
+  for (const { o } of near) {
+    if (set >= m.count) break;
+    // (it comes up just to one side of them, on his side, facing them)
+    const face = o.x >= u.x ? 1 : -1;
+    if (!soil(world, o.x - face * m.beside, o.y + 0.6)) continue;
+    world.drTraps.push({ trap: true, x: o.x - face * m.beside, y: o.y + 0.6, face, prey: o, age: -set * 0.22, snapped: false, risen: false, seed: rand(0, TAU), crumb: 0, spec: m, side: u.side, owner: u });
+    set++;
+  }
+  return set;
 }
 
 function raiseWall(world, u, from) {
@@ -157,67 +162,39 @@ export function stepDruid(world, u, dt) {
   const d = u.def;
   const t = world.acquire(u, dt);
   const speed = d.speed * u.speedMul;
-  u.cdT -= dt;
-  u.bloomCd = (u.bloomCd === undefined ? d.flower.first : u.bloomCd) - dt;
+  u.vineCd = (u.vineCd === undefined ? d.vines.first : u.vineCd) - dt;
+  u.trapCd = (u.trapCd === undefined ? d.trap.first : u.trapCd) - dt;
   u.wallCd = (u.wallCd || 0) - dt;
-  u.castT = Math.max(0, u.castT - dt);
-  u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
-  u.hedging = Math.max(0, (u.hedging || 0) - dt);
   const hurtNow = u.druidHp !== undefined && u.hp < u.druidHp;
   u.druidHp = u.hp;
-  // the wall springs up of its own accord, whatever else he is doing
   if (u.wallCd <= 0 && t && (hurtNow || nearestFoe(world, u) < d.wall.near)) {
     raiseWall(world, u, t);
     u.wallCd = d.wall.cooldown;
-    u.hedging = 0.4;
   }
   if (t) {
     const dx = t.x - u.x;
     const dy = t.y - u.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
-    if (u.castT <= 0) {
-      if (dist > d.holdDist) {
-        u.x += (dx / dist) * speed * dt;
-        u.y += (dy / dist) * speed * dt;
-        u.moving = true;
-      } else if (dist < d.holdDist * 0.55) {
-        u.x -= (dx / dist) * speed * 0.8 * dt;
-        u.y -= (dy / dist) * speed * 0.8 * dt;
-        u.moving = true;
-      }
+    if (dist > d.holdDist) {
+      u.x += (dx / dist) * speed * dt;
+      u.y += (dy / dist) * speed * dt;
+      u.moving = true;
+    } else if (dist < d.holdDist * 0.55) {
+      u.x -= (dx / dist) * speed * 0.8 * dt;
+      u.y -= (dy / dist) * speed * 0.8 * dt;
+      u.moving = true;
     }
-    if (!u.castFire && u.castT <= 0) {
-      const bloom = u.bloomCd <= 0 ? crowd(world, u, d.flower.reach, d.flower.range) : null;
-      if (bloom) {
-        u.spell = 'flower';
-        u.spot = bloom;
-        u.castT = d.flower.castTime;
-        u.castFire = true;
-        u.bloomCd = rand(d.flower.cooldown[0], d.flower.cooldown[1]);
-      } else if (u.cdT <= 0 && dist <= d.range) {
-        const spot = crowd(world, u, d.vines.radius, d.range);
-        if (spot) {
-          u.spell = 'vines';
-          u.spot = spot;
-          u.castT = d.castTime;
-          u.castFire = true;
-        }
-      }
+    // the plants see to themselves: no stopping and no casting
+    if (u.vineCd <= 0) {
+      const spot = crowd(world, u, d.vines.radius, d.vines.range);
+      if (spot) {
+        stirVines(world, u, spot);
+        u.vineCd = rand(d.vines.cooldown[0], d.vines.cooldown[1]);
+      } else u.vineCd = 0.3;
     }
-  }
-  if (u.castFire && u.castT <= 0) {
-    u.castFire = false;
-    u.castFlash = 0.3;
-    if (u.spell === 'flower') {
-      sprout(world, u, u.spot);
-      u.cdT = Math.max(u.cdT, 0.6);
-    } else {
-      sendRoot(world, u, u.spot);
-      u.cdT = rand(d.cooldownMin, d.cooldownMax);
-    }
-  }
-  if (!t && !u.castFire) world.marchStep(u, dt, speed * 0.85);
+    if (u.trapCd <= 0) u.trapCd = setTraps(world, u) ? rand(d.trap.cooldown[0], d.trap.cooldown[1]) : 0.3;
+  } else world.marchStep(u, dt, speed * 0.85);
   if (u.moving) u.anim += dt * 7.3;
   u.pose = u.target || u.moving ? Math.min(1, u.pose + dt * 6) : Math.max(0, u.pose - dt * 5);
 }
@@ -267,82 +244,76 @@ function gripping(world, v, dt) {
   return true;
 }
 
-function tunnelling(world, r, dt) {
+// the soil cracking before vines come through it
+function stirring(world, r, dt) {
   r.age += dt;
-  const q = Math.min(1, r.age / r.time);
   r.crumb -= dt;
   if (r.crumb <= 0) {
-    r.crumb = 0.045;
-    const [x, y] = rootAt(r, q);
-    scatter(world, x, y + FEET, 2, 34, EARTH, 'earth');
+    r.crumb = 0.07;
+    scatter(world, r.x1 + rand(-11, 11), r.y1 + FEET + rand(-3, 3), 2, 30, EARTH, 'earth');
   }
-  if (q < 1) return true;
+  if (r.age < r.time) return true;
   erupt(world, r);
   return false;
 }
 
-// the wavy way a root takes, `q` of the way along
-function rootAt(r, q) {
-  const dx = r.x1 - r.x0;
-  const dy = r.y1 - r.y0;
-  const len = Math.hypot(dx, dy) || 1;
-  const sway = Math.sin(q * Math.PI * 3 + r.seed) * 5 * Math.sin(q * Math.PI);
-  return [r.x0 + dx * q - (dy / len) * sway, r.y0 + dy * q + (dx / len) * sway];
-}
-
-const BITE = 0.34; // seconds a lunge takes
-
-function blooming(world, f, dt) {
-  f.age += dt;
-  const m = f.spec;
-  if (f.age >= f.life) {
-    scatter(world, f.x, f.y - 6, 14, 55, PETALS, 'petal');
-    scatter(world, f.x, f.y, 8, 40, LEAVES);
-    return false;
-  }
-  if (f.age < 0.35) return true; // still coming up
-  f.cd -= dt;
-  if (f.bite !== null) {
-    const was = f.bite;
-    f.bite += dt;
-    // halfway through the lunge the jaws snap shut
-    if (was < BITE * 0.5 && f.bite >= BITE * 0.5) {
-      const o = f.prey;
-      if (o && reachable(o) && Math.hypot(o.x - f.x, o.y - f.y) <= m.reach + o.def.radius + 8) {
-        if (!o.def.noKnock) {
-          const away = Math.atan2(o.y - f.y, o.x - f.x);
-          o.kx += Math.cos(away) * m.knock;
-          o.ky += Math.sin(away) * m.knock * 0.7;
-        }
-        scatter(world, o.x, o.y - 4, 7, 55, PETALS, 'petal');
-        world.hurt(o, m.bite * rand(0.9, 1.1), o.x, o.y, undefined, f.owner);
-        if (world.sfx) world.sfx('smash', o.x);
+// One flytrap, from the first stir of the soil to the last of it going under. `age` runs: burrowing (till `rumble`),
+// coming up and gaping, the snap (at `snap`), chewing, and going down again (done at `gone`)
+function hunting(world, p, dt) {
+  p.age += dt;
+  if (p.age < 0) return true;
+  const m = p.spec;
+  const o = p.prey;
+  p.crumb -= dt;
+  if (p.age < m.rumble) {
+    // while it is still under the ground it keeps after them
+    if (o && reachable(o) && !o.swept) {
+      const tx = o.x - p.face * m.beside;
+      const ty = o.y + 0.6;
+      const dist = Math.hypot(tx - p.x, ty - p.y);
+      const step = Math.min(dist, m.burrow * dt);
+      const nx = p.x + ((tx - p.x) / (dist || 1)) * step;
+      const ny = p.y + ((ty - p.y) / (dist || 1)) * step;
+      if (dist > 0.5 && soil(world, nx, ny)) {
+        p.x = nx;
+        p.y = ny;
       }
     }
-    if (f.bite >= BITE) f.bite = null;
+    if (p.crumb <= 0) {
+      p.crumb = 0.07;
+      scatter(world, p.x + rand(-6, 6), p.y + FEET, 2, 28, EARTH, 'earth');
+    }
     return true;
   }
-  let prey = null;
-  let best = Infinity;
-  world.eachEnemyNear(f.side, f.x, f.y, m.reach + 18, (o) => {
-    if (!reachable(o)) return;
-    const dist = Math.hypot(o.x - f.x, o.y - f.y);
-    if (dist <= m.reach + o.def.radius && dist < best) {
-      best = dist;
-      prey = o;
-    }
-  });
-  if (prey) {
-    if (Math.abs(prey.x - f.x) > 2) f.face = prey.x > f.x ? 1 : -1;
-    f.look = Math.atan2(prey.y - f.y, prey.x - f.x);
-    if (f.cd <= 0) {
-      f.prey = prey;
-      f.bite = 0;
-      f.cd = m.every;
-    }
+  if (!p.risen) {
+    p.risen = true;
+    scatter(world, p.x, p.y + FEET, 12, 70, EARTH, 'earth');
+    if (world.sfx) world.sfx('whoosh', p.x);
   }
-  f.near = prey;
-  return true;
+  if (!p.snapped && p.age >= m.snap) {
+    p.snapped = true;
+    // the jaws close on whoever is in them: the one it came for, or else whoever is nearest
+    let got = o && reachable(o) && Math.hypot(o.x - p.x, o.y - p.y) <= m.reach + o.def.radius ? o : null;
+    if (!got) {
+      let best = Infinity;
+      world.eachEnemyNear(p.side, p.x, p.y, m.reach + 18, (q) => {
+        const dist = Math.hypot(q.x - p.x, q.y - p.y);
+        if (reachable(q) && dist <= m.reach + q.def.radius && dist < best) {
+          best = dist;
+          got = q;
+        }
+      });
+    }
+    if (got) {
+      p.bit = true;
+      scatter(world, got.x, got.y - 3, 9, 60, CHOMP);
+      world.hurt(got, m.bite * rand(0.9, 1.1), got.x, got.y, undefined, p.owner);
+    }
+    if (world.sfx) world.sfx(got ? 'smash' : 'hit', p.x);
+  }
+  if (p.age < m.gone) return true;
+  scatter(world, p.x, p.y + FEET, 6, 35, EARTH, 'earth');
+  return false;
 }
 
 // false once it has dropped to nothing
@@ -379,14 +350,14 @@ export function findWalls(world) {
 }
 
 export function stepDruidFx(world, dt) {
-  if (world.drRoots.length) world.drRoots = world.drRoots.filter((r) => tunnelling(world, r, dt));
+  if (world.drRoots.length) world.drRoots = world.drRoots.filter((r) => stirring(world, r, dt));
   if (world.drVines.length) world.drVines = world.drVines.filter((v) => gripping(world, v, dt));
-  if (world.drFlowers.length) world.drFlowers = world.drFlowers.filter((f) => blooming(world, f, dt));
+  if (world.drTraps.length) world.drTraps = world.drTraps.filter((p) => hunting(world, p, dt));
   if (world.drWalls.length) world.drWalls = world.drWalls.filter((w) => standing(world, w, dt));
   for (const b of world.drBits) {
     b.age += dt;
     if (b.y < b.floor || b.vy < 0) {
-      // leaves and petals flutter down; earth falls like a stone
+      // leaves flutter down; earth falls like a stone
       const light = b.kind !== 'earth';
       b.vy = light ? Math.min(b.vy + 220 * dt, 46) : b.vy + 330 * dt;
       b.vx *= light ? 0.95 : 0.985;
@@ -524,7 +495,9 @@ function mound(ctx, x, y, wide, grown) {
 export function drawVineUnit(ctx, dpr, item) {
   const { v, front } = item;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const up = v.going === null ? Math.min(1, spring(Math.min(1, v.age / 0.38))) : Math.max(0, 1 - v.going / 0.3);
+  // the two uprights shoot out of the ground first, and the bands wind round just behind them
+  const rise = Math.min(1, Math.max(0, (v.age - (front ? 0.14 : 0)) / 0.3));
+  const up = v.going === null ? rise * (2 - rise) : Math.max(0, 1 - v.going / 0.3);
   if (up <= 0.03) return;
   const x = v.x;
   const foot = v.y + FEET;
@@ -558,114 +531,197 @@ export function drawVineUnit(ctx, dpr, item) {
   }
 }
 
-// one half of the flower's mouth, hinged at the origin and opening away to one side. Its mouth faces +x
-function jaw(ctx, side, size) {
-  ctx.save();
-  ctx.scale(1, side);
-  // the teeth along its edge
-  ctx.fillStyle = '#fffbe8';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = FINE * 0.75;
-  for (let i = 0; i < 4; i++) {
-    const tx = (3.2 + i * 2.5) * size;
-    ctx.beginPath();
-    ctx.moveTo(tx - 1.15 * size, -0.2 * size);
-    ctx.lineTo(tx + 0.25 * size, 2.5 * size);
-    ctx.lineTo(tx + 1.25 * size, -0.2 * size);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
+// ---------------------------------------------------------------- the venus flytrap
+const smooth = (q) => {
+  const c = q < 0 ? 0 : q > 1 ? 1 : q;
+  return c * c * (3 - 2 * c);
+};
+const LOBE = 13; // how long each half of the trap is
+
+// Each half is seen from the side: a plump green clam shell lying along +x from the hinge, `side` being which way its
+// back bulges. Its free edge runs straight from hinge to tip and carries a row of long fine teeth; inside that edge is
+// as much of its red mouth as can be seen, more the wider it gapes
+function lobeShape(ctx, side) {
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.lineTo(13.6 * size, 0);
-  ctx.bezierCurveTo(14.6 * size, -5.6 * size, 7.4 * size, -9.4 * size, 1.4 * size, -6.4 * size);
-  ctx.quadraticCurveTo(-1.6 * size, -3.6 * size, 0, 0);
+  ctx.bezierCurveTo(0.4, side * 7.6, 10.4, side * 9.4, LOBE, side * 0.3);
+  ctx.quadraticCurveTo(LOBE * 0.52, -side * 0.5, 0, 0);
   ctx.closePath();
-  ctx.fillStyle = side > 0 ? '#e64f95' : '#ff77b4';
+}
+
+function lobe(ctx, side, gape) {
+  lobeShape(ctx, side);
+  ctx.fillStyle = side > 0 ? '#74ad32' : '#8cc63f';
   ctx.fill();
+  // a shine along its back
+  ctx.strokeStyle = 'rgba(214, 240, 142, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(3, side * 4.9);
+  ctx.quadraticCurveTo(7.4, side * 7.1, 10.6, side * 4.6);
+  ctx.stroke();
+  // the red inside
+  const deep = 5.4 * gape;
+  if (deep > 0.6) {
+    ctx.beginPath();
+    ctx.moveTo(0.9, side * 0.2);
+    ctx.bezierCurveTo(2, side * deep, 9.8, side * deep * 1.12, LOBE - 0.9, side * 0.4);
+    ctx.quadraticCurveTo(LOBE * 0.52, -side * 0.1, 0.9, side * 0.2);
+    ctx.closePath();
+    ctx.fillStyle = '#c4294a';
+    ctx.fill();
+    ctx.strokeStyle = '#7c1230';
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+    // the little trigger hairs
+    if (deep > 2.8) {
+      ctx.strokeStyle = '#5c0d1e';
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      for (const [x, y] of [[4, 0.55], [6.8, 0.66], [9.4, 0.5]]) {
+        ctx.moveTo(x, side * deep * y);
+        ctx.lineTo(x + 0.5, side * (deep * y - 1.6));
+      }
+      ctx.stroke();
+    }
+  }
+  lobeShape(ctx, side);
   ctx.strokeStyle = INK;
   ctx.lineWidth = EDGE;
   ctx.lineJoin = 'round';
   ctx.stroke();
-  // the soft lining along the inside, and freckles on the outside
-  ctx.strokeStyle = '#ffc9df';
-  ctx.lineWidth = 1.5 * size;
-  ctx.beginPath();
-  ctx.moveTo(1.8 * size, -1.3 * size);
-  ctx.lineTo(11.8 * size, -1.3 * size);
-  ctx.stroke();
-  ctx.fillStyle = '#ffe3ee';
-  for (const [dx, dy, r] of [[5, -5.6, 0.95], [8.8, -5, 0.75], [2.8, -3.9, 0.6]]) {
-    ctx.beginPath();
-    ctx.arc(dx * size, dy * size, r * size, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
-export function drawFlowerUnit(ctx, dpr, f) {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const grown = Math.max(0, Math.min(spring(Math.min(1, f.age / 0.45)), (f.life - f.age) / 0.35));
-  if (grown <= 0.03) return;
-  const foot = f.y + FEET + 1;
-  const face = f.face;
-  ctx.fillStyle = 'rgba(40, 42, 54, 0.2)';
-  ctx.beginPath();
-  ctx.ellipse(f.x, foot + 0.5, 11 * grown, 3.2 * grown, 0, 0, TAU);
-  ctx.fill();
-  // where its head is: swaying as it waits, flung at its prey as it bites
-  const sway = Math.sin(f.age * 3.2 + f.seed);
-  let hx = f.x + face * (3 + sway * 2.2) * grown;
-  let hy = foot - (21 + Math.cos(f.age * 3.2 + f.seed) * 1.2) * grown;
-  let aim = Math.sin(f.age * 2.1 + f.seed) * 0.12;
-  let gape = 0.34 + Math.sin(f.age * 4.4) * 0.1;
-  if (f.bite !== null && f.prey) {
-    const q = f.bite / BITE;
-    const out = Math.sin(Math.PI * Math.min(1, q));
-    const tx = clamp(f.prey.x - f.x, -f.spec.reach, f.spec.reach);
-    const ty = clamp(f.prey.y - 5 - (foot - 21), -16, 20);
-    hx += (f.x + tx * 0.72 - hx) * out;
-    hy += (foot - 21 + ty * 0.8 - hy) * out;
-    aim = clamp(Math.atan2(ty + 10, Math.abs(tx) + 6) * out, -0.5, 0.95);
-    gape = q < 0.5 ? 0.35 + q * 1.5 : 0.04;
-  } else if (f.near) gape = 0.5 + Math.sin(f.age * 9) * 0.12;
-  mound(ctx, f.x, foot, 9, Math.min(1, grown));
-  // broad leaves at its foot
-  for (const [angle, long, fill] of [[-2.75, 12, LEAVES[1]], [-0.4, 12.5, LEAVES[0]], [-2.2, 8.5, LEAVES[2]]]) {
-    drawLeaf(ctx, f.x, foot - 1.5, angle + sway * 0.06, long * grown, long * 0.36 * grown, fill, EDGE);
+// the teeth along one half's edge, reaching across toward the other half; the two rows are set between one another,
+// so that they lace together when it shuts
+function teeth(ctx, side) {
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 6; i++) {
+    const t = 0.2 + i * 0.135 + (side > 0 ? 0.065 : 0);
+    const x = LOBE * t;
+    const y = side * (0.5 - Math.sin(Math.PI * t) * 0.35);
+    const long = 4.3 - Math.abs(i - 2.5) * 0.36;
+    const tx = x + long * 0.5;
+    const ty = y - side * long * 0.86;
+    ctx.beginPath();
+    ctx.moveTo(x - 0.75, y);
+    ctx.quadraticCurveTo(x + 0.1, y - side * long * 0.5, tx, ty);
+    ctx.quadraticCurveTo(x + 1.2, y - side * long * 0.42, x + 0.75, y);
+    ctx.closePath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = FINE * 0.9;
+    ctx.stroke();
+    ctx.fillStyle = '#f1f7b8';
+    ctx.fill();
   }
-  const stem = tendril(ctx, [f.x, foot - 1, f.x - face * 9 * grown, foot - 9 * grown, hx - face * 11, hy + 8, hx - face * 3.5 * grown, hy + 0.5], 4.6 * grown, 1, STEM, 0.62);
-  if (stem.length) {
-    drawLeaf(ctx, stem[8][0], stem[8][1], face > 0 ? Math.PI + 0.5 : -0.5, 7 * grown, 2.6 * grown, LEAVES[0]);
-    thorn(ctx, stem[12], face, 0.8);
-  }
-  ctx.save();
-  ctx.translate(hx - face * 3.5 * grown, hy);
-  ctx.scale(face * grown, grown);
-  ctx.rotate(aim);
-  // a ruff of petals behind its head
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * (0.52 + (i / 6) * 0.96);
-    drawLeaf(ctx, 1, 0, a + Math.sin(f.age * 5 + i) * 0.05, 9.4, 3.2, i % 2 ? '#ffd23f' : '#ffb41f', FINE);
-  }
-  // the dark of its mouth
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.arc(0, 0, 11, -gape, gape);
-  ctx.closePath();
-  ctx.fillStyle = '#6a1236';
-  ctx.fill();
-  for (const side of [1, -1]) {
+}
+
+// the trap itself, pointing along +x from the hinge: `open` radians each half stands apart
+function trapHead(ctx, open) {
+  const gape = Math.min(1, 0.04 + open / 0.78);
+  for (const side of [-1, 1]) {
     ctx.save();
-    ctx.rotate(-side * gape);
-    jaw(ctx, side, 1.06);
+    ctx.rotate(side * open);
+    lobe(ctx, side, gape);
     ctx.restore();
   }
-  // two leafy tufts where the jaws join
-  drawLeaf(ctx, 0, 0, Math.PI - 0.5, 6, 2.4, LEAVES[1]);
-  drawLeaf(ctx, 0, 0, Math.PI + 0.5, 6, 2.4, LEAVES[0]);
-  ctx.restore();
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.rotate(side * open);
+    teeth(ctx, side);
+    ctx.restore();
+  }
+  // the knuckle where they hinge
+  ctx.beginPath();
+  ctx.arc(0.3, 0, 2, 0, TAU);
+  ctx.fillStyle = '#5f9e2e';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = FINE;
+  ctx.stroke();
+}
+
+export function drawTrapUnit(ctx, dpr, p) {
+  if (p.age < 0) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const m = p.spec;
+  const x = p.x;
+  const ground = p.y + FEET + 1;
+  const face = p.face;
+  const burrowing = p.age < m.rumble;
+  // how far out of the ground it is: up quickly, held there, and down again at the end. It never comes right out
+  const up = burrowing ? 0 : Math.min(spring(Math.min(1, (p.age - m.rumble) / 0.24)), 1 - smooth((p.age - (m.gone - 0.4)) / 0.34));
+  // the broken ground: it heaves while the thing is under it, and settles when it has gone
+  const heave = burrowing ? smooth(p.age / 0.16) : Math.min(1, (m.gone - p.age) / 0.14);
+  if (heave <= 0.02) return;
+  const jolt = burrowing ? Math.sin(p.age * 48 + p.seed) * 0.9 : 0;
+  ctx.fillStyle = '#4a2e18';
+  ctx.beginPath();
+  ctx.ellipse(x + jolt, ground, 8.6 * heave, 3 * heave, 0, 0, TAU);
+  ctx.fill();
+  if (up > 0.02) {
+    // the gape as it rises, the snap, and a couple of chews
+    const wide = 0.92 * smooth((p.age - m.rumble) / (m.snap - m.rumble - 0.12));
+    const shut = smooth((p.age - (m.snap - 0.09)) / 0.09);
+    const chew = p.snapped ? Math.max(0, Math.sin((p.age - m.snap) * 19)) * 0.13 * Math.max(0, 1 - (p.age - m.snap) / 0.45) : 0;
+    const open = wide * (1 - shut) + 0.03 + chew;
+    // it leans at them, and throws itself forward as it snaps
+    const lunge = Math.sin(Math.PI * smooth((p.age - (m.snap - 0.14)) / 0.32));
+    const lean = -Math.PI / 2 + face * (0.34 + 0.62 * lunge) + Math.sin(p.age * 11 + p.seed) * 0.04;
+    const high = 7.5 * up + lunge * 1.6;
+    const hx = x + face * (0.8 + lunge * 3.4) * up;
+    const hy = ground - high;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - 40, ground - 60, 80, 60); // (whatever is below the ground is not to be seen)
+    ctx.clip();
+    // a couple of the flat leaves it grows from, coming up with it
+    for (const [angle, long] of [[-2.62, 11], [-0.52, 11.5]]) {
+      drawLeaf(ctx, x, ground + 2.5 - up * 2, angle, long * Math.min(1, up), 3.5 * Math.min(1, up), '#5f9e2e', EDGE);
+    }
+    // its stalk: short, broad and flat
+    tendril(ctx, [x - face * 2.2, ground + 6, x - face * 4, ground - high * 0.35, hx - face * 2.4, hy + high * 0.45, hx, hy + 0.6], 5.4 * Math.min(1, up), 1, '#5f9e2e', 0.7);
+    ctx.translate(hx, hy);
+    ctx.rotate(lean);
+    const size = Math.min(1.06, 0.45 + 0.55 * up) * m.size;
+    ctx.scale(size, size * face);
+    trapHead(ctx, open);
+    ctx.restore();
+  }
+  // broken earth heaped round the near side of the hole, over the foot of the stalk: a ragged row of clods
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = FINE;
+  ctx.lineJoin = 'round';
+  for (const [dx, dy, wide, high, turn] of [[-9, 0.4, 2.6, 1.8, 0.5], [8.8, 0.2, 2.8, 1.9, -0.3], [-5.4, 2, 3.4, 2.3, -0.4], [5.2, 2.1, 3.2, 2.2, 0.7], [-0.4, 2.9, 4, 2.4, 0.15]]) {
+    ctx.beginPath();
+    for (let n = 0; n < 6; n++) {
+      const a = turn + (n / 6) * TAU;
+      const far = n % 2 ? 0.82 : 1.12;
+      const px = x + jolt + (dx + Math.cos(a) * wide * far) * heave;
+      const py = ground + (dy + Math.sin(a) * high * far) * heave;
+      if (n) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = dy > 1 ? '#96683f' : '#7d542f';
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (burrowing) {
+    // the soil humped up, with cracks running through it
+    mound(ctx, x + jolt, ground + 1.5, 9 * heave, 0.75 + 0.25 * smooth(p.age / m.rumble));
+    ctx.strokeStyle = '#3a2412';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      ctx.moveTo(x + jolt, ground - 1.2);
+      ctx.lineTo(x + jolt + side * 4 * heave, ground + 0.2);
+      ctx.lineTo(x + jolt + side * 6.4 * heave, ground - 1.4);
+      ctx.lineTo(x + jolt + side * 10 * heave, ground + 0.8);
+    }
+    ctx.stroke();
+  }
 }
 
 const CLUMP = [[-3, -17, -0.9], [4, -14, -0.2], [-4, -9, -2.5], [3.5, -6, 0.35], [-3.5, -1, 2.9], [4, 2, 0.15], [-4.5, 7, -2.8], [3, 9, 0.7], [-1, 14, 2.2], [1, -11, -1.6], [-1, -4, -2], [1.5, 4.5, -0.8], [0, 11, 1.3], [0, -19, -1.57]];
@@ -732,7 +788,7 @@ export function drawWallUnit(ctx, dpr, w) {
   ctx.restore();
 }
 
-// under the units: roots racing along beneath the ground, heaving it up behind them
+// under the units: the ground cracking open where vines are about to come through
 export function drawDruidGround(ctx, world) {
   if (!world.drRoots || !world.drRoots.length) return;
   ctx.save();
@@ -740,29 +796,36 @@ export function drawDruidGround(ctx, world) {
   ctx.lineJoin = 'round';
   for (const r of world.drRoots) {
     const q = Math.min(1, r.age / r.time);
-    const pts = [];
-    for (let i = 0; i <= 22; i++) {
-      const [x, y] = rootAt(r, (i / 22) * q);
-      pts.push([x, y + FEET]);
-    }
-    for (const [colour, wide] of [[INK, 4.6 + FINE * 2], ['#96683f', 4.6], ['#c3905c', 1.5]]) {
+    const x = r.x1;
+    const y = r.y1 + FEET;
+    // cracks running out from the middle
+    for (const [colour, wide] of [['rgba(86, 56, 30, 0.6)', 0.9]]) {
       ctx.strokeStyle = colour;
       ctx.lineWidth = wide;
       ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      for (let n = 0; n < 7; n++) {
+        const a = r.seed + (n / 7) * TAU;
+        const far = r.spec.radius * (0.34 + (n % 3) * 0.1) * Math.min(1, q * 1.5);
+        ctx.moveTo(x, y);
+        for (let i = 1; i <= 3; i++) {
+          const bend = a + (i % 2 ? 0.28 : -0.22);
+          ctx.lineTo(x + Math.cos(bend) * far * (i / 3), y + Math.sin(bend) * far * (i / 3) * 0.5);
+        }
+      }
       ctx.stroke();
     }
-    // sprigs poking out of it as it goes, and the heave at its head
-    for (let i = 4; i < pts.length - 2; i += 5) {
-      drawLeaf(ctx, pts[i][0], pts[i][1], -Math.PI / 2 + (i % 2 ? 0.7 : -0.7), 4.4, 1.7, LEAVES[i % 2 ? 0 : 2]);
+    mound(ctx, x, y, 11, q);
+    // and little shoots already poking through
+    for (let n = 0; n < 5; n++) {
+      const a = r.seed + n * 2.4;
+      const far = r.spec.radius * 0.62;
+      drawLeaf(ctx, x + Math.cos(a) * far, y + Math.sin(a) * far * 0.5, -Math.PI / 2 + Math.cos(a) * 0.6, 5.5 * Math.max(0, q - 0.35), 2 * Math.max(0, q - 0.35), LEAVES[n % 2 ? 0 : 2]);
     }
-    const [hx, hy] = pts[pts.length - 1];
-    mound(ctx, hx, hy + 0.5, 7, 1);
   }
   ctx.restore();
 }
 
-// over the units: leaves, petals and crumbs of earth
+// over the units: leaves and crumbs of earth
 export function drawDruidAir(ctx, world) {
   if (!world.drBits || !world.drBits.length) return;
   ctx.save();
@@ -771,7 +834,7 @@ export function drawDruidAir(ctx, world) {
     if (b.kind === 'earth') {
       ctx.fillStyle = b.colour;
       ctx.fillRect(b.x - b.size * 0.4, b.y - b.size * 0.4, b.size * 0.8, b.size * 0.8);
-    } else drawLeaf(ctx, b.x, b.y, b.turn, b.size * (b.kind === 'petal' ? 1.7 : 2), b.size * (b.kind === 'petal' ? 0.85 : 0.68), b.colour, FINE * 0.65);
+    } else drawLeaf(ctx, b.x, b.y, b.turn, b.size * 2, b.size * 0.68, b.colour, FINE * 0.65);
   }
   ctx.restore();
 }

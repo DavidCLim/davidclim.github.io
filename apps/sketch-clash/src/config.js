@@ -651,22 +651,24 @@ export const GENIE = {
   // gets through
   sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
-// The Druid (druid.js): a wizard of plants. Vines that grab and hold, a great flower that snaps, and a wall of leaves.
+// The Druid (druid.js): a wizard of plants, who never has to cast: they come up out of the ground for him. Vines that
+// grab and hold, venus flytraps that burst up, bite and go back under, and a wall of leaves.
 export const DRUID = {
-  kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150,
-  cooldownMin: 3.2, cooldownMax: 4, castTime: 0.6, egg: true,
-  // grabbing vines. speed: how fast the root runs; radius: how far round where it comes up they reach; most: how many
-  // they hold; hold: seconds; every / damage: their squeezing; lash: to one too strong to hold; again: seconds before
-  // vines can take the same one
-  vines: { speed: 300, radius: 37, most: 5, hold: 2.2, every: 0.5, damage: 12, lash: 14, again: 1.6 },
-  // the snapping flower. first / cooldown: seconds before his first and between them; range: how far off he can plant
-  // it; most: how many of his can stand at once; life: seconds; reach: how far it can bite; every: seconds between
-  // bites; bite: damage
-  flower: { first: 1.6, cooldown: [7, 8.5], castTime: 0.7, range: 215, most: 2, life: 7, reach: 34, every: 0.95, bite: 32, knock: 120 },
+  kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150, egg: true,
+  // grabbing vines. first / cooldown: seconds before the first and between them; range: how far off; warn: seconds the
+  // ground cracks before they come through; radius: how far round that they reach; most: how many they hold; hold:
+  // seconds; every / damage: their squeezing; lash: to one too strong to hold; again: seconds before vines can take the
+  // same one
+  vines: { first: 1.2, cooldown: [4.4, 5.2], range: 220, warn: 0.34, radius: 37, most: 4, hold: 2.2, every: 0.5, damage: 12, lash: 14, again: 2.4 },
+  // venus flytraps. first / cooldown; range: how far off he can send them; count: how many at a time; beside: how far to
+  // one side of their prey they come up; rumble / snap / gone: seconds till it breaks the surface, till the jaws shut,
+  // and till it is under again; burrow: how fast it can follow while underground; reach: how near its prey must still be
+  // when it snaps; bite: damage; size: how big it is drawn
+  trap: { first: 0.7, cooldown: [3.1, 3.9], range: 215, count: 2, beside: 8, rumble: 0.34, snap: 0.78, gone: 1.6, burrow: 70, reach: 17, bite: 36, size: 1.08 },
   // the leaf wall. near: it springs up when an enemy is this close (or he is hit); ahead: how far in front of him; half:
   // how far it reaches up and down the field; hp: what it takes to flatten it; thorns / every / prick / knock: what it
   // does to whoever pushes against it
-  wall: { near: 90, cooldown: 7.5, ahead: 17, half: 22, hp: 240, life: 4.2, thorns: 9, every: 0.5, prick: 6, knock: 150 },
+  wall: { near: 90, cooldown: 8.5, ahead: 17, half: 22, hp: 180, life: 4.2, thorns: 9, every: 0.5, prick: 6, knock: 150 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
