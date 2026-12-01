@@ -1,19 +1,19 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=303';
-import { buildCreatureArt } from './creatures.js?v=303';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=303';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=303';
-import { WaterLayer } from './water.js?v=303';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=303';
-import { Sfx } from './sfx.js?v=303';
-import { World } from './world.js?v=303';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=303';
-import { buildUnitArt, drawDrop } from './art_units.js?v=303';
-import { drawGibbonHatWorn } from './gibbon.js?v=303';
-import { drawGatorHatWorn } from './gator.js?v=303';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=303';
-import { drawRabbitUnit } from './magician.js?v=303';
-import { drawTwisterUnit } from './genie.js?v=303';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=303';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=304';
+import { buildCreatureArt } from './creatures.js?v=304';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=304';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=304';
+import { WaterLayer } from './water.js?v=304';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=304';
+import { Sfx } from './sfx.js?v=304';
+import { World } from './world.js?v=304';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=304';
+import { buildUnitArt, drawDrop } from './art_units.js?v=304';
+import { drawGibbonHatWorn } from './gibbon.js?v=304';
+import { drawGatorHatWorn } from './gator.js?v=304';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=304';
+import { drawRabbitUnit } from './magician.js?v=304';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=304';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=304';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1196,10 +1196,10 @@ function drawAfloat(u) {
   u.y = y;
 }
 
-// Sinking in the Genie's quicksand: drawn that much lower, with whatever is under the sand hidden, and the sand heaped
-// round them where they go in
+// Sinking in the Genie's quicksand: drawn that much lower, with whatever is under the sand hidden, and sand banked
+// softly round them where they go in
 function drawSunk(u) {
-  const deep = (u.sunk || 0) * Math.min(9, 4 + (u.def.radius || 6) * 0.55);
+  const deep = (u.sunk || 0) * Math.min(7.5, 2.6 + (u.def.radius || 6) * 0.45);
   const line = u.y + FEET - 0.5;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1212,19 +1212,7 @@ function drawSunk(u) {
   u.y = y;
   ctx.restore();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const wide = 5.4 + (u.def.radius || 6) * 0.5;
-  ctx.fillStyle = '#e0ad52';
-  ctx.strokeStyle = '#6e4516';
-  ctx.lineWidth = 0.56;
-  ctx.beginPath();
-  ctx.ellipse(u.x, line, wide, wide * 0.18, 0, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = '#ffe9ae';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.ellipse(u.x, line + 0.3, wide * 0.68, wide * 0.13, 0, (u.sunk || 0) * 3 + world.clock * 7, (u.sunk || 0) * 3 + world.clock * 7 + 3.6);
-  ctx.stroke();
+  drawSandLip(ctx, u.x, line, 5.6 + (u.def.radius || 6) * 0.55, u.sunk || 0, world.clock + (u.id || 0));
   if (u.dazed > 0) drawDazeStars(u);
 }
 
@@ -1580,10 +1568,10 @@ function render() {
       continue;
     }
     if (u.twister) {
-      drawTwisterUnit(ctx, dpr, u);
+      drawTwisterUnit(ctx, dpr, u, world.gnTwisters.length);
       continue;
     }
-    if (u.team && !u.buried) {
+    if (u.team && !u.buried && !u.mired && !u.swept) {
       ctx.setTransform(dpr, 0, 0, dpr, u.x * dpr, (u.y + FEET + 1) * dpr);
       const rs = u.def.ring || 1;
       if (rs !== 1) ctx.scale(rs, rs * 0.85);

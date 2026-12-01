@@ -1,23 +1,23 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=303';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=303';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=303';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=303';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=303';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=303';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=303';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=303';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=303';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=303';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=303';
-import { drawMalfAir, limpPose } from './malf.js?v=303';
-import { drawShieldAir } from './shield.js?v=303';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=303';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=303';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=303';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=303';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=303';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=303';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=303';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=304';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=304';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=304';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=304';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=304';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=304';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=304';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=304';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=304';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=304';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=304';
+import { drawMalfAir, limpPose } from './malf.js?v=304';
+import { drawShieldAir } from './shield.js?v=304';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=304';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=304';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=304';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=304';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=304';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=304';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=304';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2658,8 +2658,8 @@ function drawGenie(ctx, dpr, sprites, u) {
     const grown = Math.max(0, Math.min(1, (p - 0.12) / 0.8));
     genieHand(ctx, A, 34 - Math.cos(spin) * 12 * eased, 2 - Math.sin(spin) * 10 * eased, Math.PI - spin * 0.15 + 0.3);
     if (grown > 0.05) {
-      botGlow(ctx, 36 * K, 1 * K, (11 + 14 * grown) * K, '255, 208, 110', 0.6);
-      drawFunnel(ctx, 36 * K, 11 * K, grown, clock * 1.5, 8.5);
+      botGlow(ctx, 36 * K, 1 * K, (11 + 14 * grown) * K, '240, 194, 134', 0.5);
+      drawFunnel(ctx, 36 * K, 12 * K, grown, clock * 1.5, 11);
     }
     genieHand(ctx, A, 34 + Math.cos(spin) * 12 * eased, 2 + Math.sin(spin) * 10 * eased, spin * 0.15 - 0.3);
   } else if (casting) {
@@ -2667,7 +2667,7 @@ function drawGenie(ctx, dpr, sprites, u) {
     const lift = p < 0.7 ? Math.min(1, p / 0.35) : 1 - (p - 0.7) / 0.3 * 2;
     const y = 8 - lift * 26;
     for (const side of [-1, 1]) {
-      botGlow(ctx, side * 27 * K, y * K, (9 + 8 * p) * K, '255, 200, 90', 0.7);
+      botGlow(ctx, side * 27 * K, y * K, (9 + 8 * p) * K, '236, 180, 118', 0.7);
       genieHand(ctx, A, side * 27, y, side > 0 ? -1 : Math.PI + 1);
     }
   } else if (flash > 0.01) {
