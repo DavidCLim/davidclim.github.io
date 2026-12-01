@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=325';
-import { makeLayer, rr, OUT } from './sprites.js?v=325';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=325';
-import { drawOrb } from './gravity.js?v=325';
+import { TAU, K } from './config.js?v=326';
+import { makeLayer, rr, OUT } from './sprites.js?v=326';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=326';
+import { drawOrb } from './gravity.js?v=326';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1078,7 +1078,9 @@ export function drawGenieKnotWorn(g) {
 // An old moss wizard, in the Wizard's build: a warm tan egg with a long mossy beard and moustache, bushy brows, and a
 // weathered brown hat with a bent tip and vines wound round it. His staff is a gnarled root that curls over at the top.
 // (He wears an earthy brown cape, drawn live behind him.)
-const DRUID = { skin: '#d3a26c', shade: '#9c6c40', hat: '#7d5433', hatDeep: '#4e321d', wood: '#8a5c36', woodLite: '#c49560', vine: '#4f8f2a', vineLite: '#86c445', leaf: '#55a638', pale: '#8fd04c', moss: '#8aa63a', mossLite: '#b2c957', mossDeep: '#5f7527' };
+// (the colours are set well apart: light skin under a near-black hat, bright vines on it, and a deep green beard with a
+// lime moustache and brows)
+const DRUID = { skin: '#fbd29a', shade: '#d6975a', hat: '#4b2a18', hatDeep: '#241106', wood: '#6b3c1b', woodLite: '#e8ad62', vine: '#5ccc1f', vineLite: '#d2fb62', leaf: '#35b836', pale: '#bdf23a', moss: '#2f7d2c', mossLite: '#cdef4c', mossDeep: '#154d17' };
 
 function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
   g.save();
@@ -2072,7 +2074,7 @@ export function buildEggArt() {
       bite: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], 'bite')),
     },
     druid: {
-      feet: feetSet('#5a3a20'),
+      feet: feetSet('#2c170a'),
       // (room above for his hat and the top of his staff)
       torso: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),

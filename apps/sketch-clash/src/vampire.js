@@ -6,10 +6,10 @@
 //               still lose by it). His wings shield him from everyone else meanwhile. Then they snap open and he lets
 //               them drop. With one enemy alone he takes less, waits longer before the next, and they soon shake off the
 //               swoon and fight him while he hangs on
-import { TAU, K, FEET } from './config.js?v=325';
-import { WALL, WATER } from './terrain.js?v=325';
-import { interrupt, tooHeavy } from './bubble.js?v=325';
-import { popLamp } from './genie.js?v=325';
+import { TAU, K, FEET } from './config.js?v=326';
+import { WALL, WATER } from './terrain.js?v=326';
+import { interrupt, tooHeavy } from './bubble.js?v=326';
+import { popLamp } from './genie.js?v=326';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

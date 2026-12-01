@@ -571,11 +571,11 @@ export const CHEETAH = {
 // The Vampire (vampire.js): he bursts into bats to be gone from harm and to drop in behind an enemy, and up close draws
 // the life out of them to heal himself.
 export const VAMPIRE = {
-  kind: 'vampire', hp: 150, ...BODY, speed: 42, sight: 400, holdDist: 52, egg: true,
+  kind: 'vampire', hp: 142, ...BODY, speed: 42, sight: 400, holdDist: 52, egg: true,
   // the bats. first / cooldown: seconds before his first flight and between them; range: how far off the prey may be;
   // burst / form: seconds to break up and to come together; speed: of the flock; least / most: shortest and longest
   // flight; behind: how far beyond the prey he turns up; flee: below this much of his health a knock breaks off a drink
-  bats: { first: 0.4, cooldown: [3.4, 4.1], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.5, swoop: { burst: 0.08, least: 0.16, most: 0.3, form: 0.12 } },
+  bats: { first: 0.9, cooldown: [3.7, 4.4], range: 340, burst: 0.18, speed: 235, least: 0.5, most: 1.05, form: 0.2, behind: 26, flee: 0.5, swoop: { burst: 0.08, least: 0.16, most: 0.3, form: 0.12 } },
   // swoop: the quick flit round to someone's back (burst, shortest and longest, form), when he is already near
   // the bite. near: how close before he goes in; gap / lift: where he is, back of and above them, while his fangs are
   // in; reach: how far off they can get before it breaks; chomp: what the bite itself takes; every / damage: how often
@@ -585,7 +585,7 @@ export const VAMPIRE = {
   // (or fewer), the second with `crowd[1]` or more; company: how near they count. With none that near,
   // the one he bites is alone: he drinks only `alone` of it, waits `wait` seconds longer for the next, and after
   // `struggle` seconds they shake off the swoon
-  bite: { near: 74, gap: 9.6, lift: 5.2, reach: 30, chomp: 22, every: 0.25, damage: 17, time: 1.5, heal: 0.24, reel: 0.3, cooldown: [1.4, 1.8], shield: [1, 0.15], crowd: [2, 5], company: 150, alone: 0.55, wait: 1.8, struggle: 0.6 },
+  bite: { near: 74, gap: 9.6, lift: 5.2, reach: 30, chomp: 22, every: 0.25, damage: 17, time: 1.5, heal: 0.2, reel: 0.3, cooldown: [1.8, 2.2], shield: [1, 0.15], crowd: [2, 5], company: 150, alone: 0.54, wait: 2.1, struggle: 0.5 },
 };
 
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
