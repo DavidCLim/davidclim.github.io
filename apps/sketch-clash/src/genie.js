@@ -6,9 +6,9 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=309';
-import { WALL } from './terrain.js?v=309';
-import { interrupt, tooHeavy } from './bubble.js?v=309';
+import { TAU, K, FEET } from './config.js?v=310';
+import { WALL } from './terrain.js?v=310';
+import { interrupt, tooHeavy } from './bubble.js?v=310';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -23,7 +23,7 @@ export function resetGenieFx(world) {
 }
 
 function dust(world, x, y, n, wide) {
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < Math.ceil(n / 2); i++) {
     const a = rand(0, TAU);
     world.gnDust.push({ x: x + Math.cos(a) * wide * rand(0.15, 0.7), y: y + FEET + Math.sin(a) * wide * 0.25, vx: Math.cos(a) * rand(12, 32), vy: Math.sin(a) * 8 - rand(3, 12), age: 0, life: rand(0.35, 0.75), size: rand(2, 4), deep: i % 3 === 0 });
   }
@@ -137,7 +137,7 @@ function castTornado(world, u, t) {
   const y = u.y;
   world.gnTwisters.push({ twister: true, x, y, ang: Math.atan2(t.y - y, t.x - x), age: 0, aim: null, think: 0, puff: 0, held: [], side: u.side, owner: u, spec: m });
   dust(world, x, y, 12, 24);
-  spray(world, x, y + FEET - 4, 18, 90);
+  spray(world, x, y + FEET - 4, 9, 90);
   if (world.sfx) world.sfx('whoosh', x);
 }
 
@@ -145,7 +145,7 @@ function castPit(world, u, spot) {
   const m = u.def.quicksand;
   world.gnPits.push({ x: clamp(spot.x, 12, world.w - 12), y: clamp(spot.y, 20, world.h - 14), age: 0, tick: 0.2, held: new Map(), side: u.side, owner: u, spec: m, turn: rand(0, TAU) });
   dust(world, spot.x, spot.y, 14, m.radius);
-  spray(world, spot.x, spot.y + FEET - 3, 14, 62);
+  spray(world, spot.x, spot.y + FEET - 3, 7, 62);
   if (world.sfx) world.sfx('slam', spot.x);
 }
 
@@ -154,7 +154,7 @@ function raiseRing(world, u) {
   u.sandT = m.time;
   u.sandBeat = 0;
   dust(world, u.x, u.y, 14, m.radius);
-  spray(world, u.x, u.y - 2, 18, 95);
+  spray(world, u.x, u.y - 2, 9, 95);
   if (world.sfx) world.sfx('whoosh', u.x);
 }
 
@@ -162,7 +162,7 @@ function raiseRing(world, u) {
 export function sandSoak(world, u, dmg, x, y, kind) {
   if (!(u.sandT > 0)) return dmg;
   const shot = kind === 'bullet' || kind === 'arrow' || kind === 'snipe';
-  spray(world, x + rand(-3, 3), (y ?? u.y) - 2, shot ? 4 : 6, 55);
+  spray(world, x + rand(-3, 3), (y ?? u.y) - 2, shot ? 2 : 3, 55);
   return shot ? 0 : dmg * u.def.sandring.soften;
 }
 
@@ -182,7 +182,7 @@ function stepRing(world, u, dt) {
       o.kx += (dx / dist) * m.knock;
       o.ky += (dy / dist) * m.knock * 0.7;
     }
-    spray(world, o.x, o.y - 2, 5, 50);
+    spray(world, o.x, o.y - 2, 3, 50);
     world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'magic', u);
   });
 }
@@ -284,7 +284,7 @@ function fling(world, w, h) {
     o.ky = Math.sin(a) * m.fling * 0.65;
   }
   dust(world, o.x, o.y, 5, 9);
-  spray(world, o.x, o.y - 6, 8, 70);
+  spray(world, o.x, o.y - 6, 4, 70);
   world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'magic', w.owner);
 }
 
@@ -377,9 +377,9 @@ function whirl(world, w, dt) {
   if (ending) {
     // it blows apart
     dust(world, w.x, w.y, 18, 30);
-    spray(world, w.x, w.y - 10, 24, 120);
-    spray(world, w.x, w.y - 34, 16, 100);
-    spray(world, w.x, w.y - 60, 12, 90);
+    spray(world, w.x, w.y - 10, 12, 120);
+    spray(world, w.x, w.y - 34, 8, 100);
+    spray(world, w.x, w.y - 60, 6, 90);
     return false;
   }
   return true;
@@ -479,8 +479,8 @@ export function stepGenieFx(world, dt) {
 }
 
 // ---------------------------------------------------------------- drawing
-// All of his sand is made the same way: soft clouds with no edges, a few broad streaks showing which way it is moving,
-// and a scattering of little grains in five shades. Nothing is outlined. Every grain follows its own steady path, worked out
+// All of his sand is made the same way, and kept very plain: soft shapes with no hard edges, a few broad bands showing
+// which way it is moving, and a few little grains in five shades. Nothing is outlined. Every grain follows its own steady path, worked out
 // from its number and the time, so that none of it flickers
 const TONES = ['#a8693f', '#c4854f', '#dc9f66', '#eebb80', '#fbd9a6'];
 const SAND = { deep: '154, 96, 54', shade: '190, 126, 78', body: '220, 162, 104', light: '240, 194, 134', pale: '253, 226, 182' };
@@ -559,69 +559,26 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // a haze of fine sand hanging round it
-  const hazes = detail < 0.5 ? 5 : 7;
-  for (let i = 0; i <= hazes; i++) {
-    const l = at(i / hazes);
-    cloud(ctx, l.cx, l.cy, l.rx * 1.7 + 3 * k, l.rx * 0.55 + 7 * k, SAND.light, 0.3);
-  }
-
-  // one loose coil winding round it, standing well off the stem: first the halves that pass behind
-  const coil = (front) => {
-    const from = 0.04;
-    const to = 0.7;
-    const turns = 3;
-    const N = turns * (detail < 0.5 ? 18 : 24);
-    const thin = new Path2D();
-    const thick = new Path2D();
-    let last = null;
-    for (let i = 0; i <= N; i++) {
-      const s = i / N;
-      const l = at(from + (to - from) * s);
-      const a = t * 7.5 - s * turns * TAU;
-      const R = l.rx + (4.8 + 5 * Math.sin(Math.PI * s)) * k;
-      const here = [l.cx + Math.cos(a) * R, l.cy + Math.sin(a) * R * 0.3, Math.sin(a) >= 0];
-      if (last && here[2] === front && last[2] === front) {
-        const path = Math.sin(Math.PI * s) > 0.6 ? thick : thin;
-        path.moveTo(last[0], last[1]);
-        path.lineTo(here[0], here[1]);
-      }
-      last = here;
-    }
-    const seen = front ? 1 : 0.55;
-    for (const [rgb, alpha, narrow, wide] of [[SAND.shade, 0.55, 2.2, 3.3], [SAND.light, 0.95, 1.3, 2.3]]) {
-      ctx.strokeStyle = `rgba(${rgb}, ${alpha * seen})`;
-      ctx.lineWidth = narrow * k;
-      ctx.stroke(thin);
-      ctx.lineWidth = wide * k;
-      ctx.stroke(thick);
-    }
-  };
-  coil(false);
-
   // the body of it: a soft outer skin, then the thick of it, lit from the upper left
   const shape = (swell) => {
     ctx.beginPath();
-    for (let i = 0; i <= 22; i++) {
-      const l = at(i / 22);
-      const rag = 1 + Math.sin(i * 2.3 - t * 11) * 0.07;
-      if (i) ctx.lineTo(l.cx - l.rx * swell * rag, l.cy);
-      else ctx.moveTo(l.cx - l.rx * swell * rag, l.cy);
+    for (let i = 0; i <= 18; i++) {
+      const l = at(i / 18);
+      if (i) ctx.lineTo(l.cx - l.rx * swell, l.cy);
+      else ctx.moveTo(l.cx - l.rx * swell, l.cy);
     }
     const lid = at(1);
     ctx.ellipse(lid.cx, lid.cy, lid.rx * swell, lid.rx * 0.2 * swell, 0, Math.PI, TAU);
-    for (let i = 21; i >= 0; i--) {
-      const l = at(i / 22);
-      const rag = 1 + Math.sin(i * 1.9 - t * 9 + 2) * 0.07;
-      ctx.lineTo(l.cx + l.rx * swell * rag, l.cy);
+    for (let i = 17; i >= 0; i--) {
+      const l = at(i / 18);
+      ctx.lineTo(l.cx + l.rx * swell, l.cy);
     }
     ctx.closePath();
   };
   const across = (a) => {
     const gr = ctx.createLinearGradient(x - 26 * k, 0, x + 26 * k, 0);
     gr.addColorStop(0, `rgba(${SAND.body}, ${a})`);
-    gr.addColorStop(0.36, `rgba(${SAND.light}, ${a})`);
-    gr.addColorStop(0.66, `rgba(${SAND.body}, ${a})`);
+    gr.addColorStop(0.4, `rgba(${SAND.light}, ${a})`);
     gr.addColorStop(1, `rgba(${SAND.shade}, ${a})`);
     return gr;
   };
@@ -629,102 +586,50 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1) {
   ctx.fillStyle = across(0.3);
   ctx.fill();
   shape(1);
-  ctx.fillStyle = across(0.86);
+  ctx.fillStyle = across(0.9);
   ctx.fill();
 
-  // streaks of sand racing round the face of it
-  const dark = [new Path2D(), new Path2D()];
-  const pale = [new Path2D(), new Path2D()];
-  const streaks = fine ? Math.round(22 * (0.55 + 0.45 * detail)) : 8;
-  for (let n = 0; n < streaks; n++) {
-    const q = frac(n * 0.618 + t * (0.05 + (n % 4) * 0.018));
+  // a few broad bands going round it, climbing as it spins, light and dark by turns
+  const bands = fine ? 9 : 4;
+  for (let n = 0; n < bands; n++) {
+    const q = frac(n / bands + t * 0.16);
     const l = at(q);
-    const rx = l.rx * (0.76 + hash(n) * 0.36);
-    const ry = rx * 0.22 + 0.8 * k;
-    const a = frac((n * 2.4 + t * (7 + (n % 5))) / TAU) * TAU;
-    const long = 0.7 + hash(n + 9) * 1.5;
-    // (only what is on the near side of it)
+    const rx = l.rx * 0.96;
+    const a = frac((n * 2.4 + t * 6.5) / TAU) * TAU - 2.5;
+    // (only what is on the near side of it, and each fading away at the foot and the top)
     const from = Math.max(a, 0);
-    const to = Math.min(a + long, Math.PI);
-    if (to - from < 0.12) continue;
-    const path = (n % 5 < 2 ? dark : pale)[n % 2];
-    const drop = (hash(n + 21) - 0.5) * 2.4 * k;
-    path.moveTo(l.cx + Math.cos(from) * rx, l.cy + drop + Math.sin(from) * ry);
-    path.ellipse(l.cx, l.cy + drop, rx, ry, 0, from, to);
+    const to = Math.min(a + 2.5, Math.PI);
+    if (to - from < 0.15) continue;
+    const see = Math.min(1, Math.sin(Math.PI * q) * 2.2);
+    ctx.strokeStyle = n % 2 ? `rgba(${SAND.pale}, ${see})` : `rgba(${SAND.deep}, ${0.55 * see})`;
+    ctx.lineWidth = (2 + 1.4 * q) * k;
+    ctx.beginPath();
+    ctx.ellipse(l.cx, l.cy, rx, rx * 0.22 + 0.8 * k, 0, from, to);
+    ctx.stroke();
   }
-  [[dark, `rgba(${SAND.deep}, 0.42)`, `rgba(${SAND.shade}, 0.75)`], [pale, `rgba(${SAND.pale}, 0.9)`, `rgba(${SAND.light}, 0.95)`]].forEach(([paths, one, two]) => {
-    ctx.strokeStyle = one;
-    ctx.lineWidth = 1.5 * k;
-    ctx.stroke(paths[0]);
-    ctx.strokeStyle = two;
-    ctx.lineWidth = 2.3 * k;
-    ctx.stroke(paths[1]);
-  });
 
-  // some grain carried round and up; one in five has been flung clear
+  // its head: a soft spread off the top
+  const head = at(1);
+  cloud(ctx, head.cx, head.cy - 1.5 * k, head.rx * 1.45, head.rx * 0.44, SAND.light, 0.75);
+  cloud(ctx, head.cx, head.cy - 0.5 * k, head.rx * 0.9, head.rx * 0.2, SAND.deep, 0.4);
+
+  // a little dust where it meets the ground
+  for (let n = 0; n < 3; n++) {
+    const a = n * 2.1 + t * 2.6;
+    cloud(ctx, x + Math.cos(a) * 11 * k, y + Math.sin(a) * 3 * k - 2.5 * k, 11 * k, 5.6 * k, n % 2 ? SAND.light : SAND.body, 0.75);
+  }
+
+  // and a few grains flung round it
   const body = bags();
-  const grains = fine ? Math.round(120 * detail) : 30;
+  const grains = fine ? Math.round(26 * detail) : 8;
   for (let n = 0; n < grains; n++) {
-    const h = hash(n);
-    const q = frac(hash(n + 0.3) + t * (0.1 + h * 0.2));
+    const q = frac(hash(n + 0.3) + t * (0.1 + hash(n) * 0.18));
     const l = at(q);
-    const a = hash(n + 0.7) * TAU + t * (5.5 + h * 5);
-    const clear = n % 5 === 0;
-    const r = l.rx * (clear ? 1.12 + hash(n + 1.9) * 0.62 : 0.4 + 0.68 * Math.sqrt(hash(n + 2.2))) + (clear ? hash(n + 4) * 3 * k : 0);
-    if (!clear && Math.sin(a) < -0.15) continue; // (round the back, out of sight)
-    const light = Math.cos(a) < -0.25 ? 1 : 0;
-    const tone = Math.min(4, Math.floor(hash(n + 5.5) * 4) + light);
-    grain(body, tone, l.cx + Math.cos(a) * r, l.cy + Math.sin(a) * r * 0.24 + (hash(n + 3.3) - 0.5) * 3.4 * k, (0.3 + hash(n + 6.1) ** 3 * 0.7) * k);
+    const a = hash(n + 0.7) * TAU + t * (5 + hash(n) * 4);
+    const r = l.rx * (1.14 + hash(n + 1.9) * 0.55);
+    grain(body, 1 + Math.floor(hash(n + 5.5) * 3), l.cx + Math.cos(a) * r, l.cy + Math.sin(a) * r * 0.24, (0.45 + hash(n + 6.1) * 0.55) * k);
   }
   pour(ctx, body, 0.95);
-  coil(true);
-
-  // its head: broad flat sweeps of sand spinning off the top and thinning away
-  const head = at(1);
-  cloud(ctx, head.cx, head.cy - 1.5 * k, head.rx * 1.5, head.rx * 0.46, SAND.body, 0.5);
-  cloud(ctx, head.cx, head.cy - 0.5 * k, head.rx * 0.92, head.rx * 0.2, SAND.deep, 0.42);
-  const flung = bags();
-  for (let n = 0; n < (fine ? 4 : 2); n++) {
-    const q = 0.88 + (n / 4) * 0.18;
-    const l = at(q);
-    const rx = l.rx * (1.04 + hash(n + 40) * 0.5);
-    const ry = rx * (0.15 + hash(n + 41) * 0.07);
-    const a = t * (6 + (n % 4) * 1.3) + n * 2.2;
-    const long = 2.4 + hash(n + 42) * 2;
-    for (const [part, alpha, wide] of [[0, 0.3, 0.9], [1, 0.62, 1.8], [2, 0.92, 2.4]]) {
-      ctx.strokeStyle = `rgba(${n % 3 === 0 ? SAND.shade : n % 3 === 1 ? SAND.light : SAND.pale}, ${alpha})`;
-      ctx.lineWidth = wide * (n % 2 ? 0.65 : 1) * k;
-      ctx.beginPath();
-      ctx.ellipse(l.cx, l.cy, rx, ry, Math.sin(n) * 0.07, a + (long * part) / 3, a + (long * (part + 1)) / 3);
-      ctx.stroke();
-    }
-    if (!fine || detail < 0.5) continue;
-    for (let i = 0; i < 4; i++) {
-      const ga = a + long + hash(n * 11 + i) * 1.4 - 0.5;
-      const out = 1 + hash(n * 13 + i) * 0.24;
-      grain(flung, 1 + (i % 4), l.cx + Math.cos(ga) * rx * out, l.cy + Math.sin(ga) * ry * out + (hash(n + i * 5) - 0.5) * 3 * k, (0.3 + hash(i + n) * 0.55) * k);
-    }
-  }
-  pour(ctx, flung, 0.9);
-
-  // where it tears at the ground: a boil of dust, and clods and grit thrown up and falling back
-  for (let n = 0; n < (fine ? (detail < 0.5 ? 4 : 7) : 3); n++) {
-    const a = n * 2.4 + t * (2.4 + (n % 3));
-    const far = (4 + hash(n + 60) * 17) * k;
-    const lift = Math.abs(Math.sin(t * 5 + n)) * 4.5 * k;
-    cloud(ctx, x + Math.cos(a) * far, y + Math.sin(a) * far * 0.28 - lift - 2 * k, (6 + hash(n + 61) * 7) * k, (3.6 + hash(n + 62) * 3.6) * k, n % 3 ? SAND.light : SAND.body, 0.72);
-  }
-  const grit = bags();
-  const flying = fine ? Math.round(20 * detail) : 5;
-  for (let n = 0; n < flying; n++) {
-    const h = hash(n + 80);
-    const p = frac(hash(n + 81) + t * (0.75 + h * 0.8));
-    const a = hash(n + 82) * TAU + t * 1.2;
-    const far = (3 + p * (12 + h * 22)) * k;
-    const up = Math.sin(Math.PI * p) * (2 + hash(n + 83) ** 2 * 19) * k;
-    grain(grit, Math.floor(hash(n + 84) * 4), x + Math.cos(a) * far, y + Math.sin(a) * far * 0.3 - up, (n % 9 === 0 ? 1.25 : 0.4 + h * 0.5) * k * (1 - p * 0.35));
-  }
-  pour(ctx, grit);
   ctx.restore();
 }
 
@@ -740,8 +645,7 @@ export function drawTwisterUnit(ctx, dpr, w, crowd = 1) {
   ctx.save();
   ctx.globalAlpha = 0.2 + 0.8 * fade;
   // the ground beneath it, scoured: a soft stain with no edge
-  cloud(ctx, w.x, foot, 40 * grown, 13 * grown, SAND.shade, 0.5);
-  cloud(ctx, w.x, foot, 24 * grown, 8 * grown, SAND.deep, 0.34);
+  cloud(ctx, w.x, foot, 36 * grown, 11.5 * grown, SAND.shade, 0.5);
   const swell = 1 + (1 - fade) * 0.35;
   ctx.translate(w.x, foot);
   ctx.scale(swell, 1 - (1 - fade) * 0.25);
@@ -763,77 +667,56 @@ function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
   ctx.globalAlpha = grown;
   ctx.translate(cx, y);
   ctx.scale(1, FLAT);
-  // the spread of it: one long soft fade, made uneven by drifts round the outside
+  // the spread of it: one long soft fade
   const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.5);
   gr.addColorStop(0, `rgba(${SAND.shade}, 0.96)`);
-  gr.addColorStop(0.2, `rgba(${SAND.body}, 0.94)`);
-  gr.addColorStop(0.42, `rgba(${SAND.light}, 0.93)`);
-  gr.addColorStop(0.62, `rgba(${SAND.light}, 0.66)`);
-  gr.addColorStop(0.82, `rgba(${SAND.pale}, 0.24)`);
+  gr.addColorStop(0.22, `rgba(${SAND.body}, 0.94)`);
+  gr.addColorStop(0.46, `rgba(${SAND.light}, 0.92)`);
+  gr.addColorStop(0.68, `rgba(${SAND.light}, 0.6)`);
   gr.addColorStop(1, `rgba(${SAND.pale}, 0)`);
   ctx.fillStyle = gr;
   ctx.beginPath();
   ctx.arc(0, 0, r * 1.5, 0, TAU);
   ctx.fill();
-  for (let n = 0; n < 7; n++) {
-    const a = n * 2.4 + p.turn + p.age * 0.22;
-    const far = r * (0.78 + hash(n + 100) * 0.42);
-    const size = r * (0.22 + hash(n + 101) * 0.2);
-    cloud(ctx, Math.cos(a) * far, Math.sin(a) * far, size, size, n % 3 ? SAND.light : SAND.body, 0.4);
-  }
-  // sunk in the middle: shadowed on its near wall, catching the light on the far one
-  cloud(ctx, 0, 0, r * 0.52, r * 0.52, SAND.deep, 0.78);
-  cloud(ctx, 0, -r * 0.08, r * 0.26, r * 0.24, '110, 66, 36', 0.8);
-  cloud(ctx, r * 0.04, r * 0.26, r * 0.36, r * 0.14, SAND.pale, 0.7);
-  // two soft ridges sliding slowly down into it, each a line of light with its shadow beside it
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 2; i++) {
-    const q = frac(p.age * 0.36 + i / 2);
-    const rr = r * (1 - q * 0.8);
-    const see = Math.sin(Math.PI * q) * 0.55;
-    for (const [rgb, off, wide, a] of [[SAND.deep, 1.5, 2.6, 0.5], [SAND.pale, -0.6, 2.2, 1]]) {
-      ctx.strokeStyle = `rgba(${rgb}, ${see * a})`;
-      ctx.lineWidth = wide;
-      // broken into stretches, so that no ring closes up into a line round it
-      for (let j = 0; j < 2; j++) {
-        const from = p.turn + i * 1.7 + j * Math.PI + p.age * (0.8 + q);
-        ctx.beginPath();
-        ctx.ellipse(0, off, rr, rr, 0, from, from + 1.9);
-        ctx.stroke();
+  // sunk in the middle
+  cloud(ctx, 0, 0, r * 0.5, r * 0.5, SAND.deep, 0.75);
+  // the pull of it: two soft arms winding slowly in, thinning to nothing at both ends
+  ctx.lineCap = 'butt';
+  for (let n = 0; n < 2; n++) {
+    for (let part = 0; part < 4; part++) {
+      const path = new Path2D();
+      for (let i = 0; i <= 5; i++) {
+        const along = (part + i / 5) / 4;
+        const ang = p.turn + p.age * 1.9 + n * Math.PI + along * 3.4;
+        const rr = r * (0.94 - along * 0.74);
+        if (i) path.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        else path.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      const see = [0.4, 1, 1, 0.55][part];
+      for (const [rgb, off, wide, a] of [[SAND.deep, 1.8, 3.4, 0.28], [SAND.pale, -0.6, 3, 0.7]]) {
+        ctx.strokeStyle = `rgba(${rgb}, ${a * see})`;
+        ctx.lineWidth = wide * (0.55 + 0.45 * see);
+        ctx.save();
+        ctx.translate(0, off);
+        ctx.stroke(path);
+        ctx.restore();
       }
     }
   }
-  // the pull of it: three long faint trails winding in
-  ctx.strokeStyle = `rgba(${SAND.deep}, 0.2)`;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let n = 0; n < 3; n++) {
-    for (let i = 0; i <= 14; i++) {
-      const s = i / 14;
-      const ang = p.turn + p.age * 2.2 + (n / 3) * TAU + s * 2.7;
-      const rr = r * (0.88 - s * 0.72);
-      if (i) ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-      else ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-    }
-  }
-  ctx.stroke();
   ctx.restore();
-  // some grain: thickest in the pit, thinning to a few strays outside it, all creeping inward and round
+  // a few grains, creeping inward and round
   const near = bags();
-  const mid = bags();
   const out = bags();
-  const grains = Math.round(150 * detail);
+  const grains = Math.round(36 * detail);
   for (let n = 0; n < grains; n++) {
     const q = frac(hash(n + 200) - p.age * (0.05 + hash(n + 201) * 0.09));
-    const far = r * (0.07 + q ** 0.8 * 1.52);
+    const far = r * (0.12 + q ** 0.8 * 1.3);
     const a = hash(n + 202) * TAU + p.turn + p.age * (0.35 + (1 - q) * 2.1);
-    const tone = far < r * 0.4 ? Math.floor(hash(n + 203) * 3) : Math.floor(hash(n + 203) * 5);
-    grain(far < r * 0.85 ? near : far < r * 1.18 ? mid : out, tone, cx + Math.cos(a) * far, y + Math.sin(a) * far * FLAT, 0.34 + hash(n + 204) ** 3 * 0.75);
+    grain(far < r * 0.9 ? near : out, Math.floor(hash(n + 203) * 4), cx + Math.cos(a) * far, y + Math.sin(a) * far * FLAT, 0.45 + hash(n + 204) ** 2 * 0.65);
   }
   ctx.save();
-  pour(ctx, near, 0.85 * grown);
-  pour(ctx, mid, 0.62 * grown);
-  pour(ctx, out, 0.34 * grown);
+  pour(ctx, near, 0.8 * grown);
+  pour(ctx, out, 0.4 * grown);
   ctx.restore();
 }
 
@@ -855,9 +738,8 @@ export function drawSandLip(ctx, x, y, wide, sunk, t) {
   cloud(ctx, x, y + 1.3, wide * 1.45, wide * 0.36, SAND.body, 0.85);
   cloud(ctx, x, y + 0.7, wide * 1.06, wide * 0.23, SAND.light, 1);
   cloud(ctx, x, y + 0.6, wide * 0.8, wide * 0.16, SAND.light, 1);
-  cloud(ctx, x + wide * 0.1, y + wide * 0.24, wide * 0.8, wide * 0.15, SAND.deep, 0.32);
   const b = bags();
-  for (let n = 0; n < 18; n++) {
+  for (let n = 0; n < 7; n++) {
     const a = hash(n + 300) * TAU + t * 0.7;
     const far = Math.sqrt(hash(n + 301)) * wide * 1.3;
     grain(b, Math.floor(hash(n + 302) * 5), x + Math.cos(a) * far, y + 0.6 + Math.sin(a) * far * 0.24, 0.28 + hash(n + 303) ** 3 * 0.65);
@@ -906,60 +788,56 @@ export function drawGenieAir(ctx, world) {
 }
 
 // ---------------------------------------------------------------- the ring of sand
-// Streams of sand whirling about him at two heights, tipped this way and that: each a soft trail with a few grains
-// strung along it. Drawn about the middle of his body, in two halves, behind him or in front. `grown` 0..1
+// One ring of sand whirling about him, tipped a little: two soft trails chasing each other with a few grains along it.
+// Drawn about the middle of his body, in two halves, behind him or in front. `grown` 0..1
 export function drawSandRing(ctx, grown, t, front) {
   if (grown <= 0.04) return;
   ctx.save();
   ctx.lineCap = 'round';
-  const b = bags();
-  [[-1.8, 14, 4.8, -0.15, 9.5, 0], [4.8, 14.5, 4.8, 0.1, 8.2, 2.4]].forEach(([cy, rx, ry, tip, speed, off], band) => {
-    const turn = t * speed + off;
-    const cos = Math.cos(tip);
-    const sin = Math.sin(tip);
-    const on = (a, out = 1, drop = 0) => {
-      const px = Math.cos(a) * rx * out * grown;
-      const py = Math.sin(a) * ry * out * grown + drop;
-      return [px * cos - py * sin, cy + px * sin + py * cos];
-    };
-    // two streams to a band, thickest at their heads and trailing away behind
-    for (const shift of [0, Math.PI]) {
-      for (let part = 0; part < 4; part++) {
-        const lead = (part + 1) / 4;
-        const path = new Path2D();
-        let drawing = false;
-        for (let i = 0; i <= 5; i++) {
-          const a = turn + shift - 2.5 * (1 - (part + i / 5) / 4);
-          if ((Math.sin(a) >= 0) !== front) {
-            drawing = false;
-            continue;
-          }
-          const [px, py] = on(a);
-          if (drawing) path.lineTo(px, py);
-          else path.moveTo(px, py);
-          drawing = true;
+  const cy = 2.4;
+  const rx = 15;
+  const ry = 5.4;
+  const tip = -0.1;
+  const turn = t * 8.6;
+  const cos = Math.cos(tip);
+  const sin = Math.sin(tip);
+  const on = (a, out = 1) => {
+    const px = Math.cos(a) * rx * out * grown;
+    const py = Math.sin(a) * ry * out * grown;
+    return [px * cos - py * sin, cy + px * sin + py * cos];
+  };
+  // two streams, thickest at their heads and trailing away behind
+  for (const shift of [0, Math.PI]) {
+    for (let part = 0; part < 4; part++) {
+      const lead = (part + 1) / 4;
+      const path = new Path2D();
+      let drawing = false;
+      for (let i = 0; i <= 5; i++) {
+        const a = turn + shift - 2.7 * (1 - (part + i / 5) / 4);
+        if ((Math.sin(a) >= 0) !== front) {
+          drawing = false;
+          continue;
         }
-        for (const [rgb, wide, alpha] of [[SAND.body, 5, 0.34], [front ? SAND.light : SAND.body, 2.4, 0.9]]) {
-          ctx.strokeStyle = `rgba(${rgb}, ${alpha * lead})`;
-          ctx.lineWidth = wide * (0.35 + 0.65 * lead) * grown;
-          ctx.stroke(path);
-        }
+        const [px, py] = on(a);
+        if (drawing) path.lineTo(px, py);
+        else path.moveTo(px, py);
+        drawing = true;
+      }
+      ctx.lineCap = part === 3 ? 'round' : 'butt';
+      for (const [rgb, wide, alpha] of [[SAND.body, 5.4, 0.34], [front ? SAND.light : SAND.body, 2.7, 0.95]]) {
+        ctx.strokeStyle = `rgba(${rgb}, ${alpha * lead})`;
+        ctx.lineWidth = wide * (0.35 + 0.65 * lead) * grown;
+        ctx.stroke(path);
       }
     }
-    for (let n = 0; n < 18; n++) {
-      const id = band * 100 + n;
-      const a = turn * (0.9 + hash(id) * 0.22) + hash(id + 0.5) * TAU;
-      if ((Math.sin(a) >= 0) !== front) continue;
-      const [px, py] = on(a, 0.86 + hash(id + 1.5) * 0.34, (hash(id + 2.5) - 0.5) * 3.4);
-      grain(b, Math.floor(hash(id + 3.5) * 5), px, py, (0.26 + hash(id + 4.5) ** 3 * 0.75) * grown);
-    }
-  });
-  pour(ctx, b, front ? 1 : 0.7);
-  if (front) {
-    for (let n = 0; n < 3; n++) {
-      const a = t * 3.2 + n * 2.1;
-      cloud(ctx, Math.cos(a) * 13 * grown, 9 + Math.sin(a) * 3.2, 6 * grown, 3.6 * grown, SAND.light, 0.55);
-    }
   }
+  const b = bags();
+  for (let n = 0; n < 9; n++) {
+    const a = turn * (0.9 + hash(n) * 0.22) + hash(n + 0.5) * TAU;
+    if ((Math.sin(a) >= 0) !== front) continue;
+    const [px, py] = on(a, 0.9 + hash(n + 1.5) * 0.34);
+    grain(b, Math.floor(hash(n + 3.5) * 4), px, py, (0.45 + hash(n + 4.5) * 0.55) * grown);
+  }
+  pour(ctx, b, front ? 1 : 0.7);
   ctx.restore();
 }

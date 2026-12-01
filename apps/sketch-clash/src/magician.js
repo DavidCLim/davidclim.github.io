@@ -3,8 +3,8 @@
 // and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them apart and waste
 // their attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those
 // standing close.
-import { TAU, K, FEET } from './config.js?v=309';
-import { WALL, WATER } from './terrain.js?v=309';
+import { TAU, K, FEET } from './config.js?v=310';
+import { WALL, WATER } from './terrain.js?v=310';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
