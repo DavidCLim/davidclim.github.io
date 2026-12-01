@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=311';
-import { makeLayer, rr, OUT } from './sprites.js?v=311';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=311';
+import { TAU } from './config.js?v=312';
+import { makeLayer, rr, OUT } from './sprites.js?v=312';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=312';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1013,8 +1013,8 @@ export function drawGenieKnotWorn(g) {
 
 // ------------------------------------------------------------ the Druid
 // A little tree spirit, kept plain: an egg of warm bark with a few grooves in it, moss grown over the bottom of him, and
-// a little sprout of two leaves on top of his head. His staff is a forked branch with a leaf on it.
-const DRUID = { bark: '#d3a26c', barkDeep: '#9c6c40', groove: '#7c522f', wood: '#9a6a3e', woodLite: '#c99c67', leaf: '#5aab3c', pale: '#8fd04c', moss: '#8ba33a', mossLite: '#a9c04c' };
+// a crown of twisted vines round his head. His staff is a forked branch with a leaf on it.
+const DRUID = { bark: '#d3a26c', barkDeep: '#9c6c40', groove: '#7c522f', wood: '#9a6a3e', woodLite: '#c99c67', leaf: '#5aab3c', pale: '#8fd04c', moss: '#8ba33a', mossLite: '#a9c04c', vine: '#4f8f2a', vineLite: '#86c445' };
 
 function blade(g, x, y, angle, long, wide, fill, line = 1.5) {
   g.save();
@@ -1051,14 +1051,41 @@ function bough(g, wide, path) {
   }
 }
 
-// the sprout on his head: a short stem and two leaves. Origin: the middle of his body
-function drawDruidSprout(g) {
-  bough(g, 1.8, () => {
-    g.moveTo(0, -21.4);
-    g.quadraticCurveTo(-0.8, -26, 0.6, -29.4);
-  });
-  blade(g, 0.4, -29, -2.62, 13.4, 5.6, DRUID.leaf, 1.5);
-  blade(g, 0.6, -29.4, -0.62, 15, 6.2, DRUID.pale, 1.5);
+// His crown: two vines twisted round one another and wound round his head, a few leaves growing off them and a little
+// curl left loose at each end. Origin: the middle of his body
+const CROWN_LEAVES = [[-15.6, -16.2, -2.45, 13.4], [-9.4, -15.2, -1.9, 12.6], [-2.2, -14.6, -1.12, 14], [5.4, -14.8, -1.98, 12.6], [11.4, -15.4, -1.02, 13.4], [16.6, -16.6, -0.52, 12.6]];
+
+function drawDruidCrown(g) {
+  CROWN_LEAVES.forEach(([x, y, a, long], i) => blade(g, x, y, a, long, 5, i % 2 ? DRUID.pale : DRUID.leaf, 1.4));
+  // where the middle of the band runs: round the front of his head, so lowest in the middle
+  const band = (u) => [u * 18.8, -12.4 - u * u * 3.8];
+  const strand = (way) => () => {
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 20 - 1;
+      const [x, y] = band(u);
+      const off = Math.sin((u + 1) * Math.PI * 2.5) * 1.8 * way;
+      if (i) g.lineTo(x, y + off);
+      else g.moveTo(x, y + off);
+    }
+  };
+  const vine = (wide, path) => {
+    for (const [col, w] of [[OUT, wide + 2.8], [DRUID.vine, wide], [DRUID.vineLite, wide * 0.34]]) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      path();
+      g.stroke();
+    }
+  };
+  vine(2.5, strand(-1));
+  vine(2.5, strand(1));
+  for (const side of [-1, 1]) {
+    vine(1.3, () => {
+      g.moveTo(side * 18.4, -16);
+      g.bezierCurveTo(side * 23.6, -16.6, side * 24.6, -22, side * 21, -22.4);
+      g.bezierCurveTo(side * 18.6, -22.4, side * 18.8, -19.2, side * 20.8, -19.4);
+    });
+  }
 }
 
 function drawDruidBody(g, front, gz) {
@@ -1112,7 +1139,7 @@ function drawDruidBody(g, front, gz) {
   g.beginPath();
   g.arc(cx + 0.3, 1.6, 3.5, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
-  drawDruidSprout(g);
+  drawDruidCrown(g);
 }
 
 export const DRUID_STAFF = 54;
@@ -1130,20 +1157,21 @@ function drawDruidStaff(g) {
   blade(g, 5.2, -55.6, -0.3, 11, 4.4, DRUID.pale, 1.4);
 }
 
-// his sprout as his ghost wears it: the origin sits on the crown of its head
-export function drawDruidSproutWorn(g) {
+// his vine crown as his ghost wears it: the origin sits on the crown of its head
+export function drawDruidCrownWorn(g) {
   g.save();
-  g.translate(0, 22);
-  drawDruidSprout(g);
+  g.translate(0, 18);
+  drawDruidCrown(g);
   g.restore();
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
   druid(g) {
-    // the two leaves off his head
-    blade(g, 0, 3, -2.62, 12, 5, '#5aab3c', 1.3);
-    blade(g, 0, 3, -0.5, 13, 5.4, '#8fd04c', 1.3);
+    // his vine crown
+    g.scale(0.55, 0.55);
+    g.translate(0, 19);
+    drawDruidCrown(g);
   },
   genie(g) {
     // his gold earring
@@ -1261,7 +1289,7 @@ export function buildEggArt() {
     },
     druid: {
       feet: feetSet('#5a3a20'),
-      // (room above for his sprout and the top of his staff)
+      // (room above for the top of his staff)
       torso: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawDruidBody(g, false, gz))),

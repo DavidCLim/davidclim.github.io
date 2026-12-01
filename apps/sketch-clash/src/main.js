@@ -1,20 +1,20 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=311';
-import { buildCreatureArt } from './creatures.js?v=311';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidSproutWorn } from './art_eggs.js?v=311';
-import { drawVineUnit, drawThornUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=311';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=311';
-import { WaterLayer } from './water.js?v=311';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=311';
-import { Sfx } from './sfx.js?v=311';
-import { World } from './world.js?v=311';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=311';
-import { buildUnitArt, drawDrop } from './art_units.js?v=311';
-import { drawGibbonHatWorn } from './gibbon.js?v=311';
-import { drawGatorHatWorn } from './gator.js?v=311';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=311';
-import { drawRabbitUnit } from './magician.js?v=311';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=311';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=311';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=312';
+import { buildCreatureArt } from './creatures.js?v=312';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidCrownWorn } from './art_eggs.js?v=312';
+import { drawVineUnit, drawThornUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=312';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=312';
+import { WaterLayer } from './water.js?v=312';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=312';
+import { Sfx } from './sfx.js?v=312';
+import { World } from './world.js?v=312';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=312';
+import { buildUnitArt, drawDrop } from './art_units.js?v=312';
+import { drawGibbonHatWorn } from './gibbon.js?v=312';
+import { drawGatorHatWorn } from './gator.js?v=312';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=312';
+import { drawRabbitUnit } from './magician.js?v=312';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=312';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=312';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1337,11 +1337,11 @@ function drawSpirit(g, t, alpha) {
     ctx.scale(face * 0.64, 0.64);
     drawGatorHatWorn(ctx);
   } else if (g.species === 'druid') {
-    // his ghost keeps the little sprout
-    ctx.translate(face * 0.2, -10.6);
+    // his ghost keeps the vine crown
+    ctx.translate(face * 0.2, -10.4);
     ctx.rotate(-0.06 * face);
     ctx.scale(face * 0.5, 0.5);
-    drawDruidSproutWorn(ctx);
+    drawDruidCrownWorn(ctx);
   } else if (g.species === 'genie') {
     // his ghost keeps the topknot
     ctx.translate(face * 0.2, -10.4);
