@@ -590,6 +590,10 @@ export const MAGE = {
   orbSpeed: 200, burst: { damage: 45, radius: 18, knock: 150 },
   // and lightning that leaps from enemy to enemy, leaving each one alight
   chain: { damage: 28, jumps: 5, hop: 62, burn: 2.2 },
+  // and now and then a meteor, called down where `least` or more stand within `radius` of each other, or on anyone very
+  // tough. first / cooldown: seconds before his first and between them; castTime: its longer wind-up; fall: seconds from
+  // the ring appearing to the rock landing; damage: at the middle of the crater (less further out)
+  meteor: { first: 1.2, cooldown: [9.5, 12], castTime: 0.65, rest: 0.25, fall: 0.62, radius: 36, damage: 110, knock: 270, burn: 1.6, least: 3, tough: 300 },
 };
 // The Bubble Witch: the Wizard's build, green, in a tall black hat, with a bubble wand. She shuts them in a bubble,
 // floats them up and lets them drop, which hits hard (bubble.js).

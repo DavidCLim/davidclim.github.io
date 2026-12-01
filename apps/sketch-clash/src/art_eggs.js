@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=293';
-import { makeLayer, rr, OUT } from './sprites.js?v=293';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=293';
+import { TAU } from './config.js?v=294';
+import { makeLayer, rr, OUT } from './sprites.js?v=294';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=294';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -656,6 +656,7 @@ export function buildEggArt() {
       torsoSide: GAZE3.map((gz) => makeLayer(-40, -48, 40, 36, (g) => drawWizardBody(g, false, gz))),
       staff: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#8ff0fb')),
       staffPink: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#ff62ea')),
+      staffFire: makeLayer(-10, -66, 10, 6, (g) => drawWizardStaff(g, '#ff9a2e')),
     },
     bubblewitch: {
       feet: feetSet('#1f1a2a'),
