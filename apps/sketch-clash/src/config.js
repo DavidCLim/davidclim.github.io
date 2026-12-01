@@ -613,6 +613,10 @@ export const MAGICIAN = {
   // (bounds a second), steer (radians a second); life: seconds before it goes; bumps: how many knocks it gives, each
   // doing `damage`; wide: how near it must get; horde: how close together enemies count as one crowd
   rabbits: { out: [0.5, 0.64, 0.78, 0.92, 1.06], leap: 0.38, speed: 122, hops: 3.2, steer: 6.5, life: 3.4, bumps: 3, damage: 10, knock: 110, wide: 4, horde: 46 },
+  // swapping places with a double. cooldown: seconds between swaps; idle: how long before he swaps just to confuse them;
+  // close: an enemy this near counts as being on top of him; better: how much safer a double must be to flee to it;
+  // range: how far off the double may be
+  swap: { cooldown: [1.4, 2.2], idle: [2.2, 3.4], close: 70, better: 10, range: 190 },
   // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
   // anyone gets this near (and it is ready); hop: how far off he turns up; doubles: how many he leaves; life: how long
   // they last
@@ -624,6 +628,18 @@ export const MAGICDOUBLE = {
   double: true, // not counted as a unit of anybody's army
   faction: 'magician', // in free-for-all it is on the Magician's side
   pop: { radius: 30, damage: 26 },
+};
+// The Genie (genie.js): he floats on a tail of smoke from his lamp, and whirls up sand tornadoes that sweep enemies off
+// their feet and fling them about.
+export const GENIE = {
+  kind: 'genie', hp: 140, ...BODY, speed: 34, sight: 400, range: 228, holdDist: 150,
+  cooldownMin: 2.6, cooldownMax: 3.3, castTime: 0.85, egg: true,
+  // the tornado. speed / steer (radians a second): how it travels; life: seconds; horde: how close together enemies
+  // count as one crowd; pull: how near its middle it catches them; most: how many at once; hold: seconds each goes
+  // round; spin: how fast (radians a second); every / tick: seconds between its scourings of those inside, and their
+  // damage; damage / fling / dizzy: when it throws them out; again: seconds before it can catch the same one; heavy:
+  // each scouring of one too heavy to lift
+  twister: { speed: 66, steer: 3.2, life: 3, horde: 46, pull: 22, most: 5, hold: 1.45, spin: 9, every: 0.45, tick: 16, damage: 56, fling: 300, dizzy: 0.55, again: 2.4, heavy: 8 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.
@@ -822,6 +838,7 @@ export const SPECIES = {
   mage: { id: 'mage', label: 'Wizard', def: MAGE },
   bubblewitch: { id: 'bubblewitch', label: 'Bubble Witch', def: BUBBLEWITCH },
   magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
+  genie: { id: 'genie', label: 'Genie', def: GENIE },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -839,7 +856,7 @@ export const SPECIES = {
 export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
-  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
+  { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie'] }, // Gandalligator's code is kept, but he isn't in the palette for now: add 'gandalligator' here to bring him back
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];

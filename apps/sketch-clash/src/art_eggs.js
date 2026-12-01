@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=301';
-import { makeLayer, rr, OUT } from './sprites.js?v=301';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=301';
+import { TAU } from './config.js?v=302';
+import { makeLayer, rr, OUT } from './sprites.js?v=302';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=302';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -808,8 +808,216 @@ function drawMagicWand(g) {
 
 export const MAGIC_WAND = 30;
 
+// ------------------------------------------------------------ the Genie
+// A rose-pink egg in an open violet waistcoat with gold edges and a gold sash, a black topknot tied with a gold band and
+// a gold hoop in his ear. He has no feet: below him is a tail of smoke coming out of his golden lamp.
+const GENIE = { skin: '#f47ab4', shade: '#c23f80', vest: '#4a2f8c', gold: '#ffc531', goldDark: '#d98f12', hair: '#241a33' };
+
+// the topknot, sweeping up and back from the top of his head
+function drawGenieKnot(g, cx) {
+  g.lineJoin = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = GENIE.hair;
+  g.beginPath();
+  g.moveTo(cx - 3, -27);
+  g.bezierCurveTo(cx - 6, -40, cx - 17, -43, cx - 25, -37);
+  g.bezierCurveTo(cx - 31, -32, cx - 28, -25, cx - 33, -20);
+  g.bezierCurveTo(cx - 22, -20, cx - 19, -27, cx - 19, -31);
+  g.bezierCurveTo(cx - 14, -35, cx - 11, -31, cx - 10, -26);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.ellipse(cx - 6.4, -23.6, 8.6, 4.6, -0.12, 0, TAU);
+  g.fill();
+  g.stroke();
+  // the gold band round it
+  g.beginPath();
+  g.roundRect(cx - 12.4, -29.6, 12, 5.4, 2.4);
+  g.fillStyle = GENIE.gold;
+  g.fill();
+  g.stroke();
+}
+
+function drawGenieBody(g, front, gz, casting) {
+  const cx = front ? 0 : 4.8;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, GENIE.skin, GENIE.shade);
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  // the two halves of his waistcoat, open down the front
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx + side * 27, 0);
+    g.quadraticCurveTo(cx + side * 17, 4, cx + side * 12.6, 3.4);
+    g.quadraticCurveTo(cx + side * 4.4, 11, cx + side * 6.4, 27);
+    g.lineTo(cx + side * 30, 27);
+    g.closePath();
+    g.fillStyle = GENIE.vest;
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 3.4;
+    g.stroke();
+    g.strokeStyle = GENIE.gold;
+    g.lineWidth = 1.7;
+    g.stroke();
+  }
+  // his sash
+  g.fillStyle = GENIE.gold;
+  g.fillRect(-24, 15.4, 48, 6);
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-24, 15.4);
+  g.lineTo(24, 15.4);
+  g.moveTo(-24, 21.4);
+  g.lineTo(24, 21.4);
+  g.stroke();
+  g.restore();
+  g.beginPath();
+  g.ellipse(cx, 18.4, 3.6, 3.6, 0, 0, TAU);
+  g.fillStyle = '#35d6c4';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.stroke();
+  const xs = [cx - 7.4, cx + 7.4];
+  bigEyes(g, xs, gz, -4, 4.4, 4.5, 1.4, 2.7);
+  // two bold eyebrows
+  g.strokeStyle = GENIE.hair;
+  g.lineWidth = 2.6;
+  g.beginPath();
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    g.moveTo(x - side * 3.4, casting ? -9.4 : -10.2);
+    g.quadraticCurveTo(x + side * 1, -12.6, x + side * 5.2, casting ? -12.2 : -10.4);
+  }
+  g.stroke();
+  // a broad grin, open as he casts
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  if (casting) {
+    g.moveTo(cx - 5.4, 3.4);
+    g.quadraticCurveTo(cx + 0.6, 4.6, cx + 6.6, 3.4);
+    g.quadraticCurveTo(cx + 4.6, 10.6, cx + 0.6, 10.6);
+    g.quadraticCurveTo(cx - 3.4, 10.6, cx - 5.4, 3.4);
+    g.closePath();
+    g.fillStyle = '#5a1434';
+    g.fill();
+  } else {
+    g.moveTo(cx - 4.6, 3.6);
+    g.quadraticCurveTo(cx + 0.6, 8.6, cx + 6, 3.4);
+  }
+  g.stroke();
+  drawGenieKnot(g, 0);
+  // the hoop in his ear, on the side nearer us as he stands side on
+  for (const [col, wide] of [[OUT, 3.6], [GENIE.gold, 1.9]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.arc(front ? -20 : -16.4, 3.6, 4, 0, TAU);
+    g.stroke();
+  }
+}
+
+// one of his hands, with a gold cuff at the wrist. Origin: its middle; the wrist is behind it
+function drawGenieHand(g) {
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.roundRect(-9.4, -4.4, 6, 8.8, 1.6);
+  g.fillStyle = GENIE.gold;
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.ellipse(0, 0, 5.4, 5, 0, 0, TAU);
+  g.fillStyle = GENIE.skin;
+  g.fill();
+  g.stroke();
+  // his thumb
+  g.beginPath();
+  g.ellipse(1.2, -4.6, 2, 2.6, 0.5, 0, TAU);
+  g.fill();
+  g.stroke();
+}
+
+// his lamp. Origin: the middle of its foot. The spout curls up in front, and its tip is at GENIE_SPOUT
+export const GENIE_SPOUT = [20, -13];
+function drawGenieLamp(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the handle behind
+  for (const [col, wide] of [[OUT, 5.4], [GENIE.gold, 2.8]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(-9, -9.4);
+    g.bezierCurveTo(-19, -14, -21, -3, -10, -4.6);
+    g.stroke();
+  }
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = GENIE.goldDark;
+  g.beginPath();
+  g.moveTo(-5.6, 0);
+  g.quadraticCurveTo(-4, -4, 0, -4);
+  g.quadraticCurveTo(4, -4, 5.6, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // the bowl, drawn out into the spout
+  g.fillStyle = GENIE.gold;
+  g.beginPath();
+  g.moveTo(-11.4, -7.4);
+  g.quadraticCurveTo(-11, -12.6, 0, -12.6);
+  g.quadraticCurveTo(9, -12.2, 13, -9);
+  g.quadraticCurveTo(17, -9.6, 18, -14.4);
+  g.lineTo(22.4, -12.6);
+  g.quadraticCurveTo(19, -3, 8, -3);
+  g.quadraticCurveTo(0, -2.4, -6, -3.4);
+  g.quadraticCurveTo(-11, -4.4, -11.4, -7.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // its lid and knob
+  g.beginPath();
+  g.moveTo(-5.4, -12.2);
+  g.quadraticCurveTo(0, -17.6, 5.4, -12.2);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.arc(0, -17.4, 2, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 246, 190, 0.95)';
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(-7.4, -8.6);
+  g.quadraticCurveTo(-3, -10.8, 3, -10.4);
+  g.stroke();
+}
+
+// the topknot as his ghost wears it: the origin sits on the crown of its head
+export function drawGenieKnotWorn(g) {
+  g.save();
+  g.translate(6.4, 23);
+  drawGenieKnot(g, 0);
+  g.restore();
+}
+
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  genie(g) {
+    g.scale(0.74, 0.74);
+    g.translate(-3, 9);
+    drawGenieLamp(g);
+  },
   magician(g) {
     g.scale(0.54, 0.54);
     g.translate(5, 27);
@@ -856,6 +1064,7 @@ const GHOSTS = {
   }],
   bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
   magician: ['#e8f8f6', '#bfe2de', () => {}],
+  genie: ['#fdeaf4', '#f0c0da', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -901,6 +1110,16 @@ export function buildEggArt() {
       bare: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0], true)),
       hat: makeLayer(-44, -56, 40, 12, (g) => drawTopHat(g, 0)),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
+    },
+    genie: {
+      // (room above for his topknot)
+      torso: makeLayer(-40, -48, 40, 36, (g) => drawGenieBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-40, -48, 40, 36, (g) => drawGenieBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-40, -48, 40, 36, (g) => drawGenieBody(g, false, gz, false))),
+      cast: makeLayer(-40, -48, 40, 36, (g) => drawGenieBody(g, false, GAZE3[0], true)),
+      hand: makeLayer(-12, -10, 8, 8, drawGenieHand),
+      lamp: makeLayer(-24, -22, 26, 3, drawGenieLamp),
+      feet: feetSet('#4a2f8c'), // (never drawn standing, but the shared egg set has them)
     },
     bubblewitch: {
       feet: feetSet('#1f1a2a'),

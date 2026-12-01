@@ -1,18 +1,19 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=301';
-import { buildCreatureArt } from './creatures.js?v=301';
-import { buildEggArt, drawMagicHatWorn } from './art_eggs.js?v=301';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=301';
-import { WaterLayer } from './water.js?v=301';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=301';
-import { Sfx } from './sfx.js?v=301';
-import { World } from './world.js?v=301';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=301';
-import { buildUnitArt, drawDrop } from './art_units.js?v=301';
-import { drawGibbonHatWorn } from './gibbon.js?v=301';
-import { drawGatorHatWorn } from './gator.js?v=301';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=301';
-import { drawRabbitUnit } from './magician.js?v=301';
-import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=301';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=302';
+import { buildCreatureArt } from './creatures.js?v=302';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn } from './art_eggs.js?v=302';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=302';
+import { WaterLayer } from './water.js?v=302';
+import { beginUnitPictures, drawPictured } from './unitcache.js?v=302';
+import { Sfx } from './sfx.js?v=302';
+import { World } from './world.js?v=302';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=302';
+import { buildUnitArt, drawDrop } from './art_units.js?v=302';
+import { drawGibbonHatWorn } from './gibbon.js?v=302';
+import { drawGatorHatWorn } from './gator.js?v=302';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=302';
+import { drawRabbitUnit } from './magician.js?v=302';
+import { drawTwisterUnit } from './genie.js?v=302';
+import { drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=302';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -219,6 +220,7 @@ const LATTICE = {
   mage: [16, 13, true],
   bubblewitch: [16, 13, true],
   magician: [16, 13, true],
+  genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
   chimera: [132, 94, true],
@@ -1312,6 +1314,12 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.09 * face);
     ctx.scale(face * 0.64, 0.64);
     drawGatorHatWorn(ctx);
+  } else if (g.species === 'genie') {
+    // his ghost keeps the topknot
+    ctx.translate(face * 0.2, -10.4);
+    ctx.rotate(-0.08 * face);
+    ctx.scale(face * 0.5, 0.5);
+    drawGenieKnotWorn(ctx);
   } else if (g.species === 'magician') {
     // his tall hat sits on top of the ghost's head, brim clear of its face
     ctx.translate(face * 0.2, -10);
@@ -1510,6 +1518,10 @@ function render() {
     r.sk = r.y;
     drawList.push(r);
   }
+  for (const w of world.gnTwisters) {
+    w.sk = w.y;
+    drawList.push(w);
+  }
   for (const p of world.props) {
     if (p.type !== 'barrel' && p.type !== 'tree' && p.type !== 'tower') continue;
     p.sk = p.y - FEET;
@@ -1525,6 +1537,10 @@ function render() {
       drawRabbitUnit(ctx, dpr, u);
       continue;
     }
+    if (u.twister) {
+      drawTwisterUnit(ctx, dpr, u);
+      continue;
+    }
     if (u.team && !u.buried) {
       ctx.setTransform(dpr, 0, 0, dpr, u.x * dpr, (u.y + FEET + 1) * dpr);
       const rs = u.def.ring || 1;
@@ -1532,7 +1548,7 @@ function render() {
       drawLayer(ctx, sprites.ring[u.team]);
     }
     const inside = u.perch && u.perch.state !== 'walk';
-    if (u.bubble) drawAfloat(u);
+    if (u.bubble || u.swept) drawAfloat(u);
     else if (!inside && u.slip > 0) drawTripped(u);
     else if (!inside) {
       drawBody(u);

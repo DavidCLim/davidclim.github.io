@@ -3,8 +3,8 @@
 // and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them apart and waste
 // their attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those
 // standing close.
-import { TAU, K, FEET } from './config.js?v=301';
-import { WALL, WATER } from './terrain.js?v=301';
+import { TAU, K, FEET } from './config.js?v=302';
+import { WALL, WATER } from './terrain.js?v=302';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -245,6 +245,7 @@ function vanish(world, u, from) {
     k.left = m.life * rand(0.9, 1.1);
     k.cdT = rand(0.2, 0.9);
     k.speedMul = u.speedMul * (i % 2 ? 1.12 : 0.9); // (so they drift apart as they go)
+    k.keepBack = i % 2 ? u.def.holdDist * 0.92 : 0; // one walks right at them; the other stands back as he would
   }
   if (world.sfx) world.sfx('magic', ox);
 }
@@ -264,6 +265,94 @@ export function popDouble(world, k) {
   if (world.sfx) world.sfx('pop', k.x);
 }
 
+// ---------------------------------------------------------------- swapping places
+// how far the nearest enemy is from a spot, for one of this side
+function safety(world, side, x, y) {
+  let near = Infinity;
+  for (const o of world.units) {
+    if (o.side === side || o.dead || o.buried) continue;
+    const d = (o.x - x) ** 2 + (o.y - y) ** 2;
+    if (d < near) near = d;
+  }
+  return Math.sqrt(near);
+}
+
+// a curl of stars from one spot to another, the far end lasting longest so that it seems to travel
+function trail(world, a, b, bow) {
+  for (let i = 1; i < 10; i++) {
+    const q = i / 10;
+    world.mgSparks.push({ x: a.x + (b.x - a.x) * q, y: a.y - 4 + (b.y - a.y) * q - Math.sin(q * Math.PI) * bow, vx: 0, vy: -6, r: 1.5 + Math.sin(q * Math.PI) * 1.3, turn: i, age: 0, life: 0.18 + 0.3 * q });
+  }
+}
+
+// he and one of his doubles change places in two puffs of smoke. Whoever had their eye on one of them is now looking at
+// the other: it is the one in the same spot
+function swap(world, u, k) {
+  const a = { x: u.x, y: u.y };
+  const b = { x: k.x, y: k.y };
+  u.x = b.x;
+  u.y = b.y;
+  k.x = a.x;
+  k.y = a.y;
+  u.kx = u.ky = k.kx = k.ky = 0;
+  u.form = k.form = null;
+  smoke(world, a.x, a.y, 8, 0.85);
+  smoke(world, b.x, b.y, 8, 0.85);
+  trail(world, a, b, 16);
+  trail(world, b, a, -7);
+  for (const o of world.units) {
+    if (o.side === u.side) continue;
+    if (o.target === u) o.target = k;
+    else if (o.target === k) o.target = u;
+  }
+  u.retargetT = k.retargetT = 0;
+  if (world.sfx) {
+    world.sfx('whoosh', a.x);
+    world.sfx('magic', b.x);
+  }
+}
+
+// Under attack (just hurt, or someone on top of him) he swaps to whichever double is furthest from trouble, if that is
+// any better. Otherwise now and then he swaps just to keep them guessing, so long as it doesn't put him in danger
+function shellGame(world, u, dt) {
+  const m = u.def.swap;
+  if (u.swapHp !== undefined && u.hp < u.swapHp) u.stung = 0.5;
+  u.swapHp = u.hp;
+  u.stung = Math.max(0, (u.stung || 0) - dt);
+  u.swapCd = (u.swapCd === undefined ? 0 : u.swapCd) - dt;
+  u.shuffle = (u.shuffle === undefined ? rand(m.idle[0], m.idle[1]) * 0.5 : u.shuffle) - dt;
+  if (u.swapCd > 0 || u.castFire) return;
+  const near = [];
+  for (const o of world.units) {
+    if (o.def.double && o.owner === u && !o.dead && !o.buried && !o.swept && !(o.slip > 0) && Math.hypot(o.x - u.x, o.y - u.y) <= m.range) near.push(o);
+  }
+  if (!near.length) return;
+  const mine = safety(world, u.side, u.x, u.y);
+  let pick = null;
+  if (u.stung > 0 || mine < m.close) {
+    let best = mine + m.better;
+    for (const o of near) {
+      const s = safety(world, u.side, o.x, o.y);
+      if (s > best) {
+        best = s;
+        pick = o;
+      }
+    }
+  }
+  if (!pick && u.shuffle <= 0) {
+    const fine = near.filter((o) => safety(world, u.side, o.x, o.y) >= Math.min(mine, m.close + 25));
+    if (fine.length) pick = fine[Math.floor(Math.random() * fine.length)];
+  }
+  if (!pick) {
+    u.swapCd = 0.25;
+    return;
+  }
+  swap(world, u, pick);
+  u.stung = 0;
+  u.swapCd = rand(m.cooldown[0], m.cooldown[1]);
+  u.shuffle = rand(m.idle[0], m.idle[1]);
+}
+
 // ---------------------------------------------------------------- the man himself
 export function stepMagician(world, u, dt) {
   const d = u.def;
@@ -273,6 +362,7 @@ export function stepMagician(world, u, dt) {
   u.trickCd = (u.trickCd === undefined ? d.trick.first : u.trickCd) - dt;
   u.castT = Math.max(0, u.castT - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
+  shellGame(world, u, dt);
   // part way through the hat trick, out they come as each one's moment arrives
   if (u.castFire && u.spell === 'rabbits') {
     const elapsed = d.castTime - u.castT;
@@ -341,9 +431,13 @@ export function stepDouble(world, u, dt) {
     const dy = t.y - u.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
-    if (u.castT <= 0 && dist > d.holdDist) {
+    if (u.castT <= 0 && dist > (u.keepBack || d.holdDist)) {
       u.x += (dx / dist) * speed * dt;
       u.y += (dy / dist) * speed * dt;
+      u.moving = true;
+    } else if (u.castT <= 0 && u.keepBack && dist < u.keepBack * 0.5) {
+      u.x -= (dx / dist) * speed * 0.75 * dt;
+      u.y -= (dy / dist) * speed * 0.75 * dt;
       u.moving = true;
     }
     if (u.cdT <= 0) {
