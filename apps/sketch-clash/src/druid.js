@@ -8,10 +8,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=317';
-import { WALL, WATER } from './terrain.js?v=317';
-import { interrupt, tooHeavy } from './bubble.js?v=317';
-import { popLamp } from './genie.js?v=317';
+import { TAU, K, FEET } from './config.js?v=318';
+import { WALL, WATER } from './terrain.js?v=318';
+import { interrupt, tooHeavy } from './bubble.js?v=318';
+import { popLamp } from './genie.js?v=318';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -1023,11 +1023,6 @@ export function drawShroomUnit(ctx, dpr, p) {
     const fade = 1 - q;
     for (const [dx, up, kind] of [[-5, 7, 'violet'], [0, 13, 'lime'], [5, 8, 'violet']]) stamp(ctx, kind, x + dx * (0.4 + q), ground - 2 - up * q, 3 + 5 * q, 0.8 * fade);
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = `rgba(214, 248, 96, ${0.9 * fade})`;
-    ctx.lineWidth = 1.6 * fade + 0.5;
-    ctx.beginPath();
-    ctx.ellipse(x, ground, 4 + 13 * q, (4 + 13 * q) * 0.42, 0, 0, TAU);
-    ctx.stroke();
   }
 }
 
@@ -1192,33 +1187,6 @@ function gas(ctx, p, front) {
   ctx.restore();
 }
 
-// under everyone: the ring that rushes out along the ground as it lets go, and the stain of the gas lying there
-function gasGround(ctx, p) {
-  const m = p.spec;
-  const since = p.age - m.swell;
-  if (since < 0) return;
-  const x = p.x;
-  const ground = p.y + FEET + 1;
-  const spread = 1 - (1 - Math.min(1, since / 0.45)) ** 3;
-  const lie = clamp((m.cloud + 0.4 - since) / 0.7, 0, 1);
-  if (lie > 0) {
-    const r = m.radius * (0.4 + 0.75 * spread);
-    ctx.globalAlpha = 0.34 * lie;
-    ctx.drawImage(puff('lime'), x - r, ground - r * 0.44, r * 2, r * 0.88);
-    ctx.globalAlpha = 1;
-  }
-  for (const [late, colour, wide] of [[0, '214, 248, 96', 3.2], [0.12, '170, 108, 220', 2.2]]) {
-    const q = (since - late) / 0.45;
-    if (q <= 0 || q >= 1) continue;
-    const r = 5 + m.radius * 1.2 * (1 - (1 - q) ** 3);
-    ctx.strokeStyle = `rgba(${colour}, ${0.9 * (1 - q)})`;
-    ctx.lineWidth = wide * (1 - q) + 0.6;
-    ctx.beginPath();
-    ctx.ellipse(x, ground, r, r * 0.45, 0, 0, TAU);
-    ctx.stroke();
-  }
-}
-
 const CLUMP = [[-3, -17, -0.9], [4, -14, -0.2], [-4, -9, -2.5], [3.5, -6, 0.35], [-3.5, -1, 2.9], [4, 2, 0.15], [-4.5, 7, -2.8], [3, 9, 0.7], [-1, 14, 2.2], [1, -11, -1.6], [-1, -4, -2], [1.5, 4.5, -0.8], [0, 11, 1.3], [0, -19, -1.57]];
 
 export function drawWallUnit(ctx, dpr, w) {
@@ -1285,11 +1253,10 @@ export function drawWallUnit(ctx, dpr, w) {
 
 // under the units: the ground cracking open where vines are about to come through
 export function drawDruidGround(ctx, world) {
-  if (!world.drRoots || (!world.drRoots.length && !world.drWhips.length && !world.drShrooms.length)) return;
+  if (!world.drRoots || (!world.drRoots.length && !world.drWhips.length)) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const p of world.drShrooms) gasGround(ctx, p);
   // (a bigger heave and longer cracks where the great root is coming)
   for (const w of world.drWhips) {
     if (w.age >= w.spec.rumble) continue;
