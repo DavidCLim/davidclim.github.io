@@ -3,8 +3,8 @@
 // and two doubles of him stand where he was. The doubles can do no harm, but enemies can't tell them apart and waste
 // their attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those
 // standing close.
-import { TAU, K, FEET } from './config.js?v=300';
-import { WALL, WATER } from './terrain.js?v=300';
+import { TAU, K, FEET } from './config.js?v=301';
+import { WALL, WATER } from './terrain.js?v=301';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -58,7 +58,7 @@ function pullRabbit(world, u) {
     rabbit: true, x, y: u.y, z, from: { x, y: u.y, z }, to, mode: 'leap', t: 0, age: 0,
     ang: u.facing > 0 ? 0 : Math.PI, face: u.facing, hop: 0, bumps: 0, hit: new Map(),
     lane: { x: rand(-20, 20), y: rand(-15, 15) }, // its own spot in the crowd it makes for
-    pace: rand(0.88, 1.12), size: rand(0.92, 1.12), coat: Math.floor(Math.random() * COATS.length),
+    pace: rand(0.88, 1.12), size: rand(1.2, 1.45), coat: Math.floor(Math.random() * COATS.length),
     side: u.side, owner: u, spec: m,
   });
   stars(world, x, u.y + HAT_AT.y, 5, 45);
@@ -189,9 +189,9 @@ function jostle(list) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d2 = dx * dx + dy * dy;
-      if (d2 >= 64 || d2 < 0.001) continue;
+      if (d2 >= 110 || d2 < 0.001) continue;
       const d = Math.sqrt(d2);
-      const push = (8 - d) * 0.18;
+      const push = (10.5 - d) * 0.18;
       a.x -= (dx / d) * push;
       a.y -= (dy / d) * push;
       b.x += (dx / d) * push;
@@ -448,7 +448,7 @@ export function drawRabbitUnit(ctx, dpr, r) {
   const up = Math.min(1, r.z / 16);
   ctx.fillStyle = `rgba(30, 36, 60, ${0.2 - 0.1 * up})`;
   ctx.beginPath();
-  ctx.ellipse(r.x, r.y + FEET + 0.5, 5.4 * (1 - 0.35 * up), 1.8 * (1 - 0.35 * up), 0, 0, TAU);
+  ctx.ellipse(r.x, r.y + FEET + 0.5, 5.4 * r.size * (1 - 0.35 * up), 1.8 * r.size * (1 - 0.35 * up), 0, 0, TAU);
   ctx.fill();
   drawRabbit(ctx, r.x, r.y + FEET - r.z, r.face, r.hop, r.coat, r.size);
 }
