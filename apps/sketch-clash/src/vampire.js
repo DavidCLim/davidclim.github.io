@@ -9,10 +9,10 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=332';
-import { WALL, WATER } from './terrain.js?v=332';
-import { interrupt, tooHeavy } from './bubble.js?v=332';
-import { popLamp } from './genie.js?v=332';
+import { TAU, K, FEET } from './config.js?v=333';
+import { WALL, WATER } from './terrain.js?v=333';
+import { interrupt, tooHeavy } from './bubble.js?v=333';
+import { popLamp } from './genie.js?v=333';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -34,7 +34,6 @@ export function resetVampireFx(world) {
   world.vmBits = []; // dark mist, plus signs as he heals, drops of blood, the flash of the bite, bats let loose
   world.vmPale = []; // those still pale from it
   world.vmCarries = []; // flocks off carrying somebody
-  world.vmThumps = []; // where one has come down
 }
 
 const soil = (world, x, y) => !(world.terrain.at(x, y + FEET) & (WALL | WATER));
@@ -162,7 +161,7 @@ function winging(world, u, dt) {
 const free = (o) => prey(o) && !o.swept && !o.mired;
 const biteable = (o, u) => free(o) && !o.latched && (!o.sipped || o.sipped === u);
 
-// hold the two of them in their places: he right at their back, up on his toes and standing straight; they, if they
+// hold the two of them in their places: he right at their back, feet on the ground and standing straight; they, if they
 // have gone limp, sagging back against him
 function clasp(u) {
   const s = u.sip;
@@ -178,7 +177,7 @@ function clasp(u) {
   u.kx = u.ky = 0;
   u.moving = false;
   u.roll = 0; // (he stands straight: no leaning in over them)
-  s.lift = (m.lift + Math.max(0, (o.def.radius || 6) - 6) * 0.9) * grown;
+  s.lift = 0; // (his feet stay on the ground: he does not float)
   if (!s.heavy) {
     o.facing = face;
     o.kx = o.ky = 0;
@@ -407,12 +406,6 @@ function thump(world, c) {
     }
     world.hurt(p, m.crush * less * rand(0.9, 1.1), p.x, p.y, undefined, u);
   });
-  const ground = c.toY + FEET;
-  world.vmThumps.push({ x: c.toX, y: ground, age: 0, life: 0.42 });
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + rand(-0.2, 0.2);
-    world.puffs.push({ x: c.toX + Math.cos(a) * 8, y: ground + Math.sin(a) * 3.6, vx: Math.cos(a) * rand(30, 62), vy: Math.sin(a) * rand(12, 22) - rand(3, 12), age: 0, life: rand(0.35, 0.6), size: rand(2.4, 4.4), dust: true });
-  }
   if (world.sfx) world.sfx('slam', c.toX);
 }
 
@@ -525,47 +518,6 @@ export function drawVampireGround(ctx, world) {
   }
 }
 
-// the smack of landing: a spiked white-and-gold burst along the ground, with lines flying off it
-function smack(ctx, b) {
-  const q = b.age / b.life;
-  ctx.globalAlpha = 1 - q * q;
-  const r = 6 + 17 * smooth(q * 2.1);
-  ctx.beginPath();
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * TAU + 0.17;
-    const far = r * (i % 2 ? 0.58 : i % 4 ? 0.9 : 1.14);
-    const x = b.x + Math.cos(a) * far;
-    const y = b.y - 2 + Math.sin(a) * far * 0.5;
-    if (i) ctx.lineTo(x, y);
-    else ctx.moveTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = '#ffe27a';
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = FINE;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.ellipse(b.x, b.y - 2, r * 0.46, r * 0.22, 0, 0, TAU);
-  ctx.fill();
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    const a = -Math.PI * (0.08 + (i / 5) * 0.84);
-    const from = r * 1.15 + q * 8;
-    for (const [colour, wide] of [[INK, 1.3 + FINE], ['#ffffff', 1.3]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = wide;
-      ctx.beginPath();
-      ctx.moveTo(b.x + Math.cos(a) * from, b.y - 3 + Math.sin(a) * from * 0.75);
-      ctx.lineTo(b.x + Math.cos(a) * (from + 6 * (1 - q)), b.y - 3 + Math.sin(a) * (from + 6 * (1 - q)) * 0.75);
-      ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-
 // ---------------------------------------------------------------- the man himself
 export function stepVampire(world, u, dt) {
   const d = u.def;
@@ -662,8 +614,6 @@ export function stepVampire(world, u, dt) {
 
 export function stepVampireFx(world, dt) {
   if (world.vmCarries.length) world.vmCarries = world.vmCarries.filter((c) => carrying(world, c, dt));
-  for (const b of world.vmThumps) b.age += dt;
-  if (world.vmThumps.some((b) => b.age >= b.life)) world.vmThumps = world.vmThumps.filter((b) => b.age < b.life);
   // (one who has died or been seized lets go; the rest hold on, wherever the day's shoving has put them)
   if (world.vmDrinkers.length) {
     world.vmDrinkers = world.vmDrinkers.filter((u) => {
@@ -986,11 +936,10 @@ function chomp(ctx, b) {
 
 // over the units: the flash of the bite, the drops running into his mouth, mist, plus signs and bats let loose
 export function drawVampireAir(ctx, world) {
-  if (!world.vmBits || (!world.vmBits.length && !world.vmCarries.length && !world.vmThumps.length)) return;
+  if (!world.vmBits || (!world.vmBits.length && !world.vmCarries.length)) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const b of world.vmThumps) smack(ctx, b);
   for (const c of world.vmCarries) drawCarry(ctx, c);
   for (const b of world.vmBits) {
     if (b.age < 0) continue;
