@@ -4,14 +4,14 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=349';
+import { SPECIES, TABS } from './config.js?v=350';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const MAX_JOINERS = 3;
 const COMPOSE_EVERY = 31; // ms between pictures of the field for the stream
 const STATE_EVERY = 200; // ms between the host's reports of the score board
-const MAX_VIDEO_W = 1280;
+const MAX_VIDEO_W = 1920;
 
 const STROKES = new Set(['wall', 'water', 'ice']);
 const PROPS = new Set(['mine', 'barrel', 'tree', 'tower']);
@@ -94,8 +94,8 @@ function makeStream() {
   comp.width = 16;
   comp.height = 16;
   stream = comp.captureStream(30);
-  // a quick picture matters more than a perfectly sharp one: under strain it drops detail, not frames
-  for (const t of stream.getVideoTracks()) t.contentHint = 'motion';
+  // thin outlines and small units need a sharp picture: under strain it drops frames, not detail
+  for (const t of stream.getVideoTracks()) t.contentHint = 'detail';
   const sound = api.sfx.tap();
   if (sound) for (const t of sound.getAudioTracks()) stream.addTrack(t);
   return stream;
@@ -247,7 +247,8 @@ function hostConnection(c) {
         for (const s of g.call.peerConnection.getSenders()) {
           const p = s.getParameters();
           if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-          p.encodings[0].maxBitrate = 3.5e6;
+          p.encodings[0].maxBitrate = 8e6;
+          p.degradationPreference = 'maintain-resolution';
           p.encodings[0].maxFramerate = 30;
           s.setParameters(p).catch(() => {});
         }
