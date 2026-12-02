@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=353';
-import { buildCreatureArt } from './creatures.js?v=353';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=353';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=353';
-import { drawWellUnit } from './gravity.js?v=353';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=353';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=353';
-import { WaterLayer } from './water.js?v=353';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=353';
-import { mp, initMultiplayer, mpFrame, mpMute, mpView } from './multiplayer.js?v=353';
-import { Sfx } from './sfx.js?v=353';
-import { World } from './world.js?v=353';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=353';
-import { buildUnitArt, drawDrop } from './art_units.js?v=353';
-import { drawGibbonHatWorn } from './gibbon.js?v=353';
-import { drawGatorHatWorn } from './gator.js?v=353';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=353';
-import { drawRabbitUnit } from './magician.js?v=353';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=353';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=353';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=354';
+import { buildCreatureArt } from './creatures.js?v=354';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=354';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=354';
+import { drawWellUnit } from './gravity.js?v=354';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=354';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=354';
+import { WaterLayer } from './water.js?v=354';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=354';
+import { mp, initMultiplayer, mpFrame, mpMute, mpView } from './multiplayer.js?v=354';
+import { Sfx } from './sfx.js?v=354';
+import { World } from './world.js?v=354';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=354';
+import { buildUnitArt, drawDrop } from './art_units.js?v=354';
+import { drawGibbonHatWorn } from './gibbon.js?v=354';
+import { drawGatorHatWorn } from './gator.js?v=354';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=354';
+import { drawRabbitUnit } from './magician.js?v=354';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=354';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=354';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -167,16 +167,7 @@ let worldKey = '';
 let viewX = 0; // where the battlefield's left / top edge sits in the window, in screen pixels (0 or less when it is bigger)
 let viewY = 0;
 let view = { grouped: false, cw: 0, ch: 0, vw: 0, vh: 0 };
-const panBtn = $('pan');
-let panMode = false;
 let panning = null;
-
-function setPanMode(on) {
-  panMode = on && !panBtn.hidden;
-  panBtn.setAttribute('aria-pressed', String(panMode));
-  wrap.classList.toggle('pan-mode', panMode);
-  if (panMode) ptr.inside = false;
-}
 
 // puts the battlefield where the view says (and the marks that sit on it with it)
 function applyView() {
@@ -243,8 +234,6 @@ function resize() {
     viewY = (vh - ch) / 2;
   }
   clampView();
-  panBtn.hidden = !(grouped && (cw > vw + 1 || ch > vh + 1));
-  if (panBtn.hidden && panMode) setPanMode(false);
   applyView();
   water.resize(W, H, dpr);
   world.resize(W, H);
@@ -511,8 +500,8 @@ function endPan() {
 }
 
 stageCanvas.addEventListener('pointerdown', (e) => {
-  // dragging the view: the pan button is on, or the right / middle mouse button (or a second finger) is down
-  if (canPan() && (panMode || (e.pointerType === 'mouse' && e.button !== 0))) {
+  // dragging the view: the right or middle mouse button
+  if (canPan() && e.pointerType === 'mouse' && e.button !== 0) {
     panning = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: viewX, vy: viewY };
     wrap.classList.add('panning');
     ptr.down = false;
@@ -561,7 +550,7 @@ stageCanvas.addEventListener('pointermove', (e) => {
     return;
   }
   setPointer(e);
-  ptr.inside = !panMode;
+  ptr.inside = true;
   if (ptr.down && tstroke && canPaint()) {
     terrainMove(ptr.x, ptr.y);
     return;
@@ -713,7 +702,6 @@ eraserBtn.addEventListener('click', () => {
   erasing = !erasing;
   eraserBtn.setAttribute('aria-pressed', String(erasing));
 });
-panBtn.addEventListener('click', () => setPanMode(!panMode));
 
 // Settings: one switch, Lammy Mode. Off (the default) crowds shove apart hard like the original;
 // on brings back the old, softer crowd physics.
@@ -757,7 +745,6 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'e') eraserBtn.click();
   else if (k === 'c') clearBtn.click();
-  else if (k === 'h' && !panBtn.hidden) panBtn.click();
   else if (k === 'm') $('sound').click();
   else if (e.key === ' ') {
     e.preventDefault();
