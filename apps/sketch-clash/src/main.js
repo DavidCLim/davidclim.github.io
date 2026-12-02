@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=354';
-import { buildCreatureArt } from './creatures.js?v=354';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=354';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=354';
-import { drawWellUnit } from './gravity.js?v=354';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=354';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=354';
-import { WaterLayer } from './water.js?v=354';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=354';
-import { mp, initMultiplayer, mpFrame, mpMute, mpView } from './multiplayer.js?v=354';
-import { Sfx } from './sfx.js?v=354';
-import { World } from './world.js?v=354';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=354';
-import { buildUnitArt, drawDrop } from './art_units.js?v=354';
-import { drawGibbonHatWorn } from './gibbon.js?v=354';
-import { drawGatorHatWorn } from './gator.js?v=354';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=354';
-import { drawRabbitUnit } from './magician.js?v=354';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=354';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=354';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=355';
+import { buildCreatureArt } from './creatures.js?v=355';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=355';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=355';
+import { drawWellUnit } from './gravity.js?v=355';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=355';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=355';
+import { WaterLayer } from './water.js?v=355';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=355';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen } from './multiplayer.js?v=355';
+import { Sfx } from './sfx.js?v=355';
+import { World } from './world.js?v=355';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=355';
+import { buildUnitArt, drawDrop } from './art_units.js?v=355';
+import { drawGibbonHatWorn } from './gibbon.js?v=355';
+import { drawGatorHatWorn } from './gator.js?v=355';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=355';
+import { drawRabbitUnit } from './magician.js?v=355';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=355';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=355';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -163,11 +163,9 @@ document.addEventListener('keydown', (e) => {
 // In a group there is one battlefield, as big as the biggest window in it. Every screen fills its own window and shows the
 // units at the normal single-player size: a window smaller than the battlefield shows part of it, and can be dragged around.
 let sizeKey = '';
-let worldKey = '';
 let viewX = 0; // where the battlefield's left / top edge sits in the window, in screen pixels (0 or less when it is bigger)
 let viewY = 0;
 let view = { grouped: false, cw: 0, ch: 0, vw: 0, vh: 0 };
-let panning = null;
 
 // puts the battlefield where the view says (and the marks that sit on it with it)
 function applyView() {
@@ -183,15 +181,13 @@ function applyView() {
   midline.style.left = grouped ? `${viewX + cw / 2}px` : '';
   $('label-red').style.left = grouped ? `${viewX + cw * 0.25}px` : '';
   $('label-blue').style.left = grouped ? `${viewX + cw * 0.75}px` : '';
-  // (the host composes a joiner's picture from the part they are looking at, so it has to know which)
-  if (grouped) mpView((-viewX) / Z, (-viewY) / Z);
 }
 
-// keeps the view on the battlefield: centred when it is smaller than the window, else not past an edge
-function clampView() {
+// the window always shows the straight middle of the battlefield (a smaller window shows the middle part, with no panning)
+function centreView() {
   const { cw, ch, vw, vh } = view;
-  viewX = cw <= vw ? Math.round((vw - cw) / 2) : Math.min(0, Math.max(vw - cw, Math.round(viewX)));
-  viewY = ch <= vh ? Math.round((vh - ch) / 2) : Math.min(0, Math.max(vh - ch, Math.round(viewY)));
+  viewX = Math.round((vw - cw) / 2);
+  viewY = Math.round((vh - ch) / 2);
 }
 
 function resize() {
@@ -226,14 +222,7 @@ function resize() {
     }
   }
   view = { grouped, cw, ch, vw, vh };
-  // a new field or window starts from the middle; otherwise the view stays where it was dragged to
-  const wk = `${cw}x${ch}:${vw}x${vh}`;
-  if (wk !== worldKey) {
-    worldKey = wk;
-    viewX = (vw - cw) / 2;
-    viewY = (vh - ch) / 2;
-  }
-  clampView();
+  centreView();
   applyView();
   water.resize(W, H, dpr);
   world.resize(W, H);
@@ -489,33 +478,7 @@ function paintSegment(x0, y0, x1, y1) {
   distAcc = dist - (pos - step);
 }
 
-const canPan = () => view.grouped && (view.cw > view.vw + 1 || view.ch > view.vh + 1);
-stageCanvas.addEventListener('contextmenu', (e) => {
-  if (canPan()) e.preventDefault();
-});
-
-function endPan() {
-  panning = null;
-  wrap.classList.remove('panning');
-}
-
 stageCanvas.addEventListener('pointerdown', (e) => {
-  // dragging the view: the right or middle mouse button
-  if (canPan() && e.pointerType === 'mouse' && e.button !== 0) {
-    panning = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: viewX, vy: viewY };
-    wrap.classList.add('panning');
-    ptr.down = false;
-    ptr.inside = false;
-    stroke = null;
-    tstroke = null;
-    try {
-      stageCanvas.setPointerCapture(e.pointerId);
-    } catch {
-      // capture is only a convenience
-    }
-    e.preventDefault();
-    return;
-  }
   setPointer(e);
   ptr.inside = true;
   ptr.down = true;
@@ -541,14 +504,6 @@ stageCanvas.addEventListener('pointerdown', (e) => {
 });
 
 stageCanvas.addEventListener('pointermove', (e) => {
-  if (panning) {
-    if (e.pointerId !== panning.id) return;
-    viewX = panning.vx + (e.clientX - panning.sx);
-    viewY = panning.vy + (e.clientY - panning.sy);
-    clampView();
-    applyView();
-    return;
-  }
   setPointer(e);
   ptr.inside = true;
   if (ptr.down && tstroke && canPaint()) {
@@ -580,10 +535,6 @@ stageCanvas.addEventListener('pointermove', (e) => {
 });
 
 function endPaint(e) {
-  if (panning && e.pointerId === panning.id) {
-    endPan();
-    return;
-  }
   // a tap that never travelled still drops a patch
   if (ptr.down && stroke && !stroke.started && canPaint() && !erasing) dab(stroke.ox, stroke.oy);
   ptr.down = false;
@@ -1691,6 +1642,25 @@ function drawWithHalo(u, draw) {
   main.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+// What the host has to draw: null when one window shows the whole field (or there is no group), else the rectangles to draw in
+// world units: how far out from a window a unit's spot can be and still reach into it (a unit stands on its spot, so it reaches
+// mostly upward: a tall one, or one in the air)
+const CULL_SIDE = 90;
+const CULL_UP = 150;
+const CULL_DOWN = 50;
+function seenRects() {
+  if (mp.role !== 'host' || !mp.fieldW) return null;
+  const rects = mpSeen();
+  if (!rects.length) return null;
+  rects.push({ x0: -viewX / Z, y0: -viewY / Z, x1: (-viewX + view.vw) / Z, y1: (-viewY + view.vh) / Z });
+  for (const r of rects) if (r.x0 <= 0 && r.y0 <= 0 && r.x1 >= W && r.y1 >= H) return null;
+  return rects;
+}
+function isSeen(rects, x, y) {
+  for (const r of rects) if (x > r.x0 - CULL_SIDE && x < r.x1 + CULL_SIDE && y > r.y0 - CULL_DOWN && y < r.y1 + CULL_UP) return true;
+  return false;
+}
+
 function render() {
   if (mp.role === 'joiner') {
     // the field is the host's picture behind the canvas; this one only carries the brush ring
@@ -1837,7 +1807,10 @@ function render() {
     drawList.push(p);
   }
   drawList.sort((a, b) => a.sk - b.sk);
+  // (in a group, units and props that nobody's window shows are not drawn: the host's own window and each joiner's)
+  const seen = seenRects();
   for (const u of drawList) {
+    if (seen && (u.type || u.team || u.species) && !u.vinePart && !u.whip && !u.shroom && !u.wall && !u.well && !u.biteBack && !u.biteFront && !u.lampLeft && !u.twister && !u.rabbit && !isSeen(seen, u.x, u.y)) continue;
     if (u.type) {
       drawProp(u);
       continue;

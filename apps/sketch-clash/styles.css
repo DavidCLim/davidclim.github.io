@@ -39,7 +39,6 @@ canvas {
   touch-action: none;
 }
 #stage { cursor: crosshair; }
-.panning #stage { cursor: grabbing; }
 /* the bin's lid pops up and tips back when you reach for it */
 .trash-lid { transform-box: fill-box; transform-origin: 85% 100%; transition: transform 160ms ease; }
 #clear:hover .trash-lid, #clear:focus-visible .trash-lid { transform: translate(1px, -2px) rotate(16deg); }
@@ -883,3 +882,53 @@ canvas {
   .mp-code { font-size: 2.5rem; }
   .mp-card { padding: 16px 16px 20px; }
 }
+
+/* the settings window shares the multiplayer window's look */
+.mp-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 6px;
+  padding: 14px 16px;
+  border: 3px solid #26232c;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #26232c;
+  cursor: pointer;
+}
+.mp-setting + .mp-setting { margin-top: 16px; }
+.mp-setting-text { display: grid; gap: 4px; color: #26232c; }
+.mp-setting-text b {
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.mp-setting-text small { font-size: 0.88rem; line-height: 1.35; color: #6a6d79; }
+.mp-switch { position: relative; flex: none; display: block; width: 56px; height: 32px; }
+.mp-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mp-track {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #26232c;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: background 120ms ease;
+  pointer-events: none;
+}
+.mp-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #26232c;
+  transition: transform 120ms ease;
+}
+.mp-switch input:checked + .mp-track { background: #27c24c; }
+.mp-switch input:checked + .mp-track::after { transform: translateX(24px); }
+.mp-switch input:focus-visible + .mp-track { outline: 3px solid #cfd2dc; outline-offset: 2px; }
