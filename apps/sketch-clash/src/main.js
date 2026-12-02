@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=351';
-import { buildCreatureArt } from './creatures.js?v=351';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=351';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=351';
-import { drawWellUnit } from './gravity.js?v=351';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=351';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=351';
-import { WaterLayer } from './water.js?v=351';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=351';
-import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=351';
-import { Sfx } from './sfx.js?v=351';
-import { World } from './world.js?v=351';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=351';
-import { buildUnitArt, drawDrop } from './art_units.js?v=351';
-import { drawGibbonHatWorn } from './gibbon.js?v=351';
-import { drawGatorHatWorn } from './gator.js?v=351';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=351';
-import { drawRabbitUnit } from './magician.js?v=351';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=351';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=351';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=352';
+import { buildCreatureArt } from './creatures.js?v=352';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=352';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=352';
+import { drawWellUnit } from './gravity.js?v=352';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=352';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=352';
+import { WaterLayer } from './water.js?v=352';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=352';
+import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=352';
+import { Sfx } from './sfx.js?v=352';
+import { World } from './world.js?v=352';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=352';
+import { buildUnitArt, drawDrop } from './art_units.js?v=352';
+import { drawGibbonHatWorn } from './gibbon.js?v=352';
+import { drawGatorHatWorn } from './gator.js?v=352';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=352';
+import { drawRabbitUnit } from './magician.js?v=352';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=352';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=352';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -160,49 +160,48 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Layout ----------
-// In a group the field is the shape of the first joiner's window, so that it fills that window exactly at the normal unit size
-// (any other joiner has their window filled too, the field stretched a little if theirs is another shape). The host sees the
-// same field: at the normal size in the middle of a bigger window, or scaled down to fit a smaller one.
-function fitField() {
-  const s = wrap.style;
-  if (mp.role !== 'host' || !mp.fieldW) {
-    s.inset = s.left = s.top = s.width = s.height = '';
-    wrap.classList.remove('mp-fit');
-    return;
-  }
-  wrap.classList.add('mp-fit');
-  const fw = mp.fieldW * UNIT_ZOOM;
-  const fh = mp.fieldH * UNIT_ZOOM;
-  const k = Math.min(1, window.innerWidth / fw, window.innerHeight / fh);
-  s.inset = 'auto';
-  s.width = `${Math.floor(fw * k)}px`;
-  s.height = `${Math.floor(fh * k)}px`;
-  s.left = `${Math.floor((window.innerWidth - fw * k) / 2)}px`;
-  s.top = `${Math.floor((window.innerHeight - fh * k) / 2)}px`;
-}
+// In a group there is one battlefield, as big as the biggest window in it. Every screen fills its own window and shows the
+// units at the normal single-player size: a window smaller than the battlefield shows its middle part.
 let sizeKey = '';
 function resize() {
-  fitField();
   const r = wrap.getBoundingClientRect();
-  const w = Math.max(1, Math.floor(r.width));
-  const h = Math.max(1, Math.floor(r.height));
+  const vw = Math.max(1, Math.floor(r.width));
+  const vh = Math.max(1, Math.floor(r.height));
   const px = Math.min(window.devicePixelRatio || 1, 2);
-  const key = `${w}x${h}@${px}:${mp.role}:${mp.fieldW}x${mp.fieldH}`;
+  const grouped = !!(mp.role && mp.fieldW);
+  const key = `${vw}x${vh}@${px}:${mp.role}:${mp.fieldW}x${mp.fieldH}`;
   if (key === sizeKey) return;
   sizeKey = key;
-  cssW = w;
-  cssH = h;
+  cssW = vw;
+  cssH = vh;
   ratio = px;
-  const fixed = mp.role && mp.fieldW;
-  Z = fixed ? w / mp.fieldW : UNIT_ZOOM;
-  ZY = fixed ? h / mp.fieldH : Z;
-  W = fixed ? mp.fieldW : w / Z;
-  H = fixed ? mp.fieldH : h / Z;
+  Z = UNIT_ZOOM;
+  ZY = Z;
+  W = grouped ? mp.fieldW : vw / Z;
+  H = grouped ? mp.fieldH : vh / Z;
   dpr = ratio * Z;
+  const cw = grouped ? Math.max(1, Math.round(W * Z)) : vw;
+  const ch = grouped ? Math.max(1, Math.round(H * Z)) : vh;
+  const ox = grouped ? Math.round((vw - cw) / 2) : 0;
+  const oy = grouped ? Math.round((vh - ch) / 2) : 0;
   for (const c of [$('water'), groundCanvas, stageCanvas]) {
-    c.width = Math.floor(w * ratio);
-    c.height = Math.floor(h * ratio);
+    c.width = Math.floor(cw * ratio);
+    c.height = Math.floor(ch * ratio);
+    const s = c.style;
+    if (grouped) {
+      s.inset = 'auto';
+      s.width = `${cw}px`;
+      s.height = `${ch}px`;
+      s.left = `${ox}px`;
+      s.top = `${oy}px`;
+    } else {
+      s.inset = s.width = s.height = s.left = s.top = '';
+    }
   }
+  // (the marks that sit on the middle and the two halves of the battlefield go with it)
+  midline.style.left = grouped ? `${ox + (cw * 1) / 2}px` : '';
+  $('label-red').style.left = grouped ? `${ox + cw * 0.25}px` : '';
+  $('label-blue').style.left = grouped ? `${ox + cw * 0.75}px` : '';
   water.resize(W, H, dpr);
   world.resize(W, H);
   groundDirty = true;
@@ -437,9 +436,9 @@ let timeAcc = 0;
 let lastPaint = null;
 
 function setPointer(e) {
-  const r = wrap.getBoundingClientRect();
+  const r = stageCanvas.getBoundingClientRect();
   ptr.x = (e.clientX - r.left) / Z;
-  ptr.y = (e.clientY - r.top) / ZY;
+  ptr.y = (e.clientY - r.top) / Z;
 }
 
 // Drops a dab every `step` pixels of travel, carrying the leftover

@@ -4,7 +4,7 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=351';
+import { SPECIES, TABS } from './config.js?v=352';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -104,9 +104,25 @@ function makeStream() {
 // the field as one picture: the water, the ground and the units, drawn together
 function compose() {
   const { water, ground, stage } = api.canvases;
-  const k = Math.min(1, MAX_VIDEO_W / stage.width);
-  const w = Math.max(2, Math.round(stage.width * k)) & ~1;
-  const h = Math.max(2, Math.round(stage.height * k)) & ~1;
+  // (what the first joiner's window shows: its size, from the middle of the field)
+  let win = null;
+  for (const g of guests.values()) {
+    if (g.win) {
+      win = g.win;
+      break;
+    }
+  }
+  const { W, H } = api.field();
+  const perCss = stage.width / Math.max(1, W * api.zoom); // field-picture pixels for one screen pixel
+  const vw = win ? win.w : window.innerWidth;
+  const vh = win ? win.h : window.innerHeight;
+  const sw = vw * perCss;
+  const sh = vh * perCss;
+  const sx = (stage.width - sw) / 2;
+  const sy = (stage.height - sh) / 2;
+  const k = Math.min(1, MAX_VIDEO_W / sw);
+  const w = Math.max(2, Math.round(sw * k)) & ~1;
+  const h = Math.max(2, Math.round(sh * k)) & ~1;
   if (comp.width !== w || comp.height !== h) {
     comp.width = w;
     comp.height = h;
@@ -114,9 +130,9 @@ function compose() {
   const g = comp.getContext('2d');
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, w, h);
-  g.drawImage(water, 0, 0, w, h);
-  g.drawImage(ground, 0, 0, w, h);
-  g.drawImage(stage, 0, 0, w, h);
+  g.drawImage(water, sx, sy, sw, sh, 0, 0, w, h);
+  g.drawImage(ground, sx, sy, sw, sh, 0, 0, w, h);
+  g.drawImage(stage, sx, sy, sw, sh, 0, 0, w, h);
   // (a picture that has not changed is not sent at all, so a still field would show a joiner nothing: one corner pixel
   // flips between two whites to keep the frames coming)
   flip = !flip;
@@ -203,17 +219,18 @@ function takeOps(g, ops) {
   }
 }
 
-// The field has the shape of the first joiner's window (the host's own window when nobody has joined)
+// The battlefield is as big as the biggest window in the group (the host's own window while nobody has joined), so that every
+// screen can fill its window with units at the normal size; a smaller window shows the middle part of it
 function applyField() {
-  let win = null;
+  let w = 0;
+  let h = 0;
   for (const g of guests.values()) {
-    if (g.win) {
-      win = g.win;
-      break;
-    }
+    if (!g.win) continue;
+    w = Math.max(w, g.win.w);
+    h = Math.max(h, g.win.h);
   }
-  const fw = win ? round1(win.w / api.zoom) : 0;
-  const fh = win ? round1(win.h / api.zoom) : 0;
+  const fw = w ? round1(Math.max(w, window.innerWidth) / api.zoom) : 0;
+  const fh = h ? round1(Math.max(h, window.innerHeight) / api.zoom) : 0;
   if (fw !== mp.fieldW || fh !== mp.fieldH) {
     mp.fieldW = fw;
     mp.fieldH = fh;
