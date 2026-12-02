@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=356';
+import { SPECIES, TABS } from './config.js?v=357';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -51,11 +51,9 @@ let video = null;
 const guests = new Map(); // (the host's joiners) id -> { conn, call, side, strokes, slot, owner, down }
 let queue = []; // (a joiner's drawing, waiting to go to the host)
 let strokeSeq = 0;
-let comp = null; // (the host's picture of the field, for sending)
-let stream = null;
+const feeds = new Map(); // (the host's pictures of the field) window size -> { w, h, canvas, stream, flip }
 let lastState = 0;
 let lastCompose = 0;
-let flip = false;
 let panel;
 let card;
 let view = 'menu';
@@ -94,46 +92,58 @@ function toast(text) {
 }
 
 // ---------------------------------------------------------------- the host
-function makeStream() {
-  if (stream) return stream;
-  comp = document.createElement('canvas');
-  comp.width = 16;
-  comp.height = 16;
-  stream = comp.captureStream(30);
+// Every joiner is sent a picture of the field cut to their own window, so it fits their screen exactly. Joiners whose windows
+// are the same size share one picture (a "feed"), so the host only makes as many as there are different sizes.
+function makeFeed(w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 16;
+  const stream = canvas.captureStream(30);
   // thin outlines and small units need a sharp picture: under strain it drops frames, not detail
   for (const t of stream.getVideoTracks()) t.contentHint = 'detail';
   const sound = api.sfx.tap();
   if (sound) for (const t of sound.getAudioTracks()) stream.addTrack(t);
-  return stream;
+  return { w, h, canvas, stream, flip: false };
 }
 
-// the field as one picture: the water, the ground and the units, drawn together
-function compose() {
-  const { water, ground, stage } = api.canvases;
-  // (what the first joiner's window shows: its size, from the middle of the field)
-  let win = null;
-  for (const g of guests.values()) {
-    if (g.win) {
-      win = g.win;
-      break;
-    }
+function feedFor(win) {
+  const key = `${win.w}x${win.h}`;
+  let f = feeds.get(key);
+  if (!f) {
+    f = makeFeed(win.w, win.h);
+    feeds.set(key, f);
   }
-  const { W, H } = api.field();
+  return f;
+}
+
+// drops the pictures nobody is being sent any more
+function pruneFeeds() {
+  const used = new Set([...guests.values()].map((g) => g.feed));
+  for (const [key, f] of feeds) {
+    if (used.has(f)) continue;
+    for (const t of f.stream.getVideoTracks()) t.stop();
+    feeds.delete(key);
+  }
+}
+
+// the field as one picture: the water, the ground and the units, drawn together, cut to the window the picture is for
+function compose(f) {
+  const { water, ground, stage } = api.canvases;
+  const { W } = api.field();
   const perCss = stage.width / Math.max(1, W * api.zoom); // field-picture pixels for one screen pixel
-  const vw = win ? win.w : window.innerWidth;
-  const vh = win ? win.h : window.innerHeight;
-  const sw = vw * perCss;
-  const sh = vh * perCss;
+  const sw = f.w * perCss;
+  const sh = f.h * perCss;
+  // (the middle of the field, as big as that window)
   const sx = (stage.width - sw) / 2;
   const sy = (stage.height - sh) / 2;
   const k = Math.min(1, MAX_VIDEO_W / sw);
   const w = Math.max(2, Math.round(sw * k)) & ~1;
   const h = Math.max(2, Math.round(sh * k)) & ~1;
-  if (comp.width !== w || comp.height !== h) {
-    comp.width = w;
-    comp.height = h;
+  if (f.canvas.width !== w || f.canvas.height !== h) {
+    f.canvas.width = w;
+    f.canvas.height = h;
   }
-  const g = comp.getContext('2d');
+  const g = f.canvas.getContext('2d');
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, w, h);
   g.drawImage(water, sx, sy, sw, sh, 0, 0, w, h);
@@ -141,9 +151,43 @@ function compose() {
   g.drawImage(stage, sx, sy, sw, sh, 0, 0, w, h);
   // (a picture that has not changed is not sent at all, so a still field would show a joiner nothing: one corner pixel
   // flips between two whites to keep the frames coming)
-  flip = !flip;
-  g.fillStyle = flip ? '#fdfdfd' : '#ffffff';
+  f.flip = !f.flip;
+  g.fillStyle = f.flip ? '#fdfdfd' : '#ffffff';
   g.fillRect(0, 0, 1, 1);
+}
+
+// gives a joiner the picture for their window: the first time by calling them, after that by swapping what the call carries
+function sendPicture(g, peerId) {
+  const f = feedFor(g.win || { w: window.innerWidth, h: window.innerHeight });
+  if (g.feed === f) return;
+  g.feed = f;
+  if (!g.call) {
+    g.call = peer.call(peerId, f.stream);
+    // enough room for a clear picture, but not so much that a slow line backs it up and makes everyone wait
+    setTimeout(() => {
+      try {
+        for (const s of g.call.peerConnection.getSenders()) {
+          const p = s.getParameters();
+          if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+          p.encodings[0].maxBitrate = 8e6;
+          p.degradationPreference = 'maintain-resolution';
+          p.encodings[0].maxFramerate = 30;
+          s.setParameters(p).catch(() => {});
+        }
+      } catch {
+        // the browser keeps its own settings
+      }
+    }, 800);
+  } else {
+    try {
+      const track = f.stream.getVideoTracks()[0];
+      const sender = g.call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video');
+      if (sender && track) sender.replaceTrack(track).catch(() => {});
+    } catch {
+      // the old picture keeps going
+    }
+  }
+  pruneFeeds();
 }
 
 function stateMessage() {
@@ -183,7 +227,7 @@ function hostFrame(now) {
   // (the picture goes out at 30 a second, so there is no use drawing it more often than that)
   if (now - lastCompose >= COMPOSE_EVERY) {
     lastCompose = now;
-    compose();
+    for (const f of feeds.values()) compose(f);
   }
   if (now - lastState < STATE_EVERY) return;
   lastState = now;
@@ -258,26 +302,14 @@ function hostConnection(c) {
       setTimeout(() => c.close(), 300);
       return;
     }
-    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null, slot, owner: `j${slot}`, down: false };
+    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null, feed: null, slot, owner: `j${slot}`, down: false };
     guests.set(c.peer, g);
     const { W, H } = api.field();
     c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H), slot, max: mp.max });
-    g.call = peer.call(c.peer, makeStream());
-    // enough room for a clear picture, but not so much that a slow line backs it up and makes everyone wait
+    // (the picture is sent once they have said how big their window is; if they never do, it is cut to the host's window)
     setTimeout(() => {
-      try {
-        for (const s of g.call.peerConnection.getSenders()) {
-          const p = s.getParameters();
-          if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-          p.encodings[0].maxBitrate = 8e6;
-          p.degradationPreference = 'maintain-resolution';
-          p.encodings[0].maxFramerate = 30;
-          s.setParameters(p).catch(() => {});
-        }
-      } catch {
-        // the browser keeps its own settings
-      }
-    }, 800);
+      if (guests.get(c.peer) === g) sendPicture(g, c.peer);
+    }, 3000);
     toast('A player joined the group');
     refresh();
   });
@@ -287,12 +319,14 @@ function hostConnection(c) {
     else if (g && msg && msg.t === 'win' && num(msg.w) && num(msg.h) && msg.w > 300 && msg.h > 250 && msg.w < 8000 && msg.h < 8000) {
       g.win = { w: Math.round(msg.w), h: Math.round(msg.h) };
       applyField();
+      sendPicture(g, c.peer);
     }
   });
   const gone = () => {
     const g = guests.get(c.peer);
     if (!g) return;
     guests.delete(c.peer);
+    pruneFeeds();
     applyField();
     try {
       if (g.call) g.call.close();
@@ -578,8 +612,8 @@ function stop() {
     video.remove();
     video = null;
   }
-  stream = null;
-  comp = null;
+  for (const f of feeds.values()) for (const t of f.stream.getVideoTracks()) t.stop();
+  feeds.clear();
 }
 
 export function leave(why) {
