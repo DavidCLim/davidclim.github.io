@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=355';
-import { OUT } from './sprites.js?v=355';
-import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=355';
+import { TAU } from './config.js?v=356';
+import { OUT } from './sprites.js?v=356';
+import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=356';
 
 // The Animals tab, all facing right with their feet on y = 25.
 // Each drawer gets (g, st): st.ph is the walk cycle (0..1), st.moving, st.open (mouth),

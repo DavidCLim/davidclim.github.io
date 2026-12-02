@@ -1,14 +1,17 @@
 // Multiplayer. Up to four people share one battlefield over the internet, put in touch with a 6-digit code.
 //   the host     runs the whole battle on their own computer and sends everyone a live picture of it (and its sound)
 //   the joiners  watch that picture and paint units and terrain onto it: what they draw goes to the host, who puts it
-//                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
+//                on the field. Each player has an outline colour (the host yellow, then green, orange, violet), shown on their
+//                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=355';
+import { SPECIES, TABS } from './config.js?v=356';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
-const MAX_JOINERS = 3;
+const SLOTS = [2, 3, 4]; // a joiner's place in the group: Player 2, 3 or 4 (the host is Player 1)
+// every player's colour: the outline on their units and their dot in the lobby
+export const MP_COLOURS = { host: '#ffd21f', j2: '#27c24c', j3: '#ff8a1f', j4: '#8a3ffc' };
 const COMPOSE_EVERY = 31; // ms between pictures of the field for the stream
 const STATE_EVERY = 200; // ms between the host's reports of the score board
 const MAX_VIDEO_W = 1920;
@@ -26,6 +29,9 @@ export const mp = {
   fieldH: 0,
   uniques: new Set(), // one-of-a-kind units already out on the host's field
   players: 0, // how many are in the group, as the host last said
+  max: 4, // the most people the group takes (a Sandbox group can be made for 2, 3 or 4)
+  slot: 0, // a joiner's own place (2, 3 or 4)
+  slots: [], // the places the joiners hold, as the host last said
 };
 
 const newCode = () => {
@@ -42,7 +48,7 @@ let api = null;
 let peer = null;
 let conn = null; // (a joiner's line to the host)
 let video = null;
-const guests = new Map(); // (the host's joiners) id -> { conn, call, side, strokes }
+const guests = new Map(); // (the host's joiners) id -> { conn, call, side, strokes, slot, owner, down }
 let queue = []; // (a joiner's drawing, waiting to go to the host)
 let strokeSeq = 0;
 let comp = null; // (the host's picture of the field, for sending)
@@ -155,6 +161,7 @@ function stateMessage() {
     sp: w.speciesCounts,
     ss: w.sideSpecies,
     n: guests.size + 1,
+    ps: [...guests.values()].map((g) => g.slot).sort(),
     uq: [...PLACEABLE].filter((id) => SPECIES[id].def.unique && w.atLimit(id)),
     w: round1(W),
     h: round1(H),
@@ -193,6 +200,10 @@ function takeOps(g, ops) {
   const open = !(team && world.started);
   for (const op of ops.slice(0, 400)) {
     if (!op || typeof op !== 'object') continue;
+    if (op.o === 'dn') {
+      g.down = !!op.d; // (their finger or mouse button is down: their outline shows)
+      continue;
+    }
     if (op.o === 'e') {
       if (num(op.x) && num(op.y) && num(op.r)) world.eraseAt(op.x, op.y, Math.min(120, Math.max(1, op.r)), team ? g.side : null);
       continue;
@@ -204,7 +215,7 @@ function takeOps(g, ops) {
       if (team && (op.team !== g.side || op.x < W / 2 + 10)) continue;
       if (world.atLimit(op.sp)) continue;
       const u = world.addUnit(op.sp, team ? g.side : null, op.x, op.y);
-      u.mpOwner = 'joiner';
+      u.mpOwner = g.owner;
     } else if (op.o === 'p') {
       if (!PROPS.has(op.kind) || op.x < 8 || op.x > W - 8 || op.y < 12 || op.y > H - 12) continue;
       if (world.propFits(op.kind, op.x, op.y)) world.addProp(op.kind, op.x, op.y);
@@ -240,15 +251,17 @@ function applyField() {
 
 function hostConnection(c) {
   c.on('open', () => {
-    if (guests.size >= MAX_JOINERS) {
+    const taken = new Set([...guests.values()].map((x) => x.slot));
+    const slot = SLOTS.find((s) => !taken.has(s));
+    if (!slot || guests.size >= mp.max - 1) {
       c.send({ t: 'full' });
       setTimeout(() => c.close(), 300);
       return;
     }
-    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null };
+    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null, slot, owner: `j${slot}`, down: false };
     guests.set(c.peer, g);
     const { W, H } = api.field();
-    c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H) });
+    c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H), slot, max: mp.max });
     g.call = peer.call(c.peer, makeStream());
     // enough room for a clear picture, but not so much that a slow line backs it up and makes everyone wait
     setTimeout(() => {
@@ -318,7 +331,7 @@ function openPeerAs(id) {
   });
 }
 
-async function createGroup(mode) {
+async function createGroup(mode, max) {
   view = 'wait';
   status = 'Setting up your group…';
   draw();
@@ -338,6 +351,7 @@ async function createGroup(mode) {
     peer = p;
     mp.role = 'host';
     mp.code = code;
+    mp.max = mode === 'team' ? 4 : max || 4;
     mp.side = mode === 'team' ? 'red' : null;
     api.newField(mode);
     peer.on('connection', hostConnection);
@@ -430,8 +444,10 @@ function applyState(m) {
   world.speciesCounts = m.sp || {};
   world.sideSpecies = m.ss || {};
   mp.uniques = new Set(m.uq || []);
-  if (num(m.n) && m.n !== mp.players) {
-    mp.players = m.n;
+  const slots = Array.isArray(m.ps) ? m.ps.filter((s) => SLOTS.includes(s)) : [];
+  if ((num(m.n) && m.n !== mp.players) || slots.join() !== mp.slots.join()) {
+    mp.players = num(m.n) ? m.n : mp.players;
+    mp.slots = slots;
     refresh();
   }
   api.setPaused(!!m.paused);
@@ -447,6 +463,9 @@ function enterJoiner(m, code) {
   mp.role = 'joiner';
   mp.code = code;
   mp.side = m.side || null;
+  mp.slot = SLOTS.includes(m.slot) ? m.slot : 2;
+  mp.max = num(m.max) && m.max >= 2 && m.max <= 4 ? m.max : 4;
+  mp.slots = [];
   mp.fieldW = m.w;
   mp.fieldH = m.h;
   mp.uniques = new Set();
@@ -551,6 +570,7 @@ function stop() {
   }
   conn = null;
   peer = null;
+  pressed = false;
   guests.clear();
   queue = [];
   if (video) {
@@ -576,6 +596,9 @@ export function leave(why) {
   mp.fieldH = 0;
   mp.uniques = new Set();
   mp.players = 0;
+  mp.max = 4;
+  mp.slot = 0;
+  mp.slots = [];
   document.body.classList.remove('mp-on', 'mp-joiner');
   for (const u of api.world.units) delete u.mpOwner;
   if (wasJoiner) {
@@ -609,7 +632,7 @@ const ICON = {
   copy: svg('<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
 };
 
-const COLOUR = { host: '#ffd21f', joiner: '#27c24c' };
+const COLOUR = MP_COLOURS;
 
 function iconButton(cls, icon, label, onClick) {
   const b = el('button', cls);
@@ -665,6 +688,13 @@ function head(title, back) {
   return h;
 }
 
+// n dots in the players' colours, for the player-count cards
+function dotsIcon(n) {
+  const spots = { 2: [[7, 12], [17, 12]], 3: [[12, 7], [7, 16], [17, 16]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]] }[n];
+  const colours = [MP_COLOURS.host, MP_COLOURS.j2, MP_COLOURS.j3, MP_COLOURS.j4];
+  return svg(spots.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="${colours[i]}"/>`).join(''));
+}
+
 function playerRow(who, name, tag) {
   const row = el('li', 'mp-player');
   const dot = el('i', 'mp-dot');
@@ -699,18 +729,19 @@ function lobby() {
 
   const count = host ? guests.size + 1 : Math.max(2, mp.players);
   const list = el('ul', 'mp-players');
+  const side = team ? 'Blue' : '';
   if (host) {
     list.append(playerRow('host', 'You', team ? 'Host · Red' : 'Host'));
-    let i = 2;
-    for (let n = 0; n < guests.size; n++) list.append(playerRow('joiner', `Player ${i++}`, team ? 'Blue' : ''));
+    const mine = [...guests.values()].sort((x, y) => x.slot - y.slot);
+    for (const g of mine) list.append(playerRow(g.owner, `Player ${g.slot}`, side));
     if (!guests.size) list.append(el('li', 'mp-waiting', 'Waiting for people to join…'));
   } else {
     list.append(playerRow('host', 'Host', team ? 'Red' : ''));
-    list.append(playerRow('joiner', 'You', team ? 'Blue' : ''));
-    for (let i = 3; i <= count; i++) list.append(playerRow('joiner', `Player ${i}`, team ? 'Blue' : ''));
+    const slots = mp.slots.length ? mp.slots : [mp.slot];
+    for (const n of slots) list.append(playerRow(`j${n}`, n === mp.slot ? 'You' : `Player ${n}`, side));
   }
   const heading = el('div', 'mp-subhead');
-  heading.append(el('span', '', 'Players'), el('b', '', `${count} / ${MAX_JOINERS + 1}`));
+  heading.append(el('span', '', 'Players'), el('b', '', `${count} / ${mp.max}`));
   card.append(heading, list);
 
   card.append(el('p', 'mp-tip', host ? (team ? 'Share the code. When everyone has placed their units, press START on the field.' : 'Share the code. Everyone can start painting straight away.') : team ? 'Place your units on the Blue half. The host presses START.' : 'Everyone can paint straight away.'));
@@ -745,7 +776,13 @@ function draw() {
     card.append(el('p', 'mp-lead', 'How will your group play?'));
     const row = el('div', 'mp-choices');
     row.append(choice(ICON.versus, 'Red vs Blue', 'You are Red and everyone who joins is Blue. Each side places units on its own half, then you press START.', () => createGroup('team')));
-    row.append(choice(ICON.sandbox, 'Sandbox', 'Everyone paints on one shared field. No teams.', () => createGroup('free')));
+    row.append(choice(ICON.sandbox, 'Sandbox', 'Everyone paints on one shared field. No teams.', goto('players')));
+    card.append(row);
+  } else if (view === 'players') {
+    card.append(head('Sandbox', goto('mode')));
+    card.append(el('p', 'mp-lead', 'How many people can play?'));
+    const row = el('div', 'mp-choices mp-three');
+    for (const n of [2, 3, 4]) row.append(choice(dotsIcon(n), `${n} players`, n === 2 ? 'You and one friend.' : `You and ${n - 1} friends.`, () => createGroup('free', n)));
     card.append(row);
   } else if (view === 'wait') {
     card.append(head('Create Group'));
@@ -805,6 +842,24 @@ function refresh() {
   if (!panel.hidden) draw();
 }
 
+// Outlines show only while their player has a finger or the mouse button down. A joiner says when theirs goes down and comes up
+// (in step with their drawing, so the host sees them in order); the host knows its own.
+let pressed = false;
+export function mpPress(down) {
+  if (mp.role !== 'joiner' || down === pressed) return;
+  pressed = down;
+  queue.push({ o: 'dn', d: down });
+}
+
+// is this player (an outline owner: 'host', 'j2', 'j3', 'j4') pressing right now?
+export function mpHeld(owner) {
+  if (mp.role === 'host') {
+    if (owner === 'host') return api.pressed();
+    for (const g of guests.values()) if (g.owner === owner) return g.down;
+  }
+  return false;
+}
+
 // The parts of the field somebody can see, as rectangles in world units: what each joiner's window shows. (The host adds its own.)
 // Empty when nobody is joined.
 export function mpSeen() {
@@ -861,6 +916,8 @@ export function initMultiplayer(hooks) {
     if (mp.role === 'joiner') sendWindow();
     else if (mp.role === 'host') applyField();
   });
+  // (a window that loses focus mid-press never sees the finger lift: count that as lifted)
+  window.addEventListener('blur', () => mpPress(false));
   window.addEventListener('pagehide', () => {
     if (mp.role === 'host') broadcast({ t: 'bye' });
   });

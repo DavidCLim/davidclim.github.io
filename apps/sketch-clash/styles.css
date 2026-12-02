@@ -725,6 +725,9 @@ canvas {
 .mp-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #26232c; }
 .mp-btn:disabled { opacity: 0.45; cursor: default; }
 .mp-wide { width: 100%; }
+.mp-choices.mp-three { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mp-choices.mp-three .mp-choice { padding: 18px 8px 16px; }
+.mp-choices.mp-three .mp-choice b { font-size: 1.2rem; }
 .mp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-bottom: 4px; }
 
 .mp-input {
@@ -878,7 +881,7 @@ canvas {
 .mp-joiner #clear, .mp-joiner #pause, .mp-joiner #settings, .mp-joiner #start, .mp-joiner #new-battle, .mp-joiner #stats-btn { display: none; }
 @media (max-width: 600px) { .mp-pill { top: 84px; } .mp-toast { top: 120px; } }
 @media (max-width: 520px) {
-  .mp-choices, .mp-actions { grid-template-columns: 1fr; }
+  .mp-choices, .mp-choices.mp-three, .mp-actions { grid-template-columns: 1fr; }
   .mp-code { font-size: 2.5rem; }
   .mp-card { padding: 16px 16px 20px; }
 }

@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=355';
-import { buildCreatureArt } from './creatures.js?v=355';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=355';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=355';
-import { drawWellUnit } from './gravity.js?v=355';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=355';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=355';
-import { WaterLayer } from './water.js?v=355';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=355';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen } from './multiplayer.js?v=355';
-import { Sfx } from './sfx.js?v=355';
-import { World } from './world.js?v=355';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=355';
-import { buildUnitArt, drawDrop } from './art_units.js?v=355';
-import { drawGibbonHatWorn } from './gibbon.js?v=355';
-import { drawGatorHatWorn } from './gator.js?v=355';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=355';
-import { drawRabbitUnit } from './magician.js?v=355';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=355';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=355';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=356';
+import { buildCreatureArt } from './creatures.js?v=356';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=356';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=356';
+import { drawWellUnit } from './gravity.js?v=356';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=356';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=356';
+import { WaterLayer } from './water.js?v=356';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=356';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=356';
+import { Sfx } from './sfx.js?v=356';
+import { World } from './world.js?v=356';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=356';
+import { buildUnitArt, drawDrop } from './art_units.js?v=356';
+import { drawGibbonHatWorn } from './gibbon.js?v=356';
+import { drawGatorHatWorn } from './gator.js?v=356';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=356';
+import { drawRabbitUnit } from './magician.js?v=356';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=356';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=356';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -482,6 +482,7 @@ stageCanvas.addEventListener('pointerdown', (e) => {
   setPointer(e);
   ptr.inside = true;
   ptr.down = true;
+  mpPress(true);
   try {
     stageCanvas.setPointerCapture(e.pointerId);
   } catch {
@@ -535,6 +536,7 @@ stageCanvas.addEventListener('pointermove', (e) => {
 });
 
 function endPaint(e) {
+  mpPress(false);
   // a tap that never travelled still drops a patch
   if (ptr.down && stroke && !stroke.started && canPaint() && !erasing) dab(stroke.ox, stroke.oy);
   ptr.down = false;
@@ -1575,7 +1577,7 @@ const HALO_BOXES = {
   soldier: { half: 32, up: 30, down: 32 },
   vampire: { half: 38, up: 56, down: 37 },
 };
-const HALO_COLOUR = { host: '#ffd21f', joiner: '#27c24c' };
+const HALO_COLOUR = MP_COLOURS;
 const haloPic = document.createElement('canvas');
 const haloRim = document.createElement('canvas');
 const haloG = haloPic.getContext('2d');
@@ -1630,7 +1632,7 @@ function drawWithHalo(u, draw) {
   haloRimG.drawImage(haloPic, 0, 0, w, h, 0, 0, w, h);
   haloRimG.filter = 'none';
   haloRimG.globalCompositeOperation = 'source-in';
-  haloRimG.fillStyle = HALO_COLOUR[u.mpOwner] || HALO_COLOUR.joiner;
+  haloRimG.fillStyle = HALO_COLOUR[u.mpOwner] || HALO_COLOUR.j2;
   haloRimG.fillRect(0, 0, w, h);
   haloRimG.globalCompositeOperation = 'source-over';
   main.setTransform(1, 0, 0, 1, 0, 0);
@@ -1864,7 +1866,7 @@ function render() {
       drawLayer(ctx, sprites.ring[u.team]);
     }
     // (in a group, each player's units have a thin outline of their colour round the black one)
-    if (u.mpOwner && mp.role && !u.swept && !u.bubble && !u.perch && !u.flight && !u.buried) drawWithHalo(u, () => drawUnitBody(u));
+    if (u.mpOwner && mp.role && mpHeld(u.mpOwner) && !u.swept && !u.bubble && !u.perch && !u.flight && !u.buried) drawWithHalo(u, () => drawUnitBody(u));
     else drawUnitBody(u);
   }
 
@@ -2108,6 +2110,7 @@ initMultiplayer({
   },
   refit: () => resize(),
   zoom: UNIT_ZOOM,
+  pressed: () => ptr.down,
 });
 
 resize();
