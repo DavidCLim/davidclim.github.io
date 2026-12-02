@@ -4,7 +4,7 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=347';
+import { SPECIES, TABS } from './config.js?v=349';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -203,17 +203,25 @@ function takeOps(g, ops) {
   }
 }
 
-// The field has the shape of the first joiner's window (the host's own window when nobody has joined)
+// Everyone plays on the same field, with units the size they are in single player. It is as big as the smallest window in the
+// group (the host's own window while nobody is smaller than it); a bigger window shows it in the middle
 function applyField() {
-  let win = null;
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  let smaller = false;
   for (const g of guests.values()) {
-    if (g.win) {
-      win = g.win;
-      break;
+    if (!g.win) continue;
+    if (g.win.w < w) {
+      w = g.win.w;
+      smaller = true;
+    }
+    if (g.win.h < h) {
+      h = g.win.h;
+      smaller = true;
     }
   }
-  const fw = win ? round1(win.w / api.zoom) : 0;
-  const fh = win ? round1(win.h / api.zoom) : 0;
+  const fw = smaller ? round1(w / api.zoom) : 0;
+  const fh = smaller ? round1(h / api.zoom) : 0;
   if (fw !== mp.fieldW || fh !== mp.fieldH) {
     mp.fieldW = fw;
     mp.fieldH = fh;
@@ -507,8 +515,7 @@ async function joinGroup(code) {
 // (a joiner tells the host how big their screen is, so that the field can be made to fit it)
 function sendWindow() {
   if (mp.role !== 'joiner' || !conn || !conn.open) return;
-  const r = api.wrap.getBoundingClientRect();
-  conn.send({ t: 'win', w: Math.round(r.width), h: Math.round(r.height) });
+  conn.send({ t: 'win', w: window.innerWidth, h: window.innerHeight });
 }
 
 function joinerFrame() {
