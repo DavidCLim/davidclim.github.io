@@ -4,7 +4,7 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=344';
+import { SPECIES, TABS } from './config.js?v=345';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -203,32 +203,6 @@ function takeOps(g, ops) {
   }
 }
 
-// Everyone plays on the same field at the normal size. It is each window when the windows match; if a joiner's window is
-// smaller than the host's, the field is that small for all of them
-function applyField() {
-  let w = window.innerWidth;
-  let h = window.innerHeight;
-  let smaller = false;
-  for (const g of guests.values()) {
-    if (!g.win) continue;
-    if (g.win.w < w) {
-      w = g.win.w;
-      smaller = true;
-    }
-    if (g.win.h < h) {
-      h = g.win.h;
-      smaller = true;
-    }
-  }
-  const fw = smaller ? round1(w / api.zoom) : 0;
-  const fh = smaller ? round1(h / api.zoom) : 0;
-  if (fw !== mp.fieldW || fh !== mp.fieldH) {
-    mp.fieldW = fw;
-    mp.fieldH = fh;
-    api.refit();
-  }
-}
-
 function hostConnection(c) {
   c.on('open', () => {
     if (guests.size >= MAX_JOINERS) {
@@ -236,7 +210,7 @@ function hostConnection(c) {
       setTimeout(() => c.close(), 300);
       return;
     }
-    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null };
+    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map() };
     guests.set(c.peer, g);
     const { W, H } = api.field();
     c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H) });
@@ -261,16 +235,11 @@ function hostConnection(c) {
   c.on('data', (msg) => {
     const g = guests.get(c.peer);
     if (g && msg && msg.t === 'ops') takeOps(g, msg.ops);
-    else if (g && msg && msg.t === 'win' && num(msg.w) && num(msg.h) && msg.w > 300 && msg.h > 250) {
-      g.win = { w: msg.w, h: msg.h };
-      applyField();
-    }
   });
   const gone = () => {
     const g = guests.get(c.peer);
     if (!g) return;
     guests.delete(c.peer);
-    applyField();
     try {
       if (g.call) g.call.close();
     } catch {
@@ -439,7 +408,6 @@ function enterJoiner(m, code) {
   mp.side = m.side || null;
   mp.fieldW = m.w;
   mp.fieldH = m.h;
-  sendWindow();
   mp.uniques = new Set();
   document.body.classList.add('mp-on', 'mp-joiner');
   installStubs();
@@ -510,11 +478,6 @@ async function joinGroup(code) {
     stop();
     draw();
   }
-}
-
-// (a joiner tells the host how big their window is, so that the field can fit everyone's)
-function sendWindow() {
-  if (mp.role === 'joiner' && conn && conn.open) conn.send({ t: 'win', w: window.innerWidth, h: window.innerHeight });
 }
 
 function joinerFrame() {
@@ -828,10 +791,6 @@ export function initMultiplayer(hooks) {
   document.getElementById('multiplayer').addEventListener('click', () => {
     if (panel.hidden) openPanel();
     else closePanel();
-  });
-  window.addEventListener('resize', () => {
-    if (mp.role === 'host') applyField();
-    else sendWindow();
   });
   window.addEventListener('pagehide', () => {
     if (mp.role === 'host') broadcast({ t: 'bye' });

@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=344';
-import { buildCreatureArt } from './creatures.js?v=344';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=344';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=344';
-import { drawWellUnit } from './gravity.js?v=344';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=344';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=344';
-import { WaterLayer } from './water.js?v=344';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=344';
-import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=344';
-import { Sfx } from './sfx.js?v=344';
-import { World } from './world.js?v=344';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=344';
-import { buildUnitArt, drawDrop } from './art_units.js?v=344';
-import { drawGibbonHatWorn } from './gibbon.js?v=344';
-import { drawGatorHatWorn } from './gator.js?v=344';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=344';
-import { drawRabbitUnit } from './magician.js?v=344';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=344';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=344';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=345';
+import { buildCreatureArt } from './creatures.js?v=345';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=345';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=345';
+import { drawWellUnit } from './gravity.js?v=345';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=345';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=345';
+import { WaterLayer } from './water.js?v=345';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=345';
+import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=345';
+import { Sfx } from './sfx.js?v=345';
+import { World } from './world.js?v=345';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=345';
+import { buildUnitArt, drawDrop } from './art_units.js?v=345';
+import { drawGibbonHatWorn } from './gibbon.js?v=345';
+import { drawGatorHatWorn } from './gator.js?v=345';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=345';
+import { drawRabbitUnit } from './magician.js?v=345';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=345';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=345';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -159,8 +159,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Layout ----------
-// In a group every player has the same field, drawn at the normal single-player size. It fills each window, unless somebody's
-// window is smaller than the others': then it is that size for everyone, centred, with plain white round it.
+// In a group everyone has the host's field. A joiner sees it scaled up or down to fill their window as far as its shape
+// allows (plain white round it where the shapes differ); the host's own window is the field.
 function fitField() {
   const s = wrap.style;
   if (!mp.role || !mp.fieldW) {
@@ -171,7 +171,7 @@ function fitField() {
   wrap.classList.add('mp-fit');
   const hw = mp.fieldW * UNIT_ZOOM;
   const hh = mp.fieldH * UNIT_ZOOM;
-  const k = Math.min(1, window.innerWidth / hw, window.innerHeight / hh);
+  const k = Math.min(window.innerWidth / hw, window.innerHeight / hh);
   s.inset = 'auto';
   s.width = `${Math.floor(hw * k)}px`;
   s.height = `${Math.floor(hh * k)}px`;
@@ -2061,7 +2061,6 @@ initMultiplayer({
     result.hidden = !isOver;
   },
   refit: () => resize(),
-  zoom: UNIT_ZOOM,
 });
 
 resize();
