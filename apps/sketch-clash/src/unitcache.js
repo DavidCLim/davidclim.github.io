@@ -5,7 +5,7 @@
 
 // weight: roughly how much work one is to draw. half: how far the picture reaches to each side of him; up and down:
 // above and below (world units, generous enough for his leaps, flights and swung weapons)
-const PICTURED = {
+export const PICTURED = {
   gibbondore: { weight: 8, half: 52, up: 88, down: 26 },
   gandalligator: { weight: 7, half: 54, up: 92, down: 26, planted: true }, // (planted: see below)
   mechazord: { weight: 8, half: 52, up: 108, down: 32 },

@@ -3,8 +3,8 @@
 // any one of them may be the real one. The doubles can do no harm, but enemies can't tell them apart and waste their
 // attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those standing
 // close. He keeps swapping places with them, and nothing at all shows when he does.
-import { TAU, K, FEET } from './config.js?v=334';
-import { WALL, WATER } from './terrain.js?v=334';
+import { TAU, K, FEET } from './config.js?v=339';
+import { WALL, WATER } from './terrain.js?v=339';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -246,6 +246,7 @@ function vanish(world, u, from) {
   for (let i = 0; i < m.doubles; i++) {
     const k = world.addUnit('magicdouble', u.team, spots[i + 1].x, spots[i + 1].y);
     k.owner = u;
+    k.mpOwner = u.mpOwner; // (in a group, his doubles wear his player's outline)
     // each stands and moves just as he does
     for (const key of ['facing', 'anim', 'breath', 'gaze', 'gazeT', 'sway']) k[key] = u[key];
     k.pose = u.pose = 1;

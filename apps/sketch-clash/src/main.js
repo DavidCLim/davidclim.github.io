@@ -1,29 +1,30 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=334';
-import { buildCreatureArt } from './creatures.js?v=334';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=334';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=334';
-import { drawWellUnit } from './gravity.js?v=334';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=334';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=334';
-import { WaterLayer } from './water.js?v=334';
-import { beginUnitPictures, drawPictured } from './unitcache.js?v=334';
-import { Sfx } from './sfx.js?v=334';
-import { World } from './world.js?v=334';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=334';
-import { buildUnitArt, drawDrop } from './art_units.js?v=334';
-import { drawGibbonHatWorn } from './gibbon.js?v=334';
-import { drawGatorHatWorn } from './gator.js?v=334';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=334';
-import { drawRabbitUnit } from './magician.js?v=334';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=334';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=334';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=339';
+import { buildCreatureArt } from './creatures.js?v=339';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=339';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=339';
+import { drawWellUnit } from './gravity.js?v=339';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=339';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=339';
+import { WaterLayer } from './water.js?v=339';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=339';
+import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=339';
+import { Sfx } from './sfx.js?v=339';
+import { World } from './world.js?v=339';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=339';
+import { buildUnitArt, drawDrop } from './art_units.js?v=339';
+import { drawGibbonHatWorn } from './gibbon.js?v=339';
+import { drawGatorHatWorn } from './gator.js?v=339';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=339';
+import { drawRabbitUnit } from './magician.js?v=339';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=339';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=339';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
 const groundCanvas = $('ground');
 const stageCanvas = $('stage');
 const water = new WaterLayer($('water'));
-const ctx = stageCanvas.getContext('2d');
+let ctx = stageCanvas.getContext('2d'); // (briefly another canvas while a group member's unit is drawn with its outline)
 const banner = $('banner');
 const midline = $('midline');
 const labelRed = $('label-red');
@@ -62,6 +63,7 @@ const gctx = groundCanvas.getContext('2d');
 const drawList = [];
 let erasing = false;
 let over = false;
+let overWinner = null; // who won, kept for the group
 const ptr = { x: 0, y: 0, inside: false, down: false };
 
 // A fallen unit leaves its headgear on the ground (a cavalry just becomes
@@ -157,18 +159,39 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Layout ----------
+// A joiner in a group sees the host's field, scaled to fit their window (with room round it if the shapes differ)
+function fitJoiner() {
+  const s = wrap.style;
+  if (mp.role !== 'joiner' || !mp.hostW) {
+    s.inset = s.left = s.top = s.width = s.height = '';
+    return;
+  }
+  const hw = mp.hostW * UNIT_ZOOM;
+  const hh = mp.hostH * UNIT_ZOOM;
+  const k = Math.min(window.innerWidth / hw, window.innerHeight / hh);
+  s.inset = 'auto';
+  s.width = `${Math.floor(hw * k)}px`;
+  s.height = `${Math.floor(hh * k)}px`;
+  s.left = `${Math.floor((window.innerWidth - hw * k) / 2)}px`;
+  s.top = `${Math.floor((window.innerHeight - hh * k) / 2)}px`;
+}
+let sizeKey = '';
 function resize() {
+  fitJoiner();
   const r = wrap.getBoundingClientRect();
   const w = Math.max(1, Math.floor(r.width));
   const h = Math.max(1, Math.floor(r.height));
   const px = Math.min(window.devicePixelRatio || 1, 2);
-  if (w === cssW && h === cssH && px === ratio) return;
+  const key = `${w}x${h}@${px}:${mp.role}:${mp.hostW}x${mp.hostH}`;
+  if (key === sizeKey) return;
+  sizeKey = key;
   cssW = w;
   cssH = h;
   ratio = px;
-  Z = UNIT_ZOOM;
-  W = w / Z;
-  H = h / Z;
+  const joined = mp.role === 'joiner' && mp.hostW;
+  Z = joined ? w / mp.hostW : UNIT_ZOOM;
+  W = joined ? mp.hostW : w / Z;
+  H = joined ? mp.hostH : h / Z;
   dpr = ratio * Z;
   for (const c of [$('water'), groundCanvas, stageCanvas]) {
     c.width = Math.floor(w * ratio);
@@ -323,8 +346,16 @@ function startStroke(x, y) {
   };
 }
 
+// a unit the player puts down: in a group it wears its owner's outline
+function put(sp, team, x, y) {
+  const u = world.addUnit(sp, team, x, y);
+  if (mp.role === 'host') u.mpOwner = 'host';
+  return u;
+}
+
 function canPlace(px, py, team) {
   if (px < 14 || px > W - 14 || py < 24 || py > H - 24) return false;
+  if (mp.side && world.mode === 'team' && team !== mp.side) return false; // (in a Red vs Blue group, only on your own side)
   const half = W / 2;
   if (team === 'red' && px > half - 10) return false;
   if (team === 'blue' && px < half + 10) return false;
@@ -334,7 +365,7 @@ function canPlace(px, py, team) {
 // A tap or a held press: a patch of the lattice around the pointer.
 function dab(x, y) {
   if (erasing) {
-    world.eraseAt(x, y, Math.max(brush, 7));
+    world.eraseAt(x, y, Math.max(brush, 7), world.mode === 'team' ? mp.side : null);
     return;
   }
   if (!stroke) startStroke(x, y);
@@ -349,7 +380,7 @@ function dab(x, y) {
       const r = Math.sqrt(Math.random()) * brush;
       const px = x + Math.cos(a) * r;
       const py = y + Math.sin(a) * r;
-      if (canPlace(px, py, team)) stroke.made.push(world.addUnit('roman', team, px, py));
+      if (canPlace(px, py, team)) stroke.made.push(put('roman', team, px, py));
     }
     return;
   }
@@ -359,7 +390,7 @@ function dab(x, y) {
   // a one-of-a-kind goes down singly, right where you tap, however big the ring; and not at all if he's already out
   if (SPECIES[sp].def.unique) {
     const team = teamAt(x);
-    if (!world.atLimit(sp) && canPlace(x, y, team)) stroke.made.push(world.addUnit(sp, team, x, y));
+    if (!world.atLimit(sp) && canPlace(x, y, team)) stroke.made.push(put(sp, team, x, y));
     return;
   }
   const D = (LATTICE[sp] || LATTICE.default)[1] * 0.72;
@@ -369,7 +400,7 @@ function dab(x, y) {
     const team = teamAt(x);
     if (!pts.length && canPlace(x, y, team)) {
       pts.push({ x, y });
-      stroke.made.push(world.addUnit(sp, team, x, y));
+      stroke.made.push(put(sp, team, x, y));
     }
     return;
   }
@@ -391,7 +422,7 @@ function dab(x, y) {
     }
     if (near) continue;
     pts.push({ x: px, y: py });
-    stroke.made.push(world.addUnit(sp, team, px, py));
+    stroke.made.push(put(sp, team, px, py));
   }
 }
 
@@ -628,6 +659,7 @@ $('sound').addEventListener('click', () => {
   $('sound-icon').innerHTML = m ? SOUND_OFF : SOUND_ON;
   $('sound').setAttribute('aria-pressed', String(m));
   $('sound').setAttribute('aria-label', m ? 'Unmute' : 'Mute');
+  mpMute(m);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === ',') settingsPanel.hidden = !settingsPanel.hidden;
@@ -673,7 +705,7 @@ function setMode(mode) {
   midline.hidden = !team;
   labelRed.hidden = !team;
   labelBlue.hidden = !team;
-  startBtn.hidden = !team;
+  startBtn.hidden = !team || mp.role === 'joiner';
   reset();
 }
 teamToggle.addEventListener('change', () => setMode(teamToggle.checked ? 'team' : 'free'));
@@ -960,10 +992,12 @@ function syncUi() {
   const red = world.counts.red || 0;
   const blue = world.counts.blue || 0;
   startBtn.disabled = !(red > 0 && blue > 0);
+  if (mp.role === 'joiner') return; // (the host says when it is over)
   if (world.started && !over && (red === 0 || blue === 0)) {
     over = true;
     world.endBattle();
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
+    overWinner = winner;
     banner.className = `banner ${winner || ''}`;
     banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
     result.hidden = false;
@@ -1472,7 +1506,88 @@ function drawStanding(p, k, layer) {
   ctx.restore();
 }
 
+// the unit itself, as it is standing, sunk, tripped, afloat or slipping in at a door
+function drawUnitBody(u) {
+  const inside = u.perch && u.perch.state !== 'walk';
+  if (u.bubble || u.swept || (u.dancing && !u.mired && !(u.slip > 0) && !inside)) drawAfloat(u);
+  else if (u.mired && !inside && !(u.slip > 0)) drawSunk(u);
+  else if (!inside && u.slip > 0) drawTripped(u);
+  else if (!inside) {
+    drawBody(u);
+    if (u.dazed > 0 && !u.vined && !u.sipped) drawDazeStars(u);
+  } else if (u.perch.state === 'enter') {
+    // slipping in at the door
+    const q = Math.min(1, u.perch.t / u.def.perch.enter);
+    ctx.globalAlpha = 1 - q;
+    drawBody({ ...u, y: u.y - 5 * q, perch: null });
+    ctx.globalAlpha = 1;
+  }
+}
+
+// A group member's unit with a thin coloured outline round its black one: yellow for the host, green for the joiners.
+// It is drawn into a small canvas of its own first (everything that draws it places itself on the field with setTransform,
+// so the canvas's corner is taken off there, as unitcache.js does); a flat copy of its shape in the colour is then
+// stamped round it on every side, and the unit itself over that
+const HALO_BOX = { half: 46, up: 96, down: 30 };
+const HALO_COLOUR = { host: '#ffd21f', joiner: '#27c24c' };
+const haloPic = document.createElement('canvas');
+const haloRim = document.createElement('canvas');
+const haloG = haloPic.getContext('2d');
+const haloRimG = haloRim.getContext('2d');
+let haloX = 0;
+let haloY = 0;
+{
+  const place = haloG.setTransform.bind(haloG);
+  haloG.setTransform = (a, b, c, d, e, f) => {
+    if (typeof a === 'object') place(a);
+    else place(a, b, c, d, e - haloX, f - haloY);
+  };
+}
+function drawWithHalo(u, draw) {
+  const box = PICTURED[u.species] || HALO_BOX;
+  const w = Math.ceil(box.half * 2 * dpr);
+  const h = Math.ceil((box.up + box.down) * dpr);
+  if (haloPic.width < w || haloPic.height < h) {
+    haloPic.width = haloRim.width = Math.max(w, haloPic.width);
+    haloPic.height = haloRim.height = Math.max(h, haloPic.height);
+  }
+  haloX = 0;
+  haloY = 0;
+  haloG.setTransform(1, 0, 0, 1, 0, 0);
+  haloG.clearRect(0, 0, w, h);
+  haloX = Math.round((u.x - box.half) * dpr);
+  haloY = Math.round((u.y - box.up) * dpr);
+  const main = ctx;
+  ctx = haloG;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+  ctx.restore();
+  ctx = main;
+  // the flat copy of its shape
+  haloRimG.globalCompositeOperation = 'source-over';
+  haloRimG.clearRect(0, 0, w, h);
+  haloRimG.drawImage(haloPic, 0, 0, w, h, 0, 0, w, h);
+  haloRimG.globalCompositeOperation = 'source-in';
+  haloRimG.fillStyle = HALO_COLOUR[u.mpOwner] || HALO_COLOUR.joiner;
+  haloRimG.fillRect(0, 0, w, h);
+  haloRimG.globalCompositeOperation = 'source-over';
+  main.setTransform(1, 0, 0, 1, 0, 0);
+  const r = Math.max(1.3, 1.2 * ratio);
+  const d = r * 0.72;
+  for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [d, d], [-d, d], [d, -d], [-d, -d]]) main.drawImage(haloRim, 0, 0, w, h, haloX + dx, haloY + dy, w, h);
+  main.drawImage(haloPic, 0, 0, w, h, haloX, haloY, w, h);
+  main.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function render() {
+  if (mp.role === 'joiner') {
+    // the field is the host's picture behind the canvas; this one only carries the brush ring
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawBrushRing();
+    return;
+  }
   const live = ptr.down && tstroke && tstroke.st ? tstroke.st : null;
   water.update(world.terrain, performance.now(), !!live);
   if (groundDirty || groundVer !== world.terrain.version) {
@@ -1664,21 +1779,9 @@ function render() {
       if (rs !== 1) ctx.scale(rs, rs * 0.85);
       drawLayer(ctx, sprites.ring[u.team]);
     }
-    const inside = u.perch && u.perch.state !== 'walk';
-    if (u.bubble || u.swept || (u.dancing && !u.mired && !(u.slip > 0) && !inside)) drawAfloat(u);
-    else if (u.mired && !inside && !(u.slip > 0)) drawSunk(u);
-    else if (!inside && u.slip > 0) drawTripped(u);
-    else if (!inside) {
-      drawBody(u);
-      if (u.dazed > 0 && !u.vined && !u.sipped) drawDazeStars(u);
-    }
-    else if (u.perch.state === 'enter') {
-      // slipping in at the door
-      const q = Math.min(1, u.perch.t / u.def.perch.enter);
-      ctx.globalAlpha = 1 - q;
-      drawBody({ ...u, y: u.y - 5 * q, perch: null });
-      ctx.globalAlpha = 1;
-    }
+    // (in a group, each player's units have a thin outline of their colour round the black one)
+    if (u.mpOwner && mp.role && !u.swept && !u.bubble && !u.perch && !u.flight && !u.buried) drawWithHalo(u, () => drawUnitBody(u));
+    else drawUnitBody(u);
   }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1875,7 +1978,7 @@ function frame(now) {
     }
   }
 
-  if (!paused) {
+  if (!paused && mp.role !== 'joiner') {
     acc += dt;
     let steps = 0;
     while (acc >= STEP && steps < 4) {
@@ -1889,8 +1992,38 @@ function frame(now) {
 
   syncUi();
   render();
+  mpFrame(now);
   requestAnimationFrame(frame);
 }
+
+// ---------- Multiplayer ----------
+initMultiplayer({
+  world,
+  sfx,
+  wrap,
+  canvases: { water: $('water'), ground: groundCanvas, stage: stageCanvas },
+  field: () => ({ W, H }),
+  paused: () => paused,
+  result: () => ({ over, winner: over ? overWinner : null }),
+  // a fresh field in the given mode (also what a group starts from)
+  newField(mode) {
+    if (mode !== world.mode) setMode(mode);
+    else reset();
+    startBtn.hidden = mode !== 'team' || mp.role === 'joiner';
+  },
+  setPaused(p) {
+    $('paused').hidden = !p;
+  },
+  // what the host says about the battle: shown here, since a joiner's own field is not running
+  setResult(isOver, winner) {
+    if (isOver) {
+      banner.className = `banner ${winner || ''}`;
+      banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
+    }
+    result.hidden = !isOver;
+  },
+  refit: () => resize(),
+});
 
 resize();
 requestAnimationFrame(frame);

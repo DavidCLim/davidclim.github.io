@@ -53,6 +53,16 @@ export class Sfx {
     return this.ctx;
   }
 
+  // the sound as a stream of its own, for a group to hear (null while muted)
+  tap() {
+    if (!this.ensure()) return null;
+    if (!this.tapOut) {
+      this.tapOut = this.ctx.createMediaStreamDestination();
+      this.master.connect(this.tapOut);
+    }
+    return this.tapOut.stream;
+  }
+
   setMuted(m) {
     this.muted = m;
     if (!m) this.ensure();

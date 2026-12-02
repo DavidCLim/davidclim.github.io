@@ -6,9 +6,9 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=334';
-import { WALL } from './terrain.js?v=334';
-import { interrupt, tooHeavy } from './bubble.js?v=334';
+import { TAU, K, FEET } from './config.js?v=339';
+import { WALL } from './terrain.js?v=339';
+import { interrupt, tooHeavy } from './bubble.js?v=339';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
