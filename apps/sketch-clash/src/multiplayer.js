@@ -4,11 +4,12 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=343';
+import { SPECIES, TABS } from './config.js?v=344';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const MAX_JOINERS = 3;
+const COMPOSE_EVERY = 31; // ms between pictures of the field for the stream
 const STATE_EVERY = 200; // ms between the host's reports of the score board
 const MAX_VIDEO_W = 1280;
 
@@ -47,6 +48,7 @@ let strokeSeq = 0;
 let comp = null; // (the host's picture of the field, for sending)
 let stream = null;
 let lastState = 0;
+let lastCompose = 0;
 let flip = false;
 let panel;
 let card;
@@ -92,8 +94,8 @@ function makeStream() {
   comp.width = 16;
   comp.height = 16;
   stream = comp.captureStream(30);
-  // thin outlines matter more here than a perfectly smooth picture
-  for (const t of stream.getVideoTracks()) t.contentHint = 'detail';
+  // a quick picture matters more than a perfectly sharp one: under strain it drops detail, not frames
+  for (const t of stream.getVideoTracks()) t.contentHint = 'motion';
   const sound = api.sfx.tap();
   if (sound) for (const t of sound.getAudioTracks()) stream.addTrack(t);
   return stream;
@@ -155,7 +157,11 @@ function broadcast(msg) {
 
 function hostFrame(now) {
   if (!guests.size) return;
-  compose();
+  // (the picture goes out at 30 a second, so there is no use drawing it more often than that)
+  if (now - lastCompose >= COMPOSE_EVERY) {
+    lastCompose = now;
+    compose();
+  }
   if (now - lastState < STATE_EVERY) return;
   lastState = now;
   broadcast(stateMessage());
@@ -235,13 +241,14 @@ function hostConnection(c) {
     const { W, H } = api.field();
     c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H) });
     g.call = peer.call(c.peer, makeStream());
-    // a clear picture matters more than a smooth one, so give the video room
+    // enough room for a clear picture, but not so much that a slow line backs it up and makes everyone wait
     setTimeout(() => {
       try {
         for (const s of g.call.peerConnection.getSenders()) {
           const p = s.getParameters();
           if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-          p.encodings[0].maxBitrate = 5e6;
+          p.encodings[0].maxBitrate = 3.5e6;
+          p.encodings[0].maxFramerate = 30;
           s.setParameters(p).catch(() => {});
         }
       } catch {
@@ -452,6 +459,19 @@ async function joinGroup(code) {
     peer.on('call', (call) => {
       call.answer();
       call.on('stream', attachVideo);
+      // show each picture the moment it arrives instead of holding some back to smooth things out
+      const lowDelay = () => {
+        try {
+          for (const r of call.peerConnection.getReceivers()) {
+            r.jitterBufferTarget = 0;
+            if ('playoutDelayHint' in r) r.playoutDelayHint = 0;
+          }
+        } catch {
+          // the browser keeps its own settings
+        }
+      };
+      call.on('stream', lowDelay);
+      setTimeout(lowDelay, 1500);
     });
     peer.on('error', (e) => {
       if (mp.role) return;
@@ -769,8 +789,7 @@ function refresh() {
   if (mp.role) {
     const host = mp.role === 'host';
     const n = host ? guests.size + 1 : Math.max(2, mp.players);
-    pill.firstChild.style.background = COLOUR[mp.role];
-    pill.children[1].textContent = `Group ${pretty(mp.code)} · ${n} ${n === 1 ? 'player' : 'players'}`;
+    pill.firstChild.textContent = `Group ${pretty(mp.code)} · ${n} ${n === 1 ? 'player' : 'players'}`;
   }
   if (!panel.hidden) draw();
 }
@@ -796,7 +815,7 @@ export function initMultiplayer(hooks) {
     if (e.key === 'Escape') closePanel();
   });
   pill = el('div', 'mp-pill');
-  pill.append(el('i', 'mp-pill-dot'), el('span', ''));
+  pill.append(el('span', ''));
   const out = el('button', 'mp-leave', 'Leave');
   out.type = 'button';
   out.addEventListener('click', () => leave());

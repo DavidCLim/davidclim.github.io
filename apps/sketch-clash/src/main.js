@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=343';
-import { buildCreatureArt } from './creatures.js?v=343';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=343';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=343';
-import { drawWellUnit } from './gravity.js?v=343';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=343';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=343';
-import { WaterLayer } from './water.js?v=343';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=343';
-import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=343';
-import { Sfx } from './sfx.js?v=343';
-import { World } from './world.js?v=343';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=343';
-import { buildUnitArt, drawDrop } from './art_units.js?v=343';
-import { drawGibbonHatWorn } from './gibbon.js?v=343';
-import { drawGatorHatWorn } from './gator.js?v=343';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=343';
-import { drawRabbitUnit } from './magician.js?v=343';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=343';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=343';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=344';
+import { buildCreatureArt } from './creatures.js?v=344';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=344';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=344';
+import { drawWellUnit } from './gravity.js?v=344';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=344';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=344';
+import { WaterLayer } from './water.js?v=344';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=344';
+import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=344';
+import { Sfx } from './sfx.js?v=344';
+import { World } from './world.js?v=344';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=344';
+import { buildUnitArt, drawDrop } from './art_units.js?v=344';
+import { drawGibbonHatWorn } from './gibbon.js?v=344';
+import { drawGatorHatWorn } from './gator.js?v=344';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=344';
+import { drawRabbitUnit } from './magician.js?v=344';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=344';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=344';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1532,6 +1532,25 @@ function drawUnitBody(u) {
 // so the canvas's corner is taken off there, as unitcache.js does); a flat copy of its shape in the colour is then
 // stamped round it on every side, and the unit itself over that
 const HALO_BOX = { half: 46, up: 96, down: 30 };
+// How far each kind reaches round where he stands (world units), measured over a big fight and given a generous margin, so
+// that the picture the outline is made from is no larger than it has to be (a smaller picture is a lot cheaper to draw).
+// Anything not listed gets the roomy default.
+const HALO_BOXES = {
+  archer: { half: 40, up: 30, down: 26 },
+  bubblewitch: { half: 42, up: 37, down: 26 },
+  cowboy: { half: 29, up: 30, down: 29 },
+  druid: { half: 35, up: 34, down: 26 },
+  flamethrower: { half: 43, up: 32, down: 43 },
+  genie: { half: 38, up: 75, down: 30 },
+  grenadier: { half: 40, up: 53, down: 37 },
+  mage: { half: 37, up: 32, down: 29 },
+  magician: { half: 50, up: 45, down: 26 },
+  magicdouble: { half: 50, up: 43, down: 26 },
+  ninja: { half: 45, up: 34, down: 32 },
+  sniper: { half: 35, up: 29, down: 37 },
+  soldier: { half: 32, up: 30, down: 32 },
+  vampire: { half: 38, up: 56, down: 37 },
+};
 const HALO_COLOUR = { host: '#ffd21f', joiner: '#27c24c' };
 const haloPic = document.createElement('canvas');
 const haloRim = document.createElement('canvas');
@@ -1559,7 +1578,7 @@ let haloY = 0;
   };
 }
 function drawWithHalo(u, draw) {
-  const box = PICTURED[u.species] || HALO_BOX;
+  const box = PICTURED[u.species] || HALO_BOXES[u.species] || HALO_BOX;
   const w = Math.ceil(box.half * 2 * dpr);
   const h = Math.ceil((box.up + box.down) * dpr);
   if (haloPic.width < w || haloPic.height < h) {
@@ -1591,18 +1610,10 @@ function drawWithHalo(u, draw) {
   haloRimG.fillRect(0, 0, w, h);
   haloRimG.globalCompositeOperation = 'source-over';
   main.setTransform(1, 0, 0, 1, 0, 0);
-  // (thick and solid: a ring of flat copies, a dozen of them so that it has no gaps)
   // (whole-pixel steps, so that every copy keeps the sharp edge of the picture instead of blurring it)
-  const r = Math.max(3, Math.round(2.6 * ratio));
-  const seen = new Set();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * TAU;
-    const dx = Math.round(Math.cos(a) * r);
-    const dy = Math.round(Math.sin(a) * r);
-    if (seen.has(dx * 100 + dy)) continue;
-    seen.add(dx * 100 + dy);
-    main.drawImage(haloRim, 0, 0, w, h, haloX + dx, haloY + dy, w, h);
-  }
+  const r = Math.max(2, Math.round(2 * ratio));
+  const d = Math.round(r * 0.72);
+  for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [d, d], [-d, d], [d, -d], [-d, -d]]) main.drawImage(haloRim, 0, 0, w, h, haloX + dx, haloY + dy, w, h);
   main.drawImage(haloPic, 0, 0, w, h, haloX, haloY, w, h);
   main.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
