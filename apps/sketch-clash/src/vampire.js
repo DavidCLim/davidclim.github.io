@@ -1,7 +1,7 @@
 // The Vampire. He gets in close in a way nobody can stop:
 //   the bats    he bursts into a flock of them, which nothing can touch, and they pour over walls and water to right
 //               behind an enemy, where he is himself again. He does it to get to his prey, and to be gone when hit
-//   the bite    from right behind them, great bat's wings open round the pair, his cape wraps round, and he sinks his
+//   the bite    from right behind them, great bat's wings open behind the pair (he does not hold them), and he sinks his
 //               fangs in. They go pale and limp while he drinks, and it heals him (the very big don't go limp, but
 //               still lose by it). His wings shield him from everyone else meanwhile. Then they snap open and he lets
 //               them drop. With one enemy alone he takes less, waits longer before the next, and they soon shake off the
@@ -9,10 +9,10 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=330';
-import { WALL, WATER } from './terrain.js?v=330';
-import { interrupt, tooHeavy } from './bubble.js?v=330';
-import { popLamp } from './genie.js?v=330';
+import { TAU, K, FEET } from './config.js?v=331';
+import { WALL, WATER } from './terrain.js?v=331';
+import { interrupt, tooHeavy } from './bubble.js?v=331';
+import { popLamp } from './genie.js?v=331';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -915,50 +915,16 @@ export function drawBiteBack(ctx, dpr, u) {
   ctx.beginPath();
   ctx.arc(c.x, c.o.y - 5, r, 0, TAU);
   ctx.fill();
-  // they draw in round the two of them as he drinks
-  const draw = smooth(c.t / u.def.bite.time);
-  wings(ctx, c.x, c.o.y - 4, c.face, c.big, c.open * (1 - 0.08 * draw), Math.sin(c.t * 5) * 0.045 + draw * 0.1 - beat * 0.05, 1);
+  // they stay spread behind the pair, only stirring a little; nothing closes in round them
+  wings(ctx, c.x, c.o.y - 4, c.face, c.big, c.open, Math.sin(c.t * 5) * 0.045 - beat * 0.05, 1);
   wheel(ctx, c.x, c.ground, c.big, c.t, false, show);
 }
 
-// in front of the pair: the hem of his cape wrapped round from behind
+// in front of the pair: only the near half of the wheeling bats (no cape or arms round the one he bites)
 export function drawBiteFront(ctx, dpr, u) {
   if (!u.sip || u.dead) return;
   const c = clasped(u);
-  const f = c.face;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const round = smooth(c.t / 0.24);
-  const o = c.o;
-  const g = c.ground;
-  const w = c.big;
-  const backX = u.x - f * 6.2 * w;
-  const tipX = u.x + (o.x + f * 7.4 * w - u.x) * round;
-  const tipY = o.y + 3.4;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(backX, u.y - 1);
-  ctx.bezierCurveTo(backX - f * 1.6, g - 2, u.x - f * 2, g + 1.4, (u.x + tipX) / 2, g + 0.6);
-  ctx.quadraticCurveTo(tipX - f * 2, g + 0.4, tipX, tipY);
-  // the inner edge, coming back
-  ctx.quadraticCurveTo(tipX - f * 4, o.y + 7, (u.x + tipX) / 2, o.y + 6.4);
-  ctx.quadraticCurveTo(u.x - f * 1.4, o.y + 5.6, backX, u.y - 1);
-  ctx.closePath();
-  ctx.fillStyle = '#201929';
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.8 * K;
-  ctx.stroke();
-  // its red lining turned out along the top edge
-  ctx.beginPath();
-  ctx.moveTo(tipX, tipY);
-  ctx.quadraticCurveTo(tipX - f * 4, o.y + 7, (u.x + tipX) / 2, o.y + 6.4);
-  ctx.quadraticCurveTo(u.x - f * 1.4, o.y + 5.6, backX, u.y - 1);
-  ctx.lineCap = 'round';
-  for (const [colour, wide] of [[INK, 1.7 + FINE], ['#d3213f', 1.3]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = wide;
-    ctx.stroke();
-  }
   wheel(ctx, c.x, c.ground, c.big, c.t, true, Math.min(1, c.t / 0.12));
 }
 
