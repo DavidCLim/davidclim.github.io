@@ -4,7 +4,7 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=352';
+import { SPECIES, TABS } from './config.js?v=353';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -106,9 +106,11 @@ function compose() {
   const { water, ground, stage } = api.canvases;
   // (what the first joiner's window shows: its size, from the middle of the field)
   let win = null;
+  let at = null;
   for (const g of guests.values()) {
     if (g.win) {
       win = g.win;
+      at = g.view;
       break;
     }
   }
@@ -118,8 +120,9 @@ function compose() {
   const vh = win ? win.h : window.innerHeight;
   const sw = vw * perCss;
   const sh = vh * perCss;
-  const sx = (stage.width - sw) / 2;
-  const sy = (stage.height - sh) / 2;
+  // (the middle, unless the joiner has dragged their view somewhere else)
+  const sx = at ? Math.max(0, Math.min(stage.width - sw, (at.x * stage.width) / W)) : (stage.width - sw) / 2;
+  const sy = at ? Math.max(0, Math.min(stage.height - sh, (at.y * stage.height) / H)) : (stage.height - sh) / 2;
   const k = Math.min(1, MAX_VIDEO_W / sw);
   const w = Math.max(2, Math.round(sw * k)) & ~1;
   const h = Math.max(2, Math.round(sh * k)) & ~1;
@@ -271,6 +274,7 @@ function hostConnection(c) {
   c.on('data', (msg) => {
     const g = guests.get(c.peer);
     if (g && msg && msg.t === 'ops') takeOps(g, msg.ops);
+    else if (g && msg && msg.t === 'view' && num(msg.x) && num(msg.y)) g.view = { x: msg.x, y: msg.y };
     else if (g && msg && msg.t === 'win' && num(msg.w) && num(msg.h) && msg.w > 300 && msg.h > 250 && msg.w < 8000 && msg.h < 8000) {
       g.win = { w: Math.round(msg.w), h: Math.round(msg.h) };
       applyField();
@@ -524,6 +528,7 @@ async function joinGroup(code) {
 
 // (a joiner tells the host how big their screen is, so that the field can be made to fit it)
 function sendWindow() {
+  lastView = '';
   if (mp.role !== 'joiner' || !conn || !conn.open) return;
   conn.send({ t: 'win', w: window.innerWidth, h: window.innerHeight });
 }
@@ -803,6 +808,21 @@ function refresh() {
     pill.firstChild.textContent = `Group ${pretty(mp.code)} · ${n} ${n === 1 ? 'player' : 'players'}`;
   }
   if (!panel.hidden) draw();
+}
+
+// (a joiner tells the host which part of the field their window shows: the field position of its top left corner, in world units)
+let lastView = '';
+export function mpView(x, y) {
+  if (mp.role !== 'joiner' || !conn || !conn.open) return;
+  const m = { t: 'view', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  const key = `${m.x},${m.y}`;
+  if (key === lastView) return;
+  lastView = key;
+  try {
+    conn.send(m);
+  } catch {
+    // the next move sends it again
+  }
 }
 
 export function mpFrame(now) {

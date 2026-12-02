@@ -39,6 +39,9 @@ canvas {
   touch-action: none;
 }
 #stage { cursor: crosshair; }
+.pan-mode #stage { cursor: grab; }
+.panning #stage { cursor: grabbing; }
+.icon-btn[hidden] { display: none; }
 
 .midline {
   position: absolute;
