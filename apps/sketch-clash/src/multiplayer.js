@@ -4,7 +4,7 @@
 //                on the field. Their units have a green outline, the host's a yellow one (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=339';
+import { SPECIES, TABS } from './config.js?v=343';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -21,9 +21,10 @@ export const mp = {
   role: null, // null (on our own) | 'host' | 'joiner'
   side: null, // in a Red vs Blue group: 'red' for the host, 'blue' for joiners
   code: '',
-  hostW: 0, // the host's field, in world units (a joiner sees that same field)
-  hostH: 0,
+  fieldW: 0, // the group's field in world units, when it is smaller than a window (0: the window is the field)
+  fieldH: 0,
   uniques: new Set(), // one-of-a-kind units already out on the host's field
+  players: 0, // how many are in the group, as the host last said
 };
 
 const newCode = () => {
@@ -135,6 +136,7 @@ function stateMessage() {
     counts: w.counts,
     sp: w.speciesCounts,
     ss: w.sideSpecies,
+    n: guests.size + 1,
     uq: [...PLACEABLE].filter((id) => SPECIES[id].def.unique && w.atLimit(id)),
     w: round1(W),
     h: round1(H),
@@ -195,6 +197,32 @@ function takeOps(g, ops) {
   }
 }
 
+// Everyone plays on the same field at the normal size. It is each window when the windows match; if a joiner's window is
+// smaller than the host's, the field is that small for all of them
+function applyField() {
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  let smaller = false;
+  for (const g of guests.values()) {
+    if (!g.win) continue;
+    if (g.win.w < w) {
+      w = g.win.w;
+      smaller = true;
+    }
+    if (g.win.h < h) {
+      h = g.win.h;
+      smaller = true;
+    }
+  }
+  const fw = smaller ? round1(w / api.zoom) : 0;
+  const fh = smaller ? round1(h / api.zoom) : 0;
+  if (fw !== mp.fieldW || fh !== mp.fieldH) {
+    mp.fieldW = fw;
+    mp.fieldH = fh;
+    api.refit();
+  }
+}
+
 function hostConnection(c) {
   c.on('open', () => {
     if (guests.size >= MAX_JOINERS) {
@@ -202,7 +230,7 @@ function hostConnection(c) {
       setTimeout(() => c.close(), 300);
       return;
     }
-    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map() };
+    const g = { conn: c, call: null, side: api.world.mode === 'team' ? 'blue' : null, strokes: new Map(), win: null };
     guests.set(c.peer, g);
     const { W, H } = api.field();
     c.send({ t: 'hi', mode: api.world.mode, side: g.side, w: round1(W), h: round1(H) });
@@ -226,11 +254,16 @@ function hostConnection(c) {
   c.on('data', (msg) => {
     const g = guests.get(c.peer);
     if (g && msg && msg.t === 'ops') takeOps(g, msg.ops);
+    else if (g && msg && msg.t === 'win' && num(msg.w) && num(msg.h) && msg.w > 300 && msg.h > 250) {
+      g.win = { w: msg.w, h: msg.h };
+      applyField();
+    }
   });
   const gone = () => {
     const g = guests.get(c.peer);
     if (!g) return;
     guests.delete(c.peer);
+    applyField();
     try {
       if (g.call) g.call.close();
     } catch {
@@ -380,11 +413,15 @@ function applyState(m) {
   world.speciesCounts = m.sp || {};
   world.sideSpecies = m.ss || {};
   mp.uniques = new Set(m.uq || []);
+  if (num(m.n) && m.n !== mp.players) {
+    mp.players = m.n;
+    refresh();
+  }
   api.setPaused(!!m.paused);
   api.setResult(!!m.over, m.winner);
-  if (num(m.w) && num(m.h) && (m.w !== mp.hostW || m.h !== mp.hostH)) {
-    mp.hostW = m.w;
-    mp.hostH = m.h;
+  if (num(m.w) && num(m.h) && (m.w !== mp.fieldW || m.h !== mp.fieldH)) {
+    mp.fieldW = m.w;
+    mp.fieldH = m.h;
     api.refit();
   }
 }
@@ -393,8 +430,9 @@ function enterJoiner(m, code) {
   mp.role = 'joiner';
   mp.code = code;
   mp.side = m.side || null;
-  mp.hostW = m.w;
-  mp.hostH = m.h;
+  mp.fieldW = m.w;
+  mp.fieldH = m.h;
+  sendWindow();
   mp.uniques = new Set();
   document.body.classList.add('mp-on', 'mp-joiner');
   installStubs();
@@ -454,6 +492,11 @@ async function joinGroup(code) {
   }
 }
 
+// (a joiner tells the host how big their window is, so that the field can fit everyone's)
+function sendWindow() {
+  if (mp.role === 'joiner' && conn && conn.open) conn.send({ t: 'win', w: window.innerWidth, h: window.innerHeight });
+}
+
 function joinerFrame() {
   if (!queue.length || !conn || !conn.open) return;
   try {
@@ -498,9 +541,10 @@ export function leave(why) {
   mp.role = null;
   mp.side = null;
   mp.code = '';
-  mp.hostW = 0;
-  mp.hostH = 0;
+  mp.fieldW = 0;
+  mp.fieldH = 0;
   mp.uniques = new Set();
+  mp.players = 0;
   document.body.classList.remove('mp-on', 'mp-joiner');
   for (const u of api.world.units) delete u.mpOwner;
   if (wasJoiner) {
@@ -523,11 +567,43 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-function button(label, cls, onClick, sub) {
-  const b = el('button', `mp-btn ${cls || ''}`);
+const svg = (inner) => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+const ICON = {
+  create: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  join: svg('<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="m10 8 4 4-4 4"/><path d="M14 12H4"/>'),
+  versus: svg('<circle cx="7.5" cy="12" r="4.6" fill="#ef4444"/><circle cx="16.5" cy="12" r="4.6" fill="#2f6bf0"/>'),
+  sandbox: svg('<circle cx="7" cy="8" r="3" fill="#ffd21f"/><circle cx="16" cy="7" r="2.6" fill="#27c24c"/><circle cx="12" cy="16" r="3.2" fill="#ffd21f"/><circle cx="19" cy="15" r="2.4" fill="#27c24c"/>'),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  copy: svg('<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
+};
+
+const COLOUR = { host: '#ffd21f', joiner: '#27c24c' };
+
+function iconButton(cls, icon, label, onClick) {
+  const b = el('button', cls);
   b.type = 'button';
-  b.append(el('b', '', label));
-  if (sub) b.append(el('small', '', sub));
+  b.innerHTML = icon;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// a plain white button with a black outline: the one look every button in this window has
+function button(label, onClick, cls) {
+  const b = el('button', `mp-btn ${cls || ''}`, label);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// a big card to pick between two things
+function choice(icon, title, sub, onClick) {
+  const b = el('button', 'mp-choice');
+  b.type = 'button';
+  const pic = el('span', 'mp-choice-icon');
+  pic.innerHTML = icon;
+  b.append(pic, el('b', '', title), el('small', '', sub));
   b.addEventListener('click', onClick);
   return b;
 }
@@ -537,73 +613,125 @@ function closePanel() {
 }
 
 function openPanel() {
-  view = mp.role ? 'wait' : 'menu';
+  view = mp.role ? 'lobby' : 'menu';
   status = '';
   panel.hidden = false;
   draw();
 }
 
-function draw() {
-  card.textContent = '';
-  const close = el('button', 'modal-close mp-close');
-  close.type = 'button';
-  close.setAttribute('aria-label', 'Close');
-  close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  close.addEventListener('click', closePanel);
-  card.append(close, el('h2', 'settings-title', 'Multiplayer'));
+const goto = (v) => () => {
+  if (v !== 'join') stop();
+  view = v;
+  status = '';
+  draw();
+};
 
-  if (mp.role) {
-    const host = mp.role === 'host';
-    card.append(el('p', 'mp-note', host ? 'Your group is open. Give this code to the people joining:' : 'You are in this group:'));
-    card.append(el('div', 'mp-code', pretty(mp.code)));
-    if (host) {
-      const n = guests.size;
-      card.append(el('p', 'mp-note', n ? `${n} ${n === 1 ? 'player has' : 'players have'} joined. You are the host.` : 'Waiting for players to join…'));
-      const copy = button('Copy code', '', () => {
-        try {
-          navigator.clipboard.writeText(mp.code);
-          copy.firstChild.textContent = 'Copied!';
-        } catch {
-          copy.firstChild.textContent = 'Copy it by hand';
-        }
-      });
-      card.append(copy);
+function head(title, back) {
+  const h = el('div', 'mp-head');
+  if (back) h.append(iconButton('mp-round', ICON.back, 'Back', back));
+  h.append(el('h2', 'mp-title', title));
+  h.append(iconButton('mp-round mp-x', ICON.close, 'Close', closePanel));
+  return h;
+}
+
+function playerRow(who, name, tag) {
+  const row = el('li', 'mp-player');
+  const dot = el('i', 'mp-dot');
+  dot.style.background = COLOUR[who];
+  row.append(dot, el('span', 'mp-player-name', name));
+  if (tag) row.append(el('em', '', tag));
+  return row;
+}
+
+function lobby() {
+  const host = mp.role === 'host';
+  const team = api.world.mode === 'team';
+  card.append(head(host ? 'Your group' : 'Joined group'));
+
+  const box = el('div', 'mp-codebox');
+  box.append(el('span', 'mp-label', 'Group code'), el('b', 'mp-code', pretty(mp.code)));
+  const copy = el('button', 'mp-copy');
+  copy.type = 'button';
+  copy.innerHTML = `${ICON.copy}<span>Copy</span>`;
+  copy.addEventListener('click', () => {
+    try {
+      navigator.clipboard.writeText(mp.code);
+      copy.lastChild.textContent = 'Copied!';
+    } catch {
+      copy.lastChild.textContent = 'Select it';
     }
-    card.append(button(host ? 'Close group' : 'Leave group', 'mp-quiet', () => {
+  });
+  box.append(copy);
+  card.append(box);
+
+  card.append(el('div', 'mp-chip', team ? 'Red vs Blue' : 'Sandbox'));
+
+  const count = host ? guests.size + 1 : Math.max(2, mp.players);
+  const list = el('ul', 'mp-players');
+  if (host) {
+    list.append(playerRow('host', 'You', team ? 'Host · Red' : 'Host'));
+    let i = 2;
+    for (let n = 0; n < guests.size; n++) list.append(playerRow('joiner', `Player ${i++}`, team ? 'Blue' : ''));
+    if (!guests.size) list.append(el('li', 'mp-waiting', 'Waiting for people to join…'));
+  } else {
+    list.append(playerRow('host', 'Host', team ? 'Red' : ''));
+    list.append(playerRow('joiner', 'You', team ? 'Blue' : ''));
+    for (let i = 3; i <= count; i++) list.append(playerRow('joiner', `Player ${i}`, team ? 'Blue' : ''));
+  }
+  const heading = el('div', 'mp-subhead');
+  heading.append(el('span', '', 'Players'), el('b', '', `${count} / ${MAX_JOINERS + 1}`));
+  card.append(heading, list);
+
+  card.append(el('p', 'mp-tip', host ? (team ? 'Share the code. When everyone has placed their units, press START on the field.' : 'Share the code. Everyone can start painting straight away.') : team ? 'Place your units on the Blue half. The host presses START.' : 'Everyone can paint straight away.'));
+
+  const row = el('div', 'mp-actions');
+  row.append(button('Back to game', closePanel));
+  row.append(
+    button(host ? 'Close group' : 'Leave group', () => {
       leave();
       closePanel();
-    }));
+    }),
+  );
+  card.append(row);
+}
+
+function draw() {
+  card.textContent = '';
+  if (mp.role) {
+    lobby();
     return;
   }
-
   if (view === 'menu') {
-    card.append(el('p', 'mp-note', 'Play with people anywhere in the world using a 6-digit code.'));
-    card.append(button('Create Group', 'mp-main', () => {
-      view = 'mode';
-      status = '';
-      draw();
-    }));
-    card.append(button('Join Group', '', () => {
-      view = 'join';
-      status = '';
-      draw();
-    }));
+    card.append(head('Multiplayer'));
+    card.append(el('p', 'mp-lead', "Play with people anywhere in the world. Make a group and share its 6-digit code, or join one with a friend's code."));
+    const row = el('div', 'mp-choices');
+    row.append(choice(ICON.create, 'Create Group', 'Start a group and get a code to share.', goto('mode')));
+    row.append(choice(ICON.join, 'Join Group', 'Type the code a friend gave you.', goto('join')));
+    card.append(row);
+    if (status) card.append(el('p', 'mp-status', status));
   } else if (view === 'mode') {
-    card.append(el('p', 'mp-note', 'Pick how your group plays:'));
-    card.append(button('Red vs Blue', 'mp-main', () => createGroup('team'), 'You are Red and everyone who joins is Blue. Each side places units on its own half, then you press Start.'));
-    card.append(button('Sandbox', '', () => createGroup('free'), 'Everyone paints on the same field, with no teams.'));
-    card.append(button('Back', 'mp-quiet', () => {
-      view = 'menu';
-      draw();
-    }));
+    card.append(head('Create Group', goto('menu')));
+    card.append(el('p', 'mp-lead', 'How will your group play?'));
+    const row = el('div', 'mp-choices');
+    row.append(choice(ICON.versus, 'Red vs Blue', 'You are Red and everyone who joins is Blue. Each side places units on its own half, then you press START.', () => createGroup('team')));
+    row.append(choice(ICON.sandbox, 'Sandbox', 'Everyone paints on one shared field. No teams.', () => createGroup('free')));
+    card.append(row);
+  } else if (view === 'wait') {
+    card.append(head('Create Group'));
+    const w = el('div', 'mp-wait');
+    w.append(el('span', 'mp-spin'), el('p', '', status || 'Setting up your group…'));
+    card.append(w);
   } else if (view === 'join') {
-    card.append(el('p', 'mp-note', 'Type the 6-digit code from the person who made the group.'));
+    const busy = status === 'Connecting…';
+    card.append(head('Join Group', busy ? null : goto('menu')));
+    card.append(el('p', 'mp-lead', 'Type the 6-digit code from the person who made the group.'));
     const input = el('input', 'mp-input');
     input.type = 'text';
     input.inputMode = 'numeric';
     input.maxLength = 7;
     input.placeholder = '000 000';
     input.autocomplete = 'off';
+    input.disabled = busy;
     input.setAttribute('aria-label', '6-digit group code');
     // (the number keys pick units in the game, so typing here keeps them to itself)
     input.addEventListener('keydown', (e) => {
@@ -615,33 +743,23 @@ function draw() {
       const d = input.value.replace(/\D/g, '').slice(0, 6);
       input.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d;
     });
-    const go = button('Join', 'mp-main', () => {
-      const d = input.value.replace(/\D/g, '');
-      if (d.length !== 6) {
-        status = 'The code has 6 digits.';
-        note.textContent = status;
-        return;
-      }
-      joinGroup(d);
-    });
-    const note = el('p', 'mp-status', status);
+    const go = button(
+      'Join',
+      () => {
+        const d = input.value.replace(/\D/g, '');
+        if (d.length !== 6) {
+          note.textContent = 'The code has 6 digits.';
+          return;
+        }
+        joinGroup(d);
+      },
+      'mp-wide',
+    );
+    go.disabled = busy;
+    const note = el('p', busy ? 'mp-status mp-busy' : 'mp-status', status);
     card.append(input, go, note);
-    card.append(button('Back', 'mp-quiet', () => {
-      stop();
-      view = 'menu';
-      status = '';
-      draw();
-    }));
-    if (status !== 'Connecting…') setTimeout(() => input.focus(), 0);
-    else {
-      input.disabled = true;
-      go.disabled = true;
-    }
-    return;
-  } else if (view === 'wait') {
-    card.append(el('p', 'mp-note', status || 'Setting up your group…'));
+    if (!busy) setTimeout(() => input.focus(), 0);
   }
-  if (status && view !== 'join' && view !== 'wait') card.append(el('p', 'mp-status', status));
 }
 
 // the little tag on the field while in a group
@@ -649,8 +767,10 @@ function refresh() {
   if (!pill) return;
   pill.hidden = !mp.role;
   if (mp.role) {
-    const n = mp.role === 'host' ? guests.size + 1 : 0;
-    pill.firstChild.textContent = mp.role === 'host' ? `Group ${pretty(mp.code)} · ${n} ${n === 1 ? 'player' : 'players'}` : `Group ${pretty(mp.code)} · joined`;
+    const host = mp.role === 'host';
+    const n = host ? guests.size + 1 : Math.max(2, mp.players);
+    pill.firstChild.style.background = COLOUR[mp.role];
+    pill.children[1].textContent = `Group ${pretty(mp.code)} · ${n} ${n === 1 ? 'player' : 'players'}`;
   }
   if (!panel.hidden) draw();
 }
@@ -676,7 +796,7 @@ export function initMultiplayer(hooks) {
     if (e.key === 'Escape') closePanel();
   });
   pill = el('div', 'mp-pill');
-  pill.append(el('span', ''));
+  pill.append(el('i', 'mp-pill-dot'), el('span', ''));
   const out = el('button', 'mp-leave', 'Leave');
   out.type = 'button';
   out.addEventListener('click', () => leave());
@@ -689,6 +809,10 @@ export function initMultiplayer(hooks) {
   document.getElementById('multiplayer').addEventListener('click', () => {
     if (panel.hidden) openPanel();
     else closePanel();
+  });
+  window.addEventListener('resize', () => {
+    if (mp.role === 'host') applyField();
+    else sendWindow();
   });
   window.addEventListener('pagehide', () => {
     if (mp.role === 'host') broadcast({ t: 'bye' });

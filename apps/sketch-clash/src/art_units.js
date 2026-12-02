@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=339';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=339';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=339';
-import { drawGatorHatDrop } from './gator.js?v=339';
+import { TAU, K } from './config.js?v=343';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=343';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=343';
+import { drawGatorHatDrop } from './gator.js?v=343';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y

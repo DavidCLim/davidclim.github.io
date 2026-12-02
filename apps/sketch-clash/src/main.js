@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=339';
-import { buildCreatureArt } from './creatures.js?v=339';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=339';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=339';
-import { drawWellUnit } from './gravity.js?v=339';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=339';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=339';
-import { WaterLayer } from './water.js?v=339';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=339';
-import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=339';
-import { Sfx } from './sfx.js?v=339';
-import { World } from './world.js?v=339';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=339';
-import { buildUnitArt, drawDrop } from './art_units.js?v=339';
-import { drawGibbonHatWorn } from './gibbon.js?v=339';
-import { drawGatorHatWorn } from './gator.js?v=339';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=339';
-import { drawRabbitUnit } from './magician.js?v=339';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=339';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=339';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=343';
+import { buildCreatureArt } from './creatures.js?v=343';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=343';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit } from './druid.js?v=343';
+import { drawWellUnit } from './gravity.js?v=343';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=343';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=343';
+import { WaterLayer } from './water.js?v=343';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=343';
+import { mp, initMultiplayer, mpFrame, mpMute } from './multiplayer.js?v=343';
+import { Sfx } from './sfx.js?v=343';
+import { World } from './world.js?v=343';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=343';
+import { buildUnitArt, drawDrop } from './art_units.js?v=343';
+import { drawGibbonHatWorn } from './gibbon.js?v=343';
+import { drawGatorHatWorn } from './gator.js?v=343';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=343';
+import { drawRabbitUnit } from './magician.js?v=343';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=343';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=343';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -159,16 +159,19 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Layout ----------
-// A joiner in a group sees the host's field, scaled to fit their window (with room round it if the shapes differ)
-function fitJoiner() {
+// In a group every player has the same field, drawn at the normal single-player size. It fills each window, unless somebody's
+// window is smaller than the others': then it is that size for everyone, centred, with plain white round it.
+function fitField() {
   const s = wrap.style;
-  if (mp.role !== 'joiner' || !mp.hostW) {
+  if (!mp.role || !mp.fieldW) {
     s.inset = s.left = s.top = s.width = s.height = '';
+    wrap.classList.remove('mp-fit');
     return;
   }
-  const hw = mp.hostW * UNIT_ZOOM;
-  const hh = mp.hostH * UNIT_ZOOM;
-  const k = Math.min(window.innerWidth / hw, window.innerHeight / hh);
+  wrap.classList.add('mp-fit');
+  const hw = mp.fieldW * UNIT_ZOOM;
+  const hh = mp.fieldH * UNIT_ZOOM;
+  const k = Math.min(1, window.innerWidth / hw, window.innerHeight / hh);
   s.inset = 'auto';
   s.width = `${Math.floor(hw * k)}px`;
   s.height = `${Math.floor(hh * k)}px`;
@@ -177,21 +180,21 @@ function fitJoiner() {
 }
 let sizeKey = '';
 function resize() {
-  fitJoiner();
+  fitField();
   const r = wrap.getBoundingClientRect();
   const w = Math.max(1, Math.floor(r.width));
   const h = Math.max(1, Math.floor(r.height));
   const px = Math.min(window.devicePixelRatio || 1, 2);
-  const key = `${w}x${h}@${px}:${mp.role}:${mp.hostW}x${mp.hostH}`;
+  const key = `${w}x${h}@${px}:${mp.role}:${mp.fieldW}x${mp.fieldH}`;
   if (key === sizeKey) return;
   sizeKey = key;
   cssW = w;
   cssH = h;
   ratio = px;
-  const joined = mp.role === 'joiner' && mp.hostW;
-  Z = joined ? w / mp.hostW : UNIT_ZOOM;
-  W = joined ? mp.hostW : w / Z;
-  H = joined ? mp.hostH : h / Z;
+  const fixed = mp.role && mp.fieldW;
+  Z = fixed ? w / mp.fieldW : UNIT_ZOOM;
+  W = fixed ? mp.fieldW : w / Z;
+  H = fixed ? mp.fieldH : h / Z;
   dpr = ratio * Z;
   for (const c of [$('water'), groundCanvas, stageCanvas]) {
     c.width = Math.floor(w * ratio);
@@ -1534,6 +1537,18 @@ const haloPic = document.createElement('canvas');
 const haloRim = document.createElement('canvas');
 const haloG = haloPic.getContext('2d');
 const haloRimG = haloRim.getContext('2d');
+{
+  // a filter that turns the see-through parts of a picture all-or-nothing (soft edges become hard)
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;pointer-events:none';
+  svg.innerHTML =
+    '<filter id="halo-hard" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="30" intercept="-14"/></feComponentTransfer></filter>';
+  document.body.append(svg);
+}
 let haloX = 0;
 let haloY = 0;
 {
@@ -1567,15 +1582,27 @@ function drawWithHalo(u, draw) {
   // the flat copy of its shape
   haloRimG.globalCompositeOperation = 'source-over';
   haloRimG.clearRect(0, 0, w, h);
+  // (anything see-through, such as the soft shadow under the feet, is dropped or made solid, so that the outline is crisp)
+  haloRimG.filter = 'url(#halo-hard)';
   haloRimG.drawImage(haloPic, 0, 0, w, h, 0, 0, w, h);
+  haloRimG.filter = 'none';
   haloRimG.globalCompositeOperation = 'source-in';
   haloRimG.fillStyle = HALO_COLOUR[u.mpOwner] || HALO_COLOUR.joiner;
   haloRimG.fillRect(0, 0, w, h);
   haloRimG.globalCompositeOperation = 'source-over';
   main.setTransform(1, 0, 0, 1, 0, 0);
-  const r = Math.max(1.3, 1.2 * ratio);
-  const d = r * 0.72;
-  for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [d, d], [-d, d], [d, -d], [-d, -d]]) main.drawImage(haloRim, 0, 0, w, h, haloX + dx, haloY + dy, w, h);
+  // (thick and solid: a ring of flat copies, a dozen of them so that it has no gaps)
+  // (whole-pixel steps, so that every copy keeps the sharp edge of the picture instead of blurring it)
+  const r = Math.max(3, Math.round(2.6 * ratio));
+  const seen = new Set();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU;
+    const dx = Math.round(Math.cos(a) * r);
+    const dy = Math.round(Math.sin(a) * r);
+    if (seen.has(dx * 100 + dy)) continue;
+    seen.add(dx * 100 + dy);
+    main.drawImage(haloRim, 0, 0, w, h, haloX + dx, haloY + dy, w, h);
+  }
   main.drawImage(haloPic, 0, 0, w, h, haloX, haloY, w, h);
   main.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -2023,6 +2050,7 @@ initMultiplayer({
     result.hidden = !isOver;
   },
   refit: () => resize(),
+  zoom: UNIT_ZOOM,
 });
 
 resize();
