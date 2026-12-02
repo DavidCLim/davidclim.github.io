@@ -867,8 +867,6 @@ canvas {
   background: #ffffff;
   pointer-events: none;
 }
-/* (a field smaller than the window is outlined faintly, so that its edge can be seen) */
-.stage-wrap.mp-fit { box-shadow: 0 0 0 1px #e3e5ec; }
 .mp-joiner #water, .mp-joiner #ground { display: none; }
 /* the team switch is fixed by the group's mode; the host runs the battle */
 .mp-on .team-box { display: none; }
