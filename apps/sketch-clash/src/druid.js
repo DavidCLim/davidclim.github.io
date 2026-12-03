@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=361';
-import { WALL, WATER } from './terrain.js?v=361';
-import { interrupt, tooHeavy } from './bubble.js?v=361';
-import { popLamp } from './genie.js?v=361';
+import { TAU, K, FEET } from './config.js?v=362';
+import { WALL, WATER } from './terrain.js?v=362';
+import { interrupt, tooHeavy } from './bubble.js?v=362';
+import { popLamp } from './genie.js?v=362';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -276,7 +276,7 @@ function throwPod(world, u) {
     // (spread over the patch, more of them towards the middle)
     const a = rand(0, TAU);
     const r = Math.sqrt(rand(0.02, 1)) * 0.9;
-    stems.push({ bx: Math.cos(a) * r, by: Math.sin(a) * r * 0.6, high: rand(4.5, 8), reach: rand(8, 14), thick: rand(1.5, 2.1), late: rand(0, 0.35), flip: Math.random() < 0.5 ? -1 : 1 });
+    stems.push({ bx: Math.cos(a) * r, by: Math.sin(a) * r * 0.6, high: rand(8, 14), reach: rand(5, 10), thick: rand(3.1, 3.7), late: rand(0, 0.35), flip: Math.random() < 0.5 ? -1 : 1 });
   }
   stems.sort((p, q) => p.by - q.by);
   world.drBrambles.push({ bramble: true, sx: u.x + u.facing * 5, sy: u.y, x, y, age: 0, landed: false, withered: false, tick: 0, seed: rand(0, TAU), stems, spec: m, side: u.side, owner: u });
@@ -1108,9 +1108,6 @@ export function drawShroomUnit(ctx, dpr, p) {
   }
 }
 
-const WOOD = '#7b4440';
-const WOOD_LITE = '#bf7b6a';
-
 // the seed pod in flight, or the patch of brambles with every stem at its own stage of springing up
 export function drawBrambleUnit(ctx, dpr, b) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1162,14 +1159,12 @@ export function drawBrambleUnit(ctx, dpr, b) {
     const x0 = b.x + s.bx * R;
     const y0 = ground + s.by * R;
     const d = s.flip;
-    // a low cane that arches up and over and comes back down to the ground, so that they pile up into a tangle
-    const pts = tendril(ctx, [x0, y0, x0 + d * s.reach * 0.1, y0 - s.high * 1.9, x0 + d * s.reach * 0.7, y0 - s.high * 1.9, x0 + d * s.reach, y0 + 0.6], s.thick, up, WOOD, 0.4, WOOD_LITE, FINE * 1.5);
-    if (pts.length > 8) {
-      for (let i = 3, side = d; i < pts.length - 1; i += 3, side = -side) thorn(ctx, pts[i], side, 1 + 0.12 * s.thick);
-      const a = pts[Math.floor(pts.length * 0.3)];
-      const c = pts[Math.floor(pts.length * 0.62)];
-      drawLeaf(ctx, a[0], a[1], -Math.PI / 2 - d * 0.7, 4.2 * up, 1.6 * up, LEAVES[1], FINE * 0.8);
-      drawLeaf(ctx, c[0], c[1], -Math.PI / 2 + d * 0.8, 4 * up, 1.5 * up, LEAVES[3], FINE * 0.8);
+    // a thick green vine, like the ones that grab: it rushes up out of the ground and curls over, studded with thorns
+    const pts = tendril(ctx, [x0, y0, x0 + d * s.reach * 1.3, y0 - s.high * 0.5, x0 - d * s.reach * 0.2, y0 - s.high * 0.85, x0 + d * s.reach * 0.9, y0 - s.high * 1.05], s.thick, up);
+    if (pts.length > 12) {
+      for (let i = 4, side = d; i < pts.length - 2; i += 3, side = -side) thorn(ctx, pts[i], side, 1.35);
+      drawLeaf(ctx, pts[6][0], pts[6][1], d > 0 ? -0.35 : Math.PI + 0.35, 5 * up, 2 * up, LEAVES[0]);
+      drawLeaf(ctx, pts[14][0], pts[14][1], d > 0 ? Math.PI + 0.6 : -0.6, 3.8 * up, 1.5 * up, LEAVES[2]);
     }
   }
 }
