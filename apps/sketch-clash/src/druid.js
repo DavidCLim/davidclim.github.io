@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=364';
-import { WALL, WATER } from './terrain.js?v=364';
-import { interrupt, tooHeavy } from './bubble.js?v=364';
-import { popLamp } from './genie.js?v=364';
+import { TAU, K, FEET } from './config.js?v=365';
+import { WALL, WATER } from './terrain.js?v=365';
+import { interrupt, tooHeavy } from './bubble.js?v=365';
+import { popLamp } from './genie.js?v=365';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -273,15 +273,20 @@ function throwPod(world, u) {
   if (!soil(world, x, y) || world.drBrambles.some((b) => Math.hypot(b.x - x, b.y - y) < m.radius * 0.8 && b.age - m.fly < m.grow + m.life)) return false;
   // a ring of vines round the edge, each sweeping sideways along the ring over its neighbour (alternate ones the other way, so they
   // weave), and a few across the middle to knot it all together
+  // (the outer ring, a second ring inside it, and the rest across the middle, so the whole patch is packed with vines)
   const stems = [];
-  const ring = Math.max(6, m.stems - 3);
+  const outer = Math.round(m.stems * 0.42);
+  const mid = Math.round(m.stems * 0.33);
   const turn = rand(0, TAU);
   for (let i = 0; i < m.stems; i++) {
-    const inner = i >= ring;
-    const a = inner ? rand(0, TAU) : turn + (i / ring) * TAU + rand(-0.12, 0.12);
-    const r = inner ? rand(0.05, 0.3) : 0.8 + rand(-0.06, 0.06);
+    const layer = i < outer ? 0 : i < outer + mid ? 1 : 2;
+    const n0 = layer === 0 ? outer : mid;
+    const k = layer === 0 ? i : i - outer;
+    const a = layer === 2 ? rand(0, TAU) : turn + layer * 0.5 + (k / n0) * TAU + rand(-0.12, 0.12);
+    const r = layer === 0 ? 0.82 + rand(-0.06, 0.06) : layer === 1 ? 0.52 + rand(-0.06, 0.06) : rand(0.05, 0.3);
     const c = Math.cos(a);
     const n = Math.sin(a);
+    const inner = layer === 2;
     stems.push({
       bx: c * r,
       by: n * r * 0.6,
@@ -291,10 +296,10 @@ function throwPod(world, u) {
       ix: inner ? rand(-1, 1) : -c,
       iy: inner ? 0 : -n * 0.6,
       high: inner ? rand(12, 16) : rand(8, 13),
-      reach: inner ? rand(8, 12) : rand(8, 12),
-      thick: rand(2.8, 3.3),
+      reach: rand(8, 12),
+      thick: rand(3.2, 3.8),
       late: rand(0, 0.35),
-      flip: inner ? (Math.random() < 0.5 ? -1 : 1) : i % 2 ? 1 : -1,
+      flip: inner ? (Math.random() < 0.5 ? -1 : 1) : k % 2 ? 1 : -1,
     });
   }
   stems.sort((p, q) => p.by - q.by);
