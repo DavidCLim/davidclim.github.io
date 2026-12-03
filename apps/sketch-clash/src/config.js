@@ -740,7 +740,7 @@ export const DRUID = {
   // the bramble patch. range; radius: how far out it spreads (as wide as it is deep, seen on the ground); fly / grow / life /
   // wither: seconds the seed pod takes to land, the brambles to spring up, to stand, and to shrivel away; slow: how much of
   // their pace whoever is in it keeps; every / prick: how often and how hard it pricks them; stems: how many it grows
-  brambles: { first: 2.6, cooldown: [9.5, 11.5], range: 215, radius: 29, fly: 0.5, grow: 0.4, life: 4.4, wither: 0.5, slow: 0.5, every: 0.5, prick: 4.5, stems: 10 },
+  brambles: { first: 2.6, cooldown: [9.5, 11.5], range: 215, radius: 29, fly: 0.5, grow: 0.4, life: 4.4, wither: 0.5, slow: 0.5, every: 0.5, prick: 4.5, stems: 17 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.

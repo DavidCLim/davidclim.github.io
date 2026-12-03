@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=362';
-import { WALL, WATER } from './terrain.js?v=362';
-import { interrupt, tooHeavy } from './bubble.js?v=362';
-import { popLamp } from './genie.js?v=362';
+import { TAU, K, FEET } from './config.js?v=363';
+import { WALL, WATER } from './terrain.js?v=363';
+import { interrupt, tooHeavy } from './bubble.js?v=363';
+import { popLamp } from './genie.js?v=363';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -271,12 +271,31 @@ function throwPod(world, u) {
   const y = clamp(spot.y, 18, world.h - 14);
   // (not on top of a patch that is already growing)
   if (!soil(world, x, y) || world.drBrambles.some((b) => Math.hypot(b.x - x, b.y - y) < m.radius * 0.8 && b.age - m.fly < m.grow + m.life)) return false;
+  // a ring of vines round the edge, each sweeping sideways along the ring over its neighbour (alternate ones the other way, so they
+  // weave), and a few across the middle to knot it all together
   const stems = [];
+  const ring = Math.max(6, m.stems - 3);
+  const turn = rand(0, TAU);
   for (let i = 0; i < m.stems; i++) {
-    // (spread over the patch, more of them towards the middle)
-    const a = rand(0, TAU);
-    const r = Math.sqrt(rand(0.02, 1)) * 0.9;
-    stems.push({ bx: Math.cos(a) * r, by: Math.sin(a) * r * 0.6, high: rand(8, 14), reach: rand(5, 10), thick: rand(3.1, 3.7), late: rand(0, 0.35), flip: Math.random() < 0.5 ? -1 : 1 });
+    const inner = i >= ring;
+    const a = inner ? rand(0, TAU) : turn + (i / ring) * TAU + rand(-0.12, 0.12);
+    const r = inner ? rand(0.05, 0.3) : 0.8 + rand(-0.06, 0.06);
+    const c = Math.cos(a);
+    const n = Math.sin(a);
+    stems.push({
+      bx: c * r,
+      by: n * r * 0.6,
+      // which way along the ring it sweeps, and which way is towards the middle (as seen on screen)
+      tx: inner ? rand(-1, 1) : -n,
+      ty: inner ? rand(-0.5, 0.5) : c * 0.6,
+      ix: inner ? 0 : -c,
+      iy: inner ? 0 : -n * 0.6,
+      high: inner ? rand(12, 16) : rand(8, 13),
+      reach: inner ? rand(8, 12) : rand(8, 12),
+      thick: rand(3.1, 3.7),
+      late: rand(0, 0.35),
+      flip: inner ? (Math.random() < 0.5 ? -1 : 1) : i % 2 ? 1 : -1,
+    });
   }
   stems.sort((p, q) => p.by - q.by);
   world.drBrambles.push({ bramble: true, sx: u.x + u.facing * 5, sy: u.y, x, y, age: 0, landed: false, withered: false, tick: 0, seed: rand(0, TAU), stems, spec: m, side: u.side, owner: u });
@@ -1159,8 +1178,20 @@ export function drawBrambleUnit(ctx, dpr, b) {
     const x0 = b.x + s.bx * R;
     const y0 = ground + s.by * R;
     const d = s.flip;
-    // a thick green vine, like the ones that grab: it rushes up out of the ground and curls over, studded with thorns
-    const pts = tendril(ctx, [x0, y0, x0 + d * s.reach * 1.3, y0 - s.high * 0.5, x0 - d * s.reach * 0.2, y0 - s.high * 0.85, x0 + d * s.reach * 0.9, y0 - s.high * 1.05], s.thick, up);
+    const L = s.reach;
+    // a thick green vine, like the ones that grab: it rushes up out of the ground and sweeps round the ring over its neighbour,
+    // curling in towards the middle, studded with thorns
+    const pts = tendril(
+      ctx,
+      [
+        x0, y0,
+        x0 + d * s.tx * L * 0.5 + s.ix * L * 0.3, y0 - s.high * 0.55 + d * s.ty * L * 0.5,
+        x0 + d * s.tx * L * 1.2 + s.ix * L * 0.7, y0 - s.high * 0.95 + d * s.ty * L * 1.2 + s.iy * L * 0.5,
+        x0 + d * s.tx * L * 1.8 + s.ix * L * 0.5, y0 - s.high * 0.6 + d * s.ty * L * 1.8 + s.iy * L * 0.8,
+      ],
+      s.thick,
+      up
+    );
     if (pts.length > 12) {
       for (let i = 4, side = d; i < pts.length - 2; i += 3, side = -side) thorn(ctx, pts[i], side, 1.35);
       drawLeaf(ctx, pts[6][0], pts[6][1], d > 0 ? -0.35 : Math.PI + 0.35, 5 * up, 2 * up, LEAVES[0]);
