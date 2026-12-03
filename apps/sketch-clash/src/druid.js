@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=363';
-import { WALL, WATER } from './terrain.js?v=363';
-import { interrupt, tooHeavy } from './bubble.js?v=363';
-import { popLamp } from './genie.js?v=363';
+import { TAU, K, FEET } from './config.js?v=364';
+import { WALL, WATER } from './terrain.js?v=364';
+import { interrupt, tooHeavy } from './bubble.js?v=364';
+import { popLamp } from './genie.js?v=364';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -288,11 +288,11 @@ function throwPod(world, u) {
       // which way along the ring it sweeps, and which way is towards the middle (as seen on screen)
       tx: inner ? rand(-1, 1) : -n,
       ty: inner ? rand(-0.5, 0.5) : c * 0.6,
-      ix: inner ? 0 : -c,
+      ix: inner ? rand(-1, 1) : -c,
       iy: inner ? 0 : -n * 0.6,
       high: inner ? rand(12, 16) : rand(8, 13),
       reach: inner ? rand(8, 12) : rand(8, 12),
-      thick: rand(3.1, 3.7),
+      thick: rand(2.8, 3.3),
       late: rand(0, 0.35),
       flip: inner ? (Math.random() < 0.5 ? -1 : 1) : i % 2 ? 1 : -1,
     });
@@ -1179,23 +1179,23 @@ export function drawBrambleUnit(ctx, dpr, b) {
     const y0 = ground + s.by * R;
     const d = s.flip;
     const L = s.reach;
-    // a thick green vine, like the ones that grab: it rushes up out of the ground and sweeps round the ring over its neighbour,
-    // curling in towards the middle, studded with thorns
+    // drawn exactly like the vines that grab: it rushes up out of the ground in an S, swinging out and then back in over its
+    // neighbour, and curls over at the tip
     const pts = tendril(
       ctx,
       [
         x0, y0,
-        x0 + d * s.tx * L * 0.5 + s.ix * L * 0.3, y0 - s.high * 0.55 + d * s.ty * L * 0.5,
-        x0 + d * s.tx * L * 1.2 + s.ix * L * 0.7, y0 - s.high * 0.95 + d * s.ty * L * 1.2 + s.iy * L * 0.5,
-        x0 + d * s.tx * L * 1.8 + s.ix * L * 0.5, y0 - s.high * 0.6 + d * s.ty * L * 1.8 + s.iy * L * 0.8,
+        x0 + d * s.tx * L * 0.3 - s.ix * L * 0.9, y0 - s.high * 0.5 + d * s.ty * L * 0.3 - s.iy * L * 0.9,
+        x0 + d * s.tx * L * 1.1 + s.ix * L * 1.0, y0 - s.high * 1.0 + d * s.ty * L * 1.1 + s.iy * L * 1.0,
+        x0 + d * s.tx * L * 1.5 - s.ix * L * 0.5, y0 - s.high * 0.55 + d * s.ty * L * 1.5 - s.iy * L * 0.5,
       ],
       s.thick,
       up
     );
     if (pts.length > 12) {
-      for (let i = 4, side = d; i < pts.length - 2; i += 3, side = -side) thorn(ctx, pts[i], side, 1.35);
-      drawLeaf(ctx, pts[6][0], pts[6][1], d > 0 ? -0.35 : Math.PI + 0.35, 5 * up, 2 * up, LEAVES[0]);
-      drawLeaf(ctx, pts[14][0], pts[14][1], d > 0 ? Math.PI + 0.6 : -0.6, 3.8 * up, 1.5 * up, LEAVES[2]);
+      for (let i = 4, side = d; i < pts.length - 2; i += 4, side = -side) thorn(ctx, pts[i], side, 0.75);
+      drawLeaf(ctx, pts[6][0], pts[6][1], d > 0 ? -0.35 : Math.PI + 0.35, 5.6 * up, 2.2 * up, LEAVES[0]);
+      drawLeaf(ctx, pts[14][0], pts[14][1], d > 0 ? Math.PI + 0.6 : -0.6, 4 * up, 1.6 * up, LEAVES[2]);
     }
   }
 }
