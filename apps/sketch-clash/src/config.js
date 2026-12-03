@@ -713,7 +713,7 @@ export const GENIE = {
   sandring: { near: 78, time: 1.5, cooldown: 4.8, radius: 26, every: 0.4, knock: 230, damage: 5, soften: 0.5 },
 };
 // The Druid (druid.js): a wizard of plants, who never has to cast: they come up out of the ground for him. Vines that
-// grab and hold several at once, a great root that sweeps round, spore mushrooms, and a wall of leaves.
+// grab and hold several at once, a great root that sweeps round, spore mushrooms, a thorny bramble patch, and a wall of leaves.
 export const DRUID = {
   kind: 'druid', hp: 140, ...BODY, speed: 33, sight: 400, range: 220, holdDist: 150, egg: true,
   apart: 0.6, // seconds between one kind of plant and the next
@@ -737,6 +737,10 @@ export const DRUID = {
   // how far it reaches up and down the field; hp: what it takes to flatten it; thorns / every / prick / knock: what it
   // does to whoever pushes against it
   wall: { near: 90, cooldown: 10, ahead: 17, half: 22, hp: 100, life: 3.4, thorns: 9, every: 0.5, prick: 6, knock: 150 },
+  // the bramble patch. range; radius: how far out it spreads (as wide as it is deep, seen on the ground); fly / grow / life /
+  // wither: seconds the seed pod takes to land, the brambles to spring up, to stand, and to shrivel away; slow: how much of
+  // their pace whoever is in it keeps; every / prick: how often and how hard it pricks them; stems: how many it grows
+  brambles: { first: 2.6, cooldown: [9.5, 11.5], range: 215, radius: 29, fly: 0.5, grow: 0.4, life: 4.4, wither: 0.5, slow: 0.5, every: 0.5, prick: 4.5, stems: 22 },
 };
 // Gibbondore The Great: a gibbon wizard. He fights like the original's ape (straight in, and a ground slam that sends
 // everyone flying), crosses the gap in one great leap, and throws stars from his staff on the way.

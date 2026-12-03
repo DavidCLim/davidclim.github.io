@@ -5,13 +5,15 @@
 //                     great arc that knocks everyone in its way flying, and sinks away again
 //   spore mushrooms   fat toadstools pop up among them, swell, and breathe their spores out in swirls of gas that go on
 //                     hurting whoever stays in them; then they sag and wriggle back down into the ground
+//   bramble patch     he flings a seed pod, which bursts where it lands into a tangle of thorny brambles: whoever is in it is
+//                     slowed to a crawl and pricked until the patch shrivels away
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=359';
-import { WALL, WATER } from './terrain.js?v=359';
-import { interrupt, tooHeavy } from './bubble.js?v=359';
-import { popLamp } from './genie.js?v=359';
+import { TAU, K, FEET } from './config.js?v=361';
+import { WALL, WATER } from './terrain.js?v=361';
+import { interrupt, tooHeavy } from './bubble.js?v=361';
+import { popLamp } from './genie.js?v=361';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -24,6 +26,7 @@ export function resetDruidFx(world) {
   world.drWhips = []; // great roots sweeping round
   world.drShrooms = []; // mushrooms, and the gas they give off
   world.drWalls = [];
+  world.drBrambles = []; // seed pods in the air, and the bramble patches they grow
   world.drBits = []; // leaves and crumbs of earth in the air
 }
 
@@ -259,6 +262,28 @@ function growShrooms(world, u) {
   return placed.length > 0;
 }
 
+// he flings a seed pod at the thickest crowd; where it lands the brambles spring up
+function throwPod(world, u) {
+  const m = u.def.brambles;
+  const spot = crowd(world, u, m.radius, m.range);
+  if (!spot) return false;
+  const x = clamp(spot.x, 14, world.w - 14);
+  const y = clamp(spot.y, 18, world.h - 14);
+  // (not on top of a patch that is already growing)
+  if (!soil(world, x, y) || world.drBrambles.some((b) => Math.hypot(b.x - x, b.y - y) < m.radius * 0.8 && b.age - m.fly < m.grow + m.life)) return false;
+  const stems = [];
+  for (let i = 0; i < m.stems; i++) {
+    // (spread over the patch, more of them towards the middle)
+    const a = rand(0, TAU);
+    const r = Math.sqrt(rand(0.02, 1)) * 0.9;
+    stems.push({ bx: Math.cos(a) * r, by: Math.sin(a) * r * 0.6, high: rand(4.5, 8), reach: rand(8, 14), thick: rand(1.5, 2.1), late: rand(0, 0.35), flip: Math.random() < 0.5 ? -1 : 1 });
+  }
+  stems.sort((p, q) => p.by - q.by);
+  world.drBrambles.push({ bramble: true, sx: u.x + u.facing * 5, sy: u.y, x, y, age: 0, landed: false, withered: false, tick: 0, seed: rand(0, TAU), stems, spec: m, side: u.side, owner: u });
+  if (world.sfx) world.sfx('whoosh', u.x);
+  return true;
+}
+
 function raiseWall(world, u, from) {
   const m = u.def.wall;
   const face = from ? (from.x >= u.x ? 1 : -1) : u.facing;
@@ -291,6 +316,7 @@ export function stepDruid(world, u, dt) {
   u.vineCd = (u.vineCd === undefined ? d.vines.first : u.vineCd) - dt;
   u.whipCd = (u.whipCd === undefined ? d.whip.first : u.whipCd) - dt;
   u.shroomCd = (u.shroomCd === undefined ? d.shrooms.first : u.shroomCd) - dt;
+  u.bramCd = (u.bramCd === undefined ? d.brambles.first : u.bramCd) - dt;
   u.wallCd = (u.wallCd || 0) - dt;
   const hurtNow = u.druidHp !== undefined && u.hp < u.druidHp;
   u.druidHp = u.hp;
@@ -323,7 +349,9 @@ export function stepDruid(world, u, dt) {
       };
       if (!(u.whipCd <= 0 && wait('whipCd', sendRoot(world, u), d.whip))) {
         if (!(u.vineCd <= 0 && wait('vineCd', stirVines(world, u) > 0, d.vines))) {
-          if (u.shroomCd <= 0) wait('shroomCd', growShrooms(world, u), d.shrooms);
+          if (!(u.shroomCd <= 0 && wait('shroomCd', growShrooms(world, u), d.shrooms))) {
+            if (u.bramCd <= 0) wait('bramCd', throwPod(world, u), d.brambles);
+          }
         }
       }
     }
@@ -526,6 +554,59 @@ function puffing(world, p, dt) {
   return true;
 }
 
+// the pod in the air, then the patch: false once it has shrivelled away
+function tangling(world, b, dt) {
+  b.age += dt;
+  const m = b.spec;
+  if (!b.landed) {
+    if (b.age < m.fly) return true;
+    b.landed = true;
+    scatter(world, b.x, b.y + FEET, 9, 70, EARTH, 'earth');
+    scatter(world, b.x, b.y - 2, 8, 65, LEAVES);
+    if (world.sfx) world.sfx('slam', b.x);
+  }
+  const t = b.age - m.fly;
+  if (t >= m.grow + m.life + m.wither) return false;
+  if (t >= m.grow + m.life) {
+    if (!b.withered) {
+      b.withered = true;
+      scatter(world, b.x, b.y - 3, 14, 40, LEAVES);
+    }
+    return true;
+  }
+  if (t < 0.12) return true;
+  // whoever is in it is slowed: what they would have moved this frame, they move only `slow` of
+  const inside = (o) => {
+    const dx = (o.x - b.x) / (m.radius + o.def.radius * 0.5);
+    const dy = (o.y - b.y) / ((m.radius + o.def.radius * 0.5) * 0.62);
+    return dx * dx + dy * dy <= 1;
+  };
+  const near = (o) => reachable(o) && !o.def.flying && !(o.alt > 0.5) && !o.vined && !o.swept && inside(o);
+  world.eachEnemyNear(b.side, b.x, b.y, m.radius + 24, (o) => {
+    if (!near(o) || o.brClock === world.clock) return;
+    if (o.brT !== undefined && world.clock - o.brT < dt * 2.5 + 0.001) {
+      o.x = o.brX + (o.x - o.brX) * m.slow;
+      o.y = o.brY + (o.y - o.brY) * m.slow;
+    }
+    o.brX = o.x;
+    o.brY = o.y;
+    o.brT = world.clock;
+    o.brClock = world.clock;
+  });
+  b.tick -= dt;
+  if (b.tick <= 0) {
+    b.tick = m.every;
+    world.eachEnemyNear(b.side, b.x, b.y, m.radius + 24, (o) => {
+      // (standing in two patches is no worse than standing in one)
+      if (!near(o) || o.drPrick > world.clock) return;
+      o.drPrick = world.clock + m.every * 0.9;
+      scatter(world, o.x, o.y - 2, 2, 35, LEAVES);
+      world.hurt(o, m.prick * rand(0.9, 1.1), o.x, o.y, undefined, b.owner);
+    });
+  }
+  return true;
+}
+
 // false once it has dropped to nothing
 function standing(world, w, dt) {
   w.age += dt;
@@ -565,6 +646,7 @@ export function stepDruidFx(world, dt) {
   if (world.drWhips.length) world.drWhips = world.drWhips.filter((w) => lashing(world, w, dt));
   if (world.drShrooms.length) world.drShrooms = world.drShrooms.filter((p) => puffing(world, p, dt));
   if (world.drWalls.length) world.drWalls = world.drWalls.filter((w) => standing(world, w, dt));
+  if (world.drBrambles.length) world.drBrambles = world.drBrambles.filter((b) => tangling(world, b, dt));
   for (const b of world.drBits) {
     b.age += dt;
     if (b.y < b.floor || b.vy < 0) {
@@ -1023,6 +1105,72 @@ export function drawShroomUnit(ctx, dpr, p) {
     const fade = 1 - q;
     for (const [dx, up, kind] of [[-5, 7, 'violet'], [0, 13, 'lime'], [5, 8, 'violet']]) stamp(ctx, kind, x + dx * (0.4 + q), ground - 2 - up * q, 3 + 5 * q, 0.8 * fade);
     ctx.globalAlpha = 1;
+  }
+}
+
+const WOOD = '#7b4440';
+const WOOD_LITE = '#bf7b6a';
+
+// the seed pod in flight, or the patch of brambles with every stem at its own stage of springing up
+export function drawBrambleUnit(ctx, dpr, b) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const m = b.spec;
+  if (!b.landed) {
+    const q = clamp(b.age / m.fly, 0, 1);
+    const gx = b.sx + (b.x - b.sx) * q;
+    const gy = b.sy + (b.y - b.sy) * q + FEET;
+    const high = 8 * (1 - q) + 30 * 4 * q * (1 - q);
+    // its shadow, then the pod, turning over as it goes
+    ctx.fillStyle = 'rgba(30, 36, 60, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 3.4, 1.2, 0, 0, TAU);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(gx, gy - high);
+    ctx.rotate(q * 14 + b.seed);
+    for (const a of [0, 1.05, 2.1, 3.15, 4.2, 5.25]) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 2.4, Math.sin(a) * 2.4);
+      ctx.lineTo(Math.cos(a) * 4.3, Math.sin(a) * 4.3);
+      ctx.lineTo(Math.cos(a + 0.34) * 2.4, Math.sin(a + 0.34) * 2.4);
+      ctx.fillStyle = '#e8d9a8';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = FINE * 0.7;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3.1, 2.5, 0, 0, TAU);
+    ctx.fillStyle = '#7c5a3a';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = FINE;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  const t = b.age - m.fly;
+  const wither = smooth((t - m.grow - m.life) / m.wither);
+  const ground = b.y + FEET + 1;
+  const R = m.radius;
+  // the broken earth it burst out of, settling as the brambles come up
+  mound(ctx, b.x, ground, 9, (1 - smooth(t / (m.grow * 1.6))) * (1 - wither));
+  ctx.lineCap = 'round';
+  for (const s of b.stems) {
+    const up = smooth((t - s.late * m.grow) / (m.grow * 0.65)) * (1 - wither);
+    if (up <= 0.03) continue;
+    const x0 = b.x + s.bx * R;
+    const y0 = ground + s.by * R;
+    const d = s.flip;
+    // a low cane that arches up and over and comes back down to the ground, so that they pile up into a tangle
+    const pts = tendril(ctx, [x0, y0, x0 + d * s.reach * 0.1, y0 - s.high * 1.9, x0 + d * s.reach * 0.7, y0 - s.high * 1.9, x0 + d * s.reach, y0 + 0.6], s.thick, up, WOOD, 0.4, WOOD_LITE, FINE * 1.5);
+    if (pts.length > 8) {
+      for (let i = 3, side = d; i < pts.length - 1; i += 3, side = -side) thorn(ctx, pts[i], side, 1 + 0.12 * s.thick);
+      const a = pts[Math.floor(pts.length * 0.3)];
+      const c = pts[Math.floor(pts.length * 0.62)];
+      drawLeaf(ctx, a[0], a[1], -Math.PI / 2 - d * 0.7, 4.2 * up, 1.6 * up, LEAVES[1], FINE * 0.8);
+      drawLeaf(ctx, c[0], c[1], -Math.PI / 2 + d * 0.8, 4 * up, 1.5 * up, LEAVES[3], FINE * 0.8);
+    }
   }
 }
 
