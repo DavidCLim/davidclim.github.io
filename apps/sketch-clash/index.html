@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=395">
+    <link rel="stylesheet" href="styles.css?v=396">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -35,6 +35,9 @@
         </button>
         <button type="button" class="icon-btn" id="multiplayer" aria-label="Multiplayer" title="Multiplayer">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6.3 6.5-6.3s6.5 2.7 6.5 6.3"/><path d="M15.6 4.9a3.3 3.3 0 0 1 0 6.2"/><path d="M18.2 14.1c2 .8 3.3 2.9 3.3 5.9"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="code-btn" aria-label="Enter code" title="Enter code">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.6"/><path d="M11.3 11.7 20 3"/><path d="m16.5 6.5 3 3"/><path d="m13.8 9.2 2.2 2.2"/></svg>
         </button>
         <button type="button" class="icon-btn" id="settings" aria-label="Settings" title="Settings (,)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -95,6 +98,19 @@
       </div>
     </div>
 
+    <div class="settings" id="code-panel" hidden>
+      <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="code-title">
+        <div class="mp-head">
+          <h2 class="mp-title" id="code-title">Enter Code</h2>
+          <button type="button" class="mp-round" id="code-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <p class="mp-lead">Enter code:</p>
+        <input type="text" class="mp-input mp-input-code" id="code-input" maxlength="40" placeholder="CODE" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code">
+        <button type="button" class="mp-btn mp-wide" id="code-go">Enter</button>
+        <p class="mp-status" id="code-status" role="status"></p>
+      </div>
+    </div>
+
     <div class="settings" id="bestiary-panel" hidden>
       <div class="settings-card mp-card bz-card" role="dialog" aria-modal="true" aria-labelledby="bestiary-title">
         <div class="mp-head">
@@ -116,6 +132,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=395"></script>
+    <script type="module" src="src/main.js?v=396"></script>
   </body>
 </html>

@@ -762,6 +762,7 @@ canvas {
   user-select: text;
   -webkit-user-select: text;
 }
+.mp-input-code { font-size: 1.7rem; letter-spacing: 0.06em; }
 .mp-input::placeholder { color: #c7c9d3; }
 .mp-input:focus-visible { outline: 3px solid #cfd2dc; outline-offset: 2px; }
 .mp-input:disabled { opacity: 0.55; }

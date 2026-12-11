@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=395';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink } from './config.js?v=395';
-import { buildCreatureArt } from './creatures.js?v=395';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=395';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=395';
-import { drawWellUnit } from './gravity.js?v=395';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=395';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=395';
-import { WaterLayer } from './water.js?v=395';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=395';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=395';
-import { Sfx } from './sfx.js?v=395';
-import { World } from './world.js?v=395';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=395';
-import { buildUnitArt, drawDrop } from './art_units.js?v=395';
-import { drawGibbonHatWorn } from './gibbon.js?v=395';
-import { drawGatorHatWorn } from './gator.js?v=395';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=395';
-import { drawRabbitUnit } from './magician.js?v=395';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=395';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=395';
+import { BESTIARY } from './bestiary.js?v=396';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink, KING_CODE } from './config.js?v=396';
+import { buildCreatureArt } from './creatures.js?v=396';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=396';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=396';
+import { drawWellUnit } from './gravity.js?v=396';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=396';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=396';
+import { WaterLayer } from './water.js?v=396';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=396';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=396';
+import { Sfx } from './sfx.js?v=396';
+import { World } from './world.js?v=396';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=396';
+import { buildUnitArt, drawDrop } from './art_units.js?v=396';
+import { drawGibbonHatWorn } from './gibbon.js?v=396';
+import { drawGatorHatWorn } from './gator.js?v=396';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=396';
+import { drawRabbitUnit } from './magician.js?v=396';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=396';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=396';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -685,6 +685,52 @@ lammyToggle.addEventListener('change', () => setLammy(lammyToggle.checked));
 // the gear opens and shuts Settings (so does the comma key)
 $('settings').addEventListener('click', () => {
   settingsPanel.hidden = !settingsPanel.hidden;
+  if (!settingsPanel.hidden) codePanel.hidden = true;
+});
+// Enter code: a box for secret codes (so far one: the one that lets King Dracula in)
+const codePanel = $('code-panel');
+const codeInput = $('code-input');
+const codeStatus = $('code-status');
+function openCode() {
+  settingsPanel.hidden = true;
+  codePanel.hidden = false;
+  codeStatus.textContent = '';
+  codeStatus.style.color = '';
+  codeInput.value = '';
+  codeInput.focus();
+}
+function submitCode() {
+  const code = codeInput.value.trim().toLowerCase();
+  if (!code) return;
+  if (code === KING_CODE) {
+    if (kingUnlocked()) {
+      codeStatus.style.color = '';
+      codeStatus.textContent = 'King Dracula is already yours.';
+      return;
+    }
+    openKing();
+    codePanel.hidden = true;
+    return;
+  }
+  codeStatus.style.color = '';
+  codeStatus.textContent = "That code doesn't work.";
+}
+$('code-btn').addEventListener('click', () => {
+  if (codePanel.hidden) openCode();
+  else codePanel.hidden = true;
+});
+$('code-go').addEventListener('click', submitCode);
+// (the keys pick units and tools in the game, so typing here keeps them to itself)
+codeInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') submitCode();
+  else if (e.key === 'Escape') codePanel.hidden = true;
+});
+$('code-close').addEventListener('click', () => {
+  codePanel.hidden = true;
+});
+codePanel.addEventListener('pointerdown', (e) => {
+  if (e.target === codePanel) codePanel.hidden = true;
 });
 // the speaker button mutes and unmutes, as in the original
 const SOUND_ON = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>';
@@ -718,7 +764,10 @@ settingsPanel.addEventListener('pointerdown', (e) => {
   if (e.target === settingsPanel) settingsPanel.hidden = true;
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') settingsPanel.hidden = true;
+  if (e.key === 'Escape') {
+    settingsPanel.hidden = true;
+    codePanel.hidden = true;
+  }
 });
 
 // ---------- Bestiary: every unit, a picture and its name, and a page for each ----------
@@ -949,6 +998,7 @@ bestiaryBack.addEventListener('click', showBeastList);
 $('bestiary').addEventListener('click', () => {
   if (bestiaryPanel.hidden) {
     settingsPanel.hidden = true;
+    codePanel.hidden = true;
     showBeastList();
     buildBestiary();
   }
@@ -1270,15 +1320,19 @@ function checkKing(winner) {
   if (!winner || !st || !st.final || kingUnlocked()) return;
   const loser = winner === 'red' ? 'blue' : 'red';
   if ((st.initial[winner].vampire || 0) >= 3 && (st.final[winner].vampire || 0) >= 1 && (st.initial[loser].mechazord || 0) >= 1) {
-    unlockKing();
-    buildTabs();
-    beastPics = null; // (so the Bestiary draws him in colour next time)
-    const toast = $('secret-toast');
-    toast.hidden = false;
-    setTimeout(() => {
-      toast.hidden = true;
-    }, 9000);
+    openKing();
   }
+}
+// he is let in: the Secrets tab replaces Beasts, and a note says so
+function openKing() {
+  unlockKing();
+  buildTabs();
+  beastPics = null; // (so the Bestiary draws him in colour next time)
+  const toast = $('secret-toast');
+  toast.hidden = false;
+  setTimeout(() => {
+    toast.hidden = true;
+  }, 9000);
 }
 
 function syncUi() {
