@@ -1,23 +1,24 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=368';
-import { buildCreatureArt } from './creatures.js?v=368';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=368';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=368';
-import { drawWellUnit } from './gravity.js?v=368';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=368';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=368';
-import { WaterLayer } from './water.js?v=368';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=368';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=368';
-import { Sfx } from './sfx.js?v=368';
-import { World } from './world.js?v=368';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=368';
-import { buildUnitArt, drawDrop } from './art_units.js?v=368';
-import { drawGibbonHatWorn } from './gibbon.js?v=368';
-import { drawGatorHatWorn } from './gator.js?v=368';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=368';
-import { drawRabbitUnit } from './magician.js?v=368';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=368';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=368';
+import { BESTIARY } from './bestiary.js?v=369';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=369';
+import { buildCreatureArt } from './creatures.js?v=369';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=369';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=369';
+import { drawWellUnit } from './gravity.js?v=369';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=369';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=369';
+import { WaterLayer } from './water.js?v=369';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=369';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=369';
+import { Sfx } from './sfx.js?v=369';
+import { World } from './world.js?v=369';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=369';
+import { buildUnitArt, drawDrop } from './art_units.js?v=369';
+import { drawGibbonHatWorn } from './gibbon.js?v=369';
+import { drawGatorHatWorn } from './gator.js?v=369';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=369';
+import { drawRabbitUnit } from './magician.js?v=369';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=369';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=369';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -727,8 +728,10 @@ function buildBestiary() {
     const grid = document.createElement('div');
     grid.className = 'bz-grid';
     for (const id of t.items) {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'bz-unit';
+      card.addEventListener('click', () => showBeast(id));
       const c = document.createElement('canvas');
       c.width = 132;
       c.height = 108;
@@ -741,9 +744,73 @@ function buildBestiary() {
     bestiaryBody.append(head, grid);
   }
 }
+// one unit on its own: its picture, how it fights, and its numbers
+const bestiaryDetail = $('bestiary-detail');
+const bestiaryBack = $('bestiary-back');
+const bestiaryTitle = $('bestiary-title');
+function statRow(label, value, fill) {
+  const row = document.createElement('div');
+  row.className = 'bz-stat';
+  const l = document.createElement('b');
+  l.textContent = label;
+  const bar = document.createElement('span');
+  bar.className = 'bz-bar';
+  const f = document.createElement('i');
+  f.style.width = `${Math.round(Math.max(0.06, Math.min(1, fill)) * 100)}%`;
+  bar.append(f);
+  const v = document.createElement('em');
+  v.textContent = value;
+  row.append(l, bar, v);
+  return row;
+}
+function showBeast(id) {
+  const def = SPECIES[id].def;
+  const info = BESTIARY[id] || { text: '', damage: '' };
+  bestiaryDetail.textContent = '';
+  const pic = document.createElement('div');
+  pic.className = 'bz-pic';
+  const c = document.createElement('canvas');
+  c.width = 132;
+  c.height = 108;
+  pic.append(c);
+  paintAny(c, id);
+  const text = document.createElement('p');
+  text.className = 'mp-lead bz-text';
+  text.textContent = info.text;
+  const stats = document.createElement('div');
+  stats.className = 'bz-stats';
+  const range = info.range || (def.range > 0 ? Math.round(def.range) : 'Melee');
+  stats.append(
+    statRow('Health', Math.round(def.hp), Math.sqrt(def.hp / 3300)),
+    statRow('Speed', Math.round(def.speed), def.speed / 100),
+    statRow('Range', range, typeof range === 'number' ? range / 520 : 0.06)
+  );
+  const dmg = document.createElement('div');
+  dmg.className = 'bz-stat bz-damage';
+  const dl = document.createElement('b');
+  dl.textContent = 'Damage';
+  const dv = document.createElement('em');
+  dv.textContent = info.damage;
+  dmg.append(dl, dv);
+  stats.append(dmg);
+  bestiaryDetail.append(pic, text, stats);
+  bestiaryTitle.textContent = labelOf(id);
+  bestiaryBody.hidden = true;
+  bestiaryDetail.hidden = false;
+  bestiaryBack.hidden = false;
+  bestiaryPanel.querySelector('.mp-card').scrollTop = 0;
+}
+function showBeastList() {
+  bestiaryTitle.textContent = 'Bestiary';
+  bestiaryDetail.hidden = true;
+  bestiaryBody.hidden = false;
+  bestiaryBack.hidden = true;
+}
+bestiaryBack.addEventListener('click', showBeastList);
 $('bestiary').addEventListener('click', () => {
   if (bestiaryPanel.hidden) {
     settingsPanel.hidden = true;
+    showBeastList();
     buildBestiary();
   }
   bestiaryPanel.hidden = !bestiaryPanel.hidden;

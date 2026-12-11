@@ -966,6 +966,8 @@ canvas {
 }
 .bz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; padding-bottom: 6px; }
 .bz-unit {
+  font: inherit;
+  cursor: pointer;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -985,3 +987,47 @@ canvas {
   color: #26232c;
 }
 @media (max-width: 520px) { .bz-grid { grid-template-columns: repeat(2, 1fr); } }
+.bz-unit:hover { background: #f7f8fb; }
+.bz-unit:active { transform: translateY(2px); box-shadow: 0 2px 0 #26232c; }
+#bestiary-detail[hidden], #bestiary-body[hidden] { display: none; }
+.bz-pic {
+  display: grid;
+  place-items: center;
+  margin: 8px auto 4px;
+  width: min(230px, 100%);
+  padding: 14px;
+  border: 3px solid #26232c;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #26232c;
+}
+.bz-pic canvas { position: static; width: 100%; height: auto; aspect-ratio: 132 / 108; display: block; }
+.bz-text { margin: 14px 0 16px; }
+.bz-stats { display: grid; gap: 12px; padding-bottom: 6px; }
+.bz-stat {
+  display: grid;
+  grid-template-columns: 82px 1fr 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 3px solid #26232c;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #26232c;
+}
+.bz-stat b, .bz-stat em {
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #26232c;
+}
+.bz-stat b { font-size: 1.05rem; }
+.bz-stat em { font-size: 1.1rem; text-align: right; }
+.bz-bar { display: block; height: 16px; border: 3px solid #26232c; border-radius: 999px; background: #ffffff; overflow: hidden; }
+.bz-bar i { display: block; height: 100%; background: #26232c; border-radius: 999px; }
+.bz-damage { grid-template-columns: 82px 1fr; }
+.bz-damage em { text-align: right; font-size: 0.95rem; line-height: 1.2; }
+@media (max-width: 520px) { .bz-stat { grid-template-columns: 70px 1fr 54px; gap: 8px; padding: 10px 12px; } .bz-damage { grid-template-columns: 70px 1fr; } }
+.mp-round[hidden] { display: none; }
