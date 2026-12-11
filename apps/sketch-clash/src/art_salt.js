@@ -1,5 +1,5 @@
-import { TAU } from './config.js?v=406';
-import { bigEyes } from './art_units.js?v=406';
+import { TAU } from './config.js?v=407';
+import { bigEyes } from './art_units.js?v=407';
 
 // Captain Saltbeard, a ghost pirate, and his deckhands: green ghost eggs. He wears a big pirate tricorn and a great
 // beard. Kept simple, all in see-through ghost green. Drawn side-on like every other egg.
@@ -91,7 +91,8 @@ export function drawTricorn(g, cx) {
   g.restore();
 }
 
-// Captain Saltbeard: kept simple. A see-through green egg with big eyes, a nose, a wide grin in a dark green beard, and the hat
+// Captain Saltbeard: a stern old sea captain. A see-through green egg inside a tall-collared coat, narrowed eyes under the
+// hat, a long dark beard and moustache, a belt, and a pair of epaulettes
 export function drawSaltBody(g, front, gz) {
   const cx = front ? 0 : 4.6;
   g.lineJoin = 'round';
@@ -104,52 +105,145 @@ export function drawSaltBody(g, front, gz) {
   g.beginPath();
   g.arc(0, 2, 36, 0, TAU);
   g.fill();
+  // the tall collar of his coat, flaring out behind his head on each side
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 10, 13);
+    g.quadraticCurveTo(side * 23, 8, side * 29.4, -7);
+    g.quadraticCurveTo(side * 32, 8, side * 20.4, 19);
+    g.closePath();
+    g.fillStyle = SALT.coatDark;
+    g.fill();
+    g.strokeStyle = LINE;
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(side * 15, 11);
+    g.quadraticCurveTo(side * 23.6, 6, side * 27.4, -2);
+    g.quadraticCurveTo(side * 28, 8, side * 20, 15.6);
+    g.closePath();
+    g.fillStyle = SALT.coat;
+    g.fill();
+  }
   g.save();
   g.shadowColor = SALT.glow;
   g.shadowBlur = 9;
   eggBody(g, SALT.skin, SALT.shade);
   g.restore();
-  // the beard: one smooth dark shape from ear to ear, round over the chin
+  // the coat over his belly: lapels opening on a pale shirt, a belt and its buckle
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
+  g.fillStyle = SALT.coat;
   g.beginPath();
-  g.moveTo(cx - 24, -1);
-  g.quadraticCurveTo(cx - 14, 4, cx - 8, 1.6);
-  g.quadraticCurveTo(cx, 3.4, cx + 8, 1.6);
-  g.quadraticCurveTo(cx + 14, 4, cx + 24, -1);
-  g.lineTo(cx + 26, 30);
-  g.lineTo(cx - 26, 30);
+  g.moveTo(-26, 9.4);
+  g.quadraticCurveTo(cx, 12.4, 26, 9.4);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = LINE;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.fillStyle = SALT.pale;
+  g.beginPath();
+  g.moveTo(cx - 7.6, 10.4);
+  g.quadraticCurveTo(cx, 11.8, cx + 7.6, 10.4);
+  g.lineTo(cx, 24);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = SALT.gold;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(cx - 9.2, 11.4);
+  g.lineTo(cx - 1.2, 24);
+  g.moveTo(cx + 9.2, 11.4);
+  g.lineTo(cx + 1.2, 24);
+  g.stroke();
+  g.fillStyle = SALT.coatDark;
+  g.fillRect(-26, 18.6, 52, 3.4);
+  g.strokeStyle = LINE;
+  g.lineWidth = 1;
+  g.strokeRect(-26, 18.6, 52, 3.4);
+  g.fillStyle = SALT.gold;
+  g.fillRect(cx - 3, 17.8, 6, 5);
+  g.strokeRect(cx - 3, 17.8, 6, 5);
+  g.restore();
+  // epaulettes on the shoulders
+  for (const side of [-1, 1]) {
+    g.save();
+    g.translate(cx + side * 19, 5.4);
+    g.rotate(side * 0.55);
+    g.beginPath();
+    g.ellipse(0, 0, 5.2, 2.9, 0, 0, TAU);
+    g.fillStyle = SALT.coatDark;
+    g.fill();
+    g.strokeStyle = LINE;
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.strokeStyle = SALT.gold;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-3.4, 2.2);
+    g.lineTo(-3.4, 6);
+    g.moveTo(0, 2.9);
+    g.lineTo(0, 6.6);
+    g.moveTo(3.4, 2.2);
+    g.lineTo(3.4, 6);
+    g.stroke();
+    g.restore();
+  }
+  // the beard: long and dark, ending in points, with a few pale strands in it
+  g.beginPath();
+  g.moveTo(cx - 19, -0.5);
+  g.quadraticCurveTo(cx - 21, 10, cx - 13, 15);
+  g.quadraticCurveTo(cx - 9, 20.4, cx - 4.6, 16.6);
+  g.quadraticCurveTo(cx, 23.6, cx + 4.6, 16.6);
+  g.quadraticCurveTo(cx + 9, 20.4, cx + 13, 15);
+  g.quadraticCurveTo(cx + 21, 10, cx + 19, -0.5);
+  g.quadraticCurveTo(cx + 12, 5.6, cx + 5, 3.4);
+  g.quadraticCurveTo(cx, 5.2, cx - 5, 3.4);
+  g.quadraticCurveTo(cx - 12, 5.6, cx - 19, -0.5);
   g.closePath();
   g.fillStyle = SALT.beard;
   g.fill();
   g.strokeStyle = LINE;
   g.lineWidth = 1.6;
   g.stroke();
-  g.restore();
-  // a wide open grin
+  g.strokeStyle = 'rgba(150, 240, 150, 0.7)';
+  g.lineWidth = 1;
   g.beginPath();
-  g.moveTo(cx - 8, 7);
-  g.quadraticCurveTo(cx, 8.4, cx + 8, 7);
-  g.quadraticCurveTo(cx + 6, 15.6, cx, 15.6);
-  g.quadraticCurveTo(cx - 6, 15.6, cx - 8, 7);
-  g.closePath();
-  g.fillStyle = SALT.coatDark;
-  g.fill();
+  g.moveTo(cx - 11, 8);
+  g.quadraticCurveTo(cx - 10.4, 12, cx - 12, 14.4);
+  g.moveTo(cx - 4, 11);
+  g.quadraticCurveTo(cx - 3.4, 15, cx - 4.4, 17.4);
+  g.moveTo(cx + 5, 11);
+  g.quadraticCurveTo(cx + 5.6, 15, cx + 4.6, 17.4);
+  g.moveTo(cx + 11.6, 8);
+  g.quadraticCurveTo(cx + 12, 12, cx + 10.6, 14.4);
+  g.stroke();
+  // a thick moustache over a stern, flat mouth
+  g.fillStyle = SALT.beardShade;
   g.strokeStyle = LINE;
   g.lineWidth = 1.3;
-  g.stroke();
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(cx + side * 4.8, 6.4, 5.2, 2.4, side * 0.3, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
   // a round nose
   g.beginPath();
-  g.ellipse(cx + 0.6, 2.4, 3.4, 2.8, 0, 0, TAU);
+  g.ellipse(cx + 0.6, 2.2, 3.4, 2.8, 0, 0, TAU);
   g.fillStyle = SALT.nose;
   g.fill();
   g.strokeStyle = LINE;
   g.lineWidth = 1.2;
   g.stroke();
-  // his eyes
-  bigEyes(g, [cx - 7.4, cx + 7.4], gz, -5, 4.4, 4.6, 1.4, 2.7);
+  // narrowed eyes, glaring from under the hat
+  bigEyes(g, [cx - 7.4, cx + 7.4], gz, -4.4, 4.4, 4.6, 1.4, 2.7, true);
   drawTricorn(g, cx - 0.4);
 }
 

@@ -5,10 +5,10 @@
 // feet), and a wizard's outfit: hat, cloak, belted robe with wide sleeves, and staff.
 // Drawn in art units, facing +x, with the ground about 28 below the origin. His limbs are drawn live, from where his
 // hands and feet are, so they can move smoothly through any pose.
-import { TAU, K, FEET } from './config.js?v=406';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=406';
-import { rigStep, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=406';
-import { STORM } from './gibbonfx.js?v=406';
+import { TAU, K, FEET } from './config.js?v=407';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=407';
+import { rigStep, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=407';
+import { STORM } from './gibbonfx.js?v=407';
 
 const C = {
   fur: '#5a463e', furDark: '#3d2f2a', furFar: '#342826', white: '#f4eddf', whiteShade: '#c9bda8',
