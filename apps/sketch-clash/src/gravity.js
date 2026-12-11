@@ -4,10 +4,10 @@
 //                still shoot them: all bunched up as they are, that is a gift to whoever else is fighting)
 //   it slams     down it comes, and them with it, hard; whoever stands close by is caught by the blow too
 // The very big are too heavy to be shifted: the orb only crushes at them.
-import { TAU, K, FEET } from './config.js?v=393';
-import { WALL, WATER } from './terrain.js?v=393';
-import { interrupt, tooHeavy } from './bubble.js?v=393';
-import { popLamp } from './genie.js?v=393';
+import { TAU, K, FEET } from './config.js?v=394';
+import { WALL, WATER } from './terrain.js?v=394';
+import { interrupt, tooHeavy } from './bubble.js?v=394';
+import { popLamp } from './genie.js?v=394';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

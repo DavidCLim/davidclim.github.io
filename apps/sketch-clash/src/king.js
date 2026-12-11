@@ -4,9 +4,9 @@
 //                  his side), until he falls and they go back to what they were
 //   bat storm      he sends a great whirl of bats (and only bats) down on the thickest knot of them: it drags them
 //                  into it and tears at them for a few seconds, and he drinks some of what it takes
-import { TAU, K, FEET } from './config.js?v=393';
-import { tooHeavy } from './bubble.js?v=393';
-import { drawBat } from './vampire.js?v=393';
+import { TAU, K, FEET } from './config.js?v=394';
+import { tooHeavy } from './bubble.js?v=394';
+import { drawBat } from './vampire.js?v=394';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -178,11 +178,23 @@ function courtStep(world) {
   }
   for (const members of courts.values()) {
     members.sort((a, b) => a.id - b.id);
-    const n = members.length;
-    const R = Math.max(105, (n * 30) / TAU);
-    members.forEach((u, i) => {
-      u.slot = { a: (i / n) * TAU - Math.PI / 2 + (hash(u.id, 3) - 0.5) * 0.9 * (TAU / n), R: R + (hash(u.id, 4) - 0.5) * 50 };
-    });
+    // (close in round him however many there are: when a ring is full the next goes round outside it)
+    const rings = [];
+    let left = members.length;
+    for (let r = 0; left > 0; r++) {
+      const R = 52 + r * 32;
+      const cap = Math.min(left, Math.max(5, Math.floor((TAU * R * 0.85) / 30)));
+      rings.push({ R, n: cap, i: 0 });
+      left -= cap;
+    }
+    let ri = 0;
+    for (const u of members) {
+      if (rings[ri].i >= rings[ri].n) ri++;
+      const g = rings[ri];
+      const phase = ri * 0.9; // (each ring a little turned from the one inside it)
+      u.slot = { a: (g.i / g.n) * TAU - Math.PI / 2 + phase + (hash(u.id, 3) - 0.5) * 0.9 * (TAU / g.n), R: g.R + (hash(u.id, 4) - 0.5) * 18 };
+      g.i++;
+    }
   }
 }
 
