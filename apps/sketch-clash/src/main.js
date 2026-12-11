@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=369';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=369';
-import { buildCreatureArt } from './creatures.js?v=369';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=369';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=369';
-import { drawWellUnit } from './gravity.js?v=369';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=369';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=369';
-import { WaterLayer } from './water.js?v=369';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=369';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=369';
-import { Sfx } from './sfx.js?v=369';
-import { World } from './world.js?v=369';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=369';
-import { buildUnitArt, drawDrop } from './art_units.js?v=369';
-import { drawGibbonHatWorn } from './gibbon.js?v=369';
-import { drawGatorHatWorn } from './gator.js?v=369';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=369';
-import { drawRabbitUnit } from './magician.js?v=369';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=369';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=369';
+import { BESTIARY } from './bestiary.js?v=371';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=371';
+import { buildCreatureArt } from './creatures.js?v=371';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=371';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=371';
+import { drawWellUnit } from './gravity.js?v=371';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=371';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=371';
+import { WaterLayer } from './water.js?v=371';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=371';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=371';
+import { Sfx } from './sfx.js?v=371';
+import { World } from './world.js?v=371';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=371';
+import { buildUnitArt, drawDrop } from './art_units.js?v=371';
+import { drawGibbonHatWorn } from './gibbon.js?v=371';
+import { drawGatorHatWorn } from './gator.js?v=371';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=371';
+import { drawRabbitUnit } from './magician.js?v=371';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=371';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=371';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -78,10 +78,10 @@ world.onDeath = (u) => {
 world.onDebrisLand = (d) => marks.push(dropMark(d.species, d.x, d.y + FEET - 4));
 world.onArrowLand = (a) => marks.push(arrowMark(a));
 
-function paintAny(canvas, id) {
+function paintAny(canvas, id, art = sprites) {
   if (hasTerrainIcon(id)) paintTerrainIcon(canvas, id);
-  else if (hasIcon(id)) paintUnitIcon(canvas, sprites, id);
-  else paintIcon(canvas, sprites, id);
+  else if (hasIcon(id)) paintUnitIcon(canvas, art, id);
+  else paintIcon(canvas, art, id);
 }
 
 // The palette: four tabs (Army, Robots, Magic, Terrain), each with its own units.
@@ -715,16 +715,57 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') settingsPanel.hidden = true;
 });
 
-// ---------- Bestiary: every unit, a picture and its name (just to look at for now) ----------
+// ---------- Bestiary: every unit, a picture and its name, and a page for each ----------
 const bestiaryPanel = $('bestiary-panel');
 const bestiaryBody = $('bestiary-body');
+const bestiaryDetail = $('bestiary-detail');
+const bestiaryBack = $('bestiary-back');
+const bestiaryTitle = $('bestiary-title');
+
+// Its pictures are drawn from sprites built finer than the game's own, so they stay sharp at this size. They are painted
+// once, the first time the window opens, and the fine sprites are let go straight after.
+const BEAST_PIC = { w: 320, h: 262 };
+let beastPics = null;
+function paintBeastPics() {
+  if (beastPics) return;
+  beastPics = {};
+  const fine = withArtScale(10, () => ({ ...buildSprites(), ...buildUnitArt(), ...buildCreatureArt(), ...buildEggArt() }));
+  for (const t of TABS) {
+    for (const id of t.id === 'terrain' ? [] : t.items) {
+      const c = document.createElement('canvas');
+      c.width = BEAST_PIC.w;
+      c.height = BEAST_PIC.h;
+      paintAny(c, id, fine);
+      beastPics[id] = c;
+    }
+  }
+}
+// a copy of a unit's picture at the size of the canvas given (taken in two steps when much smaller, so it stays smooth)
+function copyBeastPic(id, to) {
+  const g = to.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.clearRect(0, 0, to.width, to.height);
+  g.drawImage(beastPics[id], 0, 0, to.width, to.height);
+}
+const beastRange = (id) => {
+  const def = SPECIES[id].def;
+  return (BESTIARY[id] && BESTIARY[id].range) || (def.range > 0 ? Math.round(def.range) : 'Melee');
+};
+const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
+
 function buildBestiary() {
+  paintBeastPics();
   bestiaryBody.textContent = '';
   for (const t of TABS) {
     if (t.id === 'terrain' || !t.items.length) continue;
     const head = document.createElement('h3');
     head.className = 'bz-tab';
-    head.textContent = t.label;
+    const name = document.createElement('span');
+    name.textContent = t.label;
+    const count = document.createElement('em');
+    count.textContent = `${t.items.length} units`;
+    head.append(name, count);
     const grid = document.createElement('div');
     grid.className = 'bz-grid';
     for (const id of t.items) {
@@ -733,21 +774,21 @@ function buildBestiary() {
       card.className = 'bz-unit';
       card.addEventListener('click', () => showBeast(id));
       const c = document.createElement('canvas');
-      c.width = 132;
-      c.height = 108;
-      const name = document.createElement('span');
-      name.textContent = labelOf(id);
-      card.append(c, name);
+      c.width = 264;
+      c.height = 216;
+      copyBeastPic(id, c);
+      const label = document.createElement('span');
+      label.textContent = labelOf(id);
+      const hp = document.createElement('small');
+      hp.textContent = `${Math.round(SPECIES[id].def.hp)} HP`;
+      card.append(c, label, hp);
       grid.append(card);
-      paintAny(c, id);
     }
     bestiaryBody.append(head, grid);
   }
 }
-// one unit on its own: its picture, how it fights, and its numbers
-const bestiaryDetail = $('bestiary-detail');
-const bestiaryBack = $('bestiary-back');
-const bestiaryTitle = $('bestiary-title');
+
+// one unit on its own: its picture and what sort it is, how it fights, and its numbers
 function statRow(label, value, fill) {
   const row = document.createElement('div');
   row.className = 'bz-stat';
@@ -763,23 +804,44 @@ function statRow(label, value, fill) {
   row.append(l, bar, v);
   return row;
 }
+function subhead(text) {
+  const h = document.createElement('h3');
+  h.className = 'bz-sub';
+  h.textContent = text;
+  return h;
+}
+function chip(text) {
+  const s = document.createElement('span');
+  s.className = 'bz-chip';
+  s.textContent = text;
+  return s;
+}
 function showBeast(id) {
   const def = SPECIES[id].def;
   const info = BESTIARY[id] || { text: '', damage: '' };
+  const range = beastRange(id);
   bestiaryDetail.textContent = '';
   const pic = document.createElement('div');
   pic.className = 'bz-pic';
   const c = document.createElement('canvas');
-  c.width = 132;
-  c.height = 108;
+  c.width = BEAST_PIC.w;
+  c.height = BEAST_PIC.h;
+  copyBeastPic(id, c);
   pic.append(c);
-  paintAny(c, id);
   const text = document.createElement('p');
-  text.className = 'mp-lead bz-text';
+  text.className = 'bz-text';
   text.textContent = info.text;
+  const chips = document.createElement('div');
+  chips.className = 'bz-chips';
+  chips.append(chip(beastClass(id)), chip(range === 'Melee' ? 'Close combat' : 'Ranged'));
+  const about = document.createElement('div');
+  about.className = 'bz-about';
+  about.append(chips, subhead('How it fights'), text);
+  const top = document.createElement('div');
+  top.className = 'bz-top';
+  top.append(pic, about);
   const stats = document.createElement('div');
   stats.className = 'bz-stats';
-  const range = info.range || (def.range > 0 ? Math.round(def.range) : 'Melee');
   stats.append(
     statRow('Health', Math.round(def.hp), Math.sqrt(def.hp / 3300)),
     statRow('Speed', Math.round(def.speed), def.speed / 100),
@@ -793,7 +855,7 @@ function showBeast(id) {
   dv.textContent = info.damage;
   dmg.append(dl, dv);
   stats.append(dmg);
-  bestiaryDetail.append(pic, text, stats);
+  bestiaryDetail.append(top, subhead('Stats'), stats);
   bestiaryTitle.textContent = labelOf(id);
   bestiaryBody.hidden = true;
   bestiaryDetail.hidden = false;

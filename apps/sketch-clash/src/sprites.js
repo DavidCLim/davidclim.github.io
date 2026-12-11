@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=369';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=371';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -8,7 +8,18 @@ import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=369';
 //   rifle - swings about the pivot to aim at the target
 //   hat   - the sniper's hat, so it can be tipped
 export const SCALE = 3; // canvas pixels per board pixel
-export const ART = SCALE * K; // canvas pixels per art pixel
+let ART = SCALE * K; // canvas pixels per art pixel
+
+// Builds sprites at a finer scale for a moment (the Bestiary's big, crisp pictures), then goes back to the normal one.
+export function withArtScale(scale, build) {
+  const was = ART;
+  ART = scale * K;
+  try {
+    return build();
+  } finally {
+    ART = was;
+  }
+}
 export const OUT = '#1c1a22';
 
 export function makeLayer(minX, minY, maxX, maxY, draw) {

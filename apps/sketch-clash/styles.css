@@ -954,55 +954,86 @@ canvas {
 .mp-switch input:focus-visible + .mp-track { outline: 3px solid #cfd2dc; outline-offset: 2px; }
 
 /* ---------- Bestiary window (the multiplayer window's look) ---------- */
-.bz-card { width: min(640px, calc(100vw - 32px)); }
+.bz-card { width: min(680px, calc(100vw - 32px)); }
 .bz-tab {
-  margin: 18px 0 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 22px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid #26232c;
   font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
-  font-size: 1.15rem;
+  font-size: 1.35rem;
   font-weight: 400;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #6a6d79;
+  color: #26232c;
 }
-.bz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; padding-bottom: 6px; }
+.bz-tab:first-child { margin-top: 12px; }
+.bz-tab em { font-size: 0.9rem; font-style: normal; letter-spacing: 0.04em; color: #6a6d79; }
+.bz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; padding-bottom: 6px; }
 .bz-unit {
   font: inherit;
   cursor: pointer;
   display: grid;
   justify-items: center;
-  gap: 4px;
+  align-content: start;
+  gap: 2px;
   padding: 10px 8px 12px;
   border: 3px solid #26232c;
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 4px 0 #26232c;
 }
-.bz-unit canvas { position: static; width: 100%; max-width: 120px; height: auto; aspect-ratio: 132 / 108; display: block; }
+.bz-unit:hover { background: #f7f8fb; }
+.bz-unit:active { transform: translateY(2px); box-shadow: 0 2px 0 #26232c; }
+.bz-unit canvas { position: static; width: 100%; max-width: 116px; height: auto; aspect-ratio: 264 / 216; display: block; }
 .bz-unit span {
+  margin-top: 2px;
   font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
   font-size: 0.95rem;
   letter-spacing: 0.03em;
+  line-height: 1.1;
   text-align: center;
   text-transform: uppercase;
   color: #26232c;
 }
-@media (max-width: 520px) { .bz-grid { grid-template-columns: repeat(2, 1fr); } }
-.bz-unit:hover { background: #f7f8fb; }
-.bz-unit:active { transform: translateY(2px); box-shadow: 0 2px 0 #26232c; }
+.bz-unit small { font-size: 0.8rem; font-weight: 700; color: #6a6d79; }
+
 #bestiary-detail[hidden], #bestiary-body[hidden] { display: none; }
+.bz-top { display: grid; grid-template-columns: 236px 1fr; gap: 20px; align-items: start; margin-top: 10px; }
 .bz-pic {
   display: grid;
   place-items: center;
-  margin: 8px auto 4px;
-  width: min(230px, 100%);
-  padding: 14px;
+  padding: 12px;
   border: 3px solid #26232c;
   border-radius: 22px;
   background: #ffffff;
   box-shadow: 0 4px 0 #26232c;
 }
-.bz-pic canvas { position: static; width: 100%; height: auto; aspect-ratio: 132 / 108; display: block; }
-.bz-text { margin: 14px 0 16px; }
+.bz-pic canvas { position: static; width: 100%; height: auto; aspect-ratio: 320 / 262; display: block; }
+.bz-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.bz-chip {
+  padding: 4px 12px 5px;
+  border: 3px solid #26232c;
+  border-radius: 999px;
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #26232c;
+}
+.bz-sub {
+  margin: 16px 0 8px;
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6a6d79;
+}
+.bz-about .bz-sub { margin-top: 14px; }
+.bz-text { margin: 0; font-size: 1rem; line-height: 1.45; color: #3b3e49; }
 .bz-stats { display: grid; gap: 12px; padding-bottom: 6px; }
 .bz-stat {
   display: grid;
@@ -1029,5 +1060,11 @@ canvas {
 .bz-bar i { display: block; height: 100%; background: #26232c; border-radius: 999px; }
 .bz-damage { grid-template-columns: 82px 1fr; }
 .bz-damage em { text-align: right; font-size: 0.95rem; line-height: 1.2; }
-@media (max-width: 520px) { .bz-stat { grid-template-columns: 70px 1fr 54px; gap: 8px; padding: 10px 12px; } .bz-damage { grid-template-columns: 70px 1fr; } }
+@media (max-width: 560px) {
+  .bz-top { grid-template-columns: 1fr; }
+  .bz-pic { width: min(240px, 100%); margin: 0 auto; }
+  .bz-grid { grid-template-columns: repeat(2, 1fr); }
+  .bz-stat { grid-template-columns: 70px 1fr 54px; gap: 8px; padding: 10px 12px; }
+  .bz-damage { grid-template-columns: 70px 1fr; }
+}
 .mp-round[hidden] { display: none; }
