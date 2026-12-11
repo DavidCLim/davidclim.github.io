@@ -1,23 +1,23 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=366';
-import { buildCreatureArt } from './creatures.js?v=366';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=366';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=366';
-import { drawWellUnit } from './gravity.js?v=366';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=366';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=366';
-import { WaterLayer } from './water.js?v=366';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=366';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=366';
-import { Sfx } from './sfx.js?v=366';
-import { World } from './world.js?v=366';
-import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=366';
-import { buildUnitArt, drawDrop } from './art_units.js?v=366';
-import { drawGibbonHatWorn } from './gibbon.js?v=366';
-import { drawGatorHatWorn } from './gator.js?v=366';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=366';
-import { drawRabbitUnit } from './magician.js?v=366';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=366';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=366';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=368';
+import { buildCreatureArt } from './creatures.js?v=368';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=368';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=368';
+import { drawWellUnit } from './gravity.js?v=368';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=368';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=368';
+import { WaterLayer } from './water.js?v=368';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=368';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=368';
+import { Sfx } from './sfx.js?v=368';
+import { World } from './world.js?v=368';
+import { buildSprites, drawLayer, paintIcon } from './sprites.js?v=368';
+import { buildUnitArt, drawDrop } from './art_units.js?v=368';
+import { drawGibbonHatWorn } from './gibbon.js?v=368';
+import { drawGatorHatWorn } from './gator.js?v=368';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=368';
+import { drawRabbitUnit } from './magician.js?v=368';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=368';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=368';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -712,6 +712,50 @@ settingsPanel.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') settingsPanel.hidden = true;
+});
+
+// ---------- Bestiary: every unit, a picture and its name (just to look at for now) ----------
+const bestiaryPanel = $('bestiary-panel');
+const bestiaryBody = $('bestiary-body');
+function buildBestiary() {
+  bestiaryBody.textContent = '';
+  for (const t of TABS) {
+    if (t.id === 'terrain' || !t.items.length) continue;
+    const head = document.createElement('h3');
+    head.className = 'bz-tab';
+    head.textContent = t.label;
+    const grid = document.createElement('div');
+    grid.className = 'bz-grid';
+    for (const id of t.items) {
+      const card = document.createElement('div');
+      card.className = 'bz-unit';
+      const c = document.createElement('canvas');
+      c.width = 132;
+      c.height = 108;
+      const name = document.createElement('span');
+      name.textContent = labelOf(id);
+      card.append(c, name);
+      grid.append(card);
+      paintAny(c, id);
+    }
+    bestiaryBody.append(head, grid);
+  }
+}
+$('bestiary').addEventListener('click', () => {
+  if (bestiaryPanel.hidden) {
+    settingsPanel.hidden = true;
+    buildBestiary();
+  }
+  bestiaryPanel.hidden = !bestiaryPanel.hidden;
+});
+$('bestiary-close').addEventListener('click', () => {
+  bestiaryPanel.hidden = true;
+});
+bestiaryPanel.addEventListener('pointerdown', (e) => {
+  if (e.target === bestiaryPanel) bestiaryPanel.hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') bestiaryPanel.hidden = true;
 });
 // browsers only start audio after a gesture
 document.addEventListener('pointerdown', () => sfx.ensure(), { once: true });

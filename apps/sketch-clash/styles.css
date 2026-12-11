@@ -952,3 +952,36 @@ canvas {
 .mp-switch input:checked + .mp-track { background: #27c24c; }
 .mp-switch input:checked + .mp-track::after { transform: translateX(24px); }
 .mp-switch input:focus-visible + .mp-track { outline: 3px solid #cfd2dc; outline-offset: 2px; }
+
+/* ---------- Bestiary window (the multiplayer window's look) ---------- */
+.bz-card { width: min(640px, calc(100vw - 32px)); }
+.bz-tab {
+  margin: 18px 0 10px;
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6a6d79;
+}
+.bz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; padding-bottom: 6px; }
+.bz-unit {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 8px 12px;
+  border: 3px solid #26232c;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #26232c;
+}
+.bz-unit canvas { position: static; width: 100%; max-width: 120px; height: auto; aspect-ratio: 132 / 108; display: block; }
+.bz-unit span {
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #26232c;
+}
+@media (max-width: 520px) { .bz-grid { grid-template-columns: repeat(2, 1fr); } }
