@@ -9,10 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=386';
-import { WALL, WATER } from './terrain.js?v=386';
-import { interrupt, tooHeavy } from './bubble.js?v=386';
-import { popLamp } from './genie.js?v=386';
+import { TAU, K, FEET } from './config.js?v=388';
+import { WALL, WATER } from './terrain.js?v=388';
+import { interrupt, tooHeavy } from './bubble.js?v=388';
+import { popLamp } from './genie.js?v=388';
+import { resetKingFx, stepKing, stepKingFx, drawKingGround, drawKingAir } from './king.js?v=388';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -34,6 +35,7 @@ export function resetVampireFx(world) {
   world.vmBits = []; // dark mist, plus signs as he heals, drops of blood, the flash of the bite, bats let loose
   world.vmPale = []; // those still pale from it
   world.vmCarries = []; // flocks off carrying somebody
+  resetKingFx(world);
 }
 
 const soil = (world, x, y) => !(world.terrain.at(x, y + FEET) & (WALL | WATER));
@@ -108,7 +110,7 @@ function takeWing(world, u, o, swoop = false) {
   u.kx = u.ky = 0;
   u.burn = u.poison = u.slow = 0;
   if (!swoop) u.batCd = rand(m.cooldown[0], m.cooldown[1]);
-  mist(world, u.x, u.y, swoop ? 5 : 9, 16);
+  mist(world, u.x, u.y, (swoop ? 5 : 9) * (u.def.king ? 2 : 1), u.def.king ? 26 : 16);
   if (world.sfx) world.sfx('whoosh', u.x);
 }
 
@@ -506,6 +508,7 @@ function drawCarry(ctx, c) {
 
 // under everyone: the shadow of the one aloft, and where they are about to land
 export function drawVampireGround(ctx, world) {
+  drawKingGround(ctx, world);
   if (!world.vmCarries || !world.vmCarries.length) return;
   for (const c of world.vmCarries) {
     if (!c.taken || c.endAt !== null) continue;
@@ -563,6 +566,8 @@ export function stepVampire(world, u, dt) {
       return;
     }
   }
+  // King Dracula's own tricks (they hold him still while he gathers them)
+  if (d.king && stepKing(world, u, dt, t)) return;
   if (t && u.carryCd <= 0) {
     const plan = pickCarry(world, u);
     if (plan) {
@@ -613,6 +618,7 @@ export function stepVampire(world, u, dt) {
 }
 
 export function stepVampireFx(world, dt) {
+  stepKingFx(world, dt);
   if (world.vmCarries.length) world.vmCarries = world.vmCarries.filter((c) => carrying(world, c, dt));
   // (one who has died or been seized lets go; the rest hold on, wherever the day's shoving has put them)
   if (world.vmDrinkers.length) {
@@ -706,11 +712,12 @@ export function drawFlock(ctx, dpr, u) {
   ctx.ellipse(u.x, u.y + FEET + 1, 6 + spread * 0.55, 2 + spread * 0.14, 0, 0, TAU);
   ctx.fill();
   const flock = [];
-  for (let i = 0; i < BATS; i++) {
+  const many = u.def.king ? BATS * 2 : BATS;
+  for (let i = 0; i < many; i++) {
     // each has its own place wheeling round the middle, and some lag a little behind
     const lag = f.trail[Math.min(f.trail.length - 1, i % 5)];
     const a = f.seed + i * 2.4 + f.t * (7 + (i % 4) * 1.3) * (i % 2 ? 1 : -1);
-    const out = spread * (0.28 + ((i * 7) % BATS) / BATS * 0.95);
+    const out = spread * (0.28 + ((i * 7) % many) / many * 0.95) * (u.def.king ? 1.5 : 1);
     flock.push([lag.x + Math.cos(a) * out * 1.2, lag.y - 3 + Math.sin(a) * out * 0.62 + Math.sin(f.t * 9 + i) * 1.6, 0.68 + (i % 3) * 0.15, f.t * 27 + i * 1.9]);
   }
   flock.sort((a, b) => a[1] - b[1]);
@@ -936,6 +943,7 @@ function chomp(ctx, b) {
 
 // over the units: the flash of the bite, the drops running into his mouth, mist, plus signs and bats let loose
 export function drawVampireAir(ctx, world) {
+  drawKingAir(ctx, world);
   if (!world.vmBits || (!world.vmBits.length && !world.vmCarries.length)) return;
   ctx.save();
   ctx.lineCap = 'round';

@@ -1092,3 +1092,5 @@ canvas {
 .secret-toast[hidden] { display: none; }
 .secret-toast b { color: #8a2be2; font-weight: 400; margin-right: 6px; }
 .bz-hint { font-style: italic; }
+.bz-share { margin-top: 6px; }
+.bz-share .mp-btn { margin-top: 8px; }

@@ -1,27 +1,28 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=386';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=386';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=386';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=386';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=386';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=386';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=386';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=386';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=386';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=386';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=386';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=386';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=386';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=386';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=386';
-import { drawMalfAir, limpPose } from './malf.js?v=386';
-import { drawShieldAir } from './shield.js?v=386';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=386';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=386';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=386';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=386';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=386';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=386';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=386';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=388';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=388';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=388';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=388';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=388';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=388';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=388';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=388';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=388';
+import { kingPose, drawKingAura } from './king.js?v=388';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=388';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=388';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=388';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=388';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=388';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=388';
+import { drawMalfAir, limpPose } from './malf.js?v=388';
+import { drawShieldAir } from './shield.js?v=388';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=388';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=388';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=388';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=388';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=388';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=388';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=388';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2706,7 +2707,10 @@ function drawVampire(ctx, dpr, sprites, u) {
   const flare = !dead && u.reform > 0 ? u.reform / 0.24 : 0;
   const y = u.y;
   const roll = u.roll;
+  // (a king gathering one of his tricks hangs in the air, wings wide and the scepter up)
+  const kp = king && !dead && !f && !bite ? kingPose(u, clock) : null;
   if (bite) u.y = y - bite.lift;
+  if (kp && kp.lift) u.y = y - kp.lift;
   if (calling) {
     u.roll = u.facing * (calling < 0.65 ? -0.26 * Math.sin((calling / 0.65) * Math.PI * 0.5) : -0.26 + 0.55 * ((calling - 0.65) / 0.35));
     u.y = y - Math.sin(Math.min(1, calling / 0.8) * Math.PI) * 4;
@@ -2716,16 +2720,26 @@ function drawVampire(ctx, dpr, sprites, u) {
   eggBase(ctx, dpr, sprites, look, u, bite ? null : () => {
     const sweep = f ? 1.2 : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.14 + Math.sin(clock * 1.9) * 0.12, flare * 1.2);
     // (a king's wings stand out behind his cape)
-    if (king) drawLayer(ctx, A.wings);
+    if (king) {
+      const kq = kp || { spread: 1, glow: 0, red: 0 };
+      if (!dead) drawKingAura(ctx, u, kq, clock);
+      ctx.save();
+      ctx.scale(kq.spread, 1 + (kq.spread - 1) * 0.5 + 0.03 * Math.sin(clock * 5.2));
+      drawLayer(ctx, A.wings);
+      ctx.restore();
+    }
     drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (flare > 0 ? 9 : moving ? 11 : 2.7)), king ? KING_CAPE : VAMP_CAPE);
   });
   if (king && !dead) {
     // his scepter taps along with his steps
     const step = moving ? Math.sin(u.anim * Math.PI) : 0;
+    const kq = kp || { raise: 0, lean: 0, glow: 0, spin: 0 };
     ctx.save();
-    ctx.translate(23 * K, (27 - Math.abs(step) * 2.2) * K);
-    ctx.rotate(0.1 + step * 0.06);
+    // (raised, it comes up off the ground and in towards him, so that it is held over his head)
+    ctx.translate((23 - 13 * kq.raise) * K, (27 - Math.abs(step) * 2.2 - 24 * kq.raise) * K);
+    ctx.rotate(0.1 + step * 0.06 + kq.lean + kq.spin * Math.sin(clock * 16) * 0.22);
     drawLayer(ctx, A.scepter);
+    if (kq.glow > 0.02) botGlow(ctx, 0, -38 * K, (10 + 14 * kq.glow) * K, '255, 50, 80', 0.75 * kq.glow);
     ctx.restore();
   }
   if (bite) {

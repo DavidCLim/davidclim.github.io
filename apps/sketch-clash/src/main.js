@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=386';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing } from './config.js?v=386';
-import { buildCreatureArt } from './creatures.js?v=386';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=386';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=386';
-import { drawWellUnit } from './gravity.js?v=386';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=386';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=386';
-import { WaterLayer } from './water.js?v=386';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=386';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=386';
-import { Sfx } from './sfx.js?v=386';
-import { World } from './world.js?v=386';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=386';
-import { buildUnitArt, drawDrop } from './art_units.js?v=386';
-import { drawGibbonHatWorn } from './gibbon.js?v=386';
-import { drawGatorHatWorn } from './gator.js?v=386';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=386';
-import { drawRabbitUnit } from './magician.js?v=386';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=386';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=386';
+import { BESTIARY } from './bestiary.js?v=388';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink } from './config.js?v=388';
+import { buildCreatureArt } from './creatures.js?v=388';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=388';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=388';
+import { drawWellUnit } from './gravity.js?v=388';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=388';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=388';
+import { WaterLayer } from './water.js?v=388';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=388';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=388';
+import { Sfx } from './sfx.js?v=388';
+import { World } from './world.js?v=388';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=388';
+import { buildUnitArt, drawDrop } from './art_units.js?v=388';
+import { drawGibbonHatWorn } from './gibbon.js?v=388';
+import { drawGatorHatWorn } from './gator.js?v=388';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=388';
+import { drawRabbitUnit } from './magician.js?v=388';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=388';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=388';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -905,6 +905,34 @@ function showBeast(id) {
   dmg.append(dl, dv);
   stats.append(dmg);
   bestiaryDetail.append(top, subhead('Stats'), stats);
+  if (id === 'kingdracula') {
+    // he is remembered by this browser only: a link to open on another one
+    const share = document.createElement('div');
+    share.className = 'bz-share';
+    const note = document.createElement('p');
+    note.className = 'bz-text';
+    note.textContent = 'Found him in another browser or on another device? Open this link there and he is yours.';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'mp-btn';
+    copy.textContent = 'Copy link';
+    copy.addEventListener('click', async () => {
+      const link = kingLink();
+      try {
+        await navigator.clipboard.writeText(link);
+        copy.textContent = 'Copied!';
+      } catch {
+        // (no clipboard here: the link is shown to be copied by hand)
+        note.textContent = link;
+        copy.textContent = 'Copy it from above';
+      }
+      setTimeout(() => {
+        copy.textContent = 'Copy link';
+      }, 2200);
+    });
+    share.append(subhead('Take him with you'), note, copy);
+    bestiaryDetail.append(share);
+  }
   bestiaryTitle.textContent = secret ? 'King Dracula' : labelOf(id);
   bestiaryBody.hidden = true;
   bestiaryDetail.hidden = false;

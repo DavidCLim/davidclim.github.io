@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=386';
-import { makeLayer, rr, OUT } from './sprites.js?v=386';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=386';
-import { drawOrb } from './gravity.js?v=386';
+import { TAU, K } from './config.js?v=388';
+import { makeLayer, rr, OUT } from './sprites.js?v=388';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=388';
+import { drawOrb } from './gravity.js?v=388';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 

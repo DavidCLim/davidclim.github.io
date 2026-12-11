@@ -605,6 +605,16 @@ export const KINGDRACULA = {
   bats: { ...VAMPIRE.bats, cooldown: [2.6, 3.2], speed: 270, range: 380 },
   carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [6, 7], range: 260, reach: 200, bats: 16, damage: 90, splash: 38, crush: 60, knock: 240, daze: 0.6 },
   bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 53, heal: 0.24, cooldown: [1.5, 1.8] }, // (tuned in a simulation: he beats one MechaZaur about two times in three)
+  // his own tricks (king.js). Each: first / cooldown: seconds before the first and between; wind / after: gathering it and
+  // recovering. thorns: a line of crimson spikes (count, gap between, stagger: seconds between each coming up; minRange /
+  // range: how near and far the one he points at may be; heal: share of the damage he drinks). nova: a ring sweeping out
+  // (radius, speed: seconds to get there, crowd: how many near him it takes to use it). storm: a cyclone of bats (radius,
+  // time, tick: seconds between its bites, pull: how hard it drags them in, heal)
+  king: {
+    thorns: { first: 2, cooldown: [5, 6.5], minRange: 55, range: 300, wind: 0.5, after: 0.3, count: 9, gap: 24, stagger: 0.055, damage: 48, radius: 17, knock: 120, daze: 0.35, heal: 0.15 },
+    nova: { first: 6, cooldown: [10, 12], radius: 125, wind: 0.95, after: 0.45, speed: 0.38, damage: 62, knock: 300, daze: 0.55, crowd: 3 },
+    storm: { first: 8, cooldown: [13, 15], range: 330, radius: 64, time: 3.4, wind: 0.65, after: 0.3, tick: 0.25, damage: 20, pull: 55, heal: 0.25 },
+  },
 };
 
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
@@ -980,23 +990,67 @@ export const TABS = [
 // The secret: win a team battle against a MechaZaur with a Vampire still standing (having started with three), and the Beasts tab (empty, and
 // greyed out until then) gives way to this one, with King Dracula in it. It is kept in the browser's storage.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: ['kingdracula'] };
+// It is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
+// the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
+// browser or device, so for those there is a link (`?king=` and a code) that unlocks him when it is opened there.
 const KING_KEY = 'sketch-clash-king';
+export const KING_CODE = 'night-ruler-7';
 export function kingUnlocked() {
   return TABS[3].id === SECRETS_TAB.id;
 }
-export function unlockKing() {
-  TABS[3] = SECRETS_TAB;
+function keepKing() {
   try {
     localStorage.setItem(KING_KEY, '1');
   } catch {
-    // storage may be blocked; he stays for this visit
+    // storage may be blocked
+  }
+  try {
+    document.cookie = `${KING_KEY}=1; max-age=${60 * 60 * 24 * 365 * 5}; path=/; SameSite=Lax`;
+  } catch {
+    // (nor cookies)
+  }
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch {
+    // (a request only)
   }
 }
-try {
-  if (localStorage.getItem(KING_KEY) === '1') TABS[3] = SECRETS_TAB;
-} catch {
-  // (not unlocked)
+export function unlockKing() {
+  TABS[3] = SECRETS_TAB;
+  keepKing();
 }
+export function kingLink() {
+  return `${location.origin}${location.pathname}?king=${KING_CODE}`;
+}
+(function loadKing() {
+  let found = false;
+  try {
+    found = localStorage.getItem(KING_KEY) === '1';
+  } catch {
+    // (not there)
+  }
+  try {
+    if (!found && document.cookie.split('; ').includes(`${KING_KEY}=1`)) found = true;
+  } catch {
+    // (nor there)
+  }
+  try {
+    // opened from a link made by someone who has him
+    const q = new URLSearchParams(location.search);
+    if (q.get('king') === KING_CODE) {
+      found = true;
+      q.delete('king');
+      const rest = q.toString();
+      history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+    }
+  } catch {
+    // (no link)
+  }
+  if (found) {
+    TABS[3] = SECRETS_TAB;
+    keepKing(); // (so that each of the two covers for the other)
+  }
+})();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
 export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', ...TABS[3].items.filter((id) => id !== 'kingdracula'), 'barrel', 'tree', 'tower'];
