@@ -1,27 +1,27 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=384';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=384';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=384';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=384';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=384';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=384';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=384';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=384';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=384';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=384';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=384';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=384';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=384';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=384';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=384';
-import { drawMalfAir, limpPose } from './malf.js?v=384';
-import { drawShieldAir } from './shield.js?v=384';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=384';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=384';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=384';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=384';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=384';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=384';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=384';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=385';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=385';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=385';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=385';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=385';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=385';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=385';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=385';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=385';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=385';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=385';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=385';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=385';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=385';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=385';
+import { drawMalfAir, limpPose } from './malf.js?v=385';
+import { drawShieldAir } from './shield.js?v=385';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=385';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=385';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=385';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=385';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=385';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=385';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=385';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -111,6 +111,12 @@ function eggBase(ctx, dpr, sprites, A, u, before) {
     ctx.translate(0, -FEET);
   }
   if (u.atk > 0 && u.def.kind === 'beast') ctx.translate(Math.sin((1 - u.atk) * Math.PI) * 4 * K, 0);
+  if (u.def.size) {
+    // (a bigger one: grown about his feet)
+    ctx.translate(0, FEET);
+    ctx.scale(u.def.size, u.def.size);
+    ctx.translate(0, -FEET);
+  }
   drawLayer(ctx, A.feet[u.moving ? (u.anim | 0) & 3 : 0]);
   const pose = u.pose;
   if (u.moving) {
@@ -2671,12 +2677,14 @@ function drawGenie(ctx, dpr, sprites, u) {
 
 // ---------------------------------------------------------------- the Vampire
 const VAMP_CAPE = { cloth: '#201929', lining: '#c1203c', hem: '#e83a56', spot: null, stars: false };
+const KING_CAPE = { cloth: '#3a1f6e', lining: '#f2c14e', hem: '#ffd966', spot: null, stars: false };
 
 // As a flock of bats there is only the flock to see, and he fades back in out of it as it draws together, his cape
 // flaring. With his fangs in someone he is up on his toes leaning over them, eyes alight (the wings and the wrap round
 // the pair are drawn on their own, one behind them and one in front). After, he shuts his eyes, well pleased
 function drawVampire(ctx, dpr, sprites, u) {
-  const A = sprites.vampire;
+  const A = sprites[u.species];
+  const king = u.species === 'kingdracula';
   const dead = !!u.tilt;
   const clock = performance.now() / 1000 + (u.id || 0) * 0.29;
   const moving = u.moving && !dead;
@@ -2707,8 +2715,19 @@ function drawVampire(ctx, dpr, sprites, u) {
   ctx.globalAlpha *= here;
   eggBase(ctx, dpr, sprites, look, u, bite ? null : () => {
     const sweep = f ? 1.2 : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : Math.max(0.14 + Math.sin(clock * 1.9) * 0.12, flare * 1.2);
-    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (flare > 0 ? 9 : moving ? 11 : 2.7)), VAMP_CAPE);
+    // (a king's wings stand out behind his cape)
+    if (king) drawLayer(ctx, A.wings);
+    drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (flare > 0 ? 9 : moving ? 11 : 2.7)), king ? KING_CAPE : VAMP_CAPE);
   });
+  if (king && !dead) {
+    // his scepter taps along with his steps
+    const step = moving ? Math.sin(u.anim * Math.PI) : 0;
+    ctx.save();
+    ctx.translate(23 * K, (27 - Math.abs(step) * 2.2) * K);
+    ctx.rotate(0.1 + step * 0.06);
+    drawLayer(ctx, A.scepter);
+    ctx.restore();
+  }
   if (bite) {
     // the light in his eyes
     const glow = Math.min(1, bite.t / 0.15) * (0.75 + 0.25 * Math.sin(bite.t * 9));
@@ -2888,6 +2907,7 @@ const DRAWERS = {
   gravity: drawGravity,
   bard: drawBard,
   vampire: drawVampire,
+  kingdracula: drawVampire,
   necromancer: (ctx, dpr, sprites, u) => drawStaffUnit(ctx, dpr, sprites, u, 'necromancer'),
   ...Object.fromEntries(CREATURE_IDS.map((id) => [id, (ctx, dpr, sprites, u) => drawCreature(ctx, dpr, sprites, u, burnOverlay)])),
   flamethrower: drawFlamethrower,
@@ -3715,6 +3735,12 @@ const ICONS = {
     drawBat(g, 33 * K, -17 * K, 0.34, 1.2);
     drawBat(g, 24 * K, -32 * K, 0.25, 2.6);
   }],
+  // (a wider, taller picture than the rest: his wings and crown)
+  kingdracula: [104, 46, 52, (g, S) => {
+    g.translate(24 * K, 26 * K);
+    g.rotate(0.1);
+    drawLayer(g, S.scepter);
+  }],
   druid: [...MAGIC_ICON, (g, S) => {
     g.translate(21 * K, 29 * K);
     g.rotate(0.15);
@@ -3731,65 +3757,10 @@ const ICONS = {
   }],
 };
 
-// The Bestiary's secret: the Vampire's own body, cape and all, as a black shape, made a king with a crown, bat wings and a scepter.
+// The Bestiary's secret, before he is found: King Dracula's own picture as one flat black shape.
 export function paintKingShadow(canvas, sprites) {
-  const [w, ox, oy] = MAGIC_ICON;
-  const S = sprites.vampire;
+  paintUnitIcon(canvas, sprites, 'kingdracula');
   const g = canvas.getContext('2d');
-  const m = canvas.width / (w * K);
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  g.save();
-  g.translate((ox * canvas.width) / w, (oy * canvas.width) / w);
-  g.scale(m, m);
-  drawLayer(g, S.feet[0]);
-  drawWizardCape(g, 0.35, 0, VAMP_CAPE);
-  drawLayer(g, S.torso);
-  g.scale(K, K);
-  // bat wings spread out behind him, a vampire lord's cloak
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(side * 14, -6);
-    g.lineTo(side * 30, -26);
-    g.lineTo(side * 37, -32);
-    g.lineTo(side * 34, -19);
-    g.lineTo(side * 40, -13);
-    g.lineTo(side * 32, -8);
-    g.lineTo(side * 35, 1);
-    g.lineTo(side * 24, -2);
-    g.lineTo(side * 16, 8);
-    g.closePath();
-    g.fill();
-  }
-  // a scepter in his hand, with a little crown of its own on top
-  g.fillRect(42, -31, 2.6, 57);
-  g.beginPath();
-  g.moveTo(37.8, -30);
-  g.lineTo(37, -39);
-  g.lineTo(40.4, -35);
-  g.lineTo(43.3, -42);
-  g.lineTo(46.2, -35);
-  g.lineTo(49.6, -39);
-  g.lineTo(48.8, -30);
-  g.closePath();
-  g.fill();
-  // and a tall crown, each point with a ball on its tip
-  g.beginPath();
-  g.moveTo(-10, -22);
-  g.lineTo(-12, -37);
-  g.lineTo(-6, -30);
-  g.lineTo(0, -42);
-  g.lineTo(6, -30);
-  g.lineTo(12, -37);
-  g.lineTo(10, -22);
-  g.closePath();
-  g.fill();
-  for (const [x, y] of [[-12, -38], [0, -43.5], [12, -38]]) {
-    g.beginPath();
-    g.arc(x, y, 2.2, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.restore();
-  // everything drawn so far, all one colour
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#0d0c12';
   g.fillRect(0, 0, canvas.width, canvas.height);
@@ -3917,6 +3888,10 @@ export function paintUnitIcon(canvas, sprites, species) {
     if (species === 'gravity') drawWizardCape(g, 0.2, 0, GRAVITY_CAPE);
     if (species === 'bard') drawWizardCape(g, 0.2, 0, BARD_CAPE);
     if (species === 'vampire') drawWizardCape(g, 0.35, 0, VAMP_CAPE);
+    if (species === 'kingdracula') {
+      drawLayer(g, S.wings);
+      drawWizardCape(g, 0.35, 0, KING_CAPE);
+    }
     drawLayer(g, S.torso);
     extra(g, S);
   }

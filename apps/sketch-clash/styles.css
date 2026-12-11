@@ -1068,3 +1068,27 @@ canvas {
   .bz-damage { grid-template-columns: 70px 1fr; }
 }
 .mp-round[hidden] { display: none; }
+
+/* ---------- the secret being found, and the Bestiary's hint ---------- */
+.secret-toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 10px 20px 12px;
+  border: 3px solid #26232c;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 0 #26232c;
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #26232c;
+  text-align: center;
+  pointer-events: none;
+}
+.secret-toast[hidden] { display: none; }
+.secret-toast b { color: #8a2be2; font-weight: 400; margin-right: 6px; }
+.bz-hint { font-style: italic; }

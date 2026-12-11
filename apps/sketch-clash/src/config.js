@@ -596,6 +596,17 @@ export const VAMPIRE = {
   bite: { near: 74, gap: 9.6, lift: 5.2, reach: 30, chomp: 22, every: 0.25, damage: 17, time: 1.5, heal: 0.19, reel: 0.3, cooldown: [1.8, 2.2], shield: [1, 0.21], crowd: [2, 5], company: 150, alone: 0.5, wait: 2.1, struggle: 0.5 },
 };
 
+// King Dracula: a secret (see SECRETS_TAB). The Vampire's own tricks, all of them, from a body many times as big and as
+// hard to put down: his bats are quicker and come oftener, the bats that carry someone off are a great swarm that drops
+// them far harder, and what he drinks takes more of them and gives more back. A little stronger than MechaZaur.
+export const KINGDRACULA = {
+  ...VAMPIRE,
+  hp: 3700, radius: 7.6, sep: 11, speed: 46, holdDist: 60, size: 1.45, ring: 1.45,
+  bats: { ...VAMPIRE.bats, cooldown: [2.6, 3.2], speed: 270, range: 380 },
+  carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [6, 7], range: 260, reach: 200, bats: 16, damage: 90, splash: 38, crush: 60, knock: 240, daze: 0.6 },
+  bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 53, heal: 0.24, cooldown: [1.5, 1.8] }, // (tuned in a simulation: he beats one MechaZaur about two times in three)
+};
+
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
 // his tune sets a crowd of them dancing, so that they can't attack.
 export const BARD = {
@@ -944,6 +955,7 @@ export const SPECIES = {
   gravity: { id: 'gravity', label: 'Gravity Wizard', def: GRAVITY },
   bard: { id: 'bard', label: 'Bard', def: BARD },
   vampire: { id: 'vampire', label: 'Vampire', def: VAMPIRE },
+  kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -965,6 +977,26 @@ export const TABS = [
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];
+// The secret: win a team battle against a MechaZaur with a Vampire still standing (having started with three), and the Beasts tab (empty, and
+// greyed out until then) gives way to this one, with King Dracula in it. It is kept in the browser's storage.
+export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: ['kingdracula'] };
+const KING_KEY = 'sketch-clash-king';
+export function kingUnlocked() {
+  return TABS[3].id === SECRETS_TAB.id;
+}
+export function unlockKing() {
+  TABS[3] = SECRETS_TAB;
+  try {
+    localStorage.setItem(KING_KEY, '1');
+  } catch {
+    // storage may be blocked; he stays for this visit
+  }
+}
+try {
+  if (localStorage.getItem(KING_KEY) === '1') TABS[3] = SECRETS_TAB;
+} catch {
+  // (not unlocked)
+}
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, ...TABS[3].items, 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', ...TABS[3].items.filter((id) => id !== 'kingdracula'), 'barrel', 'tree', 'tower'];

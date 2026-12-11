@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=384';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=384';
-import { buildCreatureArt } from './creatures.js?v=384';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=384';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=384';
-import { drawWellUnit } from './gravity.js?v=384';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=384';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=384';
-import { WaterLayer } from './water.js?v=384';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=384';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=384';
-import { Sfx } from './sfx.js?v=384';
-import { World } from './world.js?v=384';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=384';
-import { buildUnitArt, drawDrop } from './art_units.js?v=384';
-import { drawGibbonHatWorn } from './gibbon.js?v=384';
-import { drawGatorHatWorn } from './gator.js?v=384';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=384';
-import { drawRabbitUnit } from './magician.js?v=384';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=384';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=384';
+import { BESTIARY } from './bestiary.js?v=385';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing } from './config.js?v=385';
+import { buildCreatureArt } from './creatures.js?v=385';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=385';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=385';
+import { drawWellUnit } from './gravity.js?v=385';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=385';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=385';
+import { WaterLayer } from './water.js?v=385';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=385';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=385';
+import { Sfx } from './sfx.js?v=385';
+import { World } from './world.js?v=385';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=385';
+import { buildUnitArt, drawDrop } from './art_units.js?v=385';
+import { drawGibbonHatWorn } from './gibbon.js?v=385';
+import { drawGatorHatWorn } from './gator.js?v=385';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=385';
+import { drawRabbitUnit } from './magician.js?v=385';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=385';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=385';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -142,17 +142,22 @@ function pickTab(i) {
   [...tabsEl.children].forEach((t, j) => t.setAttribute('aria-selected', String(j === i)));
   buildUnits();
 }
-TABS.forEach((t, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.setAttribute('role', 'tab');
-  b.textContent = t.label;
-  if (t.locked) {
-    b.disabled = true;
-    b.setAttribute('aria-disabled', 'true');
-  } else b.addEventListener('click', () => pickTab(i));
-  tabsEl.append(b);
-});
+function buildTabs() {
+  tabsEl.textContent = '';
+  TABS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.textContent = t.label;
+    b.setAttribute('aria-selected', String(i === tabIndex));
+    if (t.locked) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    } else b.addEventListener('click', () => pickTab(i));
+    tabsEl.append(b);
+  });
+}
+buildTabs();
 pickTab(0);
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -278,6 +283,7 @@ const LATTICE = {
   gravity: [18, 15, true],
   bard: [18, 15, true],
   vampire: [18, 15, true],
+  kingdracula: [34, 28, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -757,13 +763,14 @@ const beastRange = (id) => {
   const def = SPECIES[id].def;
   return (BESTIARY[id] && BESTIARY[id].range) || (def.range > 0 ? Math.round(def.range) : 'Melee');
 };
+const KING_HINT = 'Bring a coven of Vampires to a team battle against a giant of metal, and let at least one of them see the end of it.';
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 function buildBestiary() {
   paintBeastPics();
   bestiaryBody.textContent = '';
   for (const t of TABS) {
-    if (t.id === 'terrain' || !t.items.length) continue;
+    if (t.id === 'terrain' || t.id === 'secrets' || !t.items.length) continue;
     const head = document.createElement('h3');
     head.className = 'bz-tab';
     const name = document.createElement('span');
@@ -791,7 +798,8 @@ function buildBestiary() {
     }
     bestiaryBody.append(head, grid);
   }
-  // a section of its own, with a shape and no name yet
+  // a section of its own: a black shape until he has been found
+  const found = kingUnlocked();
   const secretHead = document.createElement('h3');
   secretHead.className = 'bz-tab';
   const secretName = document.createElement('span');
@@ -804,15 +812,15 @@ function buildBestiary() {
   const secret = document.createElement('button');
   secret.type = 'button';
   secret.className = 'bz-unit bz-secret';
-  secret.addEventListener('click', () => showBeast('king'));
+  secret.addEventListener('click', () => showBeast(found ? 'kingdracula' : 'king'));
   const sc = document.createElement('canvas');
   sc.width = 264;
   sc.height = 216;
-  copyBeastPic('king', sc);
+  copyBeastPic(found ? 'kingdracula' : 'king', sc);
   const sl = document.createElement('span');
   sl.textContent = 'King Dracula';
   const sh = document.createElement('small');
-  sh.textContent = '??? HP';
+  sh.textContent = found ? `${Math.round(SPECIES.kingdracula.def.hp)} HP` : '??? HP';
   secret.append(sc, sl, sh);
   secretGrid.append(secret);
   bestiaryBody.append(secretHead, secretGrid);
@@ -848,7 +856,7 @@ function chip(text) {
   return s;
 }
 function showBeast(id) {
-  // the secret one: nothing is known about him yet, so every number is ??? and there is nothing to read
+  // the secret one, before he is found: nothing is known about him, so every number is ??? and there is only a hint
   const secret = id === 'king';
   const def = secret ? { hp: '???', speed: '???' } : SPECIES[id].def;
   const info = secret ? { text: '', damage: '???' } : BESTIARY[id] || { text: '', damage: '' };
@@ -870,7 +878,10 @@ function showBeast(id) {
   about.className = 'bz-about';
   if (secret) {
     chips.append(chip('???'));
-    about.append(chips);
+    const hint = document.createElement('p');
+    hint.className = 'bz-text bz-hint';
+    hint.textContent = KING_HINT;
+    about.append(chips, subhead('Hint'), hint);
   } else {
     chips.append(chip(beastClass(id)), chip(range === 'Melee' ? 'Close combat' : 'Ranged'));
     about.append(chips, subhead('How it fights'), text);
@@ -881,7 +892,7 @@ function showBeast(id) {
   const stats = document.createElement('div');
   stats.className = 'bz-stats';
   stats.append(
-    statRow('Health', secret ? '???' : Math.round(def.hp), secret ? 0 : Math.sqrt(def.hp / 3300)),
+    statRow('Health', secret ? '???' : Math.round(def.hp), secret ? 0 : Math.sqrt(def.hp / 3700)),
     statRow('Speed', secret ? '???' : Math.round(def.speed), secret ? 0 : def.speed / 100),
     statRow('Range', range, typeof range === 'number' ? range / 520 : 0.06)
   );
@@ -1225,6 +1236,23 @@ function outlineShadow(color, r, dx, dy, n = 20) {
 }
 banner.style.textShadow = outlineShadow('#1f1c24', 0.075, 0.05, 0.09);
 
+// The secret: a team battle won against a MechaZaur, from a coven of three or more Vampires with one still standing at the end
+function checkKing(winner) {
+  const st = world.stats;
+  if (!winner || !st || !st.final || kingUnlocked()) return;
+  const loser = winner === 'red' ? 'blue' : 'red';
+  if ((st.initial[winner].vampire || 0) >= 3 && (st.final[winner].vampire || 0) >= 1 && (st.initial[loser].mechazord || 0) >= 1) {
+    unlockKing();
+    buildTabs();
+    beastPics = null; // (so the Bestiary draws him in colour next time)
+    const toast = $('secret-toast');
+    toast.hidden = false;
+    setTimeout(() => {
+      toast.hidden = true;
+    }, 9000);
+  }
+}
+
 function syncUi() {
   syncLegend();
   syncLimits();
@@ -1238,6 +1266,7 @@ function syncUi() {
     world.endBattle();
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
     overWinner = winner;
+    checkKing(winner);
     banner.className = `banner ${winner || ''}`;
     banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
     result.hidden = false;
@@ -1621,7 +1650,7 @@ function drawSpirit(g, t, alpha) {
     ctx.rotate(-0.06 * face);
     ctx.scale(face * 0.5, 0.5);
     drawDruidHatWorn(ctx);
-  } else if (g.species === 'vampire') {
+  } else if (g.species === 'vampire' || g.species === 'kingdracula') {
     // his ghost keeps the slick black hair
     ctx.translate(face * 0.2, -10.2);
     ctx.rotate(-0.04 * face);
@@ -1787,6 +1816,7 @@ const HALO_BOXES = {
   sniper: { half: 35, up: 29, down: 37 },
   soldier: { half: 32, up: 30, down: 32 },
   vampire: { half: 38, up: 56, down: 37 },
+  kingdracula: { half: 62, up: 90, down: 52 },
 };
 const HALO_COLOUR = MP_COLOURS;
 const haloPic = document.createElement('canvas');

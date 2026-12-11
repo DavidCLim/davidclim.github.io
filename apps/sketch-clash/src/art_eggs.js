@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=384';
-import { makeLayer, rr, OUT } from './sprites.js?v=384';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=384';
-import { drawOrb } from './gravity.js?v=384';
+import { TAU, K } from './config.js?v=385';
+import { makeLayer, rr, OUT } from './sprites.js?v=385';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=385';
+import { drawOrb } from './gravity.js?v=385';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1888,6 +1888,129 @@ function drawVampBody(g, front, gz, mood) {
   }
 }
 
+// ------------------------------------------------------------ King Dracula
+// The Vampire, crowned: royal purple instead of black and red, gold on his collar, a tall crown with balls on its points,
+// and (as their own layers) great bat wings to stand out behind him and a scepter with a crown of its own to hold.
+const KING_PALETTE = { red: '#f2c14e', vest: '#4a2f8f', black: '#1c1233', shade: '#8f84c4' };
+function drawKingCrown(g, x, y, s) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(-11, 0);
+  g.lineTo(-13, -14);
+  g.lineTo(-6.5, -7.6);
+  g.lineTo(0, -19.4);
+  g.lineTo(6.5, -7.6);
+  g.lineTo(13, -14);
+  g.lineTo(11, 0);
+  g.quadraticCurveTo(0, 3, -11, 0);
+  g.closePath();
+  g.fillStyle = '#ffc94a';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5 / s;
+  g.stroke();
+  // a shade down one side, a band across the foot, and a red jewel in it
+  g.beginPath();
+  g.moveTo(3.4, -8.6);
+  g.lineTo(6.5, -7.6);
+  g.lineTo(13, -14);
+  g.lineTo(11, 0);
+  g.quadraticCurveTo(7, 1.4, 3.6, 1.6);
+  g.closePath();
+  g.fillStyle = '#e2a42a';
+  g.fill();
+  g.beginPath();
+  g.arc(0, -2.4, 2.1, 0, TAU);
+  g.fillStyle = '#ff3f5e';
+  g.fill();
+  g.stroke();
+  for (const [bx, by] of [[-13, -15.6], [0, -21.2], [13, -15.6]]) {
+    g.beginPath();
+    g.arc(bx, by, 1.9, 0, TAU);
+    g.fillStyle = '#ffd966';
+    g.fill();
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawKingBody(g, front, gz, mood) {
+  const was = {};
+  for (const k of Object.keys(KING_PALETTE)) {
+    was[k] = VAMP[k];
+    VAMP[k] = KING_PALETTE[k];
+  }
+  drawVampBody(g, front, gz, mood);
+  Object.assign(VAMP, was);
+  drawKingCrown(g, 1.5, -24.6, 1);
+}
+
+// Bat wings behind him: purple skin stretched on dark bones, three points to each
+function drawKingWings(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 14, -4);
+    g.lineTo(side * 29, -24);
+    g.lineTo(side * 38, -32);
+    g.quadraticCurveTo(side * 34, -26, side * 34.4, -19);
+    g.lineTo(side * 41, -12.6);
+    g.quadraticCurveTo(side * 35, -11, side * 32, -8);
+    g.lineTo(side * 36, 1);
+    g.quadraticCurveTo(side * 28, -3, side * 24, -2);
+    g.lineTo(side * 16, 9);
+    g.closePath();
+    g.fillStyle = '#4a2f8f';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.7;
+    g.stroke();
+    // the bones through the skin
+    g.strokeStyle = '#2a1856';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(side * 14, -4);
+    g.lineTo(side * 38, -31);
+    g.moveTo(side * 22, -14);
+    g.lineTo(side * 40.4, -12.8);
+    g.moveTo(side * 19, -6);
+    g.lineTo(side * 35.4, 0.4);
+    g.stroke();
+  }
+}
+
+// The scepter: a gold pole to lean on, with a crown of its own on top. Origin: his grip
+function drawKingScepter(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = '#e0a82e';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.roundRect(-1.5, -36, 3, 56, 1.4);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#ffe48a';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-0.3, -33);
+  g.lineTo(-0.3, 16);
+  g.stroke();
+  // a knob on the pole, and the crown over it
+  g.beginPath();
+  g.arc(0, -7, 2.6, 0, TAU);
+  g.fillStyle = '#ffc94a';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.stroke();
+  drawKingCrown(g, 0, -36, 0.62);
+}
+
 // his hair as his ghost wears it: the origin sits on the crown of its head
 export function drawVampHairWorn(g) {
   g.save();
@@ -1898,6 +2021,11 @@ export function drawVampHairWorn(g) {
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  kingdracula(g) {
+    // the crown from his head
+    g.scale(0.8, 0.8);
+    drawKingCrown(g, 0, 8, 1);
+  },
   vampire(g) {
     // the jewel from his throat
     g.beginPath();
@@ -1991,6 +2119,7 @@ const GHOSTS = {
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
   bard: ['#fff5e2', '#f2dcb2', () => {}],
   vampire: ['#f3effc', '#d4cbec', () => {}],
+  kingdracula: ['#f3effc', '#d4cbec', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -2072,6 +2201,17 @@ export function buildEggArt() {
       torsoSide: GAZE3.map((gz) => makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, gz, null))),
       sip: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], 'sip')),
       bite: makeLayer(-42, -48, 42, 36, (g) => drawVampBody(g, false, GAZE3[0], 'bite')),
+    },
+    kingdracula: {
+      feet: feetSet('#1c1233'),
+      // (room above for his crown, and to the sides for his collar)
+      torso: makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, GAZE3[0], null)),
+      torsoAngry: makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, GAZE3[0], null)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, gz, null))),
+      sip: makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, GAZE3[0], 'sip')),
+      bite: makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, GAZE3[0], 'bite')),
+      wings: makeLayer(-44, -40, 44, 14, drawKingWings),
+      scepter: makeLayer(-10, -60, 10, 24, drawKingScepter),
     },
     druid: {
       feet: feetSet('#2c170a'),

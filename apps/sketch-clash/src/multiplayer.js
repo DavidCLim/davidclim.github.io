@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=384';
+import { SPECIES, TABS } from './config.js?v=385';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -18,7 +18,7 @@ const MAX_VIDEO_W = 1920;
 
 const STROKES = new Set(['wall', 'water', 'ice']);
 const PROPS = new Set(['mine', 'barrel', 'tree', 'tower']);
-const PLACEABLE = new Set(TABS.flatMap((t) => t.items).filter((id) => SPECIES[id] && !STROKES.has(id) && !PROPS.has(id)));
+const PLACEABLE = new Set([...TABS.flatMap((t) => t.items), 'kingdracula'].filter((id) => SPECIES[id] && !STROKES.has(id) && !PROPS.has(id)));
 
 // what main.js reads: who we are, and what the host has told us
 export const mp = {
