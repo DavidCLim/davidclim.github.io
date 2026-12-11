@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=372';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=372';
-import { buildCreatureArt } from './creatures.js?v=372';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=372';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=372';
-import { drawWellUnit } from './gravity.js?v=372';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=372';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=372';
-import { WaterLayer } from './water.js?v=372';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=372';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=372';
-import { Sfx } from './sfx.js?v=372';
-import { World } from './world.js?v=372';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=372';
-import { buildUnitArt, drawDrop } from './art_units.js?v=372';
-import { drawGibbonHatWorn } from './gibbon.js?v=372';
-import { drawGatorHatWorn } from './gator.js?v=372';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=372';
-import { drawRabbitUnit } from './magician.js?v=372';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=372';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=372';
+import { BESTIARY } from './bestiary.js?v=375';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=375';
+import { buildCreatureArt } from './creatures.js?v=375';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=375';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=375';
+import { drawWellUnit } from './gravity.js?v=375';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=375';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=375';
+import { WaterLayer } from './water.js?v=375';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=375';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=375';
+import { Sfx } from './sfx.js?v=375';
+import { World } from './world.js?v=375';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=375';
+import { buildUnitArt, drawDrop } from './art_units.js?v=375';
+import { drawGibbonHatWorn } from './gibbon.js?v=375';
+import { drawGatorHatWorn } from './gator.js?v=375';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=375';
+import { drawRabbitUnit } from './magician.js?v=375';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=375';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=375';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -754,6 +754,58 @@ const beastRange = (id) => {
 };
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
+// The Secret section's one card: only a black shape, of a king with a high collar and a cape, like a vampire lord.
+function drawKingShadow(c) {
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = '#0d0c12';
+  // the cape: broad at the shoulders, flaring out to a hem cut into points
+  g.beginPath();
+  g.moveTo(98, 118);
+  g.quadraticCurveTo(66, 150, 46, 198);
+  for (let i = 0; i < 5; i++) {
+    const x0 = 46 + (i * 172) / 5;
+    const x1 = 46 + ((i + 1) * 172) / 5;
+    g.lineTo((x0 + x1) / 2, 180);
+    g.lineTo(x1, i === 4 ? 198 : 206);
+  }
+  g.quadraticCurveTo(198, 150, 166, 118);
+  g.quadraticCurveTo(132, 100, 98, 118);
+  g.closePath();
+  g.fill();
+  // the tall collar of a vampire lord, standing out behind his head on both sides
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(132 + side * 26, 130);
+    g.lineTo(132 + side * 82, 46);
+    g.lineTo(132 + side * 34, 92);
+    g.closePath();
+    g.fill();
+  }
+  // his head and neck
+  g.beginPath();
+  g.ellipse(132, 94, 26, 31, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillRect(122, 110, 20, 16);
+  // his feet
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(132 + side * 18, 198, 15, 7, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  // and the crown, with its five points, well above his head
+  g.beginPath();
+  g.moveTo(110, 68);
+  g.lineTo(106, 38);
+  g.lineTo(120, 54);
+  g.lineTo(132, 28);
+  g.lineTo(144, 54);
+  g.lineTo(158, 38);
+  g.lineTo(154, 68);
+  g.closePath();
+  g.fill();
+}
+
 function buildBestiary() {
   paintBeastPics();
   bestiaryBody.textContent = '';
@@ -786,6 +838,29 @@ function buildBestiary() {
     }
     bestiaryBody.append(head, grid);
   }
+  // a section of its own, with a shape and no name yet
+  const secretHead = document.createElement('h3');
+  secretHead.className = 'bz-tab';
+  const secretName = document.createElement('span');
+  secretName.textContent = 'Secret';
+  const secretCount = document.createElement('em');
+  secretCount.textContent = '1 unit';
+  secretHead.append(secretName, secretCount);
+  const secretGrid = document.createElement('div');
+  secretGrid.className = 'bz-grid';
+  const secret = document.createElement('div');
+  secret.className = 'bz-unit bz-secret';
+  const sc = document.createElement('canvas');
+  sc.width = 264;
+  sc.height = 216;
+  drawKingShadow(sc);
+  const sl = document.createElement('span');
+  sl.textContent = '???';
+  const sh = document.createElement('small');
+  sh.textContent = '??? HP';
+  secret.append(sc, sl, sh);
+  secretGrid.append(secret);
+  bestiaryBody.append(secretHead, secretGrid);
 }
 
 // one unit on its own: its picture and what sort it is, how it fights, and its numbers
