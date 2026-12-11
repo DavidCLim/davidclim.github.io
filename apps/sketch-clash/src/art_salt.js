@@ -1,12 +1,13 @@
-import { TAU } from './config.js?v=401';
-import { OUT } from './sprites.js?v=401';
-import { eggBody, bigEyes } from './art_units.js?v=401';
+import { TAU } from './config.js?v=402';
+import { bigEyes } from './art_units.js?v=402';
 
 // Captain Saltbeard, a ghost pirate, and his deckhands: pale sea-green eggs. He wears a tricorn hat, an eyepatch and a great
 // salt-white beard with barnacles in it, and a dripping navy coat with gold buttons. Drawn side-on like every other egg.
 
 // (classic ghost green, and see-through: the fills carry some alpha so the ground shows faintly through him)
-const SALT = { skin: 'rgba(170, 255, 190, 0.8)', shade: 'rgba(48, 205, 112, 0.82)', coat: 'rgba(16, 104, 74, 0.9)', coatDark: 'rgba(8, 64, 48, 0.92)', gold: '#e8c24a', beard: 'rgba(240, 255, 246, 0.94)', beardShade: 'rgba(150, 236, 184, 0.94)', hat: '#0c2420', drip: 'rgba(120, 255, 176, 0.9)', nose: 'rgba(190, 255, 200, 0.95)', glow: 'rgba(80, 255, 150, 0.9)' };
+const SALT = { skin: 'rgba(130, 238, 112, 0.6)', shade: 'rgba(38, 168, 62, 0.68)', coat: 'rgba(20, 132, 52, 0.76)', coatDark: 'rgba(10, 92, 36, 0.84)', gold: 'rgba(196, 255, 120, 0.96)', beard: 'rgba(200, 255, 170, 0.86)', beardShade: 'rgba(112, 218, 112, 0.86)', hat: 'rgba(26, 128, 52, 0.84)', drip: 'rgba(130, 255, 110, 0.85)', nose: 'rgba(160, 244, 122, 0.92)', glow: 'rgba(110, 255, 90, 0.95)', pale: 'rgba(226, 255, 200, 0.95)' };
+// (every line he is drawn with is a deep green too, like the rest of him)
+const LINE = 'rgba(8, 78, 32, 0.9)';
 
 function drip(g, x, y, s = 1) {
   g.beginPath();
@@ -16,8 +17,22 @@ function drip(g, x, y, s = 1) {
   g.closePath();
   g.fillStyle = SALT.drip;
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1;
+  g.stroke();
+}
+
+// the egg: see-through green, a green glow, and a dark green line
+function eggBody(g, top, bot) {
+  const gr = g.createLinearGradient(0, -23, 0, 23);
+  gr.addColorStop(0, top);
+  gr.addColorStop(1, bot);
+  g.fillStyle = gr;
+  g.strokeStyle = LINE;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.fill();
   g.stroke();
 }
 
@@ -37,7 +52,7 @@ export function drawTricorn(g, cx) {
   g.closePath();
   g.fillStyle = SALT.hat;
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.6;
   g.stroke();
   // the gold edge along the brim
@@ -48,7 +63,7 @@ export function drawTricorn(g, cx) {
   g.quadraticCurveTo(0, 6.6, 22.4, 1.2);
   g.stroke();
   // a little white anchor
-  g.strokeStyle = '#f4f8f8';
+  g.strokeStyle = SALT.pale;
   g.lineWidth = 1.2;
   g.beginPath();
   g.moveTo(0, -12.4);
@@ -68,8 +83,8 @@ export function drawSaltBody(g, front, gz) {
   g.lineCap = 'round';
   // a soft green glow all round him
   const aura = g.createRadialGradient(0, 2, 8, 0, 2, 36);
-  aura.addColorStop(0, 'rgba(90, 255, 160, 0.42)');
-  aura.addColorStop(1, 'rgba(90, 255, 160, 0)');
+  aura.addColorStop(0, 'rgba(110, 255, 90, 0.44)');
+  aura.addColorStop(1, 'rgba(110, 255, 90, 0)');
   g.fillStyle = aura;
   g.beginPath();
   g.arc(0, 2, 36, 0, TAU);
@@ -92,7 +107,7 @@ export function drawSaltBody(g, front, gz) {
   g.lineTo(-26, 28);
   g.closePath();
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.3;
   g.stroke();
   g.strokeStyle = SALT.gold;
@@ -122,7 +137,7 @@ export function drawSaltBody(g, front, gz) {
   g.ellipse(cx + 0.6, -0.6, 3.4, 2.9, 0, 0, TAU);
   g.fillStyle = SALT.nose;
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.2;
   g.stroke();
   // the beard: a great scalloped cloud over his chin and down his front, with barnacles in it
@@ -142,7 +157,7 @@ export function drawSaltBody(g, front, gz) {
   gr.addColorStop(1, SALT.beardShade);
   g.fillStyle = gr;
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.5;
   g.stroke();
   // the nose again, in front of his moustache, and the moustache's curl
@@ -151,7 +166,7 @@ export function drawSaltBody(g, front, gz) {
   g.fillStyle = SALT.nose;
   g.fill();
   g.stroke();
-  g.strokeStyle = 'rgba(160, 190, 190, 0.9)';
+  g.strokeStyle = 'rgba(50, 150, 66, 0.85)';
   g.lineWidth = 1;
   g.beginPath();
   g.moveTo(cx - 6, 8);
@@ -163,21 +178,21 @@ export function drawSaltBody(g, front, gz) {
   for (const [bx, by, s] of [[cx - 10, 9.4, 1], [cx + 9.4, 7.6, 0.8], [cx - 1, 14, 0.9], [cx + 11.2, 12.2, 0.7]]) {
     g.beginPath();
     g.ellipse(bx, by, 2.6 * s, 2.1 * s, 0, 0, TAU);
-    g.fillStyle = '#b3c1c1';
+    g.fillStyle = 'rgba(150, 224, 130, 0.95)';
     g.fill();
-    g.strokeStyle = OUT;
+    g.strokeStyle = LINE;
     g.lineWidth = 0.9;
     g.stroke();
     g.beginPath();
     g.ellipse(bx, by - 0.2 * s, 1 * s, 0.7 * s, 0, 0, TAU);
-    g.fillStyle = '#2a3a3a';
+    g.fillStyle = '#0e4020';
     g.fill();
   }
   // his eyes: one under a real leather patch, held by straps over his brow and round his head; thick white brows
   const xs = [cx - 7.4, cx + 7.4];
   bigEyes(g, xs, gz, -6.4, 4.2, 4.3, 1.4, 2.6);
   // (the other eye burns a little green)
-  g.strokeStyle = 'rgba(110, 255, 170, 0.8)';
+  g.strokeStyle = 'rgba(140, 255, 100, 0.9)';
   g.lineWidth = 0.9;
   g.beginPath();
   g.ellipse(xs[1], -6.4, 5.2, 5.3, 0, 0, TAU);
@@ -192,25 +207,25 @@ export function drawSaltBody(g, front, gz) {
     g.quadraticCurveTo(cx + 3, -14.8, cx + 20, -15.6);
     g.stroke();
   };
-  strap(3.4, OUT);
-  strap(1.8, '#2a2a33');
+  strap(3.4, LINE);
+  strap(1.8, '#0e3a1c');
   // the patch itself: a rounded leather piece, tipped a little, with a shine and a stitch
   g.save();
   g.translate(xs[0] - 0.4, -6.2);
   g.rotate(-0.3);
   g.beginPath();
   g.ellipse(0, 0, 6.6, 5.6, 0, 0, TAU);
-  g.fillStyle = '#16171d';
+  g.fillStyle = '#0a2a14';
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.5;
   g.stroke();
-  g.strokeStyle = 'rgba(190, 200, 215, 0.55)';
+  g.strokeStyle = 'rgba(170, 255, 140, 0.6)';
   g.lineWidth = 0.9;
   g.beginPath();
   g.arc(0, 0, 4.2, Math.PI * 1.05, Math.PI * 1.65);
   g.stroke();
-  g.strokeStyle = 'rgba(120, 130, 145, 0.7)';
+  g.strokeStyle = 'rgba(110, 200, 100, 0.75)';
   g.lineWidth = 0.7;
   g.setLineDash([1.2, 1.2]);
   g.beginPath();
@@ -218,7 +233,7 @@ export function drawSaltBody(g, front, gz) {
   g.stroke();
   g.restore();
   // an old scar down through it
-  g.strokeStyle = 'rgba(225, 255, 235, 0.95)';
+  g.strokeStyle = SALT.pale;
   g.lineWidth = 1.1;
   g.beginPath();
   g.moveTo(xs[0] + 3.4, -14);
@@ -226,8 +241,8 @@ export function drawSaltBody(g, front, gz) {
   g.lineTo(xs[0] - 1.4, 0.6);
   g.stroke();
   // bushy white brow over the good eye
-  g.fillStyle = '#f2fff7';
-  g.strokeStyle = OUT;
+  g.fillStyle = SALT.pale;
+  g.strokeStyle = LINE;
   g.lineWidth = 1;
   g.beginPath();
   g.ellipse(xs[1] + 0.4, -12.8, 5.6, 2.2, -0.16, 0, TAU);
@@ -249,13 +264,13 @@ export function drawSaltCutlass(g) {
   g.save();
   g.shadowColor = SALT.glow;
   g.shadowBlur = 7;
-  g.fillStyle = 'rgba(205, 255, 224, 0.92)';
+  g.fillStyle = 'rgba(190, 255, 160, 0.92)';
   g.fill();
   g.restore();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.5;
   g.stroke();
-  g.strokeStyle = '#ffffff';
+  g.strokeStyle = SALT.pale;
   g.lineWidth = 0.9;
   g.beginPath();
   g.moveTo(-0.6, -6);
@@ -263,13 +278,13 @@ export function drawSaltCutlass(g) {
   g.stroke();
   // the guard and the grip
   g.fillStyle = SALT.gold;
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.4;
   g.beginPath();
   g.roundRect(-6, -4.6, 12, 3.4, 1.4);
   g.fill();
   g.stroke();
-  g.fillStyle = '#2f5b46';
+  g.fillStyle = '#1c6a34';
   g.beginPath();
   g.roundRect(-1.8, -1.4, 3.6, 8, 1.4);
   g.fill();
@@ -294,8 +309,8 @@ export function drawSaltAnchor(g) {
     g.quadraticCurveTo(8, 17, 9, 9.6);
     g.stroke();
   };
-  line(4.4, OUT);
-  line(2.4, '#8fdcb0');
+  line(4.4, LINE);
+  line(2.4, '#a6f08a');
 }
 
 // A deckhand: a smaller green-white egg in a striped shirt with a red bandana, grinning
@@ -304,19 +319,19 @@ export function drawDeckBody(g, front, gz) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.save();
-  g.shadowColor = 'rgba(80, 255, 150, 0.8)';
+  g.shadowColor = 'rgba(110, 255, 90, 0.85)';
   g.shadowBlur = 6;
-  eggBody(g, 'rgba(180, 255, 200, 0.8)', 'rgba(60, 210, 120, 0.82)');
+  eggBody(g, 'rgba(150, 242, 120, 0.62)', 'rgba(46, 176, 66, 0.7)');
   g.restore();
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
-  g.fillStyle = 'rgba(236, 255, 242, 0.92)';
+  g.fillStyle = 'rgba(206, 255, 178, 0.82)';
   g.fillRect(-26, 8, 52, 24);
-  g.fillStyle = 'rgba(20, 110, 80, 0.9)';
+  g.fillStyle = 'rgba(20, 128, 52, 0.85)';
   for (let i = 0; i < 4; i++) g.fillRect(-26, 10 + i * 6, 52, 2.8);
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.2;
   g.beginPath();
   g.moveTo(-26, 8);
@@ -325,7 +340,7 @@ export function drawDeckBody(g, front, gz) {
   g.restore();
   const xs = [cx - 7, cx + 7];
   bigEyes(g, xs, gz, -4.4, 4.3, 4.4, 1.4, 2.6);
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.4;
   g.beginPath();
   g.arc(cx + 0.4, 3.4, 3.8, Math.PI * 0.15, Math.PI * 0.85);
@@ -336,9 +351,9 @@ export function drawDeckBody(g, front, gz) {
   g.quadraticCurveTo(cx, -26, cx + 20, -8);
   g.quadraticCurveTo(cx, -14, cx - 20, -8);
   g.closePath();
-  g.fillStyle = '#d6382f';
+  g.fillStyle = 'rgba(34, 150, 62, 0.92)';
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.5;
   g.stroke();
   g.beginPath();
@@ -348,7 +363,7 @@ export function drawDeckBody(g, front, gz) {
   g.closePath();
   g.fill();
   g.stroke();
-  g.fillStyle = '#ffffff';
+  g.fillStyle = SALT.pale;
   for (const [dx, dy] of [[-8, -14], [0, -16.6], [8, -14]]) {
     g.beginPath();
     g.arc(cx + dx, dy, 1.1, 0, TAU);
@@ -365,12 +380,12 @@ export function drawDeckSword(g) {
   g.quadraticCurveTo(-3.4, -12, 2.4, -21);
   g.quadraticCurveTo(3, -12, 1.8, -2);
   g.closePath();
-  g.fillStyle = 'rgba(205, 255, 224, 0.95)';
+  g.fillStyle = 'rgba(190, 255, 160, 0.95)';
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.3;
   g.stroke();
-  g.fillStyle = '#5b3b22';
+  g.fillStyle = '#1c6a34';
   g.beginPath();
   g.roundRect(-3.4, -3, 7, 2.6, 1);
   g.fill();
@@ -393,9 +408,9 @@ export function deckDrop(g) {
   g.quadraticCurveTo(0, -11, 9, -3);
   g.quadraticCurveTo(0, -1, -9, -3);
   g.closePath();
-  g.fillStyle = '#d6382f';
+  g.fillStyle = 'rgba(34, 150, 62, 0.92)';
   g.fill();
-  g.strokeStyle = OUT;
+  g.strokeStyle = LINE;
   g.lineWidth = 1.3;
   g.stroke();
 }

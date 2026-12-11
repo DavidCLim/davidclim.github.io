@@ -1,6 +1,6 @@
-import { TAU, FEET } from './config.js?v=401';
-import { WATER } from './terrain.js?v=401';
-import { tooHeavy } from './bubble.js?v=401';
+import { TAU, FEET } from './config.js?v=402';
+import { WATER } from './terrain.js?v=402';
+import { tooHeavy } from './bubble.js?v=402';
 
 // Captain Saltbeard's own tricks, on top of the cutlass that sweeps in front of him (world.stepBeast does that, as it does
 // for the skeletons and the giant). They are rare, and each holds him still while he gets it ready:
@@ -21,7 +21,7 @@ const hash = (a, b = 0) => {
   const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-const INK = '#1c1a22';
+const INK = 'rgba(8, 78, 32, 0.9)';
 
 export function resetSaltFx(world) {
   world.sbFx = []; // shells, anchors, ripples and splashes
@@ -287,7 +287,7 @@ function anchorShape(ctx, x, y, s, rot) {
   ctx.scale(s, s);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const [wide, col] of [[4.4, INK], [2.4, '#8e9db0']]) {
+  for (const [wide, col] of [[4.4, INK], [2.4, '#a6f08a']]) {
     ctx.strokeStyle = col;
     ctx.lineWidth = wide;
     ctx.beginPath();
@@ -309,7 +309,7 @@ function chain(ctx, x0, y0, x1, y1) {
   const n = Math.max(2, Math.floor(d / 4.6));
   ctx.lineWidth = 1;
   ctx.strokeStyle = INK;
-  ctx.fillStyle = '#9fb0c0';
+  ctx.fillStyle = '#a6f08a';
   for (let i = 1; i < n; i++) {
     const q = i / n;
     ctx.beginPath();
@@ -327,7 +327,7 @@ function cannonAt(ctx, x, y, face, out, kick) {
   const slide = -kick * 3;
   ctx.lineJoin = 'round';
   // the carriage and the barrel, tipped up a little
-  ctx.fillStyle = '#7a4e2c';
+  ctx.fillStyle = 'rgba(28, 120, 56, 0.9)';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -337,26 +337,26 @@ function cannonAt(ctx, x, y, face, out, kick) {
   ctx.save();
   ctx.translate(slide, -5);
   ctx.rotate(-0.32);
-  ctx.fillStyle = '#2b2e3a';
+  ctx.fillStyle = 'rgba(16, 90, 42, 0.92)';
   ctx.beginPath();
   ctx.roundRect(-7, -3.2, 20, 6.4, 3);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#8a93a6';
+  ctx.fillStyle = '#a6f08a';
   ctx.fillRect(10.4, -3.1, 2, 6.2);
   ctx.restore();
   // the wheels
-  ctx.fillStyle = '#5b3b22';
+  ctx.fillStyle = 'rgba(28, 120, 56, 0.9)';
   for (const wx of [-6, 6]) {
     ctx.beginPath();
     ctx.arc(wx, 3, 4.4, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#e5b53c';
+    ctx.fillStyle = '#c4ff78';
     ctx.beginPath();
     ctx.arc(wx, 3, 1.2, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#5b3b22';
+    ctx.fillStyle = 'rgba(28, 120, 56, 0.9)';
   }
   ctx.restore();
 }
@@ -383,11 +383,11 @@ export function drawSaltAir(ctx, world) {
       const gy = f.y0 + (f.y1 - f.y0) * q;
       const y = gy - Math.sin(q * Math.PI) * 80;
       // its shadow on the ground, and the ball
-      ctx.fillStyle = 'rgba(30, 32, 44, 0.2)';
+      ctx.fillStyle = 'rgba(10, 80, 30, 0.2)';
       ctx.beginPath();
       ctx.ellipse(x, gy + FEET * 0.2, 4.4 * (1 - 0.3 * Math.sin(q * Math.PI)), 2, 0, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = '#24262f';
+      ctx.fillStyle = 'rgba(16, 90, 42, 0.95)';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -401,7 +401,7 @@ export function drawSaltAir(ctx, world) {
     } else if (f.type === 'puff') {
       const q = f.age / f.life;
       ctx.globalAlpha = 1 - q;
-      ctx.fillStyle = '#f0f3f4';
+      ctx.fillStyle = 'rgba(200, 255, 170, 0.9)';
       ctx.beginPath();
       ctx.arc(f.x, f.y - q * 5, 3 + q * 6, 0, TAU);
       ctx.fill();

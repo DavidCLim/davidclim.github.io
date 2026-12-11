@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=401';
-import { makeLayer, rr, OUT } from './sprites.js?v=401';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=401';
-import { drawOrb } from './gravity.js?v=401';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=401';
+import { TAU, K } from './config.js?v=402';
+import { makeLayer, rr, OUT } from './sprites.js?v=402';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=402';
+import { drawOrb } from './gravity.js?v=402';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=402';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2123,8 +2123,8 @@ const GHOSTS = {
   bard: ['#fff5e2', '#f2dcb2', () => {}],
   vampire: ['#f3effc', '#d4cbec', () => {}],
   kingdracula: ['#f3effc', '#d4cbec', () => {}],
-  saltbeard: ['#e8f8f6', '#bfe2de', () => {}],
-  deckhand: ['#e8f8f6', '#bfe2de', () => {}],
+  saltbeard: ['#d8ffc8', '#8fe58a', () => {}],
+  deckhand: ['#d8ffc8', '#8fe58a', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -2219,7 +2219,7 @@ export function buildEggArt() {
       scepter: makeLayer(-10, -60, 10, 24, drawKingScepter),
     },
     saltbeard: {
-      feet: feetSet('#1c2a40'),
+      feet: feetSet('#2fa04a'),
       // (room above for his hat, and to the sides for his beard)
       torso: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
       torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
@@ -2228,7 +2228,7 @@ export function buildEggArt() {
       anchor: makeLayer(-12, -8, 12, 22, drawSaltAnchor),
     },
     deckhand: {
-      feet: feetSet('#2b2a33'),
+      feet: feetSet('#2fa04a'),
       ...eggSet(drawDeckBody),
       sword: makeLayer(-6, -24, 6, 8, drawDeckSword),
     },
