@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=385';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing } from './config.js?v=385';
-import { buildCreatureArt } from './creatures.js?v=385';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=385';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=385';
-import { drawWellUnit } from './gravity.js?v=385';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=385';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=385';
-import { WaterLayer } from './water.js?v=385';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=385';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=385';
-import { Sfx } from './sfx.js?v=385';
-import { World } from './world.js?v=385';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=385';
-import { buildUnitArt, drawDrop } from './art_units.js?v=385';
-import { drawGibbonHatWorn } from './gibbon.js?v=385';
-import { drawGatorHatWorn } from './gator.js?v=385';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=385';
-import { drawRabbitUnit } from './magician.js?v=385';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=385';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=385';
+import { BESTIARY } from './bestiary.js?v=386';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing } from './config.js?v=386';
+import { buildCreatureArt } from './creatures.js?v=386';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=386';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=386';
+import { drawWellUnit } from './gravity.js?v=386';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=386';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=386';
+import { WaterLayer } from './water.js?v=386';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=386';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=386';
+import { Sfx } from './sfx.js?v=386';
+import { World } from './world.js?v=386';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=386';
+import { buildUnitArt, drawDrop } from './art_units.js?v=386';
+import { drawGibbonHatWorn } from './gibbon.js?v=386';
+import { drawGatorHatWorn } from './gator.js?v=386';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=386';
+import { drawRabbitUnit } from './magician.js?v=386';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=386';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=386';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -763,7 +763,7 @@ const beastRange = (id) => {
   const def = SPECIES[id].def;
   return (BESTIARY[id] && BESTIARY[id].range) || (def.range > 0 ? Math.round(def.range) : 'Melee');
 };
-const KING_HINT = 'Bring a coven of Vampires to a team battle against a giant of metal, and let at least one of them see the end of it.';
+const KING_HINT = 'Something stirs when the creatures of the night outlast a giant of iron.';
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 function buildBestiary() {
