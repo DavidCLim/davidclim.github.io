@@ -601,7 +601,7 @@ export const VAMPIRE = {
 // them far harder, and what he drinks takes more of them and gives more back. A little stronger than MechaZaur.
 export const KINGDRACULA = {
   ...VAMPIRE,
-  hp: 3900, radius: 7.6, sep: 11, speed: 46, holdDist: 60, size: 1.45, ring: 1.45,
+  hp: 3900, radius: 7.6, sep: 11, speed: 56, holdDist: 60, size: 1.45, ring: 1.45,
   bats: { ...VAMPIRE.bats, cooldown: [2.6, 3.2], speed: 270, range: 380 },
   carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [6, 7], range: 260, reach: 200, bats: 16, damage: 90, splash: 38, crush: 60, knock: 240, daze: 0.6 },
   bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 55, heal: 0.24, cooldown: [1.5, 1.8] }, // (tuned in a simulation: he beats one MechaZaur about seven times in eight)
