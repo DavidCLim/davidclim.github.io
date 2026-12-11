@@ -1,8 +1,8 @@
 // Malfunction Trooper: how he picks his crowd, limps over to it and blows himself up, and the sparks that keep jumping off
 // him on the way. Only the blast hurts anyone; the sparks are for show.
-import { TAU, K, FEET } from './config.js?v=379';
-import { nova, embers, scorch } from './zordfx.js?v=379';
-import { MALF_SPOTS } from './art_units.js?v=379';
+import { TAU, K, FEET } from './config.js?v=380';
+import { nova, embers, scorch } from './zordfx.js?v=380';
+import { MALF_SPOTS } from './art_units.js?v=380';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = (q) => q * q * (3 - 2 * q);

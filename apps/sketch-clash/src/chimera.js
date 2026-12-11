@@ -5,10 +5,10 @@
 // Each head has its own tricks. The lion leaps, rakes with its claws and roars (leaving those near it seeing stars);
 // the goat breathes fire and charges horns first; and the snake, all the while, lashes out and leaves poison behind.
 // Drawn in art units, facing +x, with the ground 25 below the origin.
-import { TAU, K, FEET } from './config.js?v=379';
-import { poly, circ, ell } from './art_kit.js?v=379';
-import { rigStep, applyBotBody } from './botrig.js?v=379';
-import { scorch } from './zordfx.js?v=379';
+import { TAU, K, FEET } from './config.js?v=380';
+import { poly, circ, ell } from './art_kit.js?v=380';
+import { rigStep, applyBotBody } from './botrig.js?v=380';
+import { scorch } from './zordfx.js?v=380';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t;
