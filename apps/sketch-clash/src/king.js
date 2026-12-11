@@ -4,9 +4,9 @@
 //                  his side), until he falls and they go back to what they were
 //   bat storm      he sends a great whirl of bats (and only bats) down on the thickest knot of them: it drags them
 //                  into it and tears at them for a few seconds, and he drinks some of what it takes
-import { TAU, K, FEET } from './config.js?v=392';
-import { tooHeavy } from './bubble.js?v=392';
-import { drawBat } from './vampire.js?v=392';
+import { TAU, K, FEET } from './config.js?v=393';
+import { tooHeavy } from './bubble.js?v=393';
+import { drawBat } from './vampire.js?v=393';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -143,6 +143,7 @@ function forsake(u) {
   }
   u.vmOrig = null;
   u.liege = null;
+  u.slot = null;
   u.following = false;
   u.target = null;
 }
@@ -167,10 +168,26 @@ function courtStep(world) {
     }
     swear(world, u, best);
   }
+  // each king's court: a rough ring round him, evenly shared out, but every one of them a little off his mark, in angle
+  // and in distance, so that it is never a neat circle
+  const courts = new Map();
+  for (const u of world.units) {
+    if (!u.liege || u.dead || u.species !== 'vampire') continue;
+    if (!courts.has(u.liege)) courts.set(u.liege, []);
+    courts.get(u.liege).push(u);
+  }
+  for (const members of courts.values()) {
+    members.sort((a, b) => a.id - b.id);
+    const n = members.length;
+    const R = Math.max(105, (n * 30) / TAU);
+    members.forEach((u, i) => {
+      u.slot = { a: (i / n) * TAU - Math.PI / 2 + (hash(u.id, 3) - 0.5) * 0.9 * (TAU / n), R: R + (hash(u.id, 4) - 0.5) * 50 };
+    });
+  }
 }
 
 // A sworn Vampire's turn: true if he has spent it, false if he is free to fight whoever it is he has.
-// They are his retinue, not a parade: each keeps within a leash of his own (some fairly close, some well off, a hundred and more away),
+// They are his retinue, not a parade: each has a place of his own on a rough ring round him, a little off the true circle,
 // and when he moves off they trail after him, hurrying if they have fallen behind; they stand about at their ease between,
 // facing the way he does. Anyone who comes near him they fall on, however they like, and then come back.
 export function guard(world, u, dt) {
@@ -193,18 +210,18 @@ export function guard(world, u, dt) {
     u.target = best;
   }
   if (u.target && kd < 260) return false;
-  const leash = 100 + (u.id % 7) * 18;
-  if (kd > leash) u.following = true;
-  else if (kd < leash * 0.8) u.following = false;
+  if (!u.slot) return false;
+  // (the place for him is on the ring, and a little way off it is near enough: he only sets off when he is well away from it)
+  const sx = clamp(k.x + Math.cos(u.slot.a) * u.slot.R, 12, world.w - 12);
+  const sy = clamp(k.y + Math.sin(u.slot.a) * u.slot.R * 0.7, 24, world.h - 14);
+  const off = Math.hypot(sx - u.x, sy - u.y);
+  if (off > 40) u.following = true;
+  else if (off < 12) u.following = false;
   if (u.following) {
-    // (to a place of his own beside the king, so that they do not all pile onto one spot)
-    const a = u.id * 2.4;
-    const sx = clamp(k.x + Math.cos(a) * leash * 0.85, 12, world.w - 12);
-    const sy = clamp(k.y + Math.sin(a) * leash * 0.55, 24, world.h - 14);
     const dx = sx - u.x;
     const dy = sy - u.y;
     const d = Math.hypot(dx, dy) || 1;
-    const sp = u.def.speed * u.speedMul * (kd > leash * 2 ? 1.6 : 1.1);
+    const sp = u.def.speed * u.speedMul * (off > 120 ? 1.6 : 1.1);
     u.x += (dx / d) * sp * dt;
     u.y += (dy / d) * sp * dt;
     u.moving = true;
