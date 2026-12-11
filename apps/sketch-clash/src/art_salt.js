@@ -1,5 +1,5 @@
-import { TAU } from './config.js?v=402';
-import { bigEyes } from './art_units.js?v=402';
+import { TAU } from './config.js?v=405';
+import { bigEyes } from './art_units.js?v=405';
 
 // Captain Saltbeard, a ghost pirate, and his deckhands: pale sea-green eggs. He wears a tricorn hat, an eyepatch and a great
 // salt-white beard with barnacles in it, and a dripping navy coat with gold buttons. Drawn side-on like every other egg.
@@ -36,42 +36,112 @@ function eggBody(g, top, bot) {
   g.stroke();
 }
 
-// the tricorn: crown peaking, brim turned up on both sides, gold along its edge, a small white anchor on the front
+// a captain's hat: a big bicorne. A crescent brim swept up to a point on each side, a tall dome of a crown rising out of it,
+// braid along the edges, an anchor badge on the front and a long plume curling off one side
 export function drawTricorn(g, cx) {
   g.save();
-  g.translate(cx, -12);
-  g.rotate(-0.06);
+  g.translate(cx, -15);
+  g.rotate(-0.05);
   g.lineJoin = 'round';
   g.lineCap = 'round';
+  // the plume, behind the hat: a long feather sweeping up and over, with its quill and barbs
+  const feather = () => {
+    g.beginPath();
+    g.moveTo(24, -8);
+    g.quadraticCurveTo(42, -10, 40, -29);
+    g.quadraticCurveTo(44, -19, 33, -13);
+    g.quadraticCurveTo(30, -11, 22, -4);
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = SALT.glow;
+  g.shadowBlur = 7;
+  feather();
+  g.fillStyle = 'rgba(150, 255, 120, 0.85)';
+  g.fill();
+  g.restore();
+  feather();
+  g.strokeStyle = LINE;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.strokeStyle = SALT.pale;
+  g.lineWidth = 0.9;
   g.beginPath();
-  g.moveTo(-23, 1);
-  g.quadraticCurveTo(-22, -12, -11, -12.4);
-  g.quadraticCurveTo(0, -22.4, 11, -12.4);
-  g.quadraticCurveTo(22, -12, 23, 1);
-  g.quadraticCurveTo(0, 7, -23, 1);
+  g.moveTo(23, -7);
+  g.quadraticCurveTo(38, -10, 40, -26);
+  for (const [x0, y0, x1, y1] of [[30, -9, 32, -13], [35, -11, 38, -15], [38, -17, 41, -20], [28, -7, 29, -2], [34, -10, 37, -4]]) {
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+  }
+  g.stroke();
+  // the crown: a tall dome
+  g.save();
+  g.shadowColor = SALT.glow;
+  g.shadowBlur = 6;
+  g.beginPath();
+  g.moveTo(-18, -2);
+  g.quadraticCurveTo(-19, -20, 0, -23);
+  g.quadraticCurveTo(19, -20, 18, -2);
   g.closePath();
   g.fillStyle = SALT.hat;
   g.fill();
+  g.restore();
   g.strokeStyle = LINE;
-  g.lineWidth = 1.6;
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(-18, -2);
+  g.quadraticCurveTo(-19, -20, 0, -23);
+  g.quadraticCurveTo(19, -20, 18, -2);
   g.stroke();
-  // the gold edge along the brim
+  // the brim: a crescent, both ends swept up to points
+  g.save();
+  g.shadowColor = SALT.glow;
+  g.shadowBlur = 6;
+  g.beginPath();
+  g.moveTo(-33, -10);
+  g.quadraticCurveTo(-26, 7, 0, 7);
+  g.quadraticCurveTo(26, 7, 33, -10);
+  g.quadraticCurveTo(26, -1, 0, -1);
+  g.quadraticCurveTo(-26, -1, -33, -10);
+  g.closePath();
+  g.fillStyle = 'rgba(52, 168, 76, 0.94)';
+  g.fill();
+  g.restore();
+  g.strokeStyle = LINE;
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(-33, -10);
+  g.quadraticCurveTo(-26, 7, 0, 7);
+  g.quadraticCurveTo(26, 7, 33, -10);
+  g.quadraticCurveTo(26, -1, 0, -1);
+  g.quadraticCurveTo(-26, -1, -33, -10);
+  g.closePath();
+  g.stroke();
+  // lime braid along the edge of the brim
   g.strokeStyle = SALT.gold;
-  g.lineWidth = 1.8;
+  g.lineWidth = 1.6;
   g.beginPath();
-  g.moveTo(-22.4, 1.2);
-  g.quadraticCurveTo(0, 6.6, 22.4, 1.2);
+  g.moveTo(-31.4, -9);
+  g.quadraticCurveTo(-25, 5, 0, 5);
+  g.quadraticCurveTo(25, 5, 31.4, -9);
   g.stroke();
-  // a little white anchor
-  g.strokeStyle = SALT.pale;
-  g.lineWidth = 1.2;
+  // the badge: a round plate with an anchor on it
   g.beginPath();
-  g.moveTo(0, -12.4);
-  g.lineTo(0, -4);
-  g.moveTo(-2.4, -10.4);
-  g.lineTo(2.4, -10.4);
-  g.moveTo(-3.2, -6.4);
-  g.quadraticCurveTo(0, -2.4, 3.2, -6.4);
+  g.arc(0, -12, 6.4, 0, TAU);
+  g.fillStyle = 'rgba(36, 140, 62, 0.97)';
+  g.fill();
+  g.strokeStyle = SALT.gold;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.strokeStyle = SALT.pale;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(0, -16);
+  g.lineTo(0, -8.6);
+  g.moveTo(-2.4, -14);
+  g.lineTo(2.4, -14);
+  g.moveTo(-3.2, -10.6);
+  g.quadraticCurveTo(0, -7.4, 3.2, -10.6);
   g.stroke();
   g.restore();
 }
@@ -127,6 +197,34 @@ export function drawSaltBody(g, front, gz) {
     g.arc(cx + dx, 19.4, 1.5, 0, TAU);
     g.fillStyle = SALT.gold;
     g.fill();
+  }
+  // epaulettes: a fringed lime pad on each shoulder, with a gold edge
+  for (const side of [-1, 1]) {
+    const ex = cx + side * 19.4;
+    g.save();
+    g.translate(ex, 5.6);
+    g.rotate(side * 0.5);
+    for (let i = -2; i <= 2; i++) {
+      g.strokeStyle = SALT.gold;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(i * 1.8, 2);
+      g.lineTo(i * 1.9, 6.4);
+      g.stroke();
+    }
+    g.beginPath();
+    g.ellipse(0, 0, 5.4, 3, 0, 0, TAU);
+    g.fillStyle = 'rgba(40, 150, 64, 0.95)';
+    g.fill();
+    g.strokeStyle = LINE;
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.strokeStyle = SALT.gold;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.ellipse(0, 0, 3.4, 1.7, 0, 0, TAU);
+    g.stroke();
+    g.restore();
   }
   // water running off him
   drip(g, cx - 12, 24.4, 1);
@@ -289,6 +387,23 @@ export function drawSaltCutlass(g) {
   g.roundRect(-1.8, -1.4, 3.6, 8, 1.4);
   g.fill();
   g.stroke();
+  // a knuckle guard curving down from the cross-piece, and a bright gem in the pommel
+  g.strokeStyle = LINE;
+  g.lineWidth = 3.2;
+  g.beginPath();
+  g.moveTo(-6, -3);
+  g.quadraticCurveTo(-8.4, 5, -1.2, 7);
+  g.stroke();
+  g.strokeStyle = SALT.gold;
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 8, 2.3, 0, TAU);
+  g.fillStyle = '#c4ff78';
+  g.fill();
+  g.strokeStyle = LINE;
+  g.lineWidth = 1;
+  g.stroke();
 }
 
 // an anchor, small, the ring at the top at the origin
@@ -398,7 +513,7 @@ export function drawDeckSword(g) {
 
 // What Saltbeard drops: his tricorn, on the ground. And the deckhand's bandana
 export function saltDrop(g) {
-  g.scale(0.62, 0.62);
+  g.scale(0.5, 0.5);
   g.translate(0, 14);
   drawTricorn(g, 0);
 }

@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=402';
-import { makeLayer, rr, OUT } from './sprites.js?v=402';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=402';
-import { drawOrb } from './gravity.js?v=402';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=402';
+import { TAU, K } from './config.js?v=405';
+import { makeLayer, rr, OUT } from './sprites.js?v=405';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=405';
+import { drawOrb } from './gravity.js?v=405';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=405';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2221,10 +2221,10 @@ export function buildEggArt() {
     saltbeard: {
       feet: feetSet('#2fa04a'),
       // (room above for his hat, and to the sides for his beard)
-      torso: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
-      torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
-      torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, gz))),
-      cutlass: makeLayer(-10, -44, 10, 10, drawSaltCutlass),
+      torso: makeLayer(-56, -54, 56, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
+      torsoAngry: makeLayer(-56, -54, 56, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
+      torsoSide: GAZE3.map((gz) => makeLayer(-56, -54, 56, 36, (g) => drawSaltBody(g, false, gz))),
+      cutlass: makeLayer(-12, -44, 12, 14, drawSaltCutlass),
       anchor: makeLayer(-12, -8, 12, 22, drawSaltAnchor),
     },
     deckhand: {
