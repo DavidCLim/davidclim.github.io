@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=377';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=377';
-import { buildCreatureArt } from './creatures.js?v=377';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=377';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=377';
-import { drawWellUnit } from './gravity.js?v=377';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=377';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=377';
-import { WaterLayer } from './water.js?v=377';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=377';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=377';
-import { Sfx } from './sfx.js?v=377';
-import { World } from './world.js?v=377';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=377';
-import { buildUnitArt, drawDrop } from './art_units.js?v=377';
-import { drawGibbonHatWorn } from './gibbon.js?v=377';
-import { drawGatorHatWorn } from './gator.js?v=377';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=377';
-import { drawRabbitUnit } from './magician.js?v=377';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=377';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, drawShortCircuit } from './draw_units.js?v=377';
+import { BESTIARY } from './bestiary.js?v=378';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=378';
+import { buildCreatureArt } from './creatures.js?v=378';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=378';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=378';
+import { drawWellUnit } from './gravity.js?v=378';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=378';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=378';
+import { WaterLayer } from './water.js?v=378';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=378';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=378';
+import { Sfx } from './sfx.js?v=378';
+import { World } from './world.js?v=378';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=378';
+import { buildUnitArt, drawDrop } from './art_units.js?v=378';
+import { drawGibbonHatWorn } from './gibbon.js?v=378';
+import { drawGatorHatWorn } from './gator.js?v=378';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=378';
+import { drawRabbitUnit } from './magician.js?v=378';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=378';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=378';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -730,6 +730,11 @@ function paintBeastPics() {
   if (beastPics) return;
   beastPics = {};
   const fine = withArtScale(10, () => ({ ...buildSprites(), ...buildUnitArt(), ...buildCreatureArt(), ...buildEggArt() }));
+  const king = document.createElement('canvas');
+  king.width = BEAST_PIC.w;
+  king.height = BEAST_PIC.h;
+  paintKingShadow(king, fine);
+  beastPics.king = king;
   for (const t of TABS) {
     for (const id of t.id === 'terrain' ? [] : t.items) {
       const c = document.createElement('canvas');
@@ -753,47 +758,6 @@ const beastRange = (id) => {
   return (BESTIARY[id] && BESTIARY[id].range) || (def.range > 0 ? Math.round(def.range) : 'Melee');
 };
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
-
-// The Secret section's one card: only a black shape, of a king with a high collar and a cape, like a vampire lord.
-function drawKingShadow(c) {
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
-  g.fillStyle = '#0d0c12';
-  // the tall collar of a vampire lord, standing out behind him on both sides
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(132 + side * 40, 134);
-    g.lineTo(132 + side * 92, 50);
-    g.lineTo(132 + side * 50, 98);
-    g.closePath();
-    g.fill();
-  }
-  // his feet
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.ellipse(132 + side * 20, 194, 15, 8, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  // and he is an egg, like everyone else
-  g.beginPath();
-  g.moveTo(132, 64);
-  g.bezierCurveTo(164, 64, 180, 104, 180, 138);
-  g.bezierCurveTo(180, 168, 158, 190, 132, 190);
-  g.bezierCurveTo(106, 190, 84, 168, 84, 138);
-  g.bezierCurveTo(84, 104, 100, 64, 132, 64);
-  g.fill();
-  // with a crown of five points on top
-  g.beginPath();
-  g.moveTo(110, 76);
-  g.lineTo(106, 40);
-  g.lineTo(120, 58);
-  g.lineTo(132, 30);
-  g.lineTo(144, 58);
-  g.lineTo(158, 40);
-  g.lineTo(154, 76);
-  g.closePath();
-  g.fill();
-}
 
 function buildBestiary() {
   paintBeastPics();
@@ -842,7 +806,7 @@ function buildBestiary() {
   const sc = document.createElement('canvas');
   sc.width = 264;
   sc.height = 216;
-  drawKingShadow(sc);
+  copyBeastPic('king', sc);
   const sl = document.createElement('span');
   sl.textContent = '???';
   const sh = document.createElement('small');
