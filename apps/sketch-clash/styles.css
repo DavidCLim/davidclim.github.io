@@ -110,6 +110,23 @@ canvas {
   cursor: pointer;
 }
 .icon-btn:hover { background: #f7f8fb; }
+/* a button with a word beside its icon (the Bestiary) */
+.icon-btn.wide {
+  width: auto;
+  padding: 0 12px 0 10px;
+  grid-auto-flow: column;
+  gap: 6px;
+  border-radius: 17px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3d46;
+}
+/* (where the title is close, only its book) */
+@media (max-width: 800px) {
+  .icon-btn.wide { width: 34px; padding: 0; border-radius: 50%; }
+  .icon-btn.wide span { display: none; }
+}
 .icon-btn[aria-pressed="true"] {
   background: #e9eef6;
   border-color: #9db0cc;
