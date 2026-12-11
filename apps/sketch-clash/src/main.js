@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=407';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode } from './config.js?v=407';
-import { buildCreatureArt } from './creatures.js?v=407';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=407';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=407';
-import { drawWellUnit } from './gravity.js?v=407';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=407';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=407';
-import { WaterLayer } from './water.js?v=407';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=407';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=407';
-import { Sfx } from './sfx.js?v=407';
-import { World } from './world.js?v=407';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=407';
-import { buildUnitArt, drawDrop } from './art_units.js?v=407';
-import { drawGibbonHatWorn } from './gibbon.js?v=407';
-import { drawGatorHatWorn } from './gator.js?v=407';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=407';
-import { drawRabbitUnit } from './magician.js?v=407';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=407';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=407';
+import { BESTIARY } from './bestiary.js?v=408';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=408';
+import { buildCreatureArt } from './creatures.js?v=408';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=408';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=408';
+import { drawWellUnit } from './gravity.js?v=408';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=408';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=408';
+import { WaterLayer } from './water.js?v=408';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=408';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=408';
+import { Sfx } from './sfx.js?v=408';
+import { World } from './world.js?v=408';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=408';
+import { buildUnitArt, drawDrop } from './art_units.js?v=408';
+import { drawGibbonHatWorn } from './gibbon.js?v=408';
+import { drawGatorHatWorn } from './gator.js?v=408';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=408';
+import { drawRabbitUnit } from './magician.js?v=408';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=408';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=408';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -823,10 +823,11 @@ const beastRange = (id) => {
 const KING_HINT = 'Something stirs when the creatures of the night outlast a giant of iron.';
 const SALT_HINT = 'Something rises from the deep when a battle is won beside the water.';
 // the secrets: who they are, and the name they go by in the Bestiary while still hidden
-const SECRET_CARDS = [
+const SECRET_CARDS_ALL = [
   { id: 'kingdracula', hidden: 'king', name: 'King Dracula', hint: KING_HINT, found: () => kingUnlocked() },
   { id: 'saltbeard', hidden: 'salt', name: 'Captain Saltbeard', hint: SALT_HINT, found: () => saltUnlocked() },
 ];
+const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => c.id !== 'saltbeard' || SALT_ON);
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 function buildBestiary() {
@@ -1344,7 +1345,7 @@ function checkKing(winner) {
 // still standing
 function checkSalt(winner) {
   const st = world.stats;
-  if (!winner || !st || !st.final || saltUnlocked()) return;
+  if (!SALT_ON || !winner || !st || !st.final || saltUnlocked()) return;
   if ((st.final[winner].grenadier || 0) < 1) return;
   if (!world.terrain.strokes.some((k) => k.kind === 'water')) return;
   let wet = 0;

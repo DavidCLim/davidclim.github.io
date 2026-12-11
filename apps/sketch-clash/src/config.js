@@ -1029,7 +1029,10 @@ const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
 };
-const SECRET_IDS = Object.keys(SECRET);
+// Captain Saltbeard is switched off (his code, art and attacks are all kept, in saltbeard.js and art_salt.js): set this to
+// true to bring him back as a secret.
+export const SALT_ON = false;
+const SECRET_IDS = Object.keys(SECRET).filter((id) => id !== 'saltbeard' || SALT_ON);
 function showSecrets() {
   SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);
   if (SECRETS_TAB.items.length) TABS[3] = SECRETS_TAB;
