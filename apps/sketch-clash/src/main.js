@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=396';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink, KING_CODE } from './config.js?v=396';
-import { buildCreatureArt } from './creatures.js?v=396';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=396';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=396';
-import { drawWellUnit } from './gravity.js?v=396';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=396';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=396';
-import { WaterLayer } from './water.js?v=396';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=396';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=396';
-import { Sfx } from './sfx.js?v=396';
-import { World } from './world.js?v=396';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=396';
-import { buildUnitArt, drawDrop } from './art_units.js?v=396';
-import { drawGibbonHatWorn } from './gibbon.js?v=396';
-import { drawGatorHatWorn } from './gator.js?v=396';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=396';
-import { drawRabbitUnit } from './magician.js?v=396';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=396';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=396';
+import { BESTIARY } from './bestiary.js?v=401';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode } from './config.js?v=401';
+import { buildCreatureArt } from './creatures.js?v=401';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=401';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=401';
+import { drawWellUnit } from './gravity.js?v=401';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=401';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=401';
+import { WaterLayer } from './water.js?v=401';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=401';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=401';
+import { Sfx } from './sfx.js?v=401';
+import { World } from './world.js?v=401';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=401';
+import { buildUnitArt, drawDrop } from './art_units.js?v=401';
+import { drawGibbonHatWorn } from './gibbon.js?v=401';
+import { drawGatorHatWorn } from './gator.js?v=401';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=401';
+import { drawRabbitUnit } from './magician.js?v=401';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=401';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=401';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -284,6 +284,7 @@ const LATTICE = {
   bard: [18, 15, true],
   vampire: [18, 15, true],
   kingdracula: [34, 28, true],
+  saltbeard: [34, 28, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
@@ -702,13 +703,15 @@ function openCode() {
 function submitCode() {
   const code = codeInput.value.trim().toLowerCase();
   if (!code) return;
-  if (code === KING_CODE) {
-    if (kingUnlocked()) {
+  const which = secretOfCode(code);
+  if (which) {
+    const card = SECRET_CARDS.find((c) => c.id === which);
+    if (card.found()) {
       codeStatus.style.color = '';
-      codeStatus.textContent = 'King Dracula is already yours.';
+      codeStatus.textContent = `${card.name} is already yours.`;
       return;
     }
-    openKing();
+    openSecret(which);
     codePanel.hidden = true;
     return;
   }
@@ -790,6 +793,11 @@ function paintBeastPics() {
   king.height = BEAST_PIC.h;
   paintKingShadow(king, fine);
   beastPics.king = king;
+  const salt = document.createElement('canvas');
+  salt.width = BEAST_PIC.w;
+  salt.height = BEAST_PIC.h;
+  paintKingShadow(salt, fine, 'saltbeard');
+  beastPics.salt = salt;
   for (const t of TABS) {
     for (const id of t.id === 'terrain' ? [] : t.items) {
       const c = document.createElement('canvas');
@@ -813,6 +821,12 @@ const beastRange = (id) => {
   return (BESTIARY[id] && BESTIARY[id].range) || (def.range > 0 ? Math.round(def.range) : 'Melee');
 };
 const KING_HINT = 'Something stirs when the creatures of the night outlast a giant of iron.';
+const SALT_HINT = 'Something rises from the deep when a battle is won beside the water.';
+// the secrets: who they are, and the name they go by in the Bestiary while still hidden
+const SECRET_CARDS = [
+  { id: 'kingdracula', hidden: 'king', name: 'King Dracula', hint: KING_HINT, found: () => kingUnlocked() },
+  { id: 'saltbeard', hidden: 'salt', name: 'Captain Saltbeard', hint: SALT_HINT, found: () => saltUnlocked() },
+];
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 function buildBestiary() {
@@ -847,31 +861,33 @@ function buildBestiary() {
     }
     bestiaryBody.append(head, grid);
   }
-  // a section of its own: a black shape until he has been found
-  const found = kingUnlocked();
+  // a section of its own: a black shape until each has been found
   const secretHead = document.createElement('h3');
   secretHead.className = 'bz-tab';
   const secretName = document.createElement('span');
   secretName.textContent = 'Secret';
   const secretCount = document.createElement('em');
-  secretCount.textContent = '1 unit';
+  secretCount.textContent = `${SECRET_CARDS.length} units`;
   secretHead.append(secretName, secretCount);
   const secretGrid = document.createElement('div');
   secretGrid.className = 'bz-grid';
-  const secret = document.createElement('button');
-  secret.type = 'button';
-  secret.className = 'bz-unit bz-secret';
-  secret.addEventListener('click', () => showBeast(found ? 'kingdracula' : 'king'));
-  const sc = document.createElement('canvas');
-  sc.width = 264;
-  sc.height = 216;
-  copyBeastPic(found ? 'kingdracula' : 'king', sc);
-  const sl = document.createElement('span');
-  sl.textContent = 'King Dracula';
-  const sh = document.createElement('small');
-  sh.textContent = found ? `${Math.round(SPECIES.kingdracula.def.hp)} HP` : '??? HP';
-  secret.append(sc, sl, sh);
-  secretGrid.append(secret);
+  for (const sc of SECRET_CARDS) {
+    const found = sc.found();
+    const secret = document.createElement('button');
+    secret.type = 'button';
+    secret.className = 'bz-unit bz-secret';
+    secret.addEventListener('click', () => showBeast(found ? sc.id : sc.hidden));
+    const cv = document.createElement('canvas');
+    cv.width = 264;
+    cv.height = 216;
+    copyBeastPic(found ? sc.id : sc.hidden, cv);
+    const sl = document.createElement('span');
+    sl.textContent = sc.name;
+    const sh = document.createElement('small');
+    sh.textContent = found ? `${Math.round(SPECIES[sc.id].def.hp)} HP` : '??? HP';
+    secret.append(cv, sl, sh);
+    secretGrid.append(secret);
+  }
   bestiaryBody.append(secretHead, secretGrid);
 }
 
@@ -906,7 +922,8 @@ function chip(text) {
 }
 function showBeast(id) {
   // the secret one, before he is found: nothing is known about him, so every number is ??? and there is only a hint
-  const secret = id === 'king';
+  const hiddenCard = SECRET_CARDS.find((c) => c.hidden === id);
+  const secret = !!hiddenCard;
   const def = secret ? { hp: '???', speed: '???' } : SPECIES[id].def;
   const info = secret ? { text: '', damage: '???' } : BESTIARY[id] || { text: '', damage: '' };
   const range = secret ? '???' : beastRange(id);
@@ -929,7 +946,7 @@ function showBeast(id) {
     chips.append(chip('???'));
     const hint = document.createElement('p');
     hint.className = 'bz-text bz-hint';
-    hint.textContent = KING_HINT;
+    hint.textContent = hiddenCard.hint;
     about.append(chips, subhead('Hint'), hint);
   } else {
     chips.append(chip(beastClass(id)), chip(range === 'Melee' ? 'Close combat' : 'Ranged'));
@@ -954,7 +971,7 @@ function showBeast(id) {
   dmg.append(dl, dv);
   stats.append(dmg);
   bestiaryDetail.append(top, subhead('Stats'), stats);
-  if (id === 'kingdracula') {
+  if (id === 'kingdracula' || id === 'saltbeard') {
     // he is remembered by this browser only: a link to open on another one
     const share = document.createElement('div');
     share.className = 'bz-share';
@@ -966,7 +983,7 @@ function showBeast(id) {
     copy.className = 'mp-btn';
     copy.textContent = 'Copy link';
     copy.addEventListener('click', async () => {
-      const link = kingLink();
+      const link = secretLink(id);
       try {
         await navigator.clipboard.writeText(link);
         copy.textContent = 'Copied!';
@@ -982,7 +999,7 @@ function showBeast(id) {
     share.append(subhead('Take him with you'), note, copy);
     bestiaryDetail.append(share);
   }
-  bestiaryTitle.textContent = secret ? 'King Dracula' : labelOf(id);
+  bestiaryTitle.textContent = secret ? hiddenCard.name : labelOf(id);
   bestiaryBody.hidden = true;
   bestiaryDetail.hidden = false;
   bestiaryBack.hidden = false;
@@ -1320,15 +1337,32 @@ function checkKing(winner) {
   if (!winner || !st || !st.final || kingUnlocked()) return;
   const loser = winner === 'red' ? 'blue' : 'red';
   if ((st.initial[winner].vampire || 0) >= 3 && (st.final[winner].vampire || 0) >= 1 && (st.initial[loser].mechazord || 0) >= 1) {
-    openKing();
+    openSecret('kingdracula');
   }
 }
+// The other secret: a team battle won with water painted on the field, three of the winners in or beside it, and a Grenadier
+// still standing
+function checkSalt(winner) {
+  const st = world.stats;
+  if (!winner || !st || !st.final || saltUnlocked()) return;
+  if ((st.final[winner].grenadier || 0) < 1) return;
+  if (!world.terrain.strokes.some((k) => k.kind === 'water')) return;
+  let wet = 0;
+  for (const u of world.units) {
+    if (u.dead || u.team !== winner || u.species === 'deckhand') continue;
+    if (world.terrain.near(u.x, u.y + FEET, 24, WATER)) wet++;
+  }
+  if (wet >= 3) openSecret('saltbeard');
+}
 // he is let in: the Secrets tab replaces Beasts, and a note says so
-function openKing() {
-  unlockKing();
+function openSecret(id) {
+  unlockSecret(id);
   buildTabs();
   beastPics = null; // (so the Bestiary draws him in colour next time)
   const toast = $('secret-toast');
+  const b = document.createElement('b');
+  b.textContent = 'Secret unlocked!';
+  toast.replaceChildren(b, ` ${SECRET_CARDS.find((c) => c.id === id).name} is now in the Secrets tab`);
   toast.hidden = false;
   setTimeout(() => {
     toast.hidden = true;
@@ -1349,6 +1383,7 @@ function syncUi() {
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
     overWinner = winner;
     checkKing(winner);
+    checkSalt(winner);
     banner.className = `banner ${winner || ''}`;
     banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
     result.hidden = false;
@@ -1899,6 +1934,8 @@ const HALO_BOXES = {
   soldier: { half: 32, up: 30, down: 32 },
   vampire: { half: 38, up: 56, down: 37 },
   kingdracula: { half: 62, up: 90, down: 52 },
+  saltbeard: { half: 52, up: 76, down: 50 },
+  deckhand: { half: 36, up: 50, down: 34 },
 };
 const HALO_COLOUR = MP_COLOURS;
 const haloPic = document.createElement('canvas');

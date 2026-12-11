@@ -614,6 +614,34 @@ export const KINGDRACULA = {
 
 };
 
+// Captain Saltbeard: a secret (see SECRETS_TAB). A ghost pirate, a big egg like King Dracula, with a cutlass that sweeps
+// everyone in front of him. His own tricks are in saltbeard.js: a broadside from a little cannon, an anchor on a chain that
+// drags the strongest one in, and deckhands called up out of the water. In water he is quicker and heals. A little stronger
+// than MechaZaur.
+export const SALTBEARD = {
+  kind: 'saltbeard', sight: 400, atkTime: 0.4, hp: 3900, radius: 7.6, sep: 11, speed: 50, size: 1.45, ring: 1.45, egg: true,
+  reach: 26, damage: 92, knock: 70, slam: { radius: 34, knock: 110 }, cooldownMin: 0.95, cooldownMax: 1.15,
+  faction: 'saltbeard', pivot: { x: 4 * K, y: 12 * K },
+  // in water: everyone else wades at half speed (swim 0.5); he is not slowed, and goes a little quicker than on land. He also
+  // heals (a share of his health each second)
+  swim: 1.2,
+  sea: { heal: 0.004 },
+  // the broadside. first / cooldown: seconds before the first and between; wind / after: getting the cannon out and putting
+  // it away; shells, gap: how many and how long between; range: how far off the crowd may be; scatter: how far each lands
+  // from the middle of it; fly: seconds in the air; radius, damage, knock: the splash; pool: the puddle it leaves (0 for none)
+  cannon: { first: 5, cooldown: [14, 17], wind: 0.9, after: 0.5, shells: 3, gap: 0.26, range: 340, scatter: 26, fly: 0.85, radius: 36, damage: 70, knock: 150, pool: 13 },
+  // the anchor. range: how far he throws it; min: no nearer than this; heavy: nothing with more health than this is dragged;
+  // pull: how fast, in px a second; stop: how near he brings them; damage; daze: seconds they see stars
+  anchor: { first: 3, cooldown: [8.5, 10.5], wind: 0.4, after: 0.3, range: 240, min: 70, heavy: 2000, pull: 460, stop: 34, damage: 48, daze: 0.55, fly: 0.18 },
+  // the deckhands. count: how many; most: how many he can have at once
+  crew: { first: 4, cooldown: [19, 23], wind: 0.7, after: 0.3, count: 3, most: 6 },
+};
+// his deckhands: little sailors who come up out of the water
+export const DECKHAND = {
+  kind: 'beast', sight: 380, atkTime: 0.3, faction: 'saltbeard', hp: 70, ...BODY, speed: 56, reach: 14, damage: 13, cooldownMin: 0.7, cooldownMax: 1,
+  egg: true, noDrop: true, pivot: { x: 4 * K, y: 12 * K },
+};
+
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
 // his tune sets a crowd of them dancing, so that they can't attack.
 export const BARD = {
@@ -963,6 +991,8 @@ export const SPECIES = {
   bard: { id: 'bard', label: 'Bard', def: BARD },
   vampire: { id: 'vampire', label: 'Vampire', def: VAMPIRE },
   kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
+  saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
+  deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
   gandalligator: { id: 'gandalligator', label: 'Gandalligator the Grey', def: GATOR },
@@ -984,25 +1014,35 @@ export const TABS = [
   { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];
-// The secret: win a team battle against a MechaZaur with a Vampire still standing (having started with three), and the Beasts tab (empty, and
-// greyed out until then) gives way to this one, with King Dracula in it. It is kept in the browser's storage.
-export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: ['kingdracula'] };
-// It is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
+// The secrets: each is won, or given by a code or a link, and kept by this browser. While none has been found the Beasts tab
+// (empty, and greyed out) is there; when one is, it gives way to this one, with whoever has been found in it.
+// King Dracula: win a team battle against a MechaZaur with a Vampire still standing (having started with three).
+// Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
+// still standing.
+export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
+// Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
-// browser or device, so for those there is a link (`?king=` and a code) that unlocks him when it is opened there.
-const KING_KEY = 'sketch-clash-king';
+// browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
 export const KING_CODE = 'night-ruler-7';
-export function kingUnlocked() {
-  return TABS[3].id === SECRETS_TAB.id;
+export const SALT_CODE = 'salty-sea-9';
+const SECRET = {
+  kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
+  saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
+};
+const SECRET_IDS = Object.keys(SECRET);
+function showSecrets() {
+  SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);
+  if (SECRETS_TAB.items.length) TABS[3] = SECRETS_TAB;
 }
-function keepKing() {
+function keepSecret(id) {
+  const key = SECRET[id].key;
   try {
-    localStorage.setItem(KING_KEY, '1');
+    localStorage.setItem(key, '1');
   } catch {
     // storage may be blocked
   }
   try {
-    document.cookie = `${KING_KEY}=1; max-age=${60 * 60 * 24 * 365 * 5}; path=/; SameSite=Lax`;
+    document.cookie = `${key}=1; max-age=${60 * 60 * 24 * 365 * 5}; path=/; SameSite=Lax`;
   } catch {
     // (nor cookies)
   }
@@ -1012,42 +1052,70 @@ function keepKing() {
     // (a request only)
   }
 }
-export function unlockKing() {
-  TABS[3] = SECRETS_TAB;
-  keepKing();
+export function secretFound(id) {
+  return SECRET[id].found;
 }
-export function kingLink() {
-  return `${location.origin}${location.pathname}?king=${KING_CODE}`;
+export function unlockSecret(id) {
+  SECRET[id].found = true;
+  keepSecret(id);
+  showSecrets();
 }
-(function loadKing() {
-  let found = false;
-  try {
-    found = localStorage.getItem(KING_KEY) === '1';
-  } catch {
-    // (not there)
-  }
-  try {
-    if (!found && document.cookie.split('; ').includes(`${KING_KEY}=1`)) found = true;
-  } catch {
-    // (nor there)
-  }
-  try {
-    // opened from a link made by someone who has him
-    const q = new URLSearchParams(location.search);
-    if (q.get('king') === KING_CODE) {
+export function secretLink(id) {
+  return `${location.origin}${location.pathname}?${SECRET[id].param}=${SECRET[id].code}`;
+}
+export const kingUnlocked = () => secretFound('kingdracula');
+export const unlockKing = () => unlockSecret('kingdracula');
+export const kingLink = () => secretLink('kingdracula');
+export const saltUnlocked = () => secretFound('saltbeard');
+export const unlockSalt = () => unlockSecret('saltbeard');
+export const saltLink = () => secretLink('saltbeard');
+// (a code typed into the Enter Code window: which secret it opens, if any)
+export function secretOfCode(code) {
+  return SECRET_IDS.find((id) => SECRET[id].code === code) || null;
+}
+(function loadSecrets() {
+  const q = (() => {
+    try {
+      return new URLSearchParams(location.search);
+    } catch {
+      return null;
+    }
+  })();
+  let linked = false;
+  for (const id of SECRET_IDS) {
+    const m = SECRET[id];
+    let found = false;
+    try {
+      found = localStorage.getItem(m.key) === '1';
+    } catch {
+      // (not there)
+    }
+    try {
+      if (!found && document.cookie.split('; ').includes(`${m.key}=1`)) found = true;
+    } catch {
+      // (nor there)
+    }
+    // opened from a link made by someone who has it
+    if (q && q.get(m.param) === m.code) {
       found = true;
-      q.delete('king');
+      q.delete(m.param);
+      linked = true;
+    }
+    if (found) {
+      m.found = true;
+      keepSecret(id); // (so that each of the two covers for the other)
+    }
+  }
+  if (linked) {
+    try {
       const rest = q.toString();
       history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+    } catch {
+      // (no link)
     }
-  } catch {
-    // (no link)
   }
-  if (found) {
-    TABS[3] = SECRETS_TAB;
-    keepKing(); // (so that each of the two covers for the other)
-  }
+  showSecrets();
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', ...TABS[3].items.filter((id) => id !== 'kingdracula'), 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', ...TABS[3].items.filter((id) => id !== 'kingdracula' && id !== 'saltbeard'), 'barrel', 'tree', 'tower'];

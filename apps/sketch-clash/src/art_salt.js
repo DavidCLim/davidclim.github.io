@@ -1,0 +1,401 @@
+import { TAU } from './config.js?v=401';
+import { OUT } from './sprites.js?v=401';
+import { eggBody, bigEyes } from './art_units.js?v=401';
+
+// Captain Saltbeard, a ghost pirate, and his deckhands: pale sea-green eggs. He wears a tricorn hat, an eyepatch and a great
+// salt-white beard with barnacles in it, and a dripping navy coat with gold buttons. Drawn side-on like every other egg.
+
+// (classic ghost green, and see-through: the fills carry some alpha so the ground shows faintly through him)
+const SALT = { skin: 'rgba(170, 255, 190, 0.8)', shade: 'rgba(48, 205, 112, 0.82)', coat: 'rgba(16, 104, 74, 0.9)', coatDark: 'rgba(8, 64, 48, 0.92)', gold: '#e8c24a', beard: 'rgba(240, 255, 246, 0.94)', beardShade: 'rgba(150, 236, 184, 0.94)', hat: '#0c2420', drip: 'rgba(120, 255, 176, 0.9)', nose: 'rgba(190, 255, 200, 0.95)', glow: 'rgba(80, 255, 150, 0.9)' };
+
+function drip(g, x, y, s = 1) {
+  g.beginPath();
+  g.moveTo(x, y - 3.2 * s);
+  g.quadraticCurveTo(x + 2.6 * s, y + 0.2 * s, x, y + 2.8 * s);
+  g.quadraticCurveTo(x - 2.6 * s, y + 0.2 * s, x, y - 3.2 * s);
+  g.closePath();
+  g.fillStyle = SALT.drip;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1;
+  g.stroke();
+}
+
+// the tricorn: crown peaking, brim turned up on both sides, gold along its edge, a small white anchor on the front
+export function drawTricorn(g, cx) {
+  g.save();
+  g.translate(cx, -12);
+  g.rotate(-0.06);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-23, 1);
+  g.quadraticCurveTo(-22, -12, -11, -12.4);
+  g.quadraticCurveTo(0, -22.4, 11, -12.4);
+  g.quadraticCurveTo(22, -12, 23, 1);
+  g.quadraticCurveTo(0, 7, -23, 1);
+  g.closePath();
+  g.fillStyle = SALT.hat;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.stroke();
+  // the gold edge along the brim
+  g.strokeStyle = SALT.gold;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(-22.4, 1.2);
+  g.quadraticCurveTo(0, 6.6, 22.4, 1.2);
+  g.stroke();
+  // a little white anchor
+  g.strokeStyle = '#f4f8f8';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(0, -12.4);
+  g.lineTo(0, -4);
+  g.moveTo(-2.4, -10.4);
+  g.lineTo(2.4, -10.4);
+  g.moveTo(-3.2, -6.4);
+  g.quadraticCurveTo(0, -2.4, 3.2, -6.4);
+  g.stroke();
+  g.restore();
+}
+
+// Captain Saltbeard
+export function drawSaltBody(g, front, gz) {
+  const cx = front ? 0 : 4.6;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // a soft green glow all round him
+  const aura = g.createRadialGradient(0, 2, 8, 0, 2, 36);
+  aura.addColorStop(0, 'rgba(90, 255, 160, 0.42)');
+  aura.addColorStop(1, 'rgba(90, 255, 160, 0)');
+  g.fillStyle = aura;
+  g.beginPath();
+  g.arc(0, 2, 36, 0, TAU);
+  g.fill();
+  g.save();
+  g.shadowColor = SALT.glow;
+  g.shadowBlur = 9;
+  eggBody(g, SALT.skin, SALT.shade);
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  // his coat, buttoned down the front from under the beard
+  g.fillStyle = SALT.coat;
+  g.beginPath();
+  g.moveTo(-26, 9);
+  g.quadraticCurveTo(cx, 13, 26, 9);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.strokeStyle = SALT.gold;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(-24, 10.6);
+  g.quadraticCurveTo(cx, 14.6, 24, 10.6);
+  g.stroke();
+  // a belt with a gold buckle
+  g.fillStyle = SALT.coatDark;
+  g.fillRect(-26, 18.4, 52, 3.4);
+  g.fillStyle = SALT.gold;
+  g.fillRect(cx - 3, 17.8, 6, 4.6);
+  g.restore();
+  for (const dx of [-5, 5]) {
+    g.beginPath();
+    g.arc(cx + dx, 19.4, 1.5, 0, TAU);
+    g.fillStyle = SALT.gold;
+    g.fill();
+  }
+  // water running off him
+  drip(g, cx - 12, 24.4, 1);
+  drip(g, cx + 1, 25.4, 0.8);
+  drip(g, cx + 13, 23.6, 0.9);
+  // a nose, over the beard
+  g.beginPath();
+  g.ellipse(cx + 0.6, -0.6, 3.4, 2.9, 0, 0, TAU);
+  g.fillStyle = SALT.nose;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.stroke();
+  // the beard: a great scalloped cloud over his chin and down his front, with barnacles in it
+  g.beginPath();
+  g.moveTo(cx - 17, 1.6);
+  g.quadraticCurveTo(cx - 19.6, 9.4, cx - 12, 13.4);
+  g.quadraticCurveTo(cx - 9, 19.2, cx - 3, 16);
+  g.quadraticCurveTo(cx + 1, 21.2, cx + 5, 16.4);
+  g.quadraticCurveTo(cx + 12, 19.2, cx + 13.4, 13);
+  g.quadraticCurveTo(cx + 20, 9, cx + 17, 1.6);
+  g.quadraticCurveTo(cx + 11, 6.2, cx + 5.4, 3.6);
+  g.quadraticCurveTo(cx, 5.4, cx - 5.4, 3.6);
+  g.quadraticCurveTo(cx - 11, 6.2, cx - 17, 1.6);
+  g.closePath();
+  const gr = g.createLinearGradient(0, 2, 0, 20);
+  gr.addColorStop(0, SALT.beard);
+  gr.addColorStop(1, SALT.beardShade);
+  g.fillStyle = gr;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  // the nose again, in front of his moustache, and the moustache's curl
+  g.beginPath();
+  g.ellipse(cx + 0.6, 0.2, 3.4, 2.9, 0, 0, TAU);
+  g.fillStyle = SALT.nose;
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(160, 190, 190, 0.9)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(cx - 6, 8);
+  g.quadraticCurveTo(cx - 5.4, 11, cx - 7.4, 13);
+  g.moveTo(cx + 6.4, 8.4);
+  g.quadraticCurveTo(cx + 7, 11.4, cx + 9.2, 12.8);
+  g.stroke();
+  // barnacles: little grey cones with a dark mouth, stuck to his beard
+  for (const [bx, by, s] of [[cx - 10, 9.4, 1], [cx + 9.4, 7.6, 0.8], [cx - 1, 14, 0.9], [cx + 11.2, 12.2, 0.7]]) {
+    g.beginPath();
+    g.ellipse(bx, by, 2.6 * s, 2.1 * s, 0, 0, TAU);
+    g.fillStyle = '#b3c1c1';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 0.9;
+    g.stroke();
+    g.beginPath();
+    g.ellipse(bx, by - 0.2 * s, 1 * s, 0.7 * s, 0, 0, TAU);
+    g.fillStyle = '#2a3a3a';
+    g.fill();
+  }
+  // his eyes: one under a real leather patch, held by straps over his brow and round his head; thick white brows
+  const xs = [cx - 7.4, cx + 7.4];
+  bigEyes(g, xs, gz, -6.4, 4.2, 4.3, 1.4, 2.6);
+  // (the other eye burns a little green)
+  g.strokeStyle = 'rgba(110, 255, 170, 0.8)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.ellipse(xs[1], -6.4, 5.2, 5.3, 0, 0, TAU);
+  g.stroke();
+  const strap = (w, col) => {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(cx - 21, -7);
+    g.lineTo(xs[0] - 3, -8);
+    g.moveTo(xs[0] + 2, -10.4);
+    g.quadraticCurveTo(cx + 3, -14.8, cx + 20, -15.6);
+    g.stroke();
+  };
+  strap(3.4, OUT);
+  strap(1.8, '#2a2a33');
+  // the patch itself: a rounded leather piece, tipped a little, with a shine and a stitch
+  g.save();
+  g.translate(xs[0] - 0.4, -6.2);
+  g.rotate(-0.3);
+  g.beginPath();
+  g.ellipse(0, 0, 6.6, 5.6, 0, 0, TAU);
+  g.fillStyle = '#16171d';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.strokeStyle = 'rgba(190, 200, 215, 0.55)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.arc(0, 0, 4.2, Math.PI * 1.05, Math.PI * 1.65);
+  g.stroke();
+  g.strokeStyle = 'rgba(120, 130, 145, 0.7)';
+  g.lineWidth = 0.7;
+  g.setLineDash([1.2, 1.2]);
+  g.beginPath();
+  g.ellipse(0, 0, 5, 4.1, 0, 0.3, TAU - 0.3);
+  g.stroke();
+  g.restore();
+  // an old scar down through it
+  g.strokeStyle = 'rgba(225, 255, 235, 0.95)';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(xs[0] + 3.4, -14);
+  g.lineTo(xs[0] + 1.2, -7);
+  g.lineTo(xs[0] - 1.4, 0.6);
+  g.stroke();
+  // bushy white brow over the good eye
+  g.fillStyle = '#f2fff7';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.ellipse(xs[1] + 0.4, -12.8, 5.6, 2.2, -0.16, 0, TAU);
+  g.fill();
+  g.stroke();
+  drawTricorn(g, cx - 0.4);
+}
+
+// a curved cutlass, the grip at the origin, the blade straight up
+export function drawSaltCutlass(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the blade: a curve, thick at the base and tapering to a point
+  g.beginPath();
+  g.moveTo(-2, -3);
+  g.quadraticCurveTo(-5, -20, 4, -38);
+  g.quadraticCurveTo(5, -22, 2.6, -3);
+  g.closePath();
+  g.save();
+  g.shadowColor = SALT.glow;
+  g.shadowBlur = 7;
+  g.fillStyle = 'rgba(205, 255, 224, 0.92)';
+  g.fill();
+  g.restore();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-0.6, -6);
+  g.quadraticCurveTo(-2.4, -20, 2.4, -32);
+  g.stroke();
+  // the guard and the grip
+  g.fillStyle = SALT.gold;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.roundRect(-6, -4.6, 12, 3.4, 1.4);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#2f5b46';
+  g.beginPath();
+  g.roundRect(-1.8, -1.4, 3.6, 8, 1.4);
+  g.fill();
+  g.stroke();
+}
+
+// an anchor, small, the ring at the top at the origin
+export function drawSaltAnchor(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  const line = (wide, col) => {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.arc(0, -2, 2.2, 0, TAU);
+    g.moveTo(0, 0.2);
+    g.lineTo(0, 15);
+    g.moveTo(-4.4, 4);
+    g.lineTo(4.4, 4);
+    g.moveTo(-9, 9.6);
+    g.quadraticCurveTo(-8, 17, 0, 16.6);
+    g.quadraticCurveTo(8, 17, 9, 9.6);
+    g.stroke();
+  };
+  line(4.4, OUT);
+  line(2.4, '#8fdcb0');
+}
+
+// A deckhand: a smaller green-white egg in a striped shirt with a red bandana, grinning
+export function drawDeckBody(g, front, gz) {
+  const cx = front ? 0 : 4.6;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.save();
+  g.shadowColor = 'rgba(80, 255, 150, 0.8)';
+  g.shadowBlur = 6;
+  eggBody(g, 'rgba(180, 255, 200, 0.8)', 'rgba(60, 210, 120, 0.82)');
+  g.restore();
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = 'rgba(236, 255, 242, 0.92)';
+  g.fillRect(-26, 8, 52, 24);
+  g.fillStyle = 'rgba(20, 110, 80, 0.9)';
+  for (let i = 0; i < 4; i++) g.fillRect(-26, 10 + i * 6, 52, 2.8);
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-26, 8);
+  g.quadraticCurveTo(cx, 11, 26, 8);
+  g.stroke();
+  g.restore();
+  const xs = [cx - 7, cx + 7];
+  bigEyes(g, xs, gz, -4.4, 4.3, 4.4, 1.4, 2.6);
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.arc(cx + 0.4, 3.4, 3.8, Math.PI * 0.15, Math.PI * 0.85);
+  g.stroke();
+  // the bandana, tied at the side
+  g.beginPath();
+  g.moveTo(cx - 20, -8);
+  g.quadraticCurveTo(cx, -26, cx + 20, -8);
+  g.quadraticCurveTo(cx, -14, cx - 20, -8);
+  g.closePath();
+  g.fillStyle = '#d6382f';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(cx - 19, -11);
+  g.lineTo(cx - 28, -9);
+  g.lineTo(cx - 25, -16);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  for (const [dx, dy] of [[-8, -14], [0, -16.6], [8, -14]]) {
+    g.beginPath();
+    g.arc(cx + dx, dy, 1.1, 0, TAU);
+    g.fill();
+  }
+}
+
+// the little cutlass of a deckhand
+export function drawDeckSword(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-1.6, -2);
+  g.quadraticCurveTo(-3.4, -12, 2.4, -21);
+  g.quadraticCurveTo(3, -12, 1.8, -2);
+  g.closePath();
+  g.fillStyle = 'rgba(205, 255, 224, 0.95)';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+  g.fillStyle = '#5b3b22';
+  g.beginPath();
+  g.roundRect(-3.4, -3, 7, 2.6, 1);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.roundRect(-1.2, -0.6, 2.4, 5, 1);
+  g.fill();
+  g.stroke();
+}
+
+// What Saltbeard drops: his tricorn, on the ground. And the deckhand's bandana
+export function saltDrop(g) {
+  g.scale(0.62, 0.62);
+  g.translate(0, 14);
+  drawTricorn(g, 0);
+}
+export function deckDrop(g) {
+  g.beginPath();
+  g.moveTo(-9, -3);
+  g.quadraticCurveTo(0, -11, 9, -3);
+  g.quadraticCurveTo(0, -1, -9, -3);
+  g.closePath();
+  g.fillStyle = '#d6382f';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.stroke();
+}

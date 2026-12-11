@@ -1,7 +1,8 @@
-import { TAU, K } from './config.js?v=396';
-import { makeLayer, rr, OUT } from './sprites.js?v=396';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=396';
-import { drawOrb } from './gravity.js?v=396';
+import { TAU, K } from './config.js?v=401';
+import { makeLayer, rr, OUT } from './sprites.js?v=401';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=401';
+import { drawOrb } from './gravity.js?v=401';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=401';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2021,6 +2022,8 @@ export function drawVampHairWorn(g) {
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 export const EGG_DROPS = {
+  saltbeard: saltDrop,
+  deckhand: deckDrop,
   kingdracula(g) {
     // the crown from his head
     g.scale(0.8, 0.8);
@@ -2120,6 +2123,8 @@ const GHOSTS = {
   bard: ['#fff5e2', '#f2dcb2', () => {}],
   vampire: ['#f3effc', '#d4cbec', () => {}],
   kingdracula: ['#f3effc', '#d4cbec', () => {}],
+  saltbeard: ['#e8f8f6', '#bfe2de', () => {}],
+  deckhand: ['#e8f8f6', '#bfe2de', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -2212,6 +2217,20 @@ export function buildEggArt() {
       bite: makeLayer(-42, -48, 42, 36, (g) => drawKingBody(g, false, GAZE3[0], 'bite')),
       wings: makeLayer(-44, -40, 44, 14, drawKingWings),
       scepter: makeLayer(-10, -60, 10, 24, drawKingScepter),
+    },
+    saltbeard: {
+      feet: feetSet('#1c2a40'),
+      // (room above for his hat, and to the sides for his beard)
+      torso: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
+      torsoAngry: makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, GAZE3[0])),
+      torsoSide: GAZE3.map((gz) => makeLayer(-44, -52, 44, 36, (g) => drawSaltBody(g, false, gz))),
+      cutlass: makeLayer(-10, -44, 10, 10, drawSaltCutlass),
+      anchor: makeLayer(-12, -8, 12, 22, drawSaltAnchor),
+    },
+    deckhand: {
+      feet: feetSet('#2b2a33'),
+      ...eggSet(drawDeckBody),
+      sword: makeLayer(-6, -24, 6, 8, drawDeckSword),
     },
     druid: {
       feet: feetSet('#2c170a'),
