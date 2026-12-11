@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=381';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=381';
-import { buildCreatureArt } from './creatures.js?v=381';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=381';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=381';
-import { drawWellUnit } from './gravity.js?v=381';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=381';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=381';
-import { WaterLayer } from './water.js?v=381';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=381';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=381';
-import { Sfx } from './sfx.js?v=381';
-import { World } from './world.js?v=381';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=381';
-import { buildUnitArt, drawDrop } from './art_units.js?v=381';
-import { drawGibbonHatWorn } from './gibbon.js?v=381';
-import { drawGatorHatWorn } from './gator.js?v=381';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=381';
-import { drawRabbitUnit } from './magician.js?v=381';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=381';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=381';
+import { BESTIARY } from './bestiary.js?v=383';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME } from './config.js?v=383';
+import { buildCreatureArt } from './creatures.js?v=383';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=383';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=383';
+import { drawWellUnit } from './gravity.js?v=383';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=383';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=383';
+import { WaterLayer } from './water.js?v=383';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=383';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=383';
+import { Sfx } from './sfx.js?v=383';
+import { World } from './world.js?v=383';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=383';
+import { buildUnitArt, drawDrop } from './art_units.js?v=383';
+import { drawGibbonHatWorn } from './gibbon.js?v=383';
+import { drawGatorHatWorn } from './gator.js?v=383';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=383';
+import { drawRabbitUnit } from './magician.js?v=383';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=383';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=383';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -801,8 +801,10 @@ function buildBestiary() {
   secretHead.append(secretName, secretCount);
   const secretGrid = document.createElement('div');
   secretGrid.className = 'bz-grid';
-  const secret = document.createElement('div');
+  const secret = document.createElement('button');
+  secret.type = 'button';
   secret.className = 'bz-unit bz-secret';
+  secret.addEventListener('click', () => showBeast('king'));
   const sc = document.createElement('canvas');
   sc.width = 264;
   sc.height = 216;
@@ -818,6 +820,7 @@ function buildBestiary() {
 
 // one unit on its own: its picture and what sort it is, how it fights, and its numbers
 function statRow(label, value, fill) {
+  if (value === '???') fill = 0;
   const row = document.createElement('div');
   row.className = 'bz-stat';
   const l = document.createElement('b');
@@ -825,7 +828,7 @@ function statRow(label, value, fill) {
   const bar = document.createElement('span');
   bar.className = 'bz-bar';
   const f = document.createElement('i');
-  f.style.width = `${Math.round(Math.max(0.06, Math.min(1, fill)) * 100)}%`;
+  f.style.width = fill > 0 ? `${Math.round(Math.max(0.06, Math.min(1, fill)) * 100)}%` : '0';
   bar.append(f);
   const v = document.createElement('em');
   v.textContent = value;
@@ -845,9 +848,11 @@ function chip(text) {
   return s;
 }
 function showBeast(id) {
-  const def = SPECIES[id].def;
-  const info = BESTIARY[id] || { text: '', damage: '' };
-  const range = beastRange(id);
+  // the secret one: nothing is known about him yet, so every number is ??? and there is nothing to read
+  const secret = id === 'king';
+  const def = secret ? { hp: '???', speed: '???' } : SPECIES[id].def;
+  const info = secret ? { text: '', damage: '???' } : BESTIARY[id] || { text: '', damage: '' };
+  const range = secret ? '???' : beastRange(id);
   bestiaryDetail.textContent = '';
   const pic = document.createElement('div');
   pic.className = 'bz-pic';
@@ -861,18 +866,23 @@ function showBeast(id) {
   text.textContent = info.text;
   const chips = document.createElement('div');
   chips.className = 'bz-chips';
-  chips.append(chip(beastClass(id)), chip(range === 'Melee' ? 'Close combat' : 'Ranged'));
   const about = document.createElement('div');
   about.className = 'bz-about';
-  about.append(chips, subhead('How it fights'), text);
+  if (secret) {
+    chips.append(chip('???'));
+    about.append(chips);
+  } else {
+    chips.append(chip(beastClass(id)), chip(range === 'Melee' ? 'Close combat' : 'Ranged'));
+    about.append(chips, subhead('How it fights'), text);
+  }
   const top = document.createElement('div');
   top.className = 'bz-top';
   top.append(pic, about);
   const stats = document.createElement('div');
   stats.className = 'bz-stats';
   stats.append(
-    statRow('Health', Math.round(def.hp), Math.sqrt(def.hp / 3300)),
-    statRow('Speed', Math.round(def.speed), def.speed / 100),
+    statRow('Health', secret ? '???' : Math.round(def.hp), secret ? 0 : Math.sqrt(def.hp / 3300)),
+    statRow('Speed', secret ? '???' : Math.round(def.speed), secret ? 0 : def.speed / 100),
     statRow('Range', range, typeof range === 'number' ? range / 520 : 0.06)
   );
   const dmg = document.createElement('div');
@@ -884,7 +894,7 @@ function showBeast(id) {
   dmg.append(dl, dv);
   stats.append(dmg);
   bestiaryDetail.append(top, subhead('Stats'), stats);
-  bestiaryTitle.textContent = labelOf(id);
+  bestiaryTitle.textContent = secret ? '???' : labelOf(id);
   bestiaryBody.hidden = true;
   bestiaryDetail.hidden = false;
   bestiaryBack.hidden = false;

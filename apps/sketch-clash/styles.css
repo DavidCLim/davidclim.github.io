@@ -1067,7 +1067,4 @@ canvas {
   .bz-stat { grid-template-columns: 70px 1fr 54px; gap: 8px; padding: 10px 12px; }
   .bz-damage { grid-template-columns: 70px 1fr; }
 }
-.bz-secret { cursor: default; }
-.bz-secret:hover { background: #ffffff; }
-.bz-secret:active { transform: none; box-shadow: 0 4px 0 #26232c; }
 .mp-round[hidden] { display: none; }
