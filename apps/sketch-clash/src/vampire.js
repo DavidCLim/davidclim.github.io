@@ -9,11 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=390';
-import { WALL, WATER } from './terrain.js?v=390';
-import { interrupt, tooHeavy } from './bubble.js?v=390';
-import { popLamp } from './genie.js?v=390';
-import { resetKingFx, stepKing, stepKingFx, drawKingGround, drawKingAir, guard, kingPuff } from './king.js?v=390';
+import { TAU, K, FEET } from './config.js?v=391';
+import { WALL, WATER } from './terrain.js?v=391';
+import { interrupt, tooHeavy } from './bubble.js?v=391';
+import { popLamp } from './genie.js?v=391';
+import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=391';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -511,7 +511,6 @@ function drawCarry(ctx, c) {
 
 // under everyone: the shadow of the one aloft, and where they are about to land
 export function drawVampireGround(ctx, world) {
-  drawKingGround(ctx, world);
   if (!world.vmCarries || !world.vmCarries.length) return;
   for (const c of world.vmCarries) {
     if (!c.taken || c.endAt !== null) continue;
