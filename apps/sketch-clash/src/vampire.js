@@ -9,11 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=389';
-import { WALL, WATER } from './terrain.js?v=389';
-import { interrupt, tooHeavy } from './bubble.js?v=389';
-import { popLamp } from './genie.js?v=389';
-import { resetKingFx, stepKing, stepKingFx, drawKingGround, drawKingAir, guard } from './king.js?v=389';
+import { TAU, K, FEET } from './config.js?v=390';
+import { WALL, WATER } from './terrain.js?v=390';
+import { interrupt, tooHeavy } from './bubble.js?v=390';
+import { popLamp } from './genie.js?v=390';
+import { resetKingFx, stepKing, stepKingFx, drawKingGround, drawKingAir, guard, kingPuff } from './king.js?v=390';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -107,6 +107,7 @@ function takeWing(world, u, o, swoop = false) {
   const bend = (swoop ? rand(10, 18) : rand(26, 48)) * (Math.random() < 0.5 ? -1 : 1);
   u.flight = { t: 0, burst: t.burst, fly: clamp(dist / m.speed, t.least, t.most), form: t.form, from: { x: u.x, y: u.y }, to, bend, after: o, bite: !!back, seed: rand(0, TAU) };
   u.buried = true; // (nothing can see them, aim at them or hurt them)
+  if (u.def.king) kingPuff(world, u.x, u.y - 6, true);
   u.kx = u.ky = 0;
   u.burn = u.poison = u.slow = 0;
   if (!swoop) u.batCd = rand(m.cooldown[0], m.cooldown[1]);
@@ -145,6 +146,7 @@ function winging(world, u, dt) {
   u.y = f.to.y;
   u.flight = null;
   u.buried = false;
+  if (u.def.king) kingPuff(world, f.to.x, f.to.y - 6, true);
   u.reform = 0.24;
   u.drainCd = Math.min(u.drainCd || 0, 0.08);
   const o = f.after;
@@ -230,6 +232,7 @@ function latch(world, u, o) {
   const shield = lerp(m.shield[0], m.shield[1], clamp((others - m.crowd[0]) / (m.crowd[1] - m.crowd[0]), 0, 1));
   u.sip = { o, t: 0, tick: m.every, face: o.facing || 1, heavy: !swoons, swoons, lift: 0, alone: !others, shield };
   world.vmDrinkers.push(u);
+  if (u.def.king) kingPuff(world, o.x, o.y - 8, false);
   if (!world.vmPale.includes(o)) world.vmPale.push(o);
   clasp(u);
   const neck = neckOf(u);

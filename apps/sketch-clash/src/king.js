@@ -6,9 +6,9 @@
 //                  his side), until he falls and they go back to what they were
 //   bat storm      he sends a great whirl of bats down on the thickest knot of them: a dark cyclone that drags them
 //                  into it and tears at them for a few seconds, and he drinks some of what it takes
-import { TAU, K, FEET } from './config.js?v=389';
-import { tooHeavy } from './bubble.js?v=389';
-import { drawBat } from './vampire.js?v=389';
+import { TAU, K, FEET } from './config.js?v=390';
+import { tooHeavy } from './bubble.js?v=390';
+import { drawBat } from './vampire.js?v=390';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -126,8 +126,25 @@ function fire(world, u, c) {
     }
   } else if (c.type === 'storm') {
     const o = c.aim && prey(c.aim) ? c.aim : null;
-    world.kdFx.push({ type: 'storm', owner: u, side: u.side, x: o ? o.x : c.x, y: o ? o.y : c.y, spec: sp, age: 0, life: sp.time, tick: 0.12, seed: rand(0, TAU), dir: Math.random() < 0.5 ? 1 : -1 });
-    if (world.sfx) world.sfx('whoosh', u.x);
+    // (the swarm first streams over from him to the spot, and only then does the storm itself begin)
+    world.kdFx.push({ type: 'storm', owner: u, side: u.side, x: o ? o.x : c.x, y: o ? o.y : c.y, from: { x: u.x, y: u.y - 22 }, spec: sp, age: 0, fly: 0.45, life: sp.time + 0.45, tick: 0.12, seed: rand(0, TAU), dir: Math.random() < 0.5 ? 1 : -1, marks: [] });
+    mistAt(world, u.x, u.y - 18, 5, 14);
+    if (world.sfx) {
+      world.sfx('whoosh', u.x);
+      world.sfx('magic', u.x);
+    }
+  }
+}
+
+// a puff of bats and a ring of red where he turns into a flock, lands, or sinks his fangs in (the Vampire has none of it)
+export function kingPuff(world, x, y, big) {
+  world.kdFx.push({ type: 'ring', x, y, age: 0, life: big ? 0.55 : 0.4, big });
+  mistAt(world, x, y + FEET * 0.5, big ? 7 : 3, big ? 16 : 8);
+  if (big) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + rand(-0.3, 0.3);
+      world.vmBits.push({ bat: true, x, y: y - 4, vx: Math.cos(a) * rand(50, 90), vy: Math.sin(a) * rand(30, 55) - 12, seed: rand(0, TAU), size: rand(0.5, 0.75), age: 0, life: rand(0.4, 0.65) });
+    }
   }
 }
 
@@ -258,7 +275,6 @@ export function stepKingFx(world, dt) {
     const sp = f.spec;
     const u = f.owner;
     if (f.type === 'nova') {
-      const r = sp.radius    } else if (f.type === 'nova') {
       const r = sp.radius * smooth(f.age / sp.speed);
       world.eachEnemyNear(f.side, f.x, f.y, r + 14, (p) => {
         if (f.hit.has(p) || !prey(p)) return;
@@ -278,37 +294,42 @@ export function stepKingFx(world, dt) {
       });
     } else if (f.type === 'storm') {
       if (u.dead) f.life = Math.min(f.life, f.age + 0.35);
-      f.tick -= dt;
-      const grown = smooth(f.age / 0.45);
-      if (f.tick <= 0 && f.age < f.life - 0.3) {
-        f.tick += sp.tick;
-        let hurt = 0;
-        const r = sp.radius * grown;
-        world.eachEnemyNear(f.side, f.x, f.y, r + 14, (p) => {
-          const dx = f.x - p.x;
-          const dy = f.y - p.y;
-          const far = Math.hypot(dx, dy);
-          if (!prey(p) || far > r + (p.def.radius || 6)) return;
-          const d = sp.damage * rand(0.9, 1.1);
-          // (a quiet kind of hurt: no white flash, or they would blink the whole time)
-          world.hurt(p, d, p.x, p.y, 'poison', u);
-          hurt += d;
-          if (!p.def.noKnock && !p.swept && !p.latched && !tooHeavy(p) && far > 6) {
-            p.kx += (dx / far) * sp.pull;
-            p.ky += (dy / far) * sp.pull * 0.7;
+      const lt = f.age - f.fly; // (time since the storm itself began)
+      if (lt > 0) {
+        f.tick -= dt;
+        const grown = smooth(lt / 0.5);
+        if (f.tick <= 0 && lt < sp.time - 0.3) {
+          f.tick += sp.tick;
+          let hurt = 0;
+          const r = sp.radius * grown;
+          world.eachEnemyNear(f.side, f.x, f.y, r + 14, (p) => {
+            const dx = f.x - p.x;
+            const dy = f.y - p.y;
+            const far = Math.hypot(dx, dy);
+            if (!prey(p) || far > r + (p.def.radius || 6)) return;
+            const d = sp.damage * rand(0.9, 1.1);
+            // (a quiet kind of hurt: no white flash, or they would blink the whole time)
+            world.hurt(p, d, p.x, p.y, 'poison', u);
+            hurt += d;
+            if (f.marks.length < 14 && !f.marks.some((m) => m.o === p && f.age - m.t0 < 0.3)) f.marks.push({ o: p, t0: f.age });
+            if (!p.def.noKnock && !p.swept && !p.latched && !tooHeavy(p) && far > 6) {
+              p.kx += (dx / far) * sp.pull;
+              p.ky += (dy / far) * sp.pull * 0.7;
+            }
+          });
+          if (hurt > 0) {
+            heal(u, hurt * sp.heal);
+            world.vmBits.push({ plus: true, x: u.x + rand(-7, 5), y: u.y - rand(10, 15), vx: rand(-5, 5), vy: -rand(14, 22), size: rand(1.8, 2.6), age: 0, life: rand(0.55, 0.8) });
           }
-        });
-        if (hurt > 0) {
-          heal(u, hurt * sp.heal);
-          world.vmBits.push({ plus: true, x: u.x + rand(-7, 5), y: u.y - rand(10, 15), vx: rand(-5, 5), vy: -rand(14, 22), size: rand(1.8, 2.6), age: 0, life: rand(0.55, 0.8) });
         }
-      }
-      // as it ends the bats break out of it
-      if (f.age > f.life - 0.3 && !f.burst) {
-        f.burst = true;
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * TAU + rand(-0.2, 0.2);
-          world.vmBits.push({ bat: true, x: f.x, y: f.y - 6, vx: Math.cos(a) * rand(60, 110), vy: Math.sin(a) * rand(30, 60) - 15, seed: rand(0, TAU), size: rand(0.55, 0.85), age: 0, life: rand(0.5, 0.8) });
+        f.marks = f.marks.filter((m) => f.age - m.t0 < 0.5);
+        // as it ends the bats break out of it
+        if (lt > sp.time - 0.3 && !f.burst) {
+          f.burst = true;
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * TAU + rand(-0.2, 0.2);
+            world.vmBits.push({ bat: true, x: f.x, y: f.y - 8, vx: Math.cos(a) * rand(60, 120), vy: Math.sin(a) * rand(30, 65) - 18, seed: rand(0, TAU), size: rand(0.55, 0.9), age: 0, life: rand(0.5, 0.85) });
+          }
         }
       }
     }
@@ -465,9 +486,19 @@ export function drawKingGround(ctx, world) {
         const len = R * 0.55 * smooth(w * 1.3 - i * 0.05);
         crack(ctx, gx, gy, { a, pts: [[len * 0.3, (hash(i, 1) - 0.5) * 6], [len * 0.55, (hash(i, 2) - 0.5) * 8], [len * 0.8, (hash(i, 3) - 0.5) * 8], [len, (hash(i, 4) - 0.5) * 6]] }, len, 0.7 * w);
       }
+      // rings closing in on him from where it will reach, one after another
+      ctx.strokeStyle = '#ff3a5c';
+      for (let j = 0; j < 3; j++) {
+        const p = (c.t * 0.9 + j / 3) % 1;
+        const rr = R * (1 - 0.92 * p);
+        ctx.globalAlpha = (0.15 + 0.5 * w) * Math.sin(p * Math.PI);
+        ctx.lineWidth = 1.4 + 1.6 * p;
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, rr, rr * 0.62, 0, 0, TAU);
+        ctx.stroke();
+      }
       // how far it will reach
       ctx.globalAlpha = 0.14 + 0.24 * w;
-      ctx.strokeStyle = '#ff2f52';
       ctx.lineWidth = 1.2;
       ctx.setLineDash([5, 5]);
       ctx.lineDashOffset = -c.t * 20;
@@ -496,20 +527,27 @@ export function drawKingGround(ctx, world) {
       for (const c of f.cracks) crack(ctx, f.x, gy, c, r, 0.9 * fade);
       sigil(ctx, f.x, gy, 58, f.seed + f.age * 3.2, 0.75 * fade);
     } else if (f.type === 'storm') {
-      const grown = smooth(f.age / 0.45) * clamp((f.life - f.age) / 0.35, 0, 1);
-      const r = f.spec.radius * grown;
+      const lt = f.age - f.fly;
       const gy = f.y + FEET + 1;
-      ctx.fillStyle = `rgba(30, 14, 50, ${0.42 * grown})`;
+      if (lt <= 0) {
+        // the spot, marked before the swarm gets there
+        sigil(ctx, f.x, gy, f.spec.radius * (1.4 - 0.4 * (f.age / f.fly)), -f.age * 5, 0.8);
+        continue;
+      }
+      const grown = smooth(lt / 0.5) * clamp((f.spec.time - lt) / 0.35, 0, 1);
+      const r = f.spec.radius * grown;
+      ctx.fillStyle = `rgba(30, 14, 50, ${0.5 * grown})`;
       ctx.beginPath();
-      ctx.ellipse(f.x, gy, r * 1.08, r * 0.62, 0, 0, TAU);
+      ctx.ellipse(f.x, gy, r * 1.12, r * 0.64, 0, 0, TAU);
       ctx.fill();
-      glow(ctx, f.x, gy, r * 1.1, '200, 20, 70', 0.2 * grown * (0.75 + 0.25 * Math.sin(f.age * 9)));
-      // blood-red streaks running round the ground
-      for (let i = 0; i < 5; i++) {
-        const a0 = f.seed + f.age * (4 + i * 0.5) * f.dir + (i * TAU) / 5;
-        ctx.strokeStyle = `rgba(${i % 2 ? '190, 30, 80' : '110, 40, 150'}, ${0.55 * grown})`;
+      glow(ctx, f.x, gy, r * 1.15, '200, 20, 70', 0.22 * grown * (0.75 + 0.25 * Math.sin(lt * 9)));
+      sigil(ctx, f.x, gy, r * 1.05, -lt * 3, 0.45 * grown);
+      // streaks of blood-red and violet running round the ground
+      for (let i = 0; i < 6; i++) {
+        const a0 = f.seed + lt * (4 + i * 0.5) * f.dir + (i * TAU) / 6;
+        ctx.strokeStyle = `rgba(${i % 2 ? '200, 30, 80' : '120, 50, 170'}, ${0.55 * grown})`;
         ctx.lineWidth = 1.5 + (i % 2);
-        const rr = r * (0.4 + i * 0.13);
+        const rr = r * (0.35 + i * 0.12);
         ctx.beginPath();
         ctx.ellipse(f.x, gy, rr, rr * 0.58, 0, a0, a0 + 1.4);
         ctx.stroke();
@@ -518,6 +556,107 @@ export function drawKingGround(ctx, world) {
   }
   ctx.globalAlpha = 1;
   ctx.restore();
+}
+
+// the funnel of the storm: a dark cone, and bats, a hundred and more, spiralling up it from the ground, wider the higher
+// they get, with a ring of them skimming the ground and trails behind the quickest
+const FUNNEL = 84;
+function tornado(ctx, f) {
+  const sp = f.spec;
+  const lt = f.age - f.fly;
+  if (lt <= 0) return;
+  const ends = clamp((lt - (sp.time - 0.35)) / 0.35, 0, 1);
+  const grow = smooth(lt / 0.5);
+  const grown = grow * (1 - ends);
+  const R = sp.radius * grow * (1 + 0.5 * ends);
+  const cy = f.y + FEET + 1;
+  const top = FUNNEL * grown;
+  // a dark funnel, built of soft discs stacked up from the foot (wider the higher), with a red heart
+  for (let i = 0; i < 9; i++) {
+    const p = i / 8;
+    const rr = R * (0.28 + 0.78 * p) * (1 + 0.06 * Math.sin(lt * 4 + i));
+    const yy = cy - top * p * 0.95;
+    const sway = Math.sin(lt * 3 * f.dir + i * 0.8) * 5 * p;
+    const g = ctx.createRadialGradient(f.x + sway, yy, 0, f.x + sway, yy, rr);
+    g.addColorStop(0, `rgba(36, 16, 58, ${0.34 * grown})`);
+    g.addColorStop(1, 'rgba(36, 16, 58, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(f.x + sway, yy, rr, rr * 0.5, 0, 0, TAU);
+    ctx.fill();
+  }
+  glow(ctx, f.x, cy - 10, R * 0.8, '255, 30, 80', 0.3 * grown * (0.7 + 0.3 * Math.sin(lt * 11)));
+  const flock = [];
+  const N = 200;
+  for (let i = 0; i < N; i++) {
+    const sd = hash(i, 1);
+    const speed = 0.32 + hash(i, 2) * 0.3;
+    const p = (lt * speed + sd) % 1;
+    const rad = R * (0.2 + 0.8 * p ** 1.15) * (0.75 + 0.25 * hash(i, 3));
+    const h = p * FUNNEL * (0.92 + 0.16 * hash(i, 4));
+    // (turning faster the nearer the middle and the lower down)
+    const wv = (2.6 + 3.4 * (1 - p)) * (0.8 + 0.4 * hash(i, 5)) * f.dir;
+    const a = f.seed + sd * TAU + lt * wv + p * 5 * f.dir;
+    const vis = Math.min(1, p * 7) * Math.min(1, (1 - p) * 6);
+    const size = (0.62 + 0.36 * hash(i, 6)) * (0.8 + 0.4 * p);
+    const beat = lt * 28 + i * 1.9;
+    if (i % 3 === 0) {
+      const a2 = a - wv * 0.05;
+      flock.push([f.x + Math.cos(a2) * rad, cy - h + Math.sin(a2) * rad * 0.42, size * 0.9, beat - 3, vis * 0.22]);
+    }
+    flock.push([f.x + Math.cos(a) * rad, cy - h + Math.sin(a) * rad * 0.42, size, beat, vis]);
+  }
+  for (let i = 0; i < 30; i++) {
+    const a = f.seed + i * 0.21 + lt * 5 * f.dir;
+    const rr = R * (0.95 + 0.1 * Math.sin(i * 1.7));
+    flock.push([f.x + Math.cos(a) * rr, cy - 2 - (i % 3) * 3 + Math.sin(a) * rr * 0.42, 0.6, lt * 30 + i * 2.3, 1]);
+  }
+  flock.sort((a, b) => a[1] - b[1]);
+  const show = Math.min(1, grown * 1.6 + ends * (1 - ends));
+  for (const [x, y, size, beat, a] of flock) {
+    ctx.globalAlpha = a * show;
+    drawBat(ctx, x, y, size, beat);
+  }
+  ctx.globalAlpha = 1;
+  // red lightning through it, holding its shape a little
+  if (grown > 0.5) {
+    const step = Math.floor(lt * 8);
+    for (let i = 0; i < 3; i++) {
+      const a = hash(step, i) * TAU;
+      const rr = R * (0.5 + hash(step, i + 5) * 0.5);
+      bolt(ctx, f.x + Math.cos(a) * rr * 0.5, cy - top * 0.95, f.x + Math.cos(a + 1.1) * rr * 0.3, cy - 4 + Math.sin(a) * rr * 0.2, step * 11 + i, 10, 0.8, 0.85 * grown);
+    }
+  }
+  // a swarm of bats worrying each one that it is biting
+  for (const m of f.marks) {
+    const o = m.o;
+    const q = (f.age - m.t0) / 0.5;
+    if (o.dead || q >= 1) continue;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + f.age * 14;
+      ctx.globalAlpha = 1 - q;
+      drawBat(ctx, o.x + Math.cos(a) * 9, o.y - 7 + Math.sin(a) * 4 - q * 5, 0.5, f.age * 30 + i * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// the swarm in flight from him to the spot: a long arc of bats, the head of it glowing
+function swarmFlight(ctx, f) {
+  const q = f.age / f.fly;
+  const arc = (qq) => ({ x: f.from.x + (f.x - f.from.x) * smooth(qq), y: f.from.y + (f.y - 6 - f.from.y) * smooth(qq) - Math.sin(qq * Math.PI) * 46 });
+  const head = arc(q);
+  glow(ctx, head.x, head.y, 30, '255, 40, 90', 0.55);
+  const flock = [];
+  for (let i = 0; i < 56; i++) {
+    const lag = (i / 56) * 0.42;
+    const qq = q - lag;
+    if (qq < 0) continue;
+    const pt = arc(qq);
+    flock.push([pt.x + Math.cos(i * 2.3 + f.age * 10) * (4 + lag * 34), pt.y + Math.sin(i * 1.7 + f.age * 12) * (3 + lag * 20), 0.5 + 0.2 * (i % 3), f.age * 30 + i * 1.7]);
+  }
+  flock.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, size, beat] of flock) drawBat(ctx, x, y, size, beat);
 }
 
 // over the units
@@ -535,6 +674,22 @@ export function drawKingAir(ctx, world) {
       const pulse = 0.8 + 0.2 * Math.sin(c.t * (14 + 10 * w));
       glow(ctx, u.x, u.y - 6 - 6 * w, 22 + 26 * w, '255, 50, 90', 0.7 * w * pulse);
       if (!c.fired) {
+        // pillars of red light going up from the sigil, all the way round him
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU + c.t * 1.2;
+          const rr = 14 + 40 * smooth(w);
+          const px = u.x + Math.cos(a) * rr;
+          const py = u.y + FEET + Math.sin(a) * rr * 0.4;
+          const h = (18 + 50 * w) * (0.6 + 0.4 * Math.sin(c.t * 8 + i * 1.3) ** 2);
+          const g = ctx.createLinearGradient(0, py - h, 0, py);
+          g.addColorStop(0, 'rgba(255, 60, 90, 0)');
+          g.addColorStop(1, `rgba(255, 70, 100, ${0.65 * w})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(px - 1.8, py - h, 3.6, h);
+        }
+        ctx.restore();
         // lightning drawn in from the sigil, six at a time, each holding its shape a little
         const step = Math.floor(c.t * 9);
         for (let i = 0; i < 6; i++) {
@@ -543,8 +698,8 @@ export function drawKingAir(ctx, world) {
           bolt(ctx, u.x + Math.cos(a) * rr, u.y + FEET + Math.sin(a) * rr * 0.4, u.x, u.y - 8, step * 7 + i, 8, 0.8, 0.85 * w);
         }
         // blood rising off the sigil and into him
-        for (let i = 0; i < 14; i++) {
-          const p = (c.t * 1.2 + i / 14) % 1;
+        for (let i = 0; i < 16; i++) {
+          const p = (c.t * 1.2 + i / 16) % 1;
           const a = i * 2.4 + p * 3.2;
           const rr = (50 - 44 * p) * (0.4 + w * 0.6);
           ctx.globalAlpha = Math.sin(p * Math.PI) * w;
@@ -556,26 +711,60 @@ export function drawKingAir(ctx, world) {
         ctx.globalAlpha = 1;
       }
     } else if (c.type === 'storm' && !c.fired) {
-      glow(ctx, u.x, u.y - 30, 24, '150, 60, 230', 0.5 * w);
-      for (let i = 0; i < 8; i++) {
-        const a = c.t * 7 + (i * TAU) / 8;
-        ctx.globalAlpha = w;
-        drawBat(ctx, u.x + Math.cos(a) * 16, u.y - 30 + Math.sin(a) * 4 - Math.sin(c.t * 9 + i) * 2, 0.5 + 0.08 * (i % 3), c.t * 28 + i * 2);
+      // bats pouring up out of his cape into a dark cloud over his head
+      const cx = u.x;
+      const cyy = u.y - 54 - 6 * w;
+      for (let i = 0; i < 6; i++) {
+        const dr = Math.sin(c.t * 1.3 + i * 1.7) * 6;
+        const g = ctx.createRadialGradient(cx + (i - 2.5) * 7 + dr, cyy + (i % 2) * 3, 0, cx + (i - 2.5) * 7 + dr, cyy + (i % 2) * 3, 16 + (i % 3) * 4);
+        g.addColorStop(0, `rgba(34, 16, 56, ${0.55 * w})`);
+        g.addColorStop(1, 'rgba(34, 16, 56, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx + (i - 2.5) * 7 + dr, cyy + (i % 2) * 3, 20, 0, TAU);
+        ctx.fill();
+      }
+      glow(ctx, cx, cyy, 30, '150, 40, 210', 0.45 * w);
+      const flock = [];
+      for (let i = 0; i < 34; i++) {
+        const p = (c.t * 1.15 + i / 34) % 1;
+        flock.push([cx + Math.sin(i * 2.1 + p * 7) * (4 + 22 * p), u.y - 6 - p * 48 - 6 * w * p, 0.45 + 0.2 * (i % 3), c.t * 30 + i * 2, Math.sin(p * Math.PI) * w]);
+      }
+      flock.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, size, beat, a] of flock) {
+        ctx.globalAlpha = a;
+        drawBat(ctx, x, y, size, beat);
       }
       ctx.globalAlpha = 1;
     }
   }
   for (const f of world.kdFx) {
-    if (f.type === 'nova') {
-      const cy = f.y + FEET + 1;    } else if (f.type === 'nova') {
+    if (f.type === 'ring') {
+      const q = f.age / f.life;
+      const r = (f.big ? 10 : 6) + (f.big ? 42 : 22) * smooth(q);
+      const gy = f.y + FEET * 0.6;
+      if (q < 0.4) glow(ctx, f.x, f.y - 2, (f.big ? 36 : 20) * (0.6 + q), '255, 190, 205', 0.8 * (1 - q / 0.4));
+      ctx.globalAlpha = 1 - q;
+      ctx.strokeStyle = '#ff4a6e';
+      ctx.lineWidth = 2.8 * (1 - q) + 0.6;
+      ctx.beginPath();
+      ctx.ellipse(f.x, gy, r, r * 0.5, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(f.x, gy, r * 0.97, r * 0.5 * 0.97, 0, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.type === 'nova') {
       const cy = f.y + FEET + 1;
       // the white flash of it going off
       if (f.age < 0.35) {
         const fq = f.age / 0.35;
-        glow(ctx, f.x, f.y - 6, 100 * (0.4 + fq), '255, 225, 232', 0.95 * (1 - fq));
+        glow(ctx, f.x, f.y - 6, 110 * (0.4 + fq), '255, 225, 232', 0.95 * (1 - fq));
       }
-      // two shock-rings, the second a little behind: a thin crimson band with a white edge, taller than the ground it sweeps
-      for (const [lag, wid] of [[0, 1], [0.1, 0.7]]) {
+      // three shock-rings, each a little behind the last: a thin crimson band with a white edge, taller than the ground it sweeps
+      for (const [lag, wid] of [[0, 1], [0.1, 0.7], [0.24, 0.45]]) {
         const rq = smooth((f.age - lag) / f.spec.speed);
         if (rq <= 0) continue;
         const rr = f.spec.radius * rq * (1 - lag * 0.4);
@@ -606,11 +795,29 @@ export function drawKingAir(ctx, world) {
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
+      // streaks racing out along the ground ahead of the wave
+      const sq = smooth(f.age / f.spec.speed);
+      const sfade = 1 - clamp((f.age - f.spec.speed) / 0.3, 0, 1);
+      if (sfade > 0.01) {
+        ctx.strokeStyle = '#ffd0da';
+        ctx.lineWidth = 1.1;
+        ctx.globalAlpha = 0.8 * sfade;
+        for (let i = 0; i < 22; i++) {
+          const a = (i / 22) * TAU + hash(i, 5) * 0.2;
+          const r1 = f.spec.radius * sq;
+          const r0 = r1 * (0.62 + 0.2 * hash(i, 6));
+          ctx.beginPath();
+          ctx.moveTo(f.x + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.62);
+          ctx.lineTo(f.x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.62);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       // a column of light where he stood, narrowing as it climbs, with a white core
       if (f.age < 0.7) {
         const lq = f.age / 0.7;
         const wd = 24 * (1 - lq * 0.7);
-        const h = 130 * smooth(Math.min(1, lq * 4)) * (1 - lq * 0.2);
+        const h = 140 * smooth(Math.min(1, lq * 4)) * (1 - lq * 0.2);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const col = ctx.createLinearGradient(0, cy - h, 0, cy);
@@ -622,7 +829,19 @@ export function drawKingAir(ctx, world) {
         ctx.fillRect(f.x - wd / 6, cy - h * 0.8, wd / 3, h * 0.8);
         ctx.restore();
       }
-      // chunks of the ground flung up
+      // embers lifting off the cracks for a while after, and chunks of the ground flung up
+      for (let i = 0; i < 18; i++) {
+        const t = f.age - 0.2 - hash(i, 7) * 0.5;
+        const life = 0.9 + hash(i, 8) * 0.6;
+        if (t < 0 || t > life) continue;
+        const a = hash(i, 9) * TAU;
+        const rr = f.spec.radius * (0.2 + 0.7 * hash(i, 10));
+        ctx.globalAlpha = Math.sin((t / life) * Math.PI) * 0.9;
+        ctx.fillStyle = i % 3 ? '#ff5a6e' : '#ffd0d8';
+        ctx.beginPath();
+        ctx.arc(f.x + Math.cos(a) * rr + Math.sin(t * 5 + i) * 3, cy + Math.sin(a) * rr * 0.62 - t * 34, 1.5, 0, TAU);
+        ctx.fill();
+      }
       for (const ch of f.chunks) {
         const t = f.age;
         if (t > 1) continue;
@@ -639,65 +858,8 @@ export function drawKingAir(ctx, world) {
       }
       ctx.globalAlpha = 1;
     } else if (f.type === 'storm') {
-      const ends = clamp((f.age - (f.life - 0.35)) / 0.35, 0, 1);
-      const grown = smooth(f.age / 0.45) * (1 - ends);
-      const R = f.spec.radius * grown * (1 + 0.5 * ends);
-      const cy = f.y + FEET + 1;
-      // a dark column from above, with a red heart
-      const top = 96 * grown;
-      const col = ctx.createLinearGradient(0, cy - top, 0, cy);
-      col.addColorStop(0, 'rgba(30, 14, 50, 0)');
-      col.addColorStop(1, `rgba(34, 16, 56, ${0.4 * grown})`);
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(f.x - R * 0.2, cy - top);
-      ctx.lineTo(f.x + R * 0.2, cy - top);
-      ctx.lineTo(f.x + R * 0.55, cy);
-      ctx.lineTo(f.x - R * 0.55, cy);
-      ctx.closePath();
-      ctx.fill();
-      glow(ctx, f.x, cy - 12, R * 0.9, '255, 30, 80', 0.3 * grown * (0.7 + 0.3 * Math.sin(f.age * 11)));
-      // the funnel's broken rings, turning as they go up
-      for (let i = 0; i < 7; i++) {
-        const h = i * 10;
-        const rr = R * (0.3 + i * 0.12) * (1 + 0.06 * Math.sin(f.age * 6 + i));
-        const a0 = f.seed + f.age * (3 + i * 0.5) * f.dir;
-        ctx.strokeStyle = `rgba(${i % 2 ? '150, 30, 90' : '60, 30, 110'}, ${0.55 * grown})`;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.ellipse(f.x, cy - h, rr, rr * 0.4, 0, a0, a0 + 4.2);
-        ctx.stroke();
-      }
-      // the bats, wheeling round it, with trails, the nearer ones in front
-      const flock = [];
-      for (let i = 0; i < 38; i++) {
-        const lane = ((i * 37) % 100) / 100;
-        const sp = (3.6 + (i % 5) * 0.5) * f.dir;
-        const h = (i % 7) * 6.5 + lane * 12 + Math.sin(f.age * 5 + i) * 3;
-        const a = f.seed + i * 0.74 + f.age * sp;
-        const rr = R * (0.3 + 0.7 * lane) * (0.55 + 0.045 * h);
-        for (let tr = 3; tr >= 1; tr--) {
-          const at = a - sp * tr * 0.035;
-          flock.push([f.x + Math.cos(at) * rr, cy - h + Math.sin(at) * rr * 0.45, 0.4 + 0.1 * (i % 3), f.age * 30 + i * 1.7, 0.16 * (4 - tr)]);
-        }
-        flock.push([f.x + Math.cos(a) * rr, cy - h + Math.sin(a) * rr * 0.45, 0.5 + 0.18 * (i % 3), f.age * 30 + i * 1.7, 1]);
-      }
-      flock.sort((a, b) => a[1] - b[1]);
-      const show = Math.min(1, grown * 1.4 + ends);
-      for (const [x, y, size, beat, a] of flock) {
-        ctx.globalAlpha = a * show * (1 - ends * 0.7);
-        drawBat(ctx, x, y, size, beat);
-      }
-      ctx.globalAlpha = 1;
-      // red lightning crackling through it, holding its shape a little
-      if (grown > 0.5) {
-        const step = Math.floor(f.age * 8);
-        for (let i = 0; i < 3; i++) {
-          const a = hash(step, i) * TAU;
-          const rr = R * (0.5 + hash(step, i + 5) * 0.5);
-          bolt(ctx, f.x + Math.cos(a) * rr * 0.4, cy - 52 + hash(step, i + 9) * 14, f.x + Math.cos(a + 1.1) * rr, cy - 4 + Math.sin(a) * rr * 0.4, step * 11 + i, 9, 0.8, 0.8 * grown);
-        }
-      }
+      if (f.age < f.fly) swarmFlight(ctx, f);
+      else tornado(ctx, f);
     }
   }
   ctx.restore();
