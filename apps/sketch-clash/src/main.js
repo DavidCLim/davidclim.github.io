@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=391';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink } from './config.js?v=391';
-import { buildCreatureArt } from './creatures.js?v=391';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=391';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=391';
-import { drawWellUnit } from './gravity.js?v=391';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=391';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=391';
-import { WaterLayer } from './water.js?v=391';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=391';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=391';
-import { Sfx } from './sfx.js?v=391';
-import { World } from './world.js?v=391';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=391';
-import { buildUnitArt, drawDrop } from './art_units.js?v=391';
-import { drawGibbonHatWorn } from './gibbon.js?v=391';
-import { drawGatorHatWorn } from './gator.js?v=391';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=391';
-import { drawRabbitUnit } from './magician.js?v=391';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=391';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=391';
+import { BESTIARY } from './bestiary.js?v=392';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, unlockKing, kingLink } from './config.js?v=392';
+import { buildCreatureArt } from './creatures.js?v=392';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=392';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=392';
+import { drawWellUnit } from './gravity.js?v=392';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=392';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=392';
+import { WaterLayer } from './water.js?v=392';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=392';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=392';
+import { Sfx } from './sfx.js?v=392';
+import { World } from './world.js?v=392';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=392';
+import { buildUnitArt, drawDrop } from './art_units.js?v=392';
+import { drawGibbonHatWorn } from './gibbon.js?v=392';
+import { drawGatorHatWorn } from './gator.js?v=392';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=392';
+import { drawRabbitUnit } from './magician.js?v=392';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=392';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=392';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -892,7 +892,7 @@ function showBeast(id) {
   const stats = document.createElement('div');
   stats.className = 'bz-stats';
   stats.append(
-    statRow('Health', secret ? '???' : Math.round(def.hp), secret ? 0 : Math.sqrt(def.hp / 3700)),
+    statRow('Health', secret ? '???' : Math.round(def.hp), secret ? 0 : Math.sqrt(def.hp / 3900)),
     statRow('Speed', secret ? '???' : Math.round(def.speed), secret ? 0 : def.speed / 100),
     statRow('Range', range, typeof range === 'number' ? range / 520 : 0.06)
   );
