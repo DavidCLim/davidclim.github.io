@@ -2,8 +2,8 @@
 // Trooper), drills down into the ground, tunnels there where nothing can touch him, and bursts up behind them, throwing
 // whoever is close onto their backs. Then he drills whoever is in front of him while the drill cools off, before he can
 // dig again. He can't tunnel under water.
-import { TAU, FEET } from './config.js?v=454';
-import { WATER, WALL } from './terrain.js?v=454';
+import { TAU, FEET } from './config.js?v=455';
+import { WATER, WALL } from './terrain.js?v=455';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
