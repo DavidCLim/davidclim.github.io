@@ -1122,3 +1122,22 @@ canvas {
 .mp-ask-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mp-ask-btn { padding: 8px 10px; font-size: 1.05rem; }
 @media (max-width: 680px) { .mp-ask { top: 130px; } }
+
+/* the Bestiary's sort bar */
+.bz-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.bz-sort[hidden] { display: none; }
+.bz-sort-lead { font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; color: #6a6d79; margin-right: 2px; }
+.bz-sort-btn {
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 12px 5px;
+  border: 3px solid #26232c;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #26232c;
+  cursor: pointer;
+}
+.bz-sort-btn:hover { background: #f7f8fb; }
+.bz-sort-btn[aria-pressed="true"] { background: #26232c; color: #ffffff; }

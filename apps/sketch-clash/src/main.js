@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=423';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=423';
-import { buildCreatureArt } from './creatures.js?v=423';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=423';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=423';
-import { drawWellUnit } from './gravity.js?v=423';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=423';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=423';
-import { WaterLayer } from './water.js?v=423';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=423';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=423';
-import { Sfx } from './sfx.js?v=423';
-import { World } from './world.js?v=423';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=423';
-import { buildUnitArt, drawDrop } from './art_units.js?v=423';
-import { drawGibbonHatWorn } from './gibbon.js?v=423';
-import { drawGatorHatWorn } from './gator.js?v=423';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=423';
-import { drawRabbitUnit } from './magician.js?v=423';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=423';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=423';
+import { BESTIARY } from './bestiary.js?v=425';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=425';
+import { buildCreatureArt } from './creatures.js?v=425';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=425';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=425';
+import { drawWellUnit } from './gravity.js?v=425';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=425';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=425';
+import { WaterLayer } from './water.js?v=425';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=425';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=425';
+import { Sfx } from './sfx.js?v=425';
+import { World } from './world.js?v=425';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=425';
+import { buildUnitArt, drawDrop } from './art_units.js?v=425';
+import { drawGibbonHatWorn } from './gibbon.js?v=425';
+import { drawGatorHatWorn } from './gator.js?v=425';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=425';
+import { drawRabbitUnit } from './magician.js?v=425';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=425';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=425';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -759,12 +759,28 @@ const FOREST_TREES = [
 const FOREST_REF = { w: 1710, top: 180, h: 820, trunk: 75 }; // (a crown sits about 75 px above its foot)
 
 function layTrees() {
-  FOREST_TREES.forEach(([cx, cy], i) => {
-    const x = (cx / FOREST_REF.w) * W;
-    const y = Math.min(0.985, (cy + FOREST_REF.trunk - FOREST_REF.top) / FOREST_REF.h) * H;
+  const T = world.terrain;
+  const placed = [];
+  const plant = (x, y, i) => {
     const p = world.addProp('tree', x, y);
     p.scenery = true; // (part of the map: not counted in the legend)
-    p.size = 0.94 + (((i * 37) % 13) / 13) * 0.16;
+    p.size = 0.92 + 0.2 * grassHash(i, 7);
+    placed.push([x, y]);
+  };
+  const base = FOREST_TREES.map(([cx, cy]) => [(cx / FOREST_REF.w) * W, Math.min(0.985, (cy + FOREST_REF.trunk - FOREST_REF.top) / FOREST_REF.h) * H]);
+  base.forEach(([x, y], i) => plant(x, y, i));
+  // much denser: more trees packed in round each one, always in the same places (never in the river)
+  base.forEach(([bx, by], i) => {
+    for (let k = 0; k < 4; k++) {
+      const a = grassHash(i, k + 1) * TAU;
+      const d = 13 + grassHash(k + 3, i) * 30;
+      const x = bx + Math.cos(a) * d;
+      const y = by + Math.sin(a) * d * 0.85;
+      if (x < 3 || x > W - 3 || y < H * 0.08 || y > H * 0.985) continue;
+      if (T.near(x, y, 13, WATER)) continue;
+      if (placed.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 12 * 12)) continue;
+      plant(x, y, i * 7 + k + 100);
+    }
   });
 }
 
@@ -1040,38 +1056,107 @@ const SECRET_CARDS_ALL = [
 const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => c.id !== 'saltbeard' || SALT_ON);
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
+// how the list can be put in order: by type (the groups the toolbar has), A to Z, or by a number (a second tap on the same one turns it round)
+const SORTS = [
+  { id: 'type', label: 'Type' },
+  { id: 'az', label: 'A–Z', flat: true, title: 'A to Z', by: (id) => labelOf(id) },
+  { id: 'health', label: 'Health', flat: true, title: 'Health', by: (id) => SPECIES[id].def.hp },
+  { id: 'speed', label: 'Speed', flat: true, title: 'Speed', by: (id) => SPECIES[id].def.speed },
+  { id: 'range', label: 'Range', flat: true, title: 'Range', by: (id) => (typeof beastRange(id) === 'number' ? beastRange(id) : 0) },
+  { id: 'style', label: 'Melee / Ranged' },
+];
+let bestiarySort = 'type';
+let bestiaryFlip = false; // (the other way round)
+const bestiarySortBox = $('bestiary-sort');
+
+function buildSortBar() {
+  bestiarySortBox.textContent = '';
+  const lead = document.createElement('span');
+  lead.className = 'bz-sort-lead';
+  lead.textContent = 'Sort by';
+  bestiarySortBox.append(lead);
+  for (const s of SORTS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bz-sort-btn';
+    b.setAttribute('aria-pressed', String(s.id === bestiarySort));
+    b.textContent = s.label + (s.id === bestiarySort && s.flat ? (bestiaryFlip ? ' ▲' : ' ▼') : '');
+    b.addEventListener('click', () => {
+      if (s.id === bestiarySort && s.flat) bestiaryFlip = !bestiaryFlip;
+      else {
+        bestiarySort = s.id;
+        bestiaryFlip = false;
+      }
+      buildBestiary();
+    });
+    bestiarySortBox.append(b);
+  }
+}
+
+// what each card says under its name: the number the list is sorted by, otherwise its health
+function cardNote(id) {
+  const def = SPECIES[id].def;
+  if (bestiarySort === 'speed') return `${Math.round(def.speed)} speed`;
+  if (bestiarySort === 'range') {
+    const r = beastRange(id);
+    return r === 'Melee' ? 'Melee' : `${r} range`;
+  }
+  return `${Math.round(def.hp)} HP`;
+}
+
+function unitCard(id) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'bz-unit';
+  card.addEventListener('click', () => showBeast(id));
+  const c = document.createElement('canvas');
+  c.width = 264;
+  c.height = 216;
+  copyBeastPic(id, c);
+  const label = document.createElement('span');
+  label.textContent = labelOf(id);
+  const note = document.createElement('small');
+  note.textContent = cardNote(id);
+  card.append(c, label, note);
+  return card;
+}
+
+function bestiarySection(title, countText, cards) {
+  const head = document.createElement('h3');
+  head.className = 'bz-tab';
+  const name = document.createElement('span');
+  name.textContent = title;
+  const count = document.createElement('em');
+  count.textContent = countText;
+  head.append(name, count);
+  const grid = document.createElement('div');
+  grid.className = 'bz-grid';
+  grid.append(...cards);
+  bestiaryBody.append(head, grid);
+}
+
+// the sections to show for the sort chosen: [title, ids]
+function beastSections() {
+  const ids = [];
+  for (const t of TABS) if (t.id !== 'terrain' && t.id !== 'secrets') ids.push(...t.items);
+  const byName = (a, b) => labelOf(a).localeCompare(labelOf(b));
+  const s = SORTS.find((x) => x.id === bestiarySort);
+  if (s.id === 'type') return TABS.filter((t) => t.id !== 'terrain' && t.id !== 'secrets' && t.items.length).map((t) => [t.label, t.items]);
+  if (s.id === 'style') {
+    const melee = ids.filter((id) => beastRange(id) === 'Melee').sort(byName);
+    const ranged = ids.filter((id) => beastRange(id) !== 'Melee').sort(byName);
+    return [['Close combat', melee], ['Ranged', ranged]];
+  }
+  ids.sort((x, y) => (s.id === 'az' ? byName(x, y) : s.by(y) - s.by(x) || byName(x, y))); // (A first, or the most first)
+  if (bestiaryFlip) ids.reverse();
+  return [[s.title, ids]];
+}
+
 function buildBestiary() {
   paintBeastPics();
   bestiaryBody.textContent = '';
-  for (const t of TABS) {
-    if (t.id === 'terrain' || t.id === 'secrets' || !t.items.length) continue;
-    const head = document.createElement('h3');
-    head.className = 'bz-tab';
-    const name = document.createElement('span');
-    name.textContent = t.label;
-    const count = document.createElement('em');
-    count.textContent = `${t.items.length} units`;
-    head.append(name, count);
-    const grid = document.createElement('div');
-    grid.className = 'bz-grid';
-    for (const id of t.items) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'bz-unit';
-      card.addEventListener('click', () => showBeast(id));
-      const c = document.createElement('canvas');
-      c.width = 264;
-      c.height = 216;
-      copyBeastPic(id, c);
-      const label = document.createElement('span');
-      label.textContent = labelOf(id);
-      const hp = document.createElement('small');
-      hp.textContent = `${Math.round(SPECIES[id].def.hp)} HP`;
-      card.append(c, label, hp);
-      grid.append(card);
-    }
-    bestiaryBody.append(head, grid);
-  }
+  buildSortBar();
+  for (const [title, ids] of beastSections()) bestiarySection(title, `${ids.length} units`, ids.map(unitCard));
   // a section of its own: a black shape until each has been found
   const secretHead = document.createElement('h3');
   secretHead.className = 'bz-tab';
@@ -1212,6 +1297,7 @@ function showBeast(id) {
   }
   bestiaryTitle.textContent = secret ? hiddenCard.name : labelOf(id);
   bestiaryBody.hidden = true;
+  bestiarySortBox.hidden = true;
   bestiaryDetail.hidden = false;
   bestiaryBack.hidden = false;
   bestiaryPanel.querySelector('.mp-card').scrollTop = 0;
@@ -1220,6 +1306,7 @@ function showBeastList() {
   bestiaryTitle.textContent = 'Bestiary';
   bestiaryDetail.hidden = true;
   bestiaryBody.hidden = false;
+  bestiarySortBox.hidden = false;
   bestiaryBack.hidden = true;
 }
 bestiaryBack.addEventListener('click', showBeastList);
