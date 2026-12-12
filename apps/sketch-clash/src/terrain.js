@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=452';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=452';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=452';
+import { TAU, K } from './config.js?v=453';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=453';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=453';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1162,7 +1162,6 @@ function drawPalm(g) {
   };
   const side = [];
   const other = [];
-  const rings = [];
   for (let k = 0; k <= 16; k++) {
     const t = k / 16;
     const [x, y] = C(t);
@@ -1174,7 +1173,6 @@ function drawPalm(g) {
     const w = 7.6 - 2.4 * t + 9 * Math.pow(1 - t, 7);
     side.push([x + nx * w, y + ny * w]);
     other.push([x - nx * w, y - ny * w]);
-    if (k > 0 && k % 2 === 0) rings.push([x - nx * w, y - ny * w, x + nx * w, y + ny * w]);
   }
   const trunk = () => {
     g.beginPath();
@@ -1189,7 +1187,7 @@ function drawPalm(g) {
   g.save();
   trunk();
   g.clip();
-  // a lighter band down the lit side, and rings across like the scars of old leaves
+  // a lighter band down the lit side
   g.strokeStyle = '#a8743f';
   g.lineWidth = 4;
   g.beginPath();
@@ -1200,14 +1198,6 @@ function drawPalm(g) {
     else g.moveTo(x, y);
   }
   g.stroke();
-  g.strokeStyle = '#4a2f18';
-  g.lineWidth = 1.7;
-  for (const [x0, y0, x1, y1] of rings) {
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 4, x1, y1);
-    g.stroke();
-  }
   g.restore();
   ink(g, 2.2);
   trunk();
@@ -1276,27 +1266,17 @@ function drawPalm(g) {
     g.closePath();
     g.fillStyle = '#7ea84f';
     g.fill();
-    // the rib, and the splits that make the leaf feathery
-    g.strokeStyle = '#2f4d24';
-    g.lineWidth = 1.5;
+    // just the rib
+    g.strokeStyle = '#3a6632';
+    g.lineWidth = 1.7;
     g.beginPath();
     g.moveTo(cx, cy);
     for (const [x, y] of ribs) g.lineTo(x, y);
     g.stroke();
-    g.lineWidth = 1.3;
-    g.beginPath();
-    for (let k = 2; k < ribs.length - 1; k++) {
-      const [px, py, nx, ny, w] = ribs[k];
-      g.moveTo(px, py);
-      g.lineTo(px + nx * w * 0.95 + (ribs[k + 1][0] - px) * 0.6, py + ny * w * 0.95 + (ribs[k + 1][1] - py) * 0.6);
-      g.moveTo(px, py);
-      g.lineTo(px - nx * w * 0.95 + (ribs[k + 1][0] - px) * 0.6, py - ny * w * 0.95 + (ribs[k + 1][1] - py) * 0.6);
-    }
-    g.stroke();
   }
 }
 
-// A saguaro cactus: a fat rounded column with two curved arms that sweep out and up, ribs down the sides, pale spines and flowers on the tips.
+// A saguaro cactus: a fat rounded column with two curved arms that sweep out and up, a few ribs, and flowers on the tips.
 function drawCactus(g) {
   shadowEll(g, 26, 6, 1);
   sandMound(g, 18);
@@ -1358,7 +1338,6 @@ function drawCactus(g) {
     g.lineTo(x + 2, y1);
   }
   g.stroke();
-  spines(g, [[-4, -52], [8, -44], [-4, -34], [8, -26], [-4, -20], [-34, -46], [36, -56], [-34, -38], [36, -48]]);
   flower(g, 0, -80, '#f3b6cb');
   flower(g, -34, -68, '#f3b6cb', 0.7);
   flower(g, 36, -77, '#f3b6cb', 0.7);
@@ -1382,7 +1361,7 @@ function drawBarrelCactus(g) {
   g.clip();
   g.strokeStyle = '#3a6632';
   g.lineWidth = 1.5;
-  for (const k of [-15, -7.5, 0, 7.5, 15]) {
+  for (const k of [-10, 0, 10]) {
     g.beginPath();
     g.moveTo(k * 0.3, -46);
     g.quadraticCurveTo(k * 1.9, -21, k * 0.3, 3);
@@ -1394,7 +1373,6 @@ function drawBarrelCactus(g) {
   ink(g, 2.2);
   body();
   g.stroke();
-  spines(g, [[-10, -32], [-4, -14], [5, -36], [10, -20], [-11, -10], [3, -4], [0, -24]]);
   for (const [x, y] of [[-7, -44], [0, -47], [7, -44]]) flower(g, x, y, '#f3d35a', 0.9);
 }
 
@@ -1419,7 +1397,6 @@ function drawPear(g) {
     g.ellipse(x - rx * 0.35, y - ry * 0.25, rx * 0.22, ry * 0.4, a, 0, TAU);
     g.fill();
   }
-  spines(g, [[-4, -22], [5, -12], [-6, -8], [-17, -38], [-12, -32], [16, -40], [11, -33], [-3, -48], [3, -42]]);
   for (const [x, y] of [[-15, -49], [15, -51], [-2, -58]]) {
     g.beginPath();
     g.ellipse(x, y, 3.3, 4, 0, 0, TAU);
@@ -1428,20 +1405,6 @@ function drawPear(g) {
     ink(g, 1.5);
     g.stroke();
   }
-}
-
-// a pair of short pale spines at each of the given spots
-function spines(g, spots) {
-  g.strokeStyle = '#f4ecd0';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  for (const [x, y] of spots) {
-    g.moveTo(x - 1.6, y + 1.4);
-    g.lineTo(x - 3.4, y - 1.4);
-    g.moveTo(x + 1.6, y + 1.4);
-    g.lineTo(x + 3.4, y - 1.4);
-  }
-  g.stroke();
 }
 
 // a small five-petal flower
