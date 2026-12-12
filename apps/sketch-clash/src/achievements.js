@@ -1,6 +1,6 @@
 // Achievements: a list of names and nothing else. How each one is got is left to be found out. What has been got is kept in
 // this browser. Anything in the game can call `award(id)`; the first time counts, and whoever is listening is told its name.
-import { TABS } from './config.js?v=472';
+import { TABS } from './config.js?v=473';
 
 const KEY = 'sketch-clash-awards';
 
