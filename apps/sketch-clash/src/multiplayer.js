@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=419';
+import { SPECIES, TABS } from './config.js?v=420';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
