@@ -1163,24 +1163,24 @@ canvas {
   justify-items: center;
   align-content: start;
   gap: 8px;
-  padding: 12px 10px 14px;
+  padding: 14px 10px 12px;
   border: 3px solid #c3c6d0;
-  border-radius: 22px;
-  background: #eef0f4;
-  box-shadow: 0 4px 0 #c3c6d0;
-  color: #7b7e8b;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #8a8d98;
   font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
-  font-size: 1rem;
+  font-size: 0.95rem;
   letter-spacing: 0.03em;
   line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
 }
-.aw-item svg { width: 78px; height: 78px; }
-.aw-item.got { border-color: #26232c; background: #fff3c0; box-shadow: 0 5px 0 #26232c; color: #26232c; }
-.award-toast { top: auto; bottom: 120px; display: flex; align-items: center; gap: 8px; padding: 6px 20px 8px 12px; white-space: nowrap; }
+.aw-item svg, .award-toast svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.aw-item svg { width: 40px; height: 40px; }
+.aw-item.got { border-color: #26232c; box-shadow: 0 4px 0 #26232c; color: #26232c; }
+.award-toast { top: auto; bottom: 120px; display: flex; align-items: center; gap: 8px; padding: 10px 20px 12px 16px; white-space: nowrap; }
 .award-toast[hidden] { display: none; }
-.award-toast svg { flex: none; width: 40px; height: 40px; }
+.award-toast svg { flex: none; width: 26px; height: 26px; }
 .award-toast b { color: #b47a00; }
 /* on a narrower window the row of buttons would run into the title: the buttons close up and the Bestiary loses its word */
 @media (max-width: 1120px) {
