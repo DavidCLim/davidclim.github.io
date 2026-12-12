@@ -1,9 +1,9 @@
-// Fire on the field: trees catch fire from flame and burn down (water protects them), and a unit that is on fire runs for the
+// Fire on the field: trees catch fire from flame and burn to a charred trunk (water protects them), and a unit that is on fire runs for the
 // nearest water, which puts it out.
-import { FEET } from './config.js?v=443';
+import { FEET } from './config.js?v=444';
 
 const WATER = 1;
-export const TREE_BURN = 7; // seconds a tree burns before it is gone
+export const TREE_BURN = 6.5; // seconds a tree burns; then it stays as a charred trunk
 const SPREAD_EVERY = 0.6;
 const SPREAD_REACH = 40; // a burning tree sets the trees (and anyone) this close to its foot alight
 const SPRINT = 1.7;
@@ -15,7 +15,7 @@ export function treeWet(world, p) {
 }
 
 export function igniteTree(world, p, src) {
-  if (p.dead || p.type !== 'tree' || p.fire !== undefined || treeWet(world, p)) return;
+  if (p.dead || p.type !== 'tree' || p.char || p.fire !== undefined || treeWet(world, p)) return;
   p.fire = 0;
   p.fireSrc = src || null;
   p.spreadT = 0.3;
@@ -30,7 +30,8 @@ export function stepTreeFire(world, dt) {
     }
     p.fire += dt;
     if (p.fire >= TREE_BURN) {
-      p.dead = true;
+      p.fire = undefined; // burnt out: what is left stays
+      p.char = true;
       continue;
     }
     p.spreadT -= dt;
@@ -39,7 +40,7 @@ export function stepTreeFire(world, dt) {
     const fx = p.x;
     const fy = p.y;
     for (const o of world.props) {
-      if (o === p || o.dead || o.type !== 'tree' || o.fire !== undefined) continue;
+      if (o === p || o.dead || o.type !== 'tree' || o.char || o.fire !== undefined) continue;
       const dd = Math.hypot(o.x - fx, (o.y - fy) * 1.3);
       if (dd < SPREAD_REACH && Math.random() < 0.5) igniteTree(world, o, p.fireSrc);
     }

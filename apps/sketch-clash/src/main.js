@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=443';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=443';
-import { buildCreatureArt } from './creatures.js?v=443';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=443';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=443';
-import { drawWellUnit } from './gravity.js?v=443';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=443';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=443';
-import { WaterLayer } from './water.js?v=443';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=443';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=443';
-import { Sfx } from './sfx.js?v=443';
-import { World } from './world.js?v=443';
-import { TREE_BURN } from './fire.js?v=443';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=443';
-import { buildUnitArt, drawDrop } from './art_units.js?v=443';
-import { drawGibbonHatWorn } from './gibbon.js?v=443';
-import { drawGatorHatWorn } from './gator.js?v=443';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=443';
-import { drawRabbitUnit } from './magician.js?v=443';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=443';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=443';
+import { BESTIARY } from './bestiary.js?v=444';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=444';
+import { buildCreatureArt } from './creatures.js?v=444';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=444';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=444';
+import { drawWellUnit } from './gravity.js?v=444';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=444';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=444';
+import { WaterLayer } from './water.js?v=444';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=444';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=444';
+import { Sfx } from './sfx.js?v=444';
+import { World } from './world.js?v=444';
+import { TREE_BURN } from './fire.js?v=444';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=444';
+import { buildUnitArt, drawDrop } from './art_units.js?v=444';
+import { drawGibbonHatWorn } from './gibbon.js?v=444';
+import { drawGatorHatWorn } from './gator.js?v=444';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=444';
+import { drawRabbitUnit } from './magician.js?v=444';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=444';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=444';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -937,14 +937,14 @@ function layMarsh() {
   for (const [w, pts] of SWAMP_WATER) {
     if (w < 130) continue;
     const line = swampCurve(pts, 10);
-    for (let i = 8; i < line.length - 8; i += 8) {
+    for (let i = 8; i < line.length - 8; i += 16) {
       const [x0, y0] = line[i - 3];
       const [x1, y1] = line[i + 3];
       const len = Math.hypot(x1 - x0, y1 - y0) || 1;
       const side = n++ % 2 ? 1 : -1;
       const x = line[i][0] + (-(y1 - y0) / len) * side * w * 0.46;
       const y = line[i][1] + ((x1 - x0) / len) * side * w * 0.46;
-      if (x < 70 || x > W - 70 || y < 90 || y > H - 70 || near(x, y, 150)) continue;
+      if (x < 70 || x > W - 70 || y < 90 || y > H - 70 || near(x, y, 240)) continue;
       plant(x, y, 900 + n, 'mangrove', 0.85);
     }
   }
@@ -961,7 +961,7 @@ function layMarsh() {
       const x = ((gx + 0.15 + 0.7 * h1) / COLS) * W;
       const y = ((gy + 0.15 + 0.7 * h2) / ROWS) * H;
       if (y < 50 || y > H - 20 || T.near(x, y, 24, WATER) || near(x, y, 40)) continue;
-      plant(x, y, gx * 31 + gy, h4 < 0.2 ? 'bare' : 'leafy');
+      plant(x, y, gx * 31 + gy, h4 < 0.06 ? 'bare' : 'leafy');
     }
   }
 }
@@ -2290,48 +2290,58 @@ function drawTowerGuest(p, k) {
   }
 }
 
-// A burning tree: tongues of fire all over the crown, a glow, and smoke rising. (in the tree's own picture units; the leaves are gone
-// from the tree once it has burned a while, leaving the bare trunk and branches to finish)
-const TONGUES = [[-18, -62], [0, -70], [17, -60], [-8, -88], [10, -92], [-26, -82], [26, -80], [0, -48], [-12, -40], [13, -42]];
-function drawTreeFire(p, t) {
+// A tree on fire, as in the original: the whole crown turns orange and glows, then burns away from the outside in over a few seconds,
+// leaving a black trunk with bare stubs and an orange glow that fades. `f` is how long it has burned.
+const BURN_CROWN = 2.2; // the crown only glows until here, and has burned away by BURN_BARE
+const BURN_BARE = 4.6;
+function drawBurningTree(p, k, crown, t) {
+  const f = p.fire;
+  const eased = (x) => x * x * (3 - 2 * x);
+  const gone = Math.max(0, Math.min(1, (f - BURN_CROWN) / (BURN_BARE - BURN_CROWN)));
+  const warm = Math.min(1, f / 1.2);
+  const flick = 0.5 + 0.5 * Math.sin(t * 11 + p.seed * 30) * Math.sin(t * 7.3 + p.seed * 11);
+  // what is left of the trunk, getting blacker as the leaves burn off
+  if (gone > 0) drawStanding(p, k, terrainArt.chartree);
+  if (gone < 1) {
+    const s = 1 - eased(gone) * 0.7; // the crown shrinks away towards the top as it burns
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-80 * K, -150 * K, 160 * K, 106 * K); // (the crown only: the trunk under it is not tinted or shrunk)
+    if (gone === 0) ctx.rect(-80 * K, -44 * K, 160 * K, 60 * K);
+    ctx.clip();
+    if (gone > 0) {
+      ctx.translate(-8 * K, -100 * K);
+      ctx.scale(s, s);
+      ctx.translate(8 * K, 100 * K);
+    }
+    ctx.globalAlpha = 1 - eased(gone) * 0.35;
+    ctx.filter = `sepia(${0.4 + 0.6 * warm}) saturate(${1 + 2.4 * warm}) hue-rotate(${-14 * warm}deg) brightness(${1 + 0.18 * warm})`;
+    drawStanding(p, k, terrainArt[crown]);
+    ctx.restore();
+  }
+  // the glow: a bright core low in the crown at first, a wide orange halo round the trunk once it is bare
+  const out = Math.min(1, (TREE_BURN - f) / (TREE_BURN - BURN_BARE));
+  const power = Math.min(1, f / 0.8) * (f > BURN_BARE ? out : 1);
+  const cy = -58 + 14 * eased(gone);
+  const rad = 22 + 12 * eased(gone);
   ctx.save();
   ctx.scale(K, K);
-  const born = Math.min(1, p.fire / 1.2);
-  const dying = Math.min(1, (TREE_BURN - p.fire) / 1.4);
-  const power = born * dying;
-  const lit = p.fire > 2.5 ? 1 : 0.55 + 0.45 * Math.min(1, p.fire / 2.5);
-  ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const glow = ctx.createRadialGradient(0, -66, 4, 0, -66, 62);
-  glow.addColorStop(0, `rgba(255, 150, 40, ${0.5 * power})`);
-  glow.addColorStop(1, 'rgba(255, 90, 10, 0)');
-  ctx.fillStyle = glow;
+  const halo = ctx.createRadialGradient(0, cy, 2, 0, cy, rad * 1.6);
+  halo.addColorStop(0, `rgba(255, 150, 40, ${0.55 * power})`);
+  halo.addColorStop(1, 'rgba(255, 90, 10, 0)');
+  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(0, -66, 62, 0, TAU);
+  ctx.arc(0, cy, rad * 1.6, 0, TAU);
   ctx.fill();
-  ctx.restore();
-  TONGUES.forEach(([x, y], i) => {
-    const flick = Math.sin(t * 9 + i * 1.9 + p.seed * 20);
-    const h = (30 + 10 * flick + (i % 3) * 6) * power * lit;
-    const w = (10 + (i % 2) * 3) * power;
-    const sway = Math.sin(t * 5 + i * 2.3) * 5;
-    for (const [col, k] of [['#e8541a', 1], ['#ffa724', 0.72], ['#ffe27a', 0.42]]) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(x - w * k, y);
-      ctx.quadraticCurveTo(x - w * k * 0.9, y - h * k * 0.55, x + sway * k, y - h * k);
-      ctx.quadraticCurveTo(x + w * k * 0.9, y - h * k * 0.55, x + w * k, y);
-      ctx.closePath();
-      ctx.fill();
-    }
-  });
-  for (let i = 0; i < 3; i++) {
-    const q = (t * 0.45 + i / 3 + p.seed) % 1;
-    ctx.fillStyle = `rgba(70, 66, 72, ${0.4 * (1 - q) * Math.min(1, q * 6) * dying})`;
-    ctx.beginPath();
-    ctx.arc(Math.sin(q * 6 + i * 2) * 9 + q * 8, -92 - q * 64, 7 + q * 14, 0, TAU);
-    ctx.fill();
-  }
+  const core = ctx.createRadialGradient(-2, cy + 2, 1, -2, cy + 2, rad * (0.8 + 0.15 * flick));
+  core.addColorStop(0, `rgba(255, 238, 140, ${(0.95 - 0.5 * eased(gone)) * power})`);
+  core.addColorStop(0.5, `rgba(255, 170, 50, ${0.6 * power})`);
+  core.addColorStop(1, 'rgba(255, 110, 20, 0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(-2, cy + 2, rad, 0, TAU);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -2339,8 +2349,9 @@ function drawProp(p) {
   const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
   ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
   if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
-    drawStanding(p, k, terrainArt[p.bare || p.fire > 2.5 ? 'deadtree' : p.mangrove ? 'mangrove' : p.type]);
-    if (p.fire !== undefined) drawTreeFire(p, performance.now() / 1000);
+    const crown = p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
+    if (p.fire !== undefined) drawBurningTree(p, k, crown, performance.now() / 1000);
+    else drawStanding(p, k, terrainArt[p.char ? 'chartree' : crown]);
     if (p.type === 'tower') {
       drawTowerMagic(ctx, performance.now() / 1000 + p.x);
       drawTowerGuest(p, k);

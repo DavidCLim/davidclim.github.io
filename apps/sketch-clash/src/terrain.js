@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=443';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=443';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=443';
+import { TAU, K } from './config.js?v=444';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=444';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=444';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1027,6 +1027,48 @@ function drawDeadTree(g) {
   }
 }
 
+// A tree after a fire: a black trunk with a few bare stubs of branches, no leaves and no outline to speak of.
+function drawCharTree(g) {
+  shadowEll(g, 26, 6, 0.8);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const BR = [[[-1, -46], [-9, -64], [-17, -80], 4.2], [[1, -50], [10, -66], [17, -77], 4], [[0, -56], [-1, -76], [-4, -94], 4.4], [[-2, -34], [-8, -46], [-14, -56], 3.4], [[2, -40], [8, -52], [13, -61], 3.2]];
+  const trunk = () => {
+    g.beginPath();
+    g.moveTo(-12, 2);
+    g.quadraticCurveTo(-6, -1, -5.6, -15);
+    g.lineTo(-4.6, -58);
+    g.lineTo(4.6, -58);
+    g.lineTo(5.6, -15);
+    g.quadraticCurveTo(6, -1, 12, 2);
+    g.quadraticCurveTo(5, 1.5, 2, 4);
+    g.quadraticCurveTo(0, 1, -2, 4);
+    g.quadraticCurveTo(-6, 1.5, -12, 2);
+    g.closePath();
+  };
+  for (const col of ['#120e0d', '#2b221f']) {
+    for (const [[x0, y0], [cx, cy], [x1, y1], w] of BR) {
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(cx, cy, x1, y1);
+      g.strokeStyle = col;
+      g.lineWidth = col === '#120e0d' ? w + 1.8 : w;
+      g.stroke();
+    }
+    trunk();
+    if (col === '#120e0d') {
+      g.strokeStyle = col;
+      g.lineWidth = 2;
+      g.stroke();
+    } else {
+      g.fillStyle = col;
+      g.fill();
+    }
+  }
+  g.fillStyle = '#3b2f2a';
+  g.fillRect(-2.6, -56, 1.8, 54);
+}
+
 // A mangrove: a low, wide crown of dark leaves on a short trunk, held up on a spread of arching roots that dip into the water.
 function drawMangrove(g) {
   shadowEll(g, 36, 7, 1);
@@ -1165,6 +1207,7 @@ export function buildTerrainArt() {
     tree: makeLayer(-48, -128, 48, 10, drawTree),
     deadtree: makeLayer(-48, -128, 48, 10, drawDeadTree),
     mangrove: makeLayer(-48, -128, 48, 10, drawMangrove),
+    chartree: makeLayer(-48, -128, 48, 10, drawCharTree),
     tower: makeLayer(-54, -172, 54, 20, drawTower),
     towerHole: makeLayer(-54, -172, 54, 20, drawTowerHole),
     towerEave: makeLayer(-54, -172, 54, 20, drawTowerEave),
