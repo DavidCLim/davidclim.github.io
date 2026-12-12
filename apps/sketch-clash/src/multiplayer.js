@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=408';
+import { SPECIES, TABS } from './config.js?v=409';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -61,6 +61,18 @@ let status = '';
 let pill;
 let toastEl;
 let peerLoad = null;
+let watchTimer = 0;
+
+// How two browsers find a path to each other. Only STUN here: PeerJS's own free relay servers (turn:*.turn.peerjs.com) no longer
+// exist (their names do not resolve), so two computers whose networks block direct connections (phone data, school, work, some
+// home routers) could talk through the broker but never get the picture. A TURN relay with a working login would go in this list
+// as { urls: 'turn:host:3478', username, credential }.
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+const PEER_OPTIONS = { debug: 0, config: { iceServers: ICE_SERVERS, sdpSemantics: 'unified-plan' } };
 
 // ---------------------------------------------------------------- PeerJS
 function loadPeer() {
@@ -82,13 +94,13 @@ function loadPeer() {
   return peerLoad;
 }
 
-function toast(text) {
+function toast(text, ms = 3500) {
   toastEl.textContent = text;
   toastEl.hidden = false;
   clearTimeout(toast.t);
   toast.t = setTimeout(() => {
     toastEl.hidden = true;
-  }, 3500);
+  }, ms);
 }
 
 // ---------------------------------------------------------------- the host
@@ -163,6 +175,7 @@ function sendPicture(g, peerId) {
   g.feed = f;
   if (!g.call) {
     g.call = peer.call(peerId, f.stream);
+    watchLink(g.call, () => toast(`Player ${g.slot} connected but their network is blocking the picture`, 9000));
     // enough room for a clear picture, but not so much that a slow line backs it up and makes everyone wait
     setTimeout(() => {
       try {
@@ -188,6 +201,21 @@ function sendPicture(g, peerId) {
     }
   }
   pruneFeeds();
+}
+
+// tells when a call's line cannot be made (a network that blocks direct connections and has no relay to fall back on)
+function watchLink(call, failed) {
+  let tries = 0;
+  const t = setInterval(() => {
+    const pc = call.peerConnection;
+    tries++;
+    if (!pc || tries > 60) return clearInterval(t);
+    const st = pc.iceConnectionState;
+    if (st === 'failed') {
+      clearInterval(t);
+      failed();
+    } else if (st === 'connected' || st === 'completed') clearInterval(t);
+  }, 500);
 }
 
 function stateMessage() {
@@ -342,7 +370,7 @@ function hostConnection(c) {
 
 function openPeerAs(id) {
   return new Promise((resolve, reject) => {
-    const p = id ? new window.Peer(id, { debug: 0 }) : new window.Peer({ debug: 0 });
+    const p = id ? new window.Peer(id, PEER_OPTIONS) : new window.Peer(PEER_OPTIONS);
     let opened = false;
     const timer = setTimeout(() => {
       if (!opened) {
@@ -510,6 +538,23 @@ function enterJoiner(m, code) {
   api.refit();
   closePanel();
   refresh();
+  watchPicture();
+}
+
+// a joiner sees nothing but the host's picture, so say so when it is slow to arrive
+function watchPicture() {
+  clearTimeout(watchTimer);
+  const t0 = performance.now();
+  const check = () => {
+    if (mp.role !== 'joiner') return;
+    if (video && video.videoWidth > 0) return;
+    if (performance.now() - t0 > 10000) {
+      toast("No picture from the host yet. If it stays blank, your two networks can't connect directly", 12000);
+      return;
+    }
+    watchTimer = setTimeout(check, 1000);
+  };
+  watchTimer = setTimeout(check, 1000);
 }
 
 async function joinGroup(code) {
@@ -522,6 +567,7 @@ async function joinGroup(code) {
     peer.on('call', (call) => {
       call.answer();
       call.on('stream', attachVideo);
+      watchLink(call, () => toast("Can't get the host's picture: your two networks are blocking the connection", 12000));
       // show each picture the moment it arrives instead of holding some back to smooth things out
       const lowDelay = () => {
         try {
