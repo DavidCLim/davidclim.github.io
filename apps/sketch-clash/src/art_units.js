@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=440';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=440';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=440';
-import { drawGatorHatDrop } from './gator.js?v=440';
+import { TAU, K } from './config.js?v=441';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=441';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=441';
+import { drawGatorHatDrop } from './gator.js?v=441';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1492,7 +1492,7 @@ export const DROPS = {
     g.save();
     g.scale(0.66, 0.66);
     g.translate(0, 18);
-    drawMalfCap(g);
+    drawTrooperCap(g);
     g.restore();
   },
   magnettrooper(g) {
@@ -2741,11 +2741,11 @@ export function buildUnitArt() {
 
   art.malftrooper = {
     feet: art.trooper.feet,
-    pack: makeLayer(-40, -24, -8, 22, drawMalfPack),
-    torso: makeLayer(-40, -38, 36, 28, drawMalfBody),
-    cap: makeLayer(-26, -34, 28, -8, drawMalfCap),
+    pack: art.trooper.pack,
+    torso: art.trooper.torsoBare,
+    cap: art.trooper.cap,
     foot: art.trooper.foot,
-    badFoot: makeLayer(-9, -6, 9, 6, drawMalfFoot),
+    badFoot: art.trooper.foot,
     shade: art.trooper.shade,
     ghost: makeLayer(-26, -30, 26, 26, (g) => ghostBody(g)),
   };

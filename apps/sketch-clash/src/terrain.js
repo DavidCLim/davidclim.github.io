@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=440';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=440';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=440';
+import { TAU, K } from './config.js?v=441';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=441';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=441';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1027,6 +1027,79 @@ function drawDeadTree(g) {
   }
 }
 
+// A mangrove: a low, wide crown of dark leaves on a short trunk, held up on a spread of arching roots that dip into the water.
+function drawMangrove(g) {
+  shadowEll(g, 36, 7, 1);
+  const ROOTS = [
+    [[-3, -30], [-20, -36], [-32, 2], 4.4],
+    [[-2, -28], [-10, -32], [-16, 3], 3.6],
+    [[2, -28], [10, -32], [16, 3], 3.6],
+    [[3, -30], [20, -36], [32, 2], 4.4],
+    [[-1, -27], [-3, -18], [-6, 4], 3],
+  ];
+  const root = ([[x0, y0], [cx, cy], [x1, y1], w], col) => {
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(cx, cy, x1, y1);
+    g.lineCap = 'round';
+    if (col) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+    } else ink(g, w + 2.2);
+    g.stroke();
+  };
+  for (const r of ROOTS) root(r);
+  for (const r of ROOTS) root(r, '#6b4528');
+  // the trunk
+  const trunk = () => {
+    g.beginPath();
+    g.moveTo(-7, -26);
+    g.quadraticCurveTo(-5.5, -40, -4.6, -56);
+    g.lineTo(4.6, -56);
+    g.quadraticCurveTo(5.5, -40, 7, -26);
+    g.closePath();
+  };
+  trunk();
+  g.fillStyle = '#5c3d24';
+  g.fill();
+  ink(g, 2.2);
+  trunk();
+  g.stroke();
+  const puffs = (list, grow) => {
+    g.beginPath();
+    for (const [x, y, r] of list) {
+      g.moveTo(x + r + grow, y);
+      g.arc(x, y, r + grow, 0, TAU);
+    }
+  };
+  const outer = [[0, -74, 20], [-21, -67, 15], [21, -67, 15], [-31, -58, 10], [31, -58, 10], [-10, -87, 14], [11, -87, 14], [-24, -80, 10], [24, -80, 10],
+    [0, -58, 14], [-15, -54, 9], [15, -54, 9], [-36, -66, 6.5], [36, -66, 6.5]];
+  puffs(outer, 1.8);
+  g.fillStyle = '#1c2218';
+  g.fill();
+  puffs(outer, 0);
+  g.fillStyle = '#3a6838';
+  g.fill();
+  puffs([[0, -78, 15], [-15, -71, 10], [15, -71, 10], [-6, -89, 10], [7, -89, 10], [-26, -64, 6], [26, -64, 6]], 0);
+  g.fillStyle = '#5b8d4a';
+  g.fill();
+  g.strokeStyle = '#2f5530';
+  g.lineWidth = 1.6;
+  g.lineCap = 'round';
+  for (const [x, y, r, a, b] of [[-18, -66, 8, 0.15, 0.85], [0, -58, 9, 0.1, 0.85], [17, -66, 8, 0.12, 0.9], [-30, -57, 6, 0.2, 0.8], [30, -57, 6, 0.2, 0.8], [-12, -54, 6, 0.2, 0.75], [13, -54, 6, 0.2, 0.75]]) {
+    g.beginPath();
+    g.arc(x, y, r, Math.PI * a, Math.PI * b);
+    g.stroke();
+  }
+  g.fillStyle = '#9cc88e';
+  g.beginPath();
+  g.arc(8, -88, 5, 0, TAU);
+  g.fill();
+  g.beginPath();
+  g.arc(-14, -75, 2.2, 0, TAU);
+  g.fill();
+}
+
 // A boulder from a map: a big grey rock with a smaller one tucked behind it, a pale top, a darker underside and a crack.
 function rockPath(g, cx, cy, rx, ry, seed) {
   const n = 9;
@@ -1091,6 +1164,7 @@ export function buildTerrainArt() {
     barrelHot: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, true)),
     tree: makeLayer(-48, -128, 48, 10, drawTree),
     deadtree: makeLayer(-48, -128, 48, 10, drawDeadTree),
+    mangrove: makeLayer(-48, -128, 48, 10, drawMangrove),
     tower: makeLayer(-54, -172, 54, 20, drawTower),
     towerHole: makeLayer(-54, -172, 54, 20, drawTowerHole),
     towerEave: makeLayer(-54, -172, 54, 20, drawTowerEave),

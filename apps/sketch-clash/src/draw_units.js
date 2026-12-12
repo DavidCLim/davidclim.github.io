@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=440';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=440';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt, MALF_CORE, MALF_SPOTS } from './art_units.js?v=440';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=440';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=440';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=440';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=440';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=440';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=440';
-import { kingPose, drawKingAura } from './king.js?v=440';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=440';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=440';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=440';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=440';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=440';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=440';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=440';
-import { drawMalfAir, limpPose } from './malf.js?v=440';
-import { drawShieldAir } from './shield.js?v=440';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=440';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=440';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=440';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=440';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=440';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=440';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=440';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=441';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=441';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=441';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=441';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=441';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=441';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=441';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=441';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=441';
+import { kingPose, drawKingAura } from './king.js?v=441';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=441';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=441';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=441';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=441';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=441';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=441';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=441';
+import { drawMalfAir, limpPose } from './malf.js?v=441';
+import { drawShieldAir } from './shield.js?v=441';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=441';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=441';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=441';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=441';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=441';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=441';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=441';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -1058,63 +1058,6 @@ function drawDriller(ctx, dpr, sprites, u) {
 }
 
 // ---------------------------------------------------------------- Malfunction Trooper
-// his one good eye is cracked
-function malfCrack(ctx) {
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(16, 20, 28, 0.9)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(15.4, -9.2);
-  ctx.lineTo(11.6, -5.4);
-  ctx.lineTo(13, -2.6);
-  ctx.stroke();
-}
-
-// a cut wire hanging out of the hole, swinging as he lurches
-function malfWires(ctx, swing, t) {
-  const hang = [['#8c9bbd', [-15, 14], [-22, 24], 1.2]];
-  ctx.lineCap = 'round';
-  for (const [colour, [x0, y0], [x1, y1], k] of hang) {
-    const sw = swing * 5 * k + Math.sin(t * 2.3 + k * 3) * 1.1;
-    for (const [col, wide] of [[OUT, 2.7], [colour, 1.3]]) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = wide * K;
-      ctx.beginPath();
-      ctx.moveTo(x0 * K, y0 * K);
-      ctx.quadraticCurveTo((x0 - 9) * K, (y0 + 1) * K, (x1 + sw) * K, y1 * K);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#d6fff6';
-    ctx.beginPath();
-    ctx.arc((x1 + sw) * K, y1 * K, 1.2 * K, 0, TAU);
-    ctx.fill();
-  }
-}
-
-// one aerial, bent over in the middle, its light stuttering
-function malfAerial(ctx, sway, on) {
-  const tip = [-17 + sway, -40 + Math.abs(sway) * 0.3];
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const [col, w] of [[OUT, 2.7], ['#7a8494', 1.2]]) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = w * K;
-    ctx.beginPath();
-    ctx.moveTo(1 * K, -26.4 * K);
-    ctx.lineTo((-4 + sway * 0.4) * K, -41 * K);
-    ctx.lineTo(tip[0] * K, tip[1] * K);
-    ctx.stroke();
-  }
-  if (on) botGlow(ctx, tip[0] * K, tip[1] * K, 7 * K, '255, 90, 70', 0.7);
-  ctx.fillStyle = on ? '#ff6a52' : '#8d3b34';
-  ctx.strokeStyle = OUT;
-  ctx.lineWidth = 0.8 * K;
-  ctx.beginPath();
-  ctx.arc(tip[0] * K, tip[1] * K, 1.9 * K, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-}
-
 function drawMalf(ctx, dpr, sprites, u) {
   const A = sprites.malftrooper;
   const d = u.def;
@@ -1191,73 +1134,26 @@ function drawMalf(ctx, dpr, sprites, u) {
   drawLayer(ctx, A.pack);
   ctx.restore();
   drawLayer(ctx, A.torso);
-  ctx.save();
-  malfWires(ctx, L.swing + R.ant * 0.03, t);
-  ctx.restore();
-
-  // ---- the bomb inside him: a slow throb, faster and fiercer as it goes
-  if (!dead) {
-    const beat = 0.5 + 0.5 * Math.sin(wind > 0 ? u.fuseT * (22 + 34 * wind) : t * 3.4);
-    botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (9 + 4 * beat + 20 * wind) * K, '70, 255, 205', 0.28 + 0.24 * beat + 0.4 * wind);
-    if (wind > 0) botGlow(ctx, MALF_CORE[0] * K, MALF_CORE[1] * K, (4 + 8 * wind) * K, '225, 255, 248', wind);
-  }
-
   // ---- one eye, cracked, flickering, drooping
-  const dip = (t % 4.7) / 0.5; // now and then it nearly goes out, and comes back
-  const power = bootUp(age) * (dip < 1 && !wind ? 1 - 0.65 * Math.sin(dip * Math.PI) : 1);
+  const power = bootUp(age);
   const blinkT = t % 4.1;
-  const lid = wind > 0 ? 0 : Math.min(0.96, Math.max(0.24 + (blinkT < 0.2 ? Math.sin((blinkT / 0.2) * Math.PI) * 0.7 : 0), L.wince * 0.92, L.heave * 0.46));
+  const lid = wind > 0 ? 0 : Math.min(0.96, Math.max((blinkT < 0.2 ? Math.sin((blinkT / 0.2) * Math.PI) * 0.7 : 0), L.wince * 0.92, L.heave * 0.46));
   const look = moving || u.target ? [1, 0.25] : [Math.sin(t * 0.7), 0.5];
   ctx.save();
   ctx.scale(K, K);
   trooperEyes(ctx, { lx: look[0], ly: look[1], lid, angry: false, spin: 0, power, dead });
-  malfCrack(ctx);
   ctx.restore();
-  if (!dead) botGlow(ctx, 10.6 * K, -4.6 * K, 11 * K, '70, 255, 205', (wind > 0 ? 0.6 : 0.16) * power);
+  if (!dead && wind > 0) botGlow(ctx, 10.6 * K, -4.6 * K, 11 * K, '70, 255, 205', 0.6 * power);
 
   // ---- the helmet sits crooked, and rattles
   ctx.save();
   applyBotCap(ctx, R);
   ctx.translate(0, -17 * K);
-  ctx.rotate(-0.13 + L.lean * 0.5 - L.wince * 0.07 + (wind > 0 ? Math.sin(u.fuseT * 34) * 0.07 * wind : 0));
+  ctx.rotate(L.lean * 0.5 - L.wince * 0.07 + (wind > 0 ? Math.sin(u.fuseT * 34) * 0.07 * wind : 0));
   ctx.translate(0, 17 * K);
-  malfAerial(ctx, R.ant + L.swing * 4, !dead && t % 1.1 < 0.22);
   drawLayer(ctx, A.cap);
   ctx.restore();
 
-  // ---- smoke leaks out of him
-  if (!dead) {
-    for (let i = 0; i < 2; i++) {
-      const q = (t * 0.6 + i / 2) % 1;
-      ctx.fillStyle = `rgba(96, 94, 108, ${0.42 * (1 - q) * Math.min(1, q * 5)})`;
-      ctx.beginPath();
-      ctx.arc((-24 - 6 * q + Math.sin(q * 7 + i) * 2.5) * K, (-14 - 34 * q) * K, (2.4 + 5 * q) * K, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // ---- a crackle jumps across wherever the sparks have just come from
-  if (!dead && u.zapT > 0) {
-    const [zx, zy] = MALF_SPOTS[u.zapAt || 0];
-    ctx.lineJoin = 'miter';
-    for (let b = 0; b < 2; b++) {
-      let x = zx;
-      let y = zy;
-      const path = [[x, y]];
-      const seed = Math.ceil(u.zapT * 12) * 17 + b * 53 + (u.zapAt || 0) * 5 + (u.id || 0);
-      for (let i = 0; i < 3; i++) {
-        x += (held(seed + i * 2) - 0.5) * 13;
-        y += (held(seed + i * 2 + 1) - 0.5) * 13;
-        path.push([x, y]);
-      }
-      for (const [col, w] of [['rgba(80, 200, 255, 0.8)', 2.6], ['#ffffff', 0.9]]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = w * K;
-        ctx.beginPath();
-        path.forEach(([px, py], i) => (i ? ctx.lineTo(px * K, py * K) : ctx.moveTo(px * K, py * K)));
-        ctx.stroke();
-      }
-    }
-  }
   // ---- and in the last moment he flashes red all over
   if (wind > 0) {
     ctx.fillStyle = `rgba(190, 255, 238, ${(0.2 + 0.42 * wind) * (0.5 + 0.5 * Math.sin(u.fuseT * (16 + 14 * wind)))})`;
@@ -3936,17 +3832,10 @@ export function paintUnitIcon(canvas, sprites, species) {
     g.restore();
   } else if (species === 'malftrooper') {
     drawLayer(g, S.torso);
-    malfWires(g, 0, 0);
-    botGlow(g, MALF_CORE[0] * K, MALF_CORE[1] * K, 12 * K, '70, 255, 205', 0.5);
     g.save();
     g.scale(K, K);
-    trooperEyes(g, { lx: 0.7, ly: 0.2, lid: 0.24 });
-    malfCrack(g);
+    trooperEyes(g, { lx: 0.7, ly: 0.2 });
     g.restore();
-    g.translate(0, -17 * K);
-    g.rotate(-0.13);
-    g.translate(0, 17 * K);
-    malfAerial(g, 0, true);
     drawLayer(g, S.cap);
   } else if (species === 'juggernaut') {
     drawJugRig(g, S, JUG_REST, () => jugEye(g, { lx: 0.7, ly: 0.2 }));
