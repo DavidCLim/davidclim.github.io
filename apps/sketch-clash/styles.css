@@ -1161,42 +1161,23 @@ canvas {
 .aw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0 0 8px; list-style: none; --cup: #ffd21f; }
 @media (max-width: 900px) { .aw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .aw-list { grid-template-columns: minmax(0, 1fr); } }
-.aw-list[data-cat="First Times"], .aw-one[data-cat="First Times"] { --cup: #5aa2ff; }
-.aw-list[data-cat="Chaos"], .aw-one[data-cat="Chaos"] { --cup: #ff7a45; }
-.aw-list[data-cat="Battle"], .aw-one[data-cat="Battle"] { --cup: #35cf63; }
+#awards-detail { --cup: #ffd21f; }
+.aw-list[data-cat="First Times"], #awards-detail[data-cat="First Times"] { --cup: #5aa2ff; }
+.aw-list[data-cat="Chaos"], #awards-detail[data-cat="Chaos"] { --cup: #ff7a45; }
+.aw-list[data-cat="Battle"], #awards-detail[data-cat="Battle"] { --cup: #35cf63; }
 .aw-list li { display: grid; }
 button.aw-item { width: 100%; text-align: left; cursor: pointer; transition: transform 100ms ease; }
 button.aw-item:hover { transform: translateY(-2px); }
 button.aw-item:active { transform: translateY(2px); }
-/* one on its own */
-.aw-one {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  max-width: 460px;
-  margin: 14px auto 6px;
-  padding: 24px 24px 22px;
-  border: 3px solid #c3c6d0;
-  border-radius: 26px;
-  box-shadow: 0 5px 0 #c3c6d0;
-  color: #8a8d98;
-  text-align: center;
-}
-.aw-one.got { border-color: #26232c; box-shadow: 0 5px 0 #26232c; color: #26232c; }
-.aw-one > svg { width: 110px; height: 120px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.aw-one .cup { fill: var(--cup, #ffd21f); }
-.aw-one h3, .aw-one em, .aw-level { font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-weight: 400; font-style: normal; letter-spacing: 0.03em; text-transform: uppercase; }
-.aw-one h3 { margin: 0; font-size: 1.7rem; line-height: 1.1; }
-.aw-one em { font-size: 0.95rem; color: #6a6d79; }
-.aw-level { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; color: #26232c; }
-.aw-level b { font-weight: 400; }
-.aw-level span { display: flex; gap: 5px; }
-.aw-level i { width: 26px; height: 16px; border: 3px solid #26232c; border-radius: 999px; background: #ffffff; }
-.level-1 i.on { background: #35cf63; }
-.level-2 i.on { background: #ffd21f; }
-.level-3 i.on { background: #ff7a45; }
-.level-4 i.on { background: #ef4444; }
-.aw-one p { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.4; color: #4b4e5a; }
+/* one on its own: the Bestiary's page (.bz-*), with the cup or padlock where a unit's picture goes */
+.aw-pic { min-height: 260px; color: #8a8d98; }
+.aw-pic.got { color: #26232c; }
+.aw-pic svg { width: 190px; height: 205px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.aw-pic .cup { fill: var(--cup, #ffd21f); }
+.aw-kind { background: var(--cup); }
+#awards-detail .bz-stat { grid-template-columns: 96px minmax(0, 1fr) 82px; }
+#awards-detail .bz-stat em { white-space: nowrap; }
+@media (max-width: 560px) { .aw-pic { min-height: 0; } .aw-pic svg { width: 120px; height: 130px; } }
 .aw-item {
   display: flex;
   align-items: center;
