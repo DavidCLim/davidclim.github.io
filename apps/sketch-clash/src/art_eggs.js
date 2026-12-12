@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=409';
-import { makeLayer, rr, OUT } from './sprites.js?v=409';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=409';
-import { drawOrb } from './gravity.js?v=409';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=409';
+import { TAU, K } from './config.js?v=410';
+import { makeLayer, rr, OUT } from './sprites.js?v=410';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=410';
+import { drawOrb } from './gravity.js?v=410';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=410';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -196,7 +196,7 @@ function drawWizardStaff(g, orb) {
 export const WIZ_STAFF = 56;
 
 // ------------------------------------------------------------ the Bubble Witch
-// The Wizard's build: a green egg with a purple sash and a gold buckle, purple hair, a little pointed nose, and a tall
+// The Wizard's build: a green egg with a purple sash and a gold buckle, purple hair, no nose, and a tall
 // black hat whose tip bends over backwards. `blowing`: her lips are pursed to blow.
 const WITCH = { skin: '#a3d65c', shade: '#6ea53c', nose: '#8cc24a', black: '#2b2438', purple: '#8a44b4', hair: '#6a2f8c', gold: '#f2bc38' };
 
@@ -279,16 +279,6 @@ function drawWitchBody(g, front, gz, blowing) {
     g.quadraticCurveTo(cx + 0.8, 11.4, cx + 4.6, 7.8);
   }
   g.stroke();
-  // her pointed nose, with a little turn down at the end
-  g.beginPath();
-  g.moveTo(cx - 0.6, -0.6);
-  g.quadraticCurveTo(cx + 5.4, 0.8, cx + 8.2, 5.4);
-  g.quadraticCurveTo(cx + 4, 5.8, cx - 0.2, 4);
-  g.fillStyle = WITCH.nose;
-  g.fill();
-  g.lineWidth = 1.3;
-  g.stroke();
-
   drawWitchHat(g, 0);
 }
 
