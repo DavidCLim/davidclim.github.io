@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=458';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=458';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=458';
+import { TAU, K } from './config.js?v=459';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=459';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=459';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -190,7 +190,7 @@ export function bankRadius(s, x, y) {
   return (s.w / 2) * (0.91 + 0.17 * n);
 }
 
-// a scenery oval (set with TerrainMap.oval) is a perfect ellipse, not a wobbly chain of discs: many small discs that fill it, with a ring of them
+// a scenery oval (set with TerrainMap.oval) is a smooth, slightly uneven ellipse, not a wobbly chain of discs: many small discs fill it, with a ring of them
 // along the rim so the edge is smooth
 export function ovalDiscs(s) {
   if (s.ovalDiscs) return s.ovalDiscs;
@@ -204,9 +204,15 @@ export function ovalDiscs(s) {
   const out = [];
   const put = (x, y) => out.push([cx + x * c - y * sn, cy + x * sn + y * c, r]);
   const n = Math.ceil((TAU * Math.sqrt((a * a + b * b) / 2)) / 1.8);
-  for (let i = 0; i < n; i++) put(Math.cos((i / n) * TAU) * a, Math.sin((i / n) * TAU) * b);
+  // not quite a true oval: the rim swells and dips a little all the way round, differently for each one
+  const seed = cx * 0.013 + cy * 0.021;
+  const k = (t) => 1 + 0.065 * Math.sin(2 * t + seed * 3) + 0.05 * Math.sin(3 * t + seed * 5) + 0.025 * Math.sin(5 * t + seed * 7);
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * TAU;
+    put(Math.cos(t) * a * k(t), Math.sin(t) * b * k(t));
+  }
   const g = 3;
-  for (let y = -b; y <= b; y += g) for (let x = -a; x <= a; x += g) if ((x / a) ** 2 + (y / b) ** 2 < 1) put(x, y);
+  for (let y = -b * 1.15; y <= b * 1.15; y += g) for (let x = -a * 1.15; x <= a * 1.15; x += g) if (Math.hypot(x / a, y / b) < k(Math.atan2(y / b, x / a))) put(x, y);
   return (s.ovalDiscs = out);
 }
 
