@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=449';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=449';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=449';
+import { TAU, K } from './config.js?v=450';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=450';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=450';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1149,7 +1149,7 @@ function sandMound(g, rx) {
   g.stroke();
 }
 
-// A date palm: a tall leaning trunk with rings round it, and a crown of long drooping fronds with a couple of dates.
+// A date palm: a tall curved trunk with rings round it, and a crown of big feathered fronds with a cluster of coconuts under them.
 function drawPalm(g) {
   shadowEll(g, 30, 6.5, 1);
   sandMound(g, 19);
@@ -1157,14 +1157,14 @@ function drawPalm(g) {
   g.lineJoin = 'round';
   const trunk = () => {
     g.beginPath();
-    g.moveTo(-9, 3);
-    g.quadraticCurveTo(-2, -6, -4, -30);
-    g.quadraticCurveTo(-5, -60, 5, -84);
-    g.lineTo(11.5, -84);
-    g.quadraticCurveTo(3, -58, 4.5, -30);
-    g.quadraticCurveTo(5, -6, 11, 3);
+    g.moveTo(-10, 3);
+    g.quadraticCurveTo(-1, -4, -4, -30);
+    g.quadraticCurveTo(-8, -60, 3, -86);
+    g.lineTo(10.5, -86);
+    g.quadraticCurveTo(1, -60, 5, -30);
+    g.quadraticCurveTo(6, -4, 12, 3);
     g.quadraticCurveTo(4, 1, 1, 4);
-    g.quadraticCurveTo(-3, 1, -9, 3);
+    g.quadraticCurveTo(-3, 1, -10, 3);
     g.closePath();
   };
   trunk();
@@ -1175,59 +1175,85 @@ function drawPalm(g) {
   g.clip();
   g.strokeStyle = '#7d5a33';
   g.lineWidth = 1.6;
-  for (let y = -6; y > -84; y -= 8) {
+  for (let y = -4; y > -86; y -= 7) {
+    // rings that sag like the scars of old fronds
     g.beginPath();
-    g.moveTo(-14, y + 2);
-    g.quadraticCurveTo(2, y - 2.6, 18, y + 2);
+    g.moveTo(-14, y);
+    g.quadraticCurveTo(0, y + 5, 18, y);
     g.stroke();
   }
-  g.fillStyle = '#c29a64';
-  g.fillRect(-1, -84, 3, 86);
+  g.fillStyle = '#c9a36c';
+  g.fillRect(-4, -86, 3, 90);
   g.restore();
   ink(g, 2.2);
   trunk();
   g.stroke();
   // the crown
-  const cx = 8;
-  const cy = -86;
-  const FRONDS = [[-52, -62, 7.5], [-44, -88, 8], [-24, -108, 8], [4, -114, 8], [32, -106, 8], [50, -84, 8], [55, -62, 7.5], [-8, -70, 7], [26, -72, 7]];
-  const frond = ([dx, dy, w], col, grow) => {
-    const tx = cx + dx;
-    const ty = dy;
+  const cx = 7;
+  const cy = -87;
+  // coconuts tucked under the fronds
+  for (const [x, y] of [[2, -81], [10, -80], [6, -76]]) {
     g.beginPath();
-    g.moveTo(cx, cy);
-    g.quadraticCurveTo(cx + dx * 0.45, cy + (ty - cy) * 0.95 - 18, tx, ty);
-    g.quadraticCurveTo(cx + dx * 0.55, cy + (ty - cy) * 0.55 - 6 + w, cx, cy + 2);
-    g.closePath();
-    if (col) {
-      g.fillStyle = col;
-      g.fill();
-    } else {
-      ink(g, 4.2 + grow);
-      g.stroke();
-    }
-  };
-  for (const f of FRONDS) frond(f, null, 0);
-  FRONDS.forEach((f, i) => frond(f, i % 2 ? '#8a9d4a' : '#a0b05a', 0));
-  g.strokeStyle = '#66763a';
-  g.lineWidth = 1.3;
-  for (const [dx, dy] of FRONDS) {
-    g.beginPath();
-    g.moveTo(cx, cy);
-    g.quadraticCurveTo(cx + dx * 0.45, cy + (dy - cy) * 0.95 - 16, cx + dx * 0.92, dy + (dy < cy - 20 ? 4 : -2));
-    g.stroke();
-  }
-  for (const [x, y] of [[4, -82], [12, -80]]) {
-    g.beginPath();
-    g.arc(x, y, 3.8, 0, TAU);
-    g.fillStyle = '#8a5a2a';
+    g.arc(x, y, 4.3, 0, TAU);
+    g.fillStyle = '#7a4d26';
     g.fill();
     ink(g, 1.6);
     g.stroke();
+    g.fillStyle = '#a8703c';
+    g.beginPath();
+    g.arc(x - 1.2, y - 1.4, 1.2, 0, TAU);
+    g.fill();
   }
+  // each frond is a curved rib with a serrated leaf either side, drooping at the tip
+  const FRONDS = [[-56, -64], [-48, -92], [-28, -112], [4, -120], [34, -110], [52, -90], [58, -64], [-20, -72], [30, -76], [8, -100]];
+  const frond = (dx, dy, i) => {
+    const ax = cx;
+    const ay = cy;
+    const tx = cx + dx;
+    const ty = dy;
+    const qx = cx + dx * 0.5;
+    const qy = Math.min(cy, dy) - 22;
+    const N = 9;
+    const pt = (t) => {
+      const u = 1 - t;
+      return [u * u * ax + 2 * u * t * qx + t * t * tx, u * u * ay + 2 * u * t * qy + t * t * ty];
+    };
+    const up = [];
+    const lo = [];
+    for (let k = 1; k <= N; k++) {
+      const t = k / N;
+      const [px, py] = pt(t);
+      const [ex, ey] = pt(Math.min(1, t + 0.02));
+      const [bx, by] = pt(Math.max(0, t - 0.02));
+      const L = Math.hypot(ex - bx, ey - by) || 1;
+      const nx = -(ey - by) / L;
+      const ny = (ex - bx) / L;
+      const w = (k === N ? 0 : 1) * 12 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)) * (k % 2 ? 1 : 0.62);
+      const sag = t * t * 9;
+      up.push([px + nx * w, py + ny * w + sag]);
+      lo.push([px - nx * w, py - ny * w + sag]);
+    }
+    g.beginPath();
+    g.moveTo(ax, ay);
+    for (const [x, y] of up) g.lineTo(x, y);
+    for (let k = lo.length - 1; k >= 0; k--) g.lineTo(lo[k][0], lo[k][1]);
+    g.closePath();
+    g.fillStyle = i % 2 ? '#8a9d4a' : '#a0b05a';
+    g.fill();
+    ink(g, 1.7);
+    g.stroke();
+    // the rib
+    g.strokeStyle = '#66763a';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.quadraticCurveTo(qx, qy + 2, tx, ty + 8);
+    g.stroke();
+  };
+  FRONDS.forEach(([dx, dy], i) => frond(dx, dy, i));
 }
 
-// A saguaro cactus: a ribbed green column with two arms bent up, and a pink flower on top.
+// A saguaro cactus: a ribbed column with two arms bent up, spines in pairs, and a pink flower on top.
 function drawCactus(g) {
   shadowEll(g, 24, 5.5, 1);
   sandMound(g, 17);
@@ -1262,16 +1288,102 @@ function drawCactus(g) {
   }
   g.fillStyle = '#a9c795';
   g.fillRect(-7.5, -64, 2.6, 52);
-  g.fillStyle = '#f3b6cb';
+  spines(g, [[-5.5, -58], [5.5, -52], [-5.5, -42], [5.5, -34], [-5.5, -26], [5.5, -20], [-22, -48], [23, -58], [-22, -40], [23, -50]]);
+  flower(g, 0, -78, '#f3b6cb');
+}
+
+// A round barrel cactus with deep ribs and a crown of yellow flowers.
+function drawBarrelCactus(g) {
+  shadowEll(g, 22, 5.5, 1);
+  sandMound(g, 18);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const body = () => {
+    g.beginPath();
+    g.ellipse(0, -17, 16, 19, 0, 0, TAU);
+  };
+  body();
+  g.fillStyle = '#86a974';
+  g.fill();
+  g.save();
+  body();
+  g.clip();
+  g.strokeStyle = '#628a55';
+  g.lineWidth = 1.5;
+  for (const k of [-11, -5.5, 0, 5.5, 11]) {
+    g.beginPath();
+    g.moveTo(k * 0.3, -36);
+    g.quadraticCurveTo(k * 1.7, -17, k * 0.3, 2);
+    g.stroke();
+  }
+  g.fillStyle = '#a9c795';
+  g.fillRect(-9, -34, 3, 34);
+  g.restore();
+  ink(g, 2.2);
+  body();
+  g.stroke();
+  spines(g, [[-8, -26], [-3, -12], [4, -28], [8, -16], [-9, -8], [2, -4], [0, -20]]);
+  for (const [x, y] of [[-5, -36], [0, -38], [5, -36]]) flower(g, x, y, '#f3d35a', 0.8);
+}
+
+// A prickly pear: flat oval pads joined edge to edge, with red fruit along the top.
+function drawPear(g) {
+  shadowEll(g, 26, 5.5, 1);
+  sandMound(g, 19);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const PADS = [[0, -17, 14, 17, 0], [-15, -36, 11.5, 14, -0.45], [14, -38, 11.5, 14, 0.4], [-2, -46, 10, 12.5, 0.05]];
+  for (const [x, y, rx, ry, a] of PADS) {
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, a, 0, TAU);
+    g.fillStyle = '#86a974';
+    g.fill();
+    ink(g, 2);
+    g.stroke();
+  }
+  for (const [x, y, rx, ry, a] of PADS) {
+    g.fillStyle = '#a9c795';
+    g.beginPath();
+    g.ellipse(x - rx * 0.35, y - ry * 0.25, rx * 0.22, ry * 0.4, a, 0, TAU);
+    g.fill();
+  }
+  spines(g, [[-4, -22], [5, -12], [-6, -8], [-17, -38], [-12, -32], [16, -40], [11, -33], [-3, -48], [3, -42]]);
+  for (const [x, y] of [[-15, -49], [15, -51], [-2, -58]]) {
+    g.beginPath();
+    g.ellipse(x, y, 3.3, 4, 0, 0, TAU);
+    g.fillStyle = '#c64a5e';
+    g.fill();
+    ink(g, 1.5);
+    g.stroke();
+  }
+}
+
+// a pair of short pale spines at each of the given spots
+function spines(g, spots) {
+  g.strokeStyle = '#f4ecd0';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (const [x, y] of spots) {
+    g.moveTo(x - 1.6, y + 1.4);
+    g.lineTo(x - 3.4, y - 1.4);
+    g.moveTo(x + 1.6, y + 1.4);
+    g.lineTo(x + 3.4, y - 1.4);
+  }
+  g.stroke();
+}
+
+// a small five-petal flower
+function flower(g, x, y, col, k = 1) {
+  g.fillStyle = col;
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU;
     g.beginPath();
-    g.ellipse(Math.cos(a) * 3.4, -78 + Math.sin(a) * 2.6, 3, 2.1, a, 0, TAU);
+    g.ellipse(x + Math.cos(a) * 3.4 * k, y + Math.sin(a) * 2.6 * k, 3 * k, 2.1 * k, a, 0, TAU);
     g.fill();
   }
   g.fillStyle = '#ffe27a';
   g.beginPath();
-  g.arc(0, -78, 1.8, 0, TAU);
+  g.arc(x, y, 1.8 * k, 0, TAU);
   g.fill();
 }
 
@@ -1416,6 +1528,8 @@ export function buildTerrainArt() {
     chartree: makeLayer(-48, -128, 48, 10, drawCharTree),
     palm: makeLayer(-62, -128, 62, 10, drawPalm),
     cactus: makeLayer(-48, -100, 48, 10, drawCactus),
+    barrelcactus: makeLayer(-40, -60, 40, 10, drawBarrelCactus),
+    pear: makeLayer(-44, -76, 44, 10, drawPear),
     tower: makeLayer(-54, -172, 54, 20, drawTower),
     towerHole: makeLayer(-54, -172, 54, 20, drawTowerHole),
     towerEave: makeLayer(-54, -172, 54, 20, drawTowerEave),
