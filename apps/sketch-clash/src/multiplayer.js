@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=410';
+import { SPECIES, TABS } from './config.js?v=411';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -268,8 +268,6 @@ function takeOps(g, ops) {
   const world = api.world;
   const { W, H } = api.field();
   const team = world.mode === 'team';
-  // (in Red vs Blue nothing goes down once the battle has begun, nor on the other side)
-  const open = !(team && world.started);
   for (const op of ops.slice(0, 400)) {
     if (!op || typeof op !== 'object') continue;
     if (op.o === 'dn') {
@@ -280,7 +278,7 @@ function takeOps(g, ops) {
       if (num(op.x) && num(op.y) && num(op.r)) world.eraseAt(op.x, op.y, Math.min(120, Math.max(1, op.r)), team ? g.side : null);
       continue;
     }
-    if (!open || !num(op.x) || !num(op.y)) continue;
+    if (!num(op.x) || !num(op.y)) continue;
     if (op.o === 'u') {
       if (!PLACEABLE.has(op.sp)) continue;
       if (op.x < 14 || op.x > W - 14 || op.y < 24 || op.y > H - 24) continue;

@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=410';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=410';
-import { buildCreatureArt } from './creatures.js?v=410';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=410';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=410';
-import { drawWellUnit } from './gravity.js?v=410';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=410';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=410';
-import { WaterLayer } from './water.js?v=410';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=410';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=410';
-import { Sfx } from './sfx.js?v=410';
-import { World } from './world.js?v=410';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=410';
-import { buildUnitArt, drawDrop } from './art_units.js?v=410';
-import { drawGibbonHatWorn } from './gibbon.js?v=410';
-import { drawGatorHatWorn } from './gator.js?v=410';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=410';
-import { drawRabbitUnit } from './magician.js?v=410';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=410';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=410';
+import { BESTIARY } from './bestiary.js?v=411';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=411';
+import { buildCreatureArt } from './creatures.js?v=411';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=411';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=411';
+import { drawWellUnit } from './gravity.js?v=411';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=411';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=411';
+import { WaterLayer } from './water.js?v=411';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=411';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=411';
+import { Sfx } from './sfx.js?v=411';
+import { World } from './world.js?v=411';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=411';
+import { buildUnitArt, drawDrop } from './art_units.js?v=411';
+import { drawGibbonHatWorn } from './gibbon.js?v=411';
+import { drawGatorHatWorn } from './gator.js?v=411';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=411';
+import { drawRabbitUnit } from './magician.js?v=411';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=411';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=411';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -239,7 +239,8 @@ window.addEventListener('resize', resize);
 
 // ---------- Painting ----------
 function canPaint() {
-  return erasing || !(world.mode === 'team' && world.started);
+  // (a team battle can be drawn on while it is going on; only the finished one is left alone until New battle)
+  return erasing || !(world.mode === 'team' && over);
 }
 
 // Team battle: red owns the left half, blue the right.
@@ -656,6 +657,8 @@ function reset() {
   over = false;
   result.hidden = true;
   modal.hidden = true;
+  // (clearing in the middle of a team battle puts the field back to getting ready: START comes back)
+  startBtn.hidden = world.mode !== 'team' || mp.role === 'joiner';
 }
 clearBtn.addEventListener('click', reset);
 
