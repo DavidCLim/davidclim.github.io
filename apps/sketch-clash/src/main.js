@@ -1,25 +1,26 @@
-import { BESTIARY } from './bestiary.js?v=462';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=462';
-import { buildCreatureArt } from './creatures.js?v=462';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=462';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=462';
-import { drawWellUnit } from './gravity.js?v=462';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=462';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=462';
-import { WaterLayer } from './water.js?v=462';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=462';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=462';
-import { Sfx } from './sfx.js?v=462';
-import { World } from './world.js?v=462';
-import { TREE_BURN } from './fire.js?v=462';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=462';
-import { buildUnitArt, drawDrop } from './art_units.js?v=462';
-import { drawGibbonHatWorn } from './gibbon.js?v=462';
-import { drawGatorHatWorn } from './gator.js?v=462';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=462';
-import { drawRabbitUnit } from './magician.js?v=462';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=462';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=462';
+import { AWARDS, award, hasAward, onAward, visitMap } from './achievements.js?v=466';
+import { BESTIARY } from './bestiary.js?v=466';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=466';
+import { buildCreatureArt } from './creatures.js?v=466';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=466';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=466';
+import { drawWellUnit } from './gravity.js?v=466';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=466';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=466';
+import { WaterLayer } from './water.js?v=466';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=466';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=466';
+import { Sfx } from './sfx.js?v=466';
+import { World } from './world.js?v=466';
+import { TREE_BURN } from './fire.js?v=466';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=466';
+import { buildUnitArt, drawDrop } from './art_units.js?v=466';
+import { drawGibbonHatWorn } from './gibbon.js?v=466';
+import { drawGatorHatWorn } from './gator.js?v=466';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=466';
+import { drawRabbitUnit } from './magician.js?v=466';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=466';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=466';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -389,6 +390,8 @@ function startStroke(x, y) {
 // a unit the player puts down: in a group it wears its owner's outline
 function put(sp, team, x, y) {
   const u = world.addUnit(sp, team, x, y);
+  if (sp === 'mechazord') award('gobig');
+  if (world.units.length >= 100) award('fullhouse');
   if (mp.role === 'host') u.mpOwner = 'host';
   return u;
 }
@@ -1073,6 +1076,7 @@ const mapLead = $('map-lead');
 function pickMap(id) {
   if (!MAPS.some((m) => m.id === id)) return;
   mapId = id;
+  if (id !== 'plain') visitMap(id, MAPS.filter((m) => m.id !== 'plain').map((m) => m.id));
   renderFloor();
   reset();
 }
@@ -1114,6 +1118,7 @@ function buildMapChoices() {
   }
 }
 $('map-btn').addEventListener('click', () => {
+  $('awards-panel').hidden = true;
   mapPanel.hidden = !mapPanel.hidden;
   if (!mapPanel.hidden) {
     buildMapChoices();
@@ -1163,6 +1168,7 @@ const codePanel = $('code-panel');
 const codeInput = $('code-input');
 const codeStatus = $('code-status');
 function openCode() {
+  $('awards-panel').hidden = true;
   settingsPanel.hidden = true;
   mapPanel.hidden = true;
   codePanel.hidden = false;
@@ -1175,6 +1181,7 @@ function submitCode() {
   const code = codeInput.value.trim().toLowerCase();
   if (!code) return;
   const which = secretOfCode(code);
+  if (which) award('code');
   if (which) {
     const card = SECRET_CARDS.find((c) => c.id === which);
     if (card.found()) {
@@ -1243,6 +1250,73 @@ document.addEventListener('keydown', (e) => {
     codePanel.hidden = true;
   }
 });
+
+// ---------- Achievements: a window of names, lit up as they are got ----------
+const awardsPanel = $('awards-panel');
+const AWARD_ICONS = {
+  got: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3.5 3.5 0 0 0 3.5 3.5M17 6h3v1a3.5 3.5 0 0 1-3.5 3.5"/><path d="M12 14v4M8 20h8"/></svg>',
+  not: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+};
+function buildAwards() {
+  const list = $('awards-list');
+  list.textContent = '';
+  let n = 0;
+  for (const [id, name] of AWARDS) {
+    const li = document.createElement('li');
+    const have = hasAward(id);
+    if (have) n++;
+    li.className = `aw-item${have ? ' got' : ''}`;
+    li.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
+    li.setAttribute('aria-label', `${name}, ${have ? 'unlocked' : 'locked'}`);
+    const s = document.createElement('span');
+    s.textContent = name;
+    li.append(s);
+    list.append(li);
+  }
+  $('awards-count').textContent = `${n} of ${AWARDS.length}`;
+}
+$('awards').addEventListener('click', () => {
+  if (awardsPanel.hidden) {
+    settingsPanel.hidden = true;
+    codePanel.hidden = true;
+    mapPanel.hidden = true;
+    bestiaryPanel.hidden = true;
+    buildAwards();
+  }
+  awardsPanel.hidden = !awardsPanel.hidden;
+});
+$('awards-close').addEventListener('click', () => {
+  awardsPanel.hidden = true;
+});
+awardsPanel.addEventListener('pointerdown', (e) => {
+  if (e.target === awardsPanel) awardsPanel.hidden = true;
+});
+// one note at a time, in the order they came
+const awardQueue = [];
+let awardShowing = false;
+function nextAwardNote() {
+  const toast = $('award-toast');
+  const name = awardQueue.shift();
+  awardShowing = name !== undefined;
+  if (!awardShowing) {
+    toast.hidden = true;
+    return;
+  }
+  const b = document.createElement('b');
+  b.textContent = 'Achievement!';
+  toast.replaceChildren(b, ` ${name}`);
+  toast.hidden = false;
+  setTimeout(nextAwardNote, 3500);
+}
+onAward((name) => {
+  awardQueue.push(name);
+  if (!awardsPanel.hidden) buildAwards();
+  if (!awardShowing) nextAwardNote();
+});
+setTimeout(() => {
+  award('welcome');
+  if (kingUnlocked()) award('king'); // (found before there were achievements)
+}, 800);
 
 // ---------- Bestiary: every unit, a picture and its name, and a page for each ----------
 const bestiaryPanel = $('bestiary-panel');
@@ -1556,6 +1630,8 @@ function showBeastList() {
 }
 bestiaryBack.addEventListener('click', showBeastList);
 $('bestiary').addEventListener('click', () => {
+  $('awards-panel').hidden = true;
+  award('bookworm');
   if (bestiaryPanel.hidden) {
     settingsPanel.hidden = true;
     codePanel.hidden = true;
@@ -1900,6 +1976,7 @@ function checkSalt(winner) {
 // he is let in: the Secrets tab replaces Beasts, and a note says so
 function openSecret(id) {
   unlockSecret(id);
+  if (id === 'kingdracula') award('king');
   buildTabs();
   beastPics = null; // (so the Bestiary draws him in colour next time)
   const toast = $('secret-toast');
@@ -1925,6 +2002,7 @@ function syncUi() {
     world.endBattle();
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
     overWinner = winner;
+    if (winner) award('champion');
     checkKing(winner);
     checkSalt(winner);
     banner.className = `banner ${winner || ''}`;

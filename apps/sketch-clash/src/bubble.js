@@ -1,5 +1,6 @@
-import { TAU, FEET } from './config.js?v=462';
-import { WALL, WATER } from './terrain.js?v=462';
+import { award } from './achievements.js?v=466';
+import { TAU, FEET } from './config.js?v=466';
+import { WALL, WATER } from './terrain.js?v=466';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -304,6 +305,7 @@ function shut(world, b, list) {
     interrupt(o);
     o.buried = true;
     o.bubble = c;
+    award('bubble');
     o.lift = 0;
     o.wanted = 0;
     // (the soapy water puts out whatever was burning them)
