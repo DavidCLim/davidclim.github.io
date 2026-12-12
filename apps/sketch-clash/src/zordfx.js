@@ -1,10 +1,10 @@
 // MechaZaur's own part of the world: his missiles, and the effects that go with him (the shockwave as he lets loose, the
 // embers and heat rings in his breath, the ground it leaves burning, the great blast when he goes). Only the missiles
 // hurt anyone; the rest is for show.
-import { TAU, K, FEET } from './config.js?v=442';
-import { WATER } from './terrain.js?v=442';
-import { shieldCross, shieldHit } from './shield.js?v=442';
-import { swipeTurn, SWIPE_BACK } from './zordlimbs.js?v=442';
+import { TAU, K, FEET } from './config.js?v=443';
+import { WATER } from './terrain.js?v=443';
+import { shieldCross, shieldHit } from './shield.js?v=443';
+import { swipeTurn, SWIPE_BACK } from './zordlimbs.js?v=443';
 
 const TEAL = '70, 245, 200';
 const GOLD = '255, 196, 80';
@@ -193,9 +193,9 @@ function stepBeam(world, u, dt) {
       world.hurt(o, m.dps * dt, o.x, o.y, 'burn', u);
     });
     for (const p of world.props) {
-      if (p.dead || p.type !== 'barrel') continue;
+      if (p.dead || (p.type !== 'barrel' && p.type !== 'tree')) continue;
       const ox = p.x - from.x;
-      const oy = p.y - 8 - from.y;
+      const oy = p.y - (p.type === 'tree' ? 24 : 8) - from.y;
       const along = ox * dx + oy * dy;
       if (along > 0 && along < out && Math.abs(ox * dy - oy * dx) <= halfAt(along) + 6) world.damageProp(p, m.dps * dt);
     }

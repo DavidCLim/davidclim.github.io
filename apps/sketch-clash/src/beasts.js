@@ -1,5 +1,6 @@
-import { TAU, FEET, GAIT } from './config.js?v=442';
-import { WATER, ICE, WALL } from './terrain.js?v=442';
+import { TAU, FEET, GAIT } from './config.js?v=443';
+import { WATER, ICE, WALL } from './terrain.js?v=443';
+import { igniteTree } from './fire.js?v=443';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -288,7 +289,12 @@ export function installBeasts(World) {
   };
 
   P.damageProp = function (p, dmg) {
-    if (p.dead || p.type !== 'barrel') return;
+    if (p.dead) return;
+    if (p.type === 'tree') {
+      igniteTree(this, p, null); // (only fire reaches here: the Zord's breath)
+      return;
+    }
+    if (p.type !== 'barrel') return;
     p.hp -= dmg;
     p.hot = 0.2;
     if (p.hp <= 0) {
