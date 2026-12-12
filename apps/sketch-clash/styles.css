@@ -1155,14 +1155,12 @@ canvas {
 /* the map panel's category headings (the Bestiary's look), each across both columns */
 #map-choices .map-group { grid-column: 1 / -1; margin: 0 0 -2px; }
 
-/* ---------- achievements: a wide window like the Bestiary, a column for each category, and the note that one has been got ---------- */
+/* ---------- achievements: a wide window like the Bestiary, tiles under category headings, and the note that one has been got ---------- */
 .aw-total { font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-style: normal; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; color: #6a6d79; white-space: nowrap; }
 @media (max-width: 560px) { #awards-title { font-size: 1.45rem; } }
-#awards-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; }
-#awards-body .bz-tab { margin: 12px 0; font-size: 1.15rem; }
-@media (max-width: 1000px) { #awards-body { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { #awards-body { grid-template-columns: minmax(0, 1fr); } }
-.aw-list { display: grid; gap: 12px; margin: 0; padding: 0 0 8px; list-style: none; --cup: #ffd21f; }
+.aw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0 0 8px; list-style: none; --cup: #ffd21f; }
+@media (max-width: 900px) { .aw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .aw-list { grid-template-columns: minmax(0, 1fr); } }
 .aw-list[data-cat="First Times"] { --cup: #5aa2ff; }
 .aw-list[data-cat="Chaos"] { --cup: #ff7a45; }
 .aw-list[data-cat="Battle"] { --cup: #35cf63; }

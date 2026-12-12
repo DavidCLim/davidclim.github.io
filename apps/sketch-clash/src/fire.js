@@ -1,7 +1,7 @@
 // Fire on the field: trees catch fire from flame and burn to a charred trunk (water protects them), and a unit that is on fire runs for the
 // nearest water, which puts it out.
-import { streak } from './achievements.js?v=474';
-import { FEET } from './config.js?v=474';
+import { streak } from './achievements.js?v=475';
+import { FEET } from './config.js?v=475';
 
 const WATER = 1;
 export const TREE_BURN = 6.5; // seconds a tree burns; then it stays as a charred trunk
