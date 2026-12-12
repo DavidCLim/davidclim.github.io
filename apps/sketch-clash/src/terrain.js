@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=456';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=456';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=456';
+import { TAU, K } from './config.js?v=457';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=457';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=457';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -78,6 +78,10 @@ export class TerrainMap {
 
   stampSeg(s, a, b) {
     const bit = s.kind === 'water' ? WATER : s.kind === 'ice' ? ICE : s.kind === 'lily' ? LILY : WALL;
+    if (s.oval) {
+      if (a === b) for (const [x, y, r] of ovalDiscs(s)) this.stampDisc(x, y, r, bit);
+      return;
+    }
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = Math.max(1, Math.ceil(d / 3));
     for (let i = 0; i <= n; i++) {
@@ -91,6 +95,15 @@ export class TerrainMap {
 
   begin(kind, x, y, w = STROKE_W[kind]) {
     const s = { kind, w, pts: [[x, y]] };
+    this.strokes.push(s);
+    this.stampSeg(s, s.pts[0], s.pts[0]);
+    this.version++;
+    return s;
+  }
+
+  // a perfect oval of water or ice (for the preset maps): centre, half width, half height, and how far it is tipped
+  oval(kind, x, y, rx, ry, rot = 0) {
+    const s = { kind, w: 2 * Math.max(rx, ry), pts: [[x, y]], oval: { rx, ry, rot } };
     this.strokes.push(s);
     this.stampSeg(s, s.pts[0], s.pts[0]);
     this.version++;
@@ -177,8 +190,29 @@ export function bankRadius(s, x, y) {
   return (s.w / 2) * (0.91 + 0.17 * n);
 }
 
+// a scenery oval (set with TerrainMap.oval) is a perfect ellipse, not a wobbly chain of discs: many small discs that fill it, with a ring of them
+// along the rim so the edge is smooth
+export function ovalDiscs(s) {
+  if (s.ovalDiscs) return s.ovalDiscs;
+  const { rx, ry, rot = 0 } = s.oval;
+  const [cx, cy] = s.pts[0];
+  const r = 3;
+  const a = rx - r;
+  const b = ry - r;
+  const c = Math.cos(rot);
+  const sn = Math.sin(rot);
+  const out = [];
+  const put = (x, y) => out.push([cx + x * c - y * sn, cy + x * sn + y * c, r]);
+  const n = Math.ceil((TAU * Math.sqrt((a * a + b * b) / 2)) / 1.8);
+  for (let i = 0; i < n; i++) put(Math.cos((i / n) * TAU) * a, Math.sin((i / n) * TAU) * b);
+  const g = 3;
+  for (let y = -b; y <= b; y += g) for (let x = -a; x <= a; x += g) if ((x / a) ** 2 + (y / b) ** 2 < 1) put(x, y);
+  return (s.ovalDiscs = out);
+}
+
 // the discs along a stroke from point `from` on, as [x, y, radius]
 export function bankDiscs(s, from) {
+  if (s.oval) return from > 0 ? [] : ovalDiscs(s);
   const out = [];
   for (let i = from; i < s.pts.length; i++) {
     const b = s.pts[i];
@@ -254,6 +288,18 @@ function iceLayers(pw, ph, scale, list) {
         g.beginPath();
         g.moveTo(x - s.w * 0.55, y - s.w * 0.75);
         g.lineTo(x + s.w * 0.55, y + s.w * 0.75);
+        g.stroke();
+      }
+    }
+    if (s.oval && p.n === 0) {
+      // one broad slanting sheen across the middle of an oval
+      const [x, y] = s.pts[0];
+      for (const [wide, a] of [[13, 0.17], [9, 0.26], [4.5, 0.2]]) {
+        g.strokeStyle = `rgba(246, 251, 255, ${a})`;
+        g.lineWidth = wide;
+        g.beginPath();
+        g.moveTo(x - s.oval.rx * 0.2, y - s.oval.ry * 0.8);
+        g.lineTo(x + s.oval.rx * 0.2, y + s.oval.ry * 0.8);
         g.stroke();
       }
     }

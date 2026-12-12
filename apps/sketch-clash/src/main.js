@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=456';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=456';
-import { buildCreatureArt } from './creatures.js?v=456';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=456';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=456';
-import { drawWellUnit } from './gravity.js?v=456';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=456';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=456';
-import { WaterLayer } from './water.js?v=456';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=456';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=456';
-import { Sfx } from './sfx.js?v=456';
-import { World } from './world.js?v=456';
-import { TREE_BURN } from './fire.js?v=456';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=456';
-import { buildUnitArt, drawDrop } from './art_units.js?v=456';
-import { drawGibbonHatWorn } from './gibbon.js?v=456';
-import { drawGatorHatWorn } from './gator.js?v=456';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=456';
-import { drawRabbitUnit } from './magician.js?v=456';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=456';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=456';
+import { BESTIARY } from './bestiary.js?v=457';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=457';
+import { buildCreatureArt } from './creatures.js?v=457';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=457';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=457';
+import { drawWellUnit } from './gravity.js?v=457';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=457';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=457';
+import { WaterLayer } from './water.js?v=457';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=457';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=457';
+import { Sfx } from './sfx.js?v=457';
+import { World } from './world.js?v=457';
+import { TREE_BURN } from './fire.js?v=457';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=457';
+import { buildUnitArt, drawDrop } from './art_units.js?v=457';
+import { drawGibbonHatWorn } from './gibbon.js?v=457';
+import { drawGatorHatWorn } from './gator.js?v=457';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=457';
+import { drawRabbitUnit } from './magician.js?v=457';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=457';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=457';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1003,31 +1003,15 @@ function layMarsh() {
   }
 }
 
-// the tundra: bare snow with a few separate patches of ice and a few ponds of open water, and snowy pines scattered all over (none in a ring
+// the tundra: bare snow with a few separate oval patches of ice and a few oval ponds of open water, and snowy pines scattered all over (none in a ring
 // round the edge). Fixed, as fractions of the field.
-const TUNDRA_ICE = [
-  [130, [[0.12, 0.36], [0.22, 0.41], [0.32, 0.44]]],
-  [110, [[0.64, 0.26], [0.76, 0.3], [0.88, 0.27]]],
-  [100, [[0.44, 0.8], [0.56, 0.83], [0.68, 0.79]]],
-];
-const TUNDRA_WATER = [
-  [95, [[0.54, 0.46], [0.61, 0.5]]],
-  [80, [[0.16, 0.74], [0.24, 0.78]]],
-  [75, [[0.8, 0.62], [0.87, 0.66]]],
-  [65, [[0.34, 0.14], [0.42, 0.17]]],
-];
+// [centre x, centre y (as fractions of the field), half width, half height, tilt]
+const TUNDRA_ICE = [[0.22, 0.41, 105, 62, -0.12], [0.76, 0.29, 96, 55, 0.1], [0.56, 0.82, 90, 50, -0.05]];
+const TUNDRA_WATER = [[0.57, 0.48, 62, 42, 0.3], [0.2, 0.76, 55, 36, -0.25], [0.84, 0.64, 50, 34, 0.35], [0.38, 0.16, 46, 30, 0.1]];
 function layTundra() {
   const T = world.terrain;
   for (const [kind, list] of [['ice', TUNDRA_ICE], ['water', TUNDRA_WATER]]) {
-    for (const [w, pts] of list) {
-      let st = null;
-      for (const [fx, fy] of pts) {
-        if (!st) {
-          st = T.begin(kind, fx * W, fy * H, w);
-          st.scenery = true; // (part of the map)
-        } else T.extend(st, fx * W, fy * H);
-      }
-    }
+    for (const [fx, fy, rx, ry, rot] of list) T.oval(kind, fx * W, fy * H, rx, ry, rot).scenery = true; // (part of the map)
   }
   // the pines, all over the snow but not on the ice or in the water
   const placed = [];
