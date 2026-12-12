@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=439';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=439';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=439';
+import { TAU, K } from './config.js?v=440';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=440';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=440';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -947,6 +947,86 @@ function tinted(layer, colour) {
   return layer;
 }
 
+// A bare swamp tree: a gnarled dark trunk that forks into a few leafless branches, with strands of pale moss hanging from them.
+function drawDeadTree(g) {
+  shadowEll(g, 28, 6.5, 1);
+  const trunk = () => {
+    g.beginPath();
+    g.moveTo(-14, 2);
+    g.quadraticCurveTo(-7, -1, -6.5, -15);
+    g.quadraticCurveTo(-7, -38, -5, -62);
+    g.lineTo(-2.6, -94);
+    g.lineTo(2.6, -94);
+    g.lineTo(5, -62);
+    g.quadraticCurveTo(7, -38, 6.5, -15);
+    g.quadraticCurveTo(7, -1, 14, 2);
+    g.quadraticCurveTo(6, 1, 3, 4);
+    g.quadraticCurveTo(0, 1, -3, 4);
+    g.quadraticCurveTo(-7, 1, -14, 2);
+    g.closePath();
+  };
+  const branch = (pts, w) => {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    ink(g, w + 2.2);
+    g.stroke();
+  };
+  const fillBranch = (pts, w) => {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#4e3d2e';
+    g.lineWidth = w;
+    g.stroke();
+  };
+  const BR = [
+    [[[-4, -58], [-18, -71], [-31, -79]], 4.2],
+    [[[-18, -71], [-22, -84], [-21, -94]], 2.6],
+    [[[4, -66], [16, -78], [29, -86]], 4],
+    [[[16, -78], [15, -90], [13, -99]], 2.4],
+    [[[0, -90], [-6, -104], [-10, -117]], 3.2],
+    [[[0, -90], [8, -103], [13, -113]], 2.8],
+    [[[-31, -79], [-38, -82]], 2.2],
+    [[[29, -86], [37, -88]], 2.2],
+  ];
+  // the moss hangs behind the trunk's outline but over the branches
+  g.strokeStyle = '#8c9e72';
+  g.lineWidth = 1.9;
+  g.lineCap = 'round';
+  for (const [x, y, l] of [[-31, -79, 19], [-18, -71, 14], [29, -86, 21], [16, -78, 15], [-21, -94, 9], [13, -99, 8]]) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + 2.2, y + l * 0.5, x - 0.6, y + l);
+    g.stroke();
+  }
+  for (const [pts, w] of BR) branch(pts, w);
+  trunk();
+  ink(g, 2.2);
+  g.stroke();
+  for (const [pts, w] of BR) fillBranch(pts, w);
+  trunk();
+  g.fillStyle = '#4e3d2e';
+  g.fill();
+  g.save();
+  trunk();
+  g.clip();
+  g.fillStyle = '#6f5840';
+  g.fillRect(-3.4, -94, 3.6, 96);
+  g.restore();
+  // a knot or two
+  ink(g, 1.4);
+  for (const [x, y] of [[-1, -30], [2, -52]]) {
+    g.beginPath();
+    g.ellipse(x, y, 1.8, 2.6, 0, 0, TAU);
+    g.stroke();
+  }
+}
+
 // A boulder from a map: a big grey rock with a smaller one tucked behind it, a pale top, a darker underside and a crack.
 function rockPath(g, cx, cy, rx, ry, seed) {
   const n = 9;
@@ -1010,6 +1090,7 @@ export function buildTerrainArt() {
     barrel: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, false)),
     barrelHot: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, true)),
     tree: makeLayer(-48, -128, 48, 10, drawTree),
+    deadtree: makeLayer(-48, -128, 48, 10, drawDeadTree),
     tower: makeLayer(-54, -172, 54, 20, drawTower),
     towerHole: makeLayer(-54, -172, 54, 20, drawTowerHole),
     towerEave: makeLayer(-54, -172, 54, 20, drawTowerEave),

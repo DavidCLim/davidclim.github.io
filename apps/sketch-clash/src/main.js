@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=439';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=439';
-import { buildCreatureArt } from './creatures.js?v=439';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=439';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=439';
-import { drawWellUnit } from './gravity.js?v=439';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=439';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=439';
-import { WaterLayer } from './water.js?v=439';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=439';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=439';
-import { Sfx } from './sfx.js?v=439';
-import { World } from './world.js?v=439';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=439';
-import { buildUnitArt, drawDrop } from './art_units.js?v=439';
-import { drawGibbonHatWorn } from './gibbon.js?v=439';
-import { drawGatorHatWorn } from './gator.js?v=439';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=439';
-import { drawRabbitUnit } from './magician.js?v=439';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=439';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=439';
+import { BESTIARY } from './bestiary.js?v=440';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=440';
+import { buildCreatureArt } from './creatures.js?v=440';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=440';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=440';
+import { drawWellUnit } from './gravity.js?v=440';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=440';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=440';
+import { WaterLayer } from './water.js?v=440';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=440';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=440';
+import { Sfx } from './sfx.js?v=440';
+import { World } from './world.js?v=440';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=440';
+import { buildUnitArt, drawDrop } from './art_units.js?v=440';
+import { drawGibbonHatWorn } from './gibbon.js?v=440';
+import { drawGatorHatWorn } from './gator.js?v=440';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=440';
+import { drawRabbitUnit } from './magician.js?v=440';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=440';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=440';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -690,7 +690,19 @@ const MAPS = [
     sub: 'Grass, trees all round and a river across.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c-5 0-8 3.3-8 7.2-3 .7-5 3.2-5 6.2 0 3.6 2.9 6.1 6.2 6.1H31c3.3 0 6-2.5 6-6 0-3-2-5.5-5-6.2C32 7.3 29 4 24 4z"/><path d="M24 23.5V35M24 29l-4-3M24 31l4-3"/><path d="M5 43c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
+  {
+    id: 'swamp',
+    label: 'Swamp',
+    sub: 'Murky ground, green water and bare trees.',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 31V15M30 29V18M23 33V22"/><ellipse cx="16" cy="11" rx="2.8" ry="5"/><ellipse cx="30" cy="14" rx="2.8" ry="4.6"/><ellipse cx="23" cy="19" rx="2.6" ry="4"/><path d="M5 38c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
+  },
 ];
+
+// the ground under each map: a flat colour with small tufts, and for the swamp patches of mud and a few reeds
+const FLOORS = {
+  forest: { base: '#8dcf5c', dark: '#5fa63c', light: '#b3e684' },
+  swamp: { base: '#8a9a55', dark: '#566a30', light: '#aab878', mud: '#78874a', reed: true },
+};
 
 // a hash of two numbers, 0..1: the same every time, so the grass never shifts between redraws
 const grassHash = (x, y) => {
@@ -700,13 +712,14 @@ const grassHash = (x, y) => {
 
 // The grass floor: flat green with small tufts of three blades, a few darker and a few lighter
 function renderFloor() {
-  const on = mapId === 'forest';
-  floorCanvas.hidden = !on;
-  if (!on) return;
+  const fl = FLOORS[mapId];
+  floorCanvas.hidden = !fl;
+  water.setPalette(mapId === 'swamp' ? 'swamp' : 'clear'); // (the swamp's water is murky and green, whoever paints it)
+  if (!fl) return;
   fctx.setTransform(1, 0, 0, 1, 0, 0);
   fctx.clearRect(0, 0, floorCanvas.width, floorCanvas.height);
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fctx.fillStyle = '#8dcf5c';
+  fctx.fillStyle = fl.base;
   fctx.fillRect(0, 0, W, H);
   fctx.lineCap = 'round';
   fctx.lineJoin = 'round';
@@ -720,7 +733,29 @@ function renderFloor() {
       const y = (gy + 0.15 + b * 0.7) * STEP;
       const s = 0.8 + c * 0.5; // (a little bigger or smaller)
       const light = c > 0.8;
-      fctx.strokeStyle = light ? '#b3e684' : '#5fa63c';
+      if (fl.mud) {
+        const m = grassHash(gx * 1.7 + 3, gy * 2.3 - 5);
+        if (m > 0.86) {
+          fctx.fillStyle = fl.mud;
+          fctx.beginPath();
+          fctx.ellipse(x + 3, y + 2, 9 + m * 13, 5 + m * 6, 0, 0, TAU);
+          fctx.fill();
+        }
+      }
+      if (fl.reed && b < 0.1) {
+        // a reed with its brown head
+        fctx.strokeStyle = '#5d6e34';
+        fctx.lineWidth = 1.5;
+        fctx.beginPath();
+        fctx.moveTo(x, y);
+        fctx.lineTo(x + 0.6, y - 12 * s);
+        fctx.stroke();
+        fctx.fillStyle = '#85582f';
+        fctx.beginPath();
+        fctx.ellipse(x + 0.6, y - 14.5 * s, 1.7, 3.4 * s, 0, 0, TAU);
+        fctx.fill();
+      }
+      fctx.strokeStyle = light ? fl.light : fl.dark;
       fctx.lineWidth = light ? 1.3 : 1.5;
       fctx.beginPath();
       fctx.moveTo(x - 3.4 * s, y);
@@ -846,15 +881,62 @@ function layRiver() {
   }
 }
 
+// the swamp: a few ponds of murky water, and bare trees (with the odd leafy one) standing about. Fixed, like the forest, as fractions of the field.
+const SWAMP_PONDS = [
+  [62, [[0.18, 0.3], [0.24, 0.32], [0.29, 0.28]]],
+  [70, [[0.66, 0.2], [0.72, 0.24], [0.8, 0.22]]],
+  [82, [[0.42, 0.5], [0.5, 0.54], [0.58, 0.5]]],
+  [58, [[0.16, 0.7], [0.22, 0.74], [0.28, 0.72]]],
+  [66, [[0.72, 0.72], [0.78, 0.76], [0.86, 0.72]]],
+  [44, [[0.35, 0.18], [0.38, 0.14]]],
+  [48, [[0.6, 0.84], [0.64, 0.82]]],
+];
+const SWAMP_TREES = [
+  // bare
+  [0.05, 0.14, 0], [0.12, 0.1, 0], [0.3, 0.07, 0], [0.48, 0.09, 0], [0.62, 0.06, 0], [0.9, 0.1, 0], [0.95, 0.3, 0], [0.04, 0.4, 0],
+  [0.93, 0.52, 0], [0.07, 0.62, 0], [0.04, 0.86, 0], [0.2, 0.9, 0], [0.74, 0.92, 0], [0.93, 0.88, 0], [0.34, 0.36, 0], [0.62, 0.4, 0],
+  [0.3, 0.6, 0], [0.5, 0.7, 0], [0.84, 0.4, 0], [0.12, 0.22, 0], [0.56, 0.28, 0], [0.82, 0.58, 0], [0.4, 0.82, 0],
+  // leafy
+  [0.22, 0.05, 1], [0.84, 0.06, 1], [0.97, 0.7, 1], [0.03, 0.76, 1], [0.66, 0.6, 1],
+];
+function layPonds() {
+  for (const [w, pts] of SWAMP_PONDS) {
+    let st = null;
+    for (const [fx, fy] of pts) {
+      if (!st) {
+        st = world.terrain.begin('water', fx * W, fy * H, w);
+        st.scenery = true; // (part of the map)
+      } else world.terrain.extend(st, fx * W, fy * H);
+    }
+  }
+}
+function layMarsh() {
+  const T = world.terrain;
+  SWAMP_TREES.forEach(([fx, fy, leafy], i) => {
+    const x = fx * W;
+    const y = fy * H;
+    if (T.near(x, y, 20, WATER)) return;
+    const p = world.addProp('tree', x, y);
+    p.scenery = true;
+    p.bare = !leafy;
+    p.size = 0.92 + 0.2 * grassHash(i, 7);
+  });
+}
+
 function layMap() {
-  if (mapId !== 'forest' || mp.role === 'joiner') return;
-  layRiver();
-  layTrees();
+  if (mp.role === 'joiner') return;
+  if (mapId === 'forest') {
+    layRiver();
+    layTrees();
+  } else if (mapId === 'swamp') {
+    layPonds();
+    layMarsh();
+  }
 }
 
 // the window changed size: the map's own trees and river are laid out again to fit (units and whatever you drew stay)
 function relayMap() {
-  if (mapId !== 'forest' || mp.role === 'joiner') return;
+  if (mapId === 'plain' || mp.role === 'joiner') return;
   const T = world.terrain;
   world.props = world.props.filter((p) => !p.scenery);
   T.strokes = T.strokes.filter((s) => !s.scenery);
@@ -2169,7 +2251,7 @@ function drawProp(p) {
   const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
   ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
   if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
-    drawStanding(p, k, terrainArt[p.type]);
+    drawStanding(p, k, terrainArt[p.bare ? 'deadtree' : p.type]);
     if (p.type === 'tower') {
       drawTowerMagic(ctx, performance.now() / 1000 + p.x);
       drawTowerGuest(p, k);

@@ -2,20 +2,23 @@
 // is wide, a thin line at the shore and another where it drops off, and two long soft waves of light and shade drifting
 // across the lot, nearly at right angles. It has a canvas of its own under the rest of the ground, so that it can move
 // without anything else being painted again.
-import { bankDiscs, fillDiscs } from './terrain.js?v=439';
+import { bankDiscs, fillDiscs } from './terrain.js?v=440';
 
 const SHORE = 0.62; // the width of the lines, in world units
-const SHORE_INK = 'rgb(108, 166, 186)';
-const DROP_INK = 'rgb(110, 176, 201)';
+const PALETTES = {
+  // the original's clear blue water
+  clear: { shore: 'rgb(108, 166, 186)', drop: 'rgb(110, 176, 201)', deep: 'rgb(168, 209, 253)', base: [151.1, 218.9, 226] },
+  // the swamp's: murky and greenish
+  swamp: { shore: 'rgb(74, 100, 82)', drop: 'rgb(80, 108, 90)', deep: 'rgb(176, 202, 186)', base: [104, 138, 112] },
+};
+let pal = PALETTES.clear;
 const DEEP_AT = 13.4; // how far in from the shore the deep water starts: just more than half a single stroke
-const DEEP_MUL = 'rgb(168, 209, 253)'; // deep water is the rim's colour multiplied by this
 const CELL = 1.6; // world units to a square of the grid the depth is worked out on
 const SAMPLE = 5; // and to a point of the moving colour
 const EVERY = 50; // ms between pictures of it moving
 const REDEPTH = 110; // ms between working the depth out again while it is being painted
 
 // rim colour = base + the first wave x a + the second x b, for red, green and blue
-const BASE = [151.1, 218.9, 226];
 const AMP_1 = [3.54, 5.43, 5.63];
 const AMP_2 = [4.95, 7.59, 7.86];
 // each wave: how its crests lie (radians a world unit) and how fast they travel (radians a second)
@@ -43,6 +46,17 @@ export class WaterLayer {
     this.depthAt = 0;
     this.drawnAt = 0;
     this.shown = false;
+  }
+
+  // the colours of the water: 'clear' (the original's) or 'swamp'; whatever is painted is painted again in them
+  setPalette(name) {
+    const next = PALETTES[name] || PALETTES.clear;
+    if (next === pal) return;
+    pal = next;
+    if (!this.mask) return;
+    this.reset();
+    this.version = -1;
+    this.stamp++;
   }
 
   // w, h: the field in world units; scale: device pixels to a unit
@@ -93,7 +107,7 @@ export class WaterLayer {
   }
 
   add(discs) {
-    for (const [c, grow, ink] of [[this.mask, 0, '#000'], [this.grown, SHORE, SHORE_INK]]) {
+    for (const [c, grow, ink] of [[this.mask, 0, '#000'], [this.grown, SHORE, pal.shore]]) {
       const g = c.getContext('2d');
       g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
       g.fillStyle = ink;
@@ -240,10 +254,10 @@ export class WaterLayer {
       path.closePath();
     }
     dg.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-    dg.fillStyle = DEEP_MUL;
+    dg.fillStyle = pal.deep;
     dg.fill(path, 'evenodd');
     lg.setTransform(this.scale, 0, 0, this.scale, 0, 0);
-    lg.strokeStyle = DROP_INK;
+    lg.strokeStyle = pal.drop;
     lg.lineWidth = SHORE;
     lg.lineJoin = 'round';
     lg.stroke(path);
@@ -267,9 +281,9 @@ export class WaterLayer {
         const x = x0 + (i + 0.5) * SAMPLE;
         const a = Math.cos(WAVE_1.kx * x + WAVE_1.ky * y + WAVE_1.w * t);
         const b = Math.cos(WAVE_2.kx * x + WAVE_2.ky * y + WAVE_2.w * t);
-        out[p] = BASE[0] + AMP_1[0] * a + AMP_2[0] * b + 0.5;
-        out[p + 1] = BASE[1] + AMP_1[1] * a + AMP_2[1] * b + 0.5;
-        out[p + 2] = BASE[2] + AMP_1[2] * a + AMP_2[2] * b + 0.5;
+        out[p] = pal.base[0] + AMP_1[0] * a + AMP_2[0] * b + 0.5;
+        out[p + 1] = pal.base[1] + AMP_1[1] * a + AMP_2[1] * b + 0.5;
+        out[p + 2] = pal.base[2] + AMP_1[2] * a + AMP_2[2] * b + 0.5;
         out[p + 3] = 255;
         p += 4;
       }
