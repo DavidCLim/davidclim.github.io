@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=457';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=457';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=457';
+import { TAU, K } from './config.js?v=458';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=458';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=458';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
