@@ -483,7 +483,7 @@ canvas {
 }
 
 /* Too narrow for the title and five buttons side by side: the buttons drop to a row of their own. */
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .tools { top: 44px; right: 10px; gap: 6px; }
   .team-label { top: 90px; }
   .stage-wrap .paused-pill { top: 124px; }
@@ -893,11 +893,11 @@ canvas {
   background: #ffffff;
   pointer-events: none;
 }
-.mp-joiner #water, .mp-joiner #ground { display: none; }
+.mp-joiner #floor, .mp-joiner #water, .mp-joiner #ground { display: none; }
 /* the team switch is fixed by the group's mode; the host runs the battle */
 .mp-on .team-box { display: none; }
-.mp-joiner #clear, .mp-joiner #pause, .mp-joiner #settings, .mp-joiner #start, .mp-joiner #new-battle, .mp-joiner #stats-btn { display: none; }
-@media (max-width: 600px) { .mp-pill { top: 84px; } .mp-toast { top: 120px; } }
+.mp-joiner #clear, .mp-joiner #pause, .mp-joiner #map-btn, .mp-joiner #settings, .mp-joiner #start, .mp-joiner #new-battle, .mp-joiner #stats-btn { display: none; }
+@media (max-width: 680px) { .mp-pill { top: 84px; } .mp-toast { top: 120px; } }
 @media (max-width: 520px) {
   .mp-choices, .mp-choices.mp-three, .mp-actions { grid-template-columns: 1fr; }
   .mp-code { font-size: 2.5rem; }
@@ -1095,3 +1095,8 @@ canvas {
 .bz-hint { font-style: italic; }
 .bz-share { margin-top: 6px; }
 .bz-share .mp-btn { margin-top: 8px; }
+
+/* ---------- Map ---------- */
+/* the map in use is the one with a green card */
+#map-choices .mp-choice[aria-pressed="true"] { background: #e6f5d6; }
+#map-choices .mp-choice-icon svg { width: 52px; height: 52px; }

@@ -1,27 +1,28 @@
-import { BESTIARY } from './bestiary.js?v=412';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=412';
-import { buildCreatureArt } from './creatures.js?v=412';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=412';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=412';
-import { drawWellUnit } from './gravity.js?v=412';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=412';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=412';
-import { WaterLayer } from './water.js?v=412';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=412';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=412';
-import { Sfx } from './sfx.js?v=412';
-import { World } from './world.js?v=412';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=412';
-import { buildUnitArt, drawDrop } from './art_units.js?v=412';
-import { drawGibbonHatWorn } from './gibbon.js?v=412';
-import { drawGatorHatWorn } from './gator.js?v=412';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=412';
-import { drawRabbitUnit } from './magician.js?v=412';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=412';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=412';
+import { BESTIARY } from './bestiary.js?v=416';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=416';
+import { buildCreatureArt } from './creatures.js?v=416';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=416';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=416';
+import { drawWellUnit } from './gravity.js?v=416';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=416';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=416';
+import { WaterLayer } from './water.js?v=416';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=416';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=416';
+import { Sfx } from './sfx.js?v=416';
+import { World } from './world.js?v=416';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=416';
+import { buildUnitArt, drawDrop } from './art_units.js?v=416';
+import { drawGibbonHatWorn } from './gibbon.js?v=416';
+import { drawGatorHatWorn } from './gator.js?v=416';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=416';
+import { drawRabbitUnit } from './magician.js?v=416';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=416';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=416';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
+const floorCanvas = $('floor');
 const groundCanvas = $('ground');
 const stageCanvas = $('stage');
 const water = new WaterLayer($('water'));
@@ -176,7 +177,7 @@ let view = { grouped: false, cw: 0, ch: 0, vw: 0, vh: 0 };
 // puts the battlefield where the view says (and the marks that sit on it with it)
 function applyView() {
   const { grouped, cw } = view;
-  for (const c of [$('water'), groundCanvas, stageCanvas]) {
+  for (const c of [floorCanvas, $('water'), groundCanvas, stageCanvas]) {
     if (grouped) {
       c.style.left = `${viewX}px`;
       c.style.top = `${viewY}px`;
@@ -215,7 +216,7 @@ function resize() {
   dpr = ratio * Z;
   const cw = grouped ? Math.max(1, Math.round(W * Z)) : vw;
   const ch = grouped ? Math.max(1, Math.round(H * Z)) : vh;
-  for (const c of [$('water'), groundCanvas, stageCanvas]) {
+  for (const c of [floorCanvas, $('water'), groundCanvas, stageCanvas]) {
     c.width = Math.floor(cw * ratio);
     c.height = Math.floor(ch * ratio);
     const s = c.style;
@@ -233,6 +234,8 @@ function resize() {
   water.resize(W, H, dpr);
   world.resize(W, H);
   groundDirty = true;
+  renderFloor();
+  relayMap();
 }
 new ResizeObserver(resize).observe(wrap);
 window.addEventListener('resize', resize);
@@ -659,12 +662,191 @@ function reset() {
   modal.hidden = true;
   // (clearing in the middle of a team battle puts the field back to getting ready: START comes back)
   startBtn.hidden = world.mode !== 'team' || mp.role === 'joiner';
+  layMap(); // (a map's trees and water come back with it)
 }
 clearBtn.addEventListener('click', reset);
 
 eraserBtn.addEventListener('click', () => {
   erasing = !erasing;
   eraserBtn.setAttribute('aria-pressed', String(erasing));
+});
+
+// ---------- Maps ----------
+// A map is a preset: a ground colour under everything, and some terrain laid down on it. Plain is the empty white field.
+// Forest: the floor all grass, trees round the border, and a wobbly river running from the top right corner to the bottom left.
+// It is laid again whenever the field is cleared, so Clear and New battle give you the map's own starting field.
+let mapId = 'plain';
+const fctx = floorCanvas.getContext('2d');
+const MAPS = [
+  {
+    id: 'plain',
+    label: 'Plain',
+    sub: 'The empty white field.',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="4"/></svg>',
+  },
+  {
+    id: 'forest',
+    label: 'Forest',
+    sub: 'Grass, trees all round and a river across.',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c-5 0-8 3.3-8 7.2-3 .7-5 3.2-5 6.2 0 3.6 2.9 6.1 6.2 6.1H31c3.3 0 6-2.5 6-6 0-3-2-5.5-5-6.2C32 7.3 29 4 24 4z"/><path d="M24 23.5V35M24 29l-4-3M24 31l4-3"/><path d="M5 43c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
+  },
+];
+
+// a hash of two numbers, 0..1: the same every time, so the grass never shifts between redraws
+const grassHash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+// The grass floor: flat green with small tufts of three blades, a few darker and a few lighter
+function renderFloor() {
+  const on = mapId === 'forest';
+  floorCanvas.hidden = !on;
+  if (!on) return;
+  fctx.setTransform(1, 0, 0, 1, 0, 0);
+  fctx.clearRect(0, 0, floorCanvas.width, floorCanvas.height);
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fctx.fillStyle = '#8dcf5c';
+  fctx.fillRect(0, 0, W, H);
+  fctx.lineCap = 'round';
+  fctx.lineJoin = 'round';
+  const STEP = 23;
+  for (let gy = -1; gy * STEP < H + STEP; gy++) {
+    for (let gx = -1; gx * STEP < W + STEP; gx++) {
+      const a = grassHash(gx, gy);
+      const b = grassHash(gx + 17.3, gy - 4.1);
+      const c = grassHash(gx - 9.7, gy + 21.9);
+      const x = (gx + 0.15 + a * 0.7) * STEP;
+      const y = (gy + 0.15 + b * 0.7) * STEP;
+      const s = 0.8 + c * 0.5; // (a little bigger or smaller)
+      const light = c > 0.8;
+      fctx.strokeStyle = light ? '#b3e684' : '#5fa63c';
+      fctx.lineWidth = light ? 1.3 : 1.5;
+      fctx.beginPath();
+      fctx.moveTo(x - 3.4 * s, y);
+      fctx.quadraticCurveTo(x - 3 * s, y - 3 * s, x - 4.6 * s, y - 5.4 * s);
+      fctx.moveTo(x, y);
+      fctx.quadraticCurveTo(x + 0.2 * s, y - 4 * s, x - 0.6 * s, y - 7.6 * s);
+      fctx.moveTo(x + 3.2 * s, y);
+      fctx.quadraticCurveTo(x + 2.8 * s, y - 3 * s, x + 4.4 * s, y - 5.2 * s);
+      fctx.stroke();
+    }
+  }
+}
+
+// the river: a long band of water from the top right corner to the bottom left, wandering a little off the straight line
+function layRiver() {
+  const x0 = W + 12;
+  const y0 = -12;
+  const x1 = -12;
+  const y1 = H + 12;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / len;
+  const ny = dx / len;
+  const n = Math.ceil(len / 5);
+  let st = null;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const off = Math.sin(t * 7.1 + 0.6) * 15 + Math.sin(t * 17.3 + 2.1) * 5 + Math.sin(t * 3.3 + 1.4) * 20;
+    const x = x0 + dx * t + nx * off;
+    const y = y0 + dy * t + ny * off;
+    if (!st) {
+      st = world.terrain.begin('water', x, y, 30);
+      st.scenery = true; // (part of the map)
+    }
+    else world.terrain.extend(st, x, y);
+  }
+}
+
+// trees in a row round the edge of the field, a little uneven, leaving a gap where the river comes through
+function layTrees() {
+  const T = world.terrain;
+  const plant = (x, y) => {
+    if (T.near(x, y, 12, WATER)) return;
+    if (world.propFits('tree', x, y)) world.addProp('tree', x, y).scenery = true; // (part of the map: not counted in the legend)
+  };
+  const along = (len, from, f) => {
+    let p = from;
+    let k = 0;
+    while (p < len - from) {
+      f(p, k++);
+      p += 24.5 + grassHash(p, k) * 5;
+    }
+  };
+  const TOP = 80;
+  const BOTTOM = H - 6;
+  along(W, 10, (x, k) => {
+    plant(x, TOP + (grassHash(x, 1) - 0.5) * 6);
+    plant(x + 9, BOTTOM - (grassHash(x, 2)) * 6);
+  });
+  along(BOTTOM, TOP + 18, (y, k) => {
+    plant(12 + grassHash(y, 3) * 5, y);
+    plant(W - 12 - grassHash(y, 4) * 5, y);
+  });
+}
+
+function layMap() {
+  if (mapId !== 'forest' || mp.role === 'joiner') return;
+  layRiver();
+  layTrees();
+}
+
+// the window changed size: the map's own trees and river are laid out again to fit (units and whatever you drew stay)
+function relayMap() {
+  if (mapId !== 'forest' || mp.role === 'joiner') return;
+  const T = world.terrain;
+  world.props = world.props.filter((p) => !p.scenery);
+  T.strokes = T.strokes.filter((s) => !s.scenery);
+  T.restamp();
+  T.version++;
+  layMap();
+}
+
+const mapPanel = $('map-panel');
+const mapChoices = $('map-choices');
+function buildMapChoices() {
+  mapChoices.textContent = '';
+  for (const m of MAPS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mp-choice';
+    b.setAttribute('aria-pressed', String(m.id === mapId));
+    const pic = document.createElement('span');
+    pic.className = 'mp-choice-icon';
+    pic.innerHTML = m.icon;
+    const t = document.createElement('b');
+    t.textContent = m.label;
+    const s = document.createElement('small');
+    s.textContent = m.sub;
+    b.append(pic, t, s);
+    b.addEventListener('click', () => {
+      mapId = m.id;
+      renderFloor();
+      reset();
+      mapPanel.hidden = true;
+    });
+    mapChoices.append(b);
+  }
+}
+$('map-btn').addEventListener('click', () => {
+  if (mp.role === 'joiner') return;
+  mapPanel.hidden = !mapPanel.hidden;
+  if (!mapPanel.hidden) {
+    buildMapChoices();
+    settingsPanel.hidden = true;
+    codePanel.hidden = true;
+  }
+});
+$('map-close').addEventListener('click', () => {
+  mapPanel.hidden = true;
+});
+mapPanel.addEventListener('pointerdown', (e) => {
+  if (e.target === mapPanel) mapPanel.hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') mapPanel.hidden = true;
 });
 
 // Settings: one switch, Lammy Mode. Off (the default) crowds shove apart hard like the original;
@@ -689,7 +871,10 @@ lammyToggle.addEventListener('change', () => setLammy(lammyToggle.checked));
 // the gear opens and shuts Settings (so does the comma key)
 $('settings').addEventListener('click', () => {
   settingsPanel.hidden = !settingsPanel.hidden;
-  if (!settingsPanel.hidden) codePanel.hidden = true;
+  if (!settingsPanel.hidden) {
+    codePanel.hidden = true;
+    mapPanel.hidden = true;
+  }
 });
 // Enter code: a box for secret codes (so far one: the one that lets King Dracula in)
 const codePanel = $('code-panel');
@@ -697,6 +882,7 @@ const codeInput = $('code-input');
 const codeStatus = $('code-status');
 function openCode() {
   settingsPanel.hidden = true;
+  mapPanel.hidden = true;
   codePanel.hidden = false;
   codeStatus.textContent = '';
   codeStatus.style.color = '';
@@ -2460,7 +2646,7 @@ initMultiplayer({
   world,
   sfx,
   wrap,
-  canvases: { water: $('water'), ground: groundCanvas, stage: stageCanvas },
+  canvases: { floor: floorCanvas, water: $('water'), ground: groundCanvas, stage: stageCanvas },
   field: () => ({ W, H }),
   paused: () => paused,
   result: () => ({ over, winner: over ? overWinner : null }),

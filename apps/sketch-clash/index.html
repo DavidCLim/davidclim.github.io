@@ -8,10 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=412">
+    <link rel="stylesheet" href="styles.css?v=416">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
+      <canvas id="floor" hidden></canvas>
       <canvas id="water"></canvas>
       <canvas id="ground"></canvas>
       <canvas id="stage" role="img" aria-label="Battlefield: click and drag to paint your army"></canvas>
@@ -29,6 +30,9 @@
         </button>
         <button type="button" class="icon-btn" id="pause" aria-label="Pause" title="Pause (Space)">
           <svg viewBox="0 0 24 24" aria-hidden="true" id="pause-icon"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="map-btn" aria-label="Map" title="Map">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.6 9 4l6 2.6L21 4v13.4L15 20l-6-2.6L3 20z"/><path d="M9 4v13.4M15 6.6V20"/></svg>
         </button>
         <button type="button" class="icon-btn" id="sound" aria-label="Mute" aria-pressed="false" title="Sound on (M)">
           <svg viewBox="0 0 24 24" aria-hidden="true" id="sound-icon"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
@@ -98,6 +102,17 @@
       </div>
     </div>
 
+    <div class="settings" id="map-panel" hidden>
+      <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="map-title">
+        <div class="mp-head">
+          <h2 class="mp-title" id="map-title">Map</h2>
+          <button type="button" class="mp-round" id="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <p class="mp-lead">Pick a map. It lays out the ground and terrain for you, and clears the field.</p>
+        <div class="mp-choices" id="map-choices"></div>
+      </div>
+    </div>
+
     <div class="settings" id="code-panel" hidden>
       <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="code-title">
         <div class="mp-head">
@@ -132,6 +147,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=412"></script>
+    <script type="module" src="src/main.js?v=416"></script>
   </body>
 </html>

@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=412';
+import { SPECIES, TABS } from './config.js?v=416';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -140,7 +140,7 @@ function pruneFeeds() {
 
 // the field as one picture: the water, the ground and the units, drawn together, cut to the window the picture is for
 function compose(f) {
-  const { water, ground, stage } = api.canvases;
+  const { floor, water, ground, stage } = api.canvases;
   const { W } = api.field();
   const perCss = stage.width / Math.max(1, W * api.zoom); // field-picture pixels for one screen pixel
   const sw = f.w * perCss;
@@ -158,6 +158,7 @@ function compose(f) {
   const g = f.canvas.getContext('2d');
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, w, h);
+  if (!floor.hidden) g.drawImage(floor, sx, sy, sw, sh, 0, 0, w, h);
   g.drawImage(water, sx, sy, sw, sh, 0, 0, w, h);
   g.drawImage(ground, sx, sy, sw, sh, 0, 0, w, h);
   g.drawImage(stage, sx, sy, sw, sh, 0, 0, w, h);

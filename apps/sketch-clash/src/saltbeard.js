@@ -1,6 +1,6 @@
-import { TAU, FEET } from './config.js?v=412';
-import { WATER } from './terrain.js?v=412';
-import { tooHeavy } from './bubble.js?v=412';
+import { TAU, FEET } from './config.js?v=416';
+import { WATER } from './terrain.js?v=416';
+import { tooHeavy } from './bubble.js?v=416';
 
 // Captain Saltbeard's own tricks, on top of the cutlass that sweeps in front of him (world.stepBeast does that, as it does
 // for the skeletons and the giant). They are rare, and each holds him still while he gets it ready:
