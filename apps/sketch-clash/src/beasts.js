@@ -1,6 +1,7 @@
-import { TAU, FEET, GAIT } from './config.js?v=444';
-import { WATER, ICE, WALL } from './terrain.js?v=444';
-import { igniteTree } from './fire.js?v=444';
+import { TAU, FEET, GAIT } from './config.js?v=445';
+import { WATER, ICE, WALL } from './terrain.js?v=445';
+import { igniteTree } from './fire.js?v=445';
+import { detour } from './detour.js?v=445';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -160,22 +161,53 @@ export function installBeasts(World) {
     }
     let nx = ox + dx;
     let ny = oy + dy;
+    // robots keep out of the water (it shorts them out) unless they are already in it, so they walk round it like a wall
+    const solid = d.robot && !u.inWater && !(u.wadeT > this.clock) ? WALL | WATER : WALL;
+    if (!fly && d.robot && !u.inWater && !(u.wadeT > this.clock) && (dx || dy)) {
+      // stopped by water: work out the way round, and follow it (all the way, or he would turn back as soon as the water was out of reach)
+      if (!(u.routeT > this.clock)) {
+        u.route = null;
+        if (T.at(nx, ny + FEET) & WATER) {
+          const goal = u.target && !u.target.dead ? u.target : this.marchPoint(u);
+          u.route = goal ? detour(this, u, goal) : [];
+          // no way round (a line of water across the whole field, say): then he has no choice, and goes straight through
+          if (!u.route) u.wadeT = this.clock + 3;
+          u.routeT = this.clock + 3;
+        }
+      }
+      if (u.route && u.route.length) {
+        while (u.route.length > 1 && Math.hypot(u.route[0].x - ox, u.route[0].y - oy) < 3.5) u.route.shift();
+        const w = u.route[0];
+        const wx = w.x - ox;
+        const wy = w.y - oy;
+        const wl = Math.hypot(wx, wy) || 1;
+        if (wl < 1.5) u.route = null;
+        else {
+          const len = Math.hypot(dx, dy);
+          dx = (wx / wl) * len;
+          dy = (wy / wl) * len;
+          nx = ox + dx;
+          ny = oy + dy;
+          if (Math.abs(dx) > 0.05) u.facing = dx > 0 ? 1 : -1;
+        }
+      }
+    }
     if (!fly) {
-      if (T.at(nx, ny + FEET) & WALL) {
+      if (T.at(nx, ny + FEET) & solid) {
         const len = Math.hypot(dx, dy) || 1;
-        if (!(T.at(nx, oy + FEET) & WALL)) ny = oy;
-        else if (!(T.at(ox, ny + FEET) & WALL)) nx = ox;
+        if (!(T.at(nx, oy + FEET) & solid)) ny = oy;
+        else if (!(T.at(ox, ny + FEET) & solid)) nx = ox;
         else {
           // head on: slide sideways along the wall instead
           const side = u.wallDir || (u.wallDir = Math.random() < 0.5 ? 1 : -1);
           let sx = ox + (-dy / len) * side * len;
           let sy = oy + (dx / len) * side * len;
-          if (T.at(sx, sy + FEET) & WALL) {
+          if (T.at(sx, sy + FEET) & solid) {
             u.wallDir = -side;
             sx = ox + (dy / len) * side * len;
             sy = oy + (-dx / len) * side * len;
           }
-          if (T.at(sx, sy + FEET) & WALL) {
+          if (T.at(sx, sy + FEET) & solid) {
             sx = ox;
             sy = oy;
           }

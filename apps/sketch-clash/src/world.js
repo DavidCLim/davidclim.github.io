@@ -1,25 +1,25 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=444';
-import { TerrainMap, WALL } from './terrain.js?v=444';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=444';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=444';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=444';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=444';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=444';
-import { installBeasts } from './beasts.js?v=444';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=444';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=444';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=444';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=444';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=444';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=444';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=444';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=444';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=444';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=444';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=444';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=444';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=444';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=444';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=445';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=445';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=445';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=445';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=445';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=445';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=445';
+import { installBeasts } from './beasts.js?v=445';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=445';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=445';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=445';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=445';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=445';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=445';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=445';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=445';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=445';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=445';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=445';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=445';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=445';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=445';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -696,6 +696,23 @@ export class World {
     const f = d.fly;
     const t = this.acquire(u, dt);
     u.reload = Math.max(0, (u.reload === undefined ? 0.6 : u.reload) - dt);
+    // water is no place for a robot: when it lies ahead of him he takes off and flies over it, and he doesn't come down while he is over it
+    const wetAt = (x, y) => !!(this.terrain.at(x, y + FEET) & WATER);
+    const goal = t && Math.hypot(t.x - u.x, t.y - u.y) <= d.holdDist ? null : t || this.marchPoint(u);
+    let wet = wetAt(u.x, u.y);
+    if (goal && !wet) {
+      const gx = goal.x - u.x;
+      const gy = goal.y - u.y;
+      const gl = Math.hypot(gx, gy) || 1;
+      for (const s of [14, 30, 48]) if (wetAt(u.x + (gx / gl) * s, u.y + (gy / gl) * s)) wet = true;
+    }
+    if (wet && !(u.flyT > 0)) {
+      u.flyT = f.time;
+      u.strafe = Math.random() < 0.5 ? -1 : 1;
+      this.jetDust(u);
+      if (this.sfx) this.sfx('flame', u.x);
+    }
+    if (wet && u.flyT > 0 && u.flyT < 0.7) u.flyT = 0.7;
     if (u.flyCd === undefined) u.flyCd = 2 + Math.random() * 2.5;
     if (u.flyT > 0) {
       u.flyT -= dt;
@@ -2142,6 +2159,8 @@ export class World {
     const sepScale = this.lammy ? 0.765 : 1.3;
     const pushK = this.lammy ? 0.3 : 0.55;
     head.fill(-1);
+    // (robots are not shoved into water by the crowd round them: where they stood before is remembered)
+    for (const u of units) if (u.def.robot) { u.sepX = u.x; u.sepY = u.y; }
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (u.dead || u.buried || u.latched) continue;
@@ -2186,6 +2205,14 @@ export class World {
             o.y += ny * push;
           }
         }
+      }
+    }
+    const T = this.terrain;
+    for (const u of units) {
+      if (!u.def.robot || u.dead || u.buried || u.alt > 0.15 || u.sepX === undefined) continue;
+      if (T.at(u.x, u.y + FEET) & WATER && !(T.at(u.sepX, u.sepY + FEET) & WATER)) {
+        u.x = u.sepX;
+        u.y = u.sepY;
       }
     }
     const maxX = this.w - 14;

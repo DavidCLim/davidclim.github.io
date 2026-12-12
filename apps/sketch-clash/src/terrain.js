@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=444';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=444';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=444';
+import { TAU, K } from './config.js?v=445';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=445';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=445';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -8,7 +8,8 @@ import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=4
 export const WATER = 1;
 export const ICE = 2;
 export const WALL = 4;
-export const STROKE_W = { wall: 13.5, water: 24.5, ice: 24.5 };
+export const LILY = 8; // a lily pad lying on water: whatever stands on it is not in the water
+export const STROKE_W = { wall: 13.5, water: 24.5, ice: 24.5, lily: 26 };
 export const WALL_H = 4.9; // the front face of a wall hangs this far below its top
 
 // does any part of the stroke's centre line pass within `reach` of the point
@@ -76,7 +77,7 @@ export class TerrainMap {
   }
 
   stampSeg(s, a, b) {
-    const bit = s.kind === 'water' ? WATER : s.kind === 'ice' ? ICE : WALL;
+    const bit = s.kind === 'water' ? WATER : s.kind === 'ice' ? ICE : s.kind === 'lily' ? LILY : WALL;
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = Math.max(1, Math.ceil(d / 3));
     for (let i = 0; i <= n; i++) {
@@ -110,8 +111,8 @@ export class TerrainMap {
     const j = (y / this.cell) | 0;
     if (i < 0 || j < 0 || i >= this.cols || j >= this.rows) return 0;
     const v = this.mask[j * this.cols + i];
-    // ice lies over water: whatever is there is standing on the ice
-    return v & ICE ? v & ~WATER : v;
+    // ice and lily pads lie over water: whatever is there is standing on them
+    return v & (ICE | LILY) ? v & ~WATER : v;
   }
 
   // is there water or a bank of it within r of the point
@@ -506,6 +507,71 @@ function wallSketch(ctx, s) {
   }
 }
 
+// ------------------------------------------------------------------ lily pads
+// A round green leaf with a notch cut out of it, lying on the water; anything can stand on it.
+function drawPad(ctx, s) {
+  const [x, y] = s.pts[0];
+  const r = s.w / 2;
+  const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; // (a fixed number for this pad, so it never changes)
+  const a0 = h * TAU;
+  const ry = r * 0.84;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  // its shadow on the water
+  ctx.fillStyle = 'rgba(24, 44, 36, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(1.2, 2.2, r * 1.02, ry * 1.02, 0, 0, TAU);
+  ctx.fill();
+  const leaf = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.ellipse(0, 0, r, ry, 0, a0 + 0.2, a0 + TAU - 0.2);
+    ctx.closePath();
+  };
+  leaf();
+  ctx.fillStyle = '#5d9a46';
+  ctx.fill();
+  ctx.save();
+  leaf();
+  ctx.clip();
+  ctx.fillStyle = '#7fb85a';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.22, -ry * 0.28, r * 0.62, ry * 0.5, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(40, 92, 40, 0.55)';
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 5; i++) {
+    const a = a0 + 0.5 + (i / 4) * (TAU - 1);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * ry);
+    ctx.stroke();
+  }
+  ctx.restore();
+  leaf();
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  // some have a little pink flower
+  if (h > 0.7) {
+    const fx = Math.cos(a0 + Math.PI) * r * 0.35;
+    const fy = Math.sin(a0 + Math.PI) * ry * 0.35;
+    ctx.fillStyle = '#f4a9c4';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      ctx.beginPath();
+      ctx.ellipse(fx + Math.cos(a) * 2.2, fy + Math.sin(a) * 1.8, 2, 1.4, a, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffe27a';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 1.3, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 // `live` is the stroke still being painted, if any; `water` the water layer, for the ice that lies over it
 export function renderGround(ctx, W, H, strokes, live, water) {
   const keep = ctx.getTransform();
@@ -526,6 +592,7 @@ export function renderGround(ctx, W, H, strokes, live, water) {
     ctx.setTransform(keep);
   }
   if (live && live.kind === 'wall') wallSketch(ctx, live);
+  for (const s of strokes) if (s.kind === 'lily') drawPad(ctx, s);
 }
 
 // ------------------------------------------------------------------ single props
