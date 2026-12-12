@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=422';
-import { makeLayer, rr, OUT } from './sprites.js?v=422';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=422';
-import { drawOrb } from './gravity.js?v=422';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=422';
+import { TAU, K } from './config.js?v=423';
+import { makeLayer, rr, OUT } from './sprites.js?v=423';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=423';
+import { drawOrb } from './gravity.js?v=423';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=423';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 

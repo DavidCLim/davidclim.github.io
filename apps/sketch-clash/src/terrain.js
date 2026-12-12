@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=422';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=422';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=422';
+import { TAU, K } from './config.js?v=423';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=423';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=423';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -10,6 +10,34 @@ export const ICE = 2;
 export const WALL = 4;
 export const STROKE_W = { wall: 13.5, water: 24.5, ice: 24.5 };
 export const WALL_H = 4.9; // the front face of a wall hangs this far below its top
+
+// does any part of the stroke's centre line pass within `reach` of the point
+function strokeNear(s, x, y, reach) {
+  const P = s.pts;
+  for (let i = 0; i < P.length; i++) {
+    const [bx, by] = P[i];
+    const [ax, ay] = i ? P[i - 1] : P[i];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+    if (Math.hypot(ax + dx * t - x, ay + dy * t - y) <= reach) return true;
+  }
+  return false;
+}
+
+// the points of a line with extra ones between them, so that a quick sweep of the mouse can still be cut in the right place
+function densify(pts) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.5);
+    for (let k = 1; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+    out.push(b);
+  }
+  return out;
+}
 
 export class TerrainMap {
   constructor() {
@@ -95,10 +123,33 @@ export class TerrainMap {
     return !!(this.at(x, y) & bit);
   }
 
+  // The eraser takes out only the part of a stroke that lies under the brush; what is left of it on either side stays.
+  // (a stroke's round ends reach w/2 past its last point, so the cut goes r + w/2 from the centre line to clear exactly the brush circle)
   erase(x, y, r) {
-    const keep = this.strokes.filter((s) => !s.pts.some((p) => Math.hypot(p[0] - x, p[1] - y) <= r + s.w / 2));
-    if (keep.length === this.strokes.length) return false;
-    this.strokes = keep;
+    const out = [];
+    let changed = false;
+    for (const s of this.strokes) {
+      const reach = r + s.w / 2;
+      if (!strokeNear(s, x, y, reach)) {
+        out.push(s);
+        continue;
+      }
+      changed = true;
+      let piece = null;
+      for (const p of densify(s.pts)) {
+        if (Math.hypot(p[0] - x, p[1] - y) <= reach) {
+          piece = null;
+          continue;
+        }
+        if (!piece) {
+          piece = { ...s, pts: [] };
+          out.push(piece);
+        }
+        piece.pts.push(p);
+      }
+    }
+    if (!changed) return false;
+    this.strokes = out;
     this.restamp();
     this.version++;
     return true;
