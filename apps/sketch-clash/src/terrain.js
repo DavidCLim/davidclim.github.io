@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=416';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=416';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=416';
+import { TAU, K } from './config.js?v=419';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=419';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=419';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -896,8 +896,64 @@ function tinted(layer, colour) {
   return layer;
 }
 
+// A boulder from a map: a big grey rock with a smaller one tucked behind it, a pale top, a darker underside and a crack.
+function rockPath(g, cx, cy, rx, ry, seed) {
+  const n = 9;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU - Math.PI / 2;
+    const k = 0.86 + 0.2 * hash2(seed + i, seed * 1.7);
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k * (Math.sin(a) > 0.4 ? 0.92 : 1)]);
+  }
+  g.beginPath();
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const m0 = mid(pts[n - 1], pts[0]);
+  g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const m = mid(pts[i], pts[(i + 1) % n]);
+    g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+  }
+  g.closePath();
+}
+
+function drawRock(g) {
+  shadowEll(g, 42, 8, 3);
+  const boulder = (cx, cy, rx, ry, seed) => {
+    rockPath(g, cx, cy, rx, ry, seed);
+    g.fillStyle = '#8f9199';
+    g.fill();
+    g.save();
+    rockPath(g, cx, cy, rx, ry, seed);
+    g.clip();
+    // the shaded underside and a pale lit top
+    g.fillStyle = '#6c6e77';
+    g.beginPath();
+    g.ellipse(cx + rx * 0.25, cy + ry * 1.0, rx * 1.2, ry * 0.62, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#b6b9c1';
+    g.beginPath();
+    g.ellipse(cx - rx * 0.28, cy - ry * 0.52, rx * 0.55, ry * 0.36, -0.3, 0, TAU);
+    g.fill();
+    g.restore();
+    ink(g, 2.2);
+    rockPath(g, cx, cy, rx, ry, seed);
+    g.stroke();
+  };
+  boulder(24, -12, 15, 11, 3);
+  boulder(-6, -19, 28, 20, 7);
+  // a crack across the big one
+  ink(g, 1.6);
+  g.beginPath();
+  g.moveTo(-2, -36);
+  g.lineTo(-6, -27);
+  g.lineTo(0, -21);
+  g.lineTo(-5, -12);
+  g.stroke();
+}
+
 export function buildTerrainArt() {
   return {
+    rock: makeLayer(-44, -52, 54, 12, drawRock),
     mine: makeLayer(-34, -26, 40, 22, (g) => drawMine(g, false)),
     mineLit: makeLayer(-34, -26, 40, 22, (g) => drawMine(g, true)),
     barrel: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, false)),

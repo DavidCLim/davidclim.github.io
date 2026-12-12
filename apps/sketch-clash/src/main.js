@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=416';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=416';
-import { buildCreatureArt } from './creatures.js?v=416';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=416';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=416';
-import { drawWellUnit } from './gravity.js?v=416';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=416';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=416';
-import { WaterLayer } from './water.js?v=416';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=416';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, MP_COLOURS } from './multiplayer.js?v=416';
-import { Sfx } from './sfx.js?v=416';
-import { World } from './world.js?v=416';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=416';
-import { buildUnitArt, drawDrop } from './art_units.js?v=416';
-import { drawGibbonHatWorn } from './gibbon.js?v=416';
-import { drawGatorHatWorn } from './gator.js?v=416';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=416';
-import { drawRabbitUnit } from './magician.js?v=416';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=416';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=416';
+import { BESTIARY } from './bestiary.js?v=419';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=419';
+import { buildCreatureArt } from './creatures.js?v=419';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=419';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=419';
+import { drawWellUnit } from './gravity.js?v=419';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=419';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=419';
+import { WaterLayer } from './water.js?v=419';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=419';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=419';
+import { Sfx } from './sfx.js?v=419';
+import { World } from './world.js?v=419';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=419';
+import { buildUnitArt, drawDrop } from './art_units.js?v=419';
+import { drawGibbonHatWorn } from './gibbon.js?v=419';
+import { drawGatorHatWorn } from './gator.js?v=419';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=419';
+import { drawRabbitUnit } from './magician.js?v=419';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=419';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=419';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -662,6 +662,7 @@ function reset() {
   modal.hidden = true;
   // (clearing in the middle of a team battle puts the field back to getting ready: START comes back)
   startBtn.hidden = world.mode !== 'team' || mp.role === 'joiner';
+  mapSeed = Math.random() * 1000;
   layMap(); // (a map's trees and water come back with it)
 }
 clearBtn.addEventListener('click', reset);
@@ -734,66 +735,95 @@ function renderFloor() {
   }
 }
 
-// the river: a long band of water from the top right corner to the bottom left, wandering a little off the straight line
+let mapSeed = 1; // changes each time a map is laid, so no two forests are quite alike (kept while the window is resized)
+const seeded = () => {
+  let s = (Math.floor(mapSeed * 1e6) % 2147483646) + 1;
+  return () => {
+    s = (s * 48271) % 2147483647;
+    return s / 2147483647;
+  };
+};
+
+// the river: a wide band of water from the top right corner to the bottom left, wandering off the straight line
 function layRiver() {
-  const x0 = W + 12;
-  const y0 = -12;
-  const x1 = -12;
-  const y1 = H + 12;
+  const x0 = W + 14;
+  const y0 = -14;
+  const x1 = -14;
+  const y1 = H + 14;
   const dx = x1 - x0;
   const dy = y1 - y0;
   const len = Math.hypot(dx, dy);
   const nx = -dy / len;
   const ny = dx / len;
   const n = Math.ceil(len / 5);
+  const p = mapSeed;
   let st = null;
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    const off = Math.sin(t * 7.1 + 0.6) * 15 + Math.sin(t * 17.3 + 2.1) * 5 + Math.sin(t * 3.3 + 1.4) * 20;
+    // (it keeps to the corners at both ends and wanders in between)
+    const hold = Math.min(1, Math.sin(Math.PI * t) * 2.6);
+    const off = (Math.sin(t * 7.1 + p) * 17 + Math.sin(t * 17.3 + p * 2.3) * 6 + Math.sin(t * 3.3 + p * 1.3) * 24) * hold;
     const x = x0 + dx * t + nx * off;
     const y = y0 + dy * t + ny * off;
     if (!st) {
-      st = world.terrain.begin('water', x, y, 30);
+      st = world.terrain.begin('water', x, y, 54);
       st.scenery = true; // (part of the map)
-    }
-    else world.terrain.extend(st, x, y);
+    } else world.terrain.extend(st, x, y);
   }
 }
 
-// trees in a row round the edge of the field, a little uneven, leaving a gap where the river comes through
+// a thick, uneven belt of trees all round the edge: deeper in some places and thinner in others, never in a line, never on the river
 function layTrees() {
   const T = world.terrain;
-  const plant = (x, y) => {
-    if (T.near(x, y, 12, WATER)) return;
-    if (world.propFits('tree', x, y)) world.addProp('tree', x, y).scenery = true; // (part of the map: not counted in the legend)
-  };
-  const along = (len, from, f) => {
-    let p = from;
-    let k = 0;
-    while (p < len - from) {
-      f(p, k++);
-      p += 24.5 + grassHash(p, k) * 5;
+  const rnd = seeded();
+  const left = 8;
+  const right = W - 8;
+  const top = 34; // (the ones at the top may stand over the title)
+  const bottom = H - 4;
+  const GAP = 17;
+  for (let tries = 0; tries < 7000; tries++) {
+    const x = left + rnd() * (right - left);
+    const y = top + rnd() * (bottom - top);
+    const edge = Math.min(x - left, right - x, y - top, bottom - y);
+    const depth = 46 + 17 * (Math.sin(x * 0.021 + mapSeed) + Math.sin(y * 0.027 + mapSeed * 2.1)) * 0.5 + (rnd() - 0.5) * 14;
+    if (edge > depth) continue;
+    if (T.near(x, y, 14, WATER)) continue;
+    if (world.props.some((q) => !q.dead && (q.x - x) ** 2 + (q.y - y) ** 2 < GAP * GAP)) continue;
+    const p = world.addProp('tree', x, y);
+    p.scenery = true; // (part of the map: not counted in the legend)
+    p.size = 0.9 + rnd() * 0.24;
+  }
+}
+
+// a few boulders in the open, here and there: they block walking and shots
+function layRocks() {
+  const T = world.terrain;
+  const rnd = seeded();
+  for (let i = 0; i < 40; i++) rnd(); // (a different stream from the trees')
+  const CELL = 150;
+  for (let cy = 100; cy < H - 70; cy += CELL) {
+    for (let cx = 70; cx < W - 70; cx += CELL) {
+      if (rnd() > 0.5) continue;
+      const x = cx + rnd() * (CELL - 40) + 10;
+      const y = cy + rnd() * (CELL - 40) + 10;
+      if (x < 80 || x > W - 80 || y < 110 || y > H - 80) continue;
+      if (T.near(x, y, 26, WATER)) continue;
+      if (world.props.some((q) => !q.dead && (q.x - x) ** 2 + (q.y - y) ** 2 < 36 * 36)) continue;
+      const p = world.addProp('rock', x, y);
+      p.scenery = true;
+      p.size = 0.88 + rnd() * 0.3;
     }
-  };
-  const TOP = 80;
-  const BOTTOM = H - 6;
-  along(W, 10, (x, k) => {
-    plant(x, TOP + (grassHash(x, 1) - 0.5) * 6);
-    plant(x + 9, BOTTOM - (grassHash(x, 2)) * 6);
-  });
-  along(BOTTOM, TOP + 18, (y, k) => {
-    plant(12 + grassHash(y, 3) * 5, y);
-    plant(W - 12 - grassHash(y, 4) * 5, y);
-  });
+  }
 }
 
 function layMap() {
   if (mapId !== 'forest' || mp.role === 'joiner') return;
   layRiver();
   layTrees();
+  layRocks();
 }
 
-// the window changed size: the map's own trees and river are laid out again to fit (units and whatever you drew stay)
+// the window changed size: the map's own trees, rocks and river are laid out again to fit (units and whatever you drew stay)
 function relayMap() {
   if (mapId !== 'forest' || mp.role === 'joiner') return;
   const T = world.terrain;
@@ -806,8 +836,18 @@ function relayMap() {
 
 const mapPanel = $('map-panel');
 const mapChoices = $('map-choices');
+const mapLead = $('map-lead');
+// (the host puts a map down and clears the field; a joiner can only ask for one, and the host says yes or no)
+function pickMap(id) {
+  if (!MAPS.some((m) => m.id === id)) return;
+  mapId = id;
+  renderFloor();
+  reset();
+}
 function buildMapChoices() {
   mapChoices.textContent = '';
+  const asking = mp.role === 'joiner';
+  mapLead.textContent = asking ? 'Ask the host to change the map. They will get to say yes or no.' : 'Pick a map. It lays out the ground and terrain for you, and clears the field.';
   for (const m of MAPS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -822,16 +862,15 @@ function buildMapChoices() {
     s.textContent = m.sub;
     b.append(pic, t, s);
     b.addEventListener('click', () => {
-      mapId = m.id;
-      renderFloor();
-      reset();
       mapPanel.hidden = true;
+      if (asking) {
+        if (m.id !== mapId) mpAskMap(m.id);
+      } else pickMap(m.id);
     });
     mapChoices.append(b);
   }
 }
 $('map-btn').addEventListener('click', () => {
-  if (mp.role === 'joiner') return;
   mapPanel.hidden = !mapPanel.hidden;
   if (!mapPanel.hidden) {
     buildMapChoices();
@@ -1996,7 +2035,7 @@ function drawSpirit(g, t, alpha) {
   ctx.restore();
 }
 
-const PROP_SCALE = { tree: 1.22, barrel: 0.94, mine: 1.0, tower: 1.1 };
+const PROP_SCALE = { tree: 1.22, barrel: 0.94, mine: 1.0, tower: 1.1, rock: 1.75 };
 // The wizard looking out of the top of his tower: the roof breaks open, he comes up from inside, and the roof's edge
 // hides the rest of him. When he is hit the whole tower flashes, as the original's trees do.
 function drawTowerGuest(p, k) {
@@ -2027,9 +2066,9 @@ function drawTowerGuest(p, k) {
 }
 
 function drawProp(p) {
-  const k = PROP_SCALE[p.type];
+  const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
   ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
-  if (p.type === 'tree' || p.type === 'tower') {
+  if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
     drawStanding(p, k, terrainArt[p.type]);
     if (p.type === 'tower') {
       drawTowerMagic(ctx, performance.now() / 1000 + p.x);
@@ -2044,7 +2083,7 @@ function drawProp(p) {
 }
 
 // how deep each sits in water, and how wide it is at the waterline
-const WADE = { barrel: [4.6, 6.4], tree: [3.8, 5.2], tower: [5.5, 18] };
+const WADE = { barrel: [4.6, 6.4], tree: [3.8, 5.2], tower: [5.5, 18], rock: [3, 9] };
 // As in the original, whatever stands in water has its foot under the surface: seen only faintly, below a pale ripple.
 function drawStanding(p, k, layer) {
   if (p.wetAt !== world.terrain.version) {
@@ -2359,7 +2398,7 @@ function render() {
     drawList.push(w);
   }
   for (const p of world.props) {
-    if (p.type !== 'barrel' && p.type !== 'tree' && p.type !== 'tower') continue;
+    if (p.type !== 'barrel' && p.type !== 'tree' && p.type !== 'tower' && p.type !== 'rock') continue;
     p.sk = p.y - FEET;
     drawList.push(p);
   }
@@ -2648,6 +2687,15 @@ initMultiplayer({
   wrap,
   canvases: { floor: floorCanvas, water: $('water'), ground: groundCanvas, stage: stageCanvas },
   field: () => ({ W, H }),
+  mapId: () => mapId,
+  maps: () => MAPS.map(({ id, label }) => ({ id, label })),
+  setMap: pickMap,
+  noteMap(id) {
+    if (id !== mapId && MAPS.some((m) => m.id === id)) {
+      mapId = id; // (a joiner only remembers which map the host has)
+      renderFloor();
+    }
+  },
   paused: () => paused,
   result: () => ({ over, winner: over ? overWinner : null }),
   // a fresh field in the given mode (also what a group starts from)

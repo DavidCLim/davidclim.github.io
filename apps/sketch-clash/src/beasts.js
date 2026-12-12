@@ -1,8 +1,8 @@
-import { TAU, FEET, GAIT } from './config.js?v=416';
-import { WATER, ICE, WALL } from './terrain.js?v=416';
+import { TAU, FEET, GAIT } from './config.js?v=419';
+import { WATER, ICE, WALL } from './terrain.js?v=419';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
-const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4 };
+const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
 
 // Everything the Animals and Mythical tabs add to the world, plus the terrain physics:
 // the beast brain, the mage's bolts, the necromancer's skeletons, zombie infection,
@@ -13,6 +13,7 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const BARREL_HP = 28;
 const TREE_R = 5;
 const TOWER_R = 10;
+const ROCK_R = 11; // (a boulder from a map: solid to walkers and to shots)
 const BARREL_R = 5;
 const MINE_R = 8;
 
@@ -213,9 +214,9 @@ export function installBeasts(World) {
         const ddx = fx - p.x;
         const ddy = fy - p.y;
         if (ddx > 34 || ddx < -34 || ddy > 34 || ddy < -34) continue;
-        if (p.type === 'tree' || p.type === 'barrel' || p.type === 'tower') {
+        if (p.type === 'tree' || p.type === 'barrel' || p.type === 'tower' || p.type === 'rock') {
           if (fly || (u.perch && u.perch.p === p)) continue;
-          const r = (p.type === 'tower' ? TOWER_R : p.type === 'tree' ? TREE_R : BARREL_R) + 3;
+          const r = (p.type === 'tower' ? TOWER_R : p.type === 'tree' ? TREE_R : p.type === 'rock' ? ROCK_R : BARREL_R) + 3;
           const dd = Math.hypot(ddx, ddy) || 0.01;
           if (dd < r) {
             u.x += (ddx / dd) * (r - dd);
@@ -316,13 +317,13 @@ export function installBeasts(World) {
   P.shotBlocked = function (x, y, dmg) {
     if (this.terrain.at(x, y + 4) & WALL) return true;
     for (const p of this.props) {
-      if (p.dead || (p.type !== 'tree' && p.type !== 'barrel' && p.type !== 'tower')) continue;
+      if (p.dead || (p.type !== 'tree' && p.type !== 'barrel' && p.type !== 'tower' && p.type !== 'rock')) continue;
       if (p.type === 'tower') {
         const g = this.towerGuest(p);
         if (g && g.perch.state !== 'walk') continue;
       }
-      const cy = p.type === 'tower' ? p.y - 14 : p.y - (p.type === 'tree' ? 6 : 7);
-      const r = p.type === 'tower' ? 10 : p.type === 'tree' ? 4 : 5;
+      const cy = p.type === 'tower' ? p.y - 14 : p.y - (p.type === 'tree' || p.type === 'rock' ? 6 : 7);
+      const r = p.type === 'tower' ? 10 : p.type === 'rock' ? ROCK_R : p.type === 'tree' ? 4 : 5;
       if (Math.abs(x - p.x) > r + 6 || Math.abs(y - cy) > 24) continue;
       if (Math.hypot(x - p.x, (y - cy) * 0.55) <= r) {
         if (p.type === 'barrel') this.damageProp(p, dmg);

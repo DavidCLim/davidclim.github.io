@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=416';
+import { SPECIES, TABS } from './config.js?v=419';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -219,12 +219,58 @@ function watchLink(call, failed) {
   }, 500);
 }
 
+// ---- a joiner can ask for another map; the host has to say yes
+let ask = null; // { g, id }: the request on the host's screen
+let askEl = null;
+
+function hideAsk() {
+  ask = null;
+  if (askEl) askEl.hidden = true;
+}
+
+function answerAsk(ok) {
+  const a = ask;
+  if (!a) return;
+  hideAsk();
+  try {
+    if (a.g.conn.open) a.g.conn.send({ t: 'mapres', ok });
+  } catch {
+    // they have gone
+  }
+  if (ok && mp.role === 'host') api.setMap(a.id);
+}
+
+function askMap(g, id) {
+  const map = api.maps().find((m) => m.id === id);
+  if (!map || id === api.mapId()) return;
+  if (ask && ask.g !== g) {
+    // (one request at a time: the new one waits its turn as a no)
+    try {
+      g.conn.send({ t: 'mapres', ok: false });
+    } catch {
+      // they have gone
+    }
+    return;
+  }
+  ask = { g, id };
+  askEl.firstChild.textContent = `Player ${g.slot} wants the ${map.label} map. It will clear the field.`;
+  askEl.hidden = false;
+}
+
+// (a joiner) asks the host for a map
+export function mpAskMap(id) {
+  if (mp.role !== 'joiner' || !conn || !conn.open) return;
+  conn.send({ t: 'mapreq', id });
+  toast('Asked the host to change the map');
+}
+
 function stateMessage() {
   const { W, H } = api.field();
   const { over, winner } = api.result();
   const w = api.world;
   return {
     t: 'st',
+    map: api.mapId(),
     mode: w.mode,
     started: w.started,
     over,
@@ -342,7 +388,8 @@ function hostConnection(c) {
   });
   c.on('data', (msg) => {
     const g = guests.get(c.peer);
-    if (g && msg && msg.t === 'ops') takeOps(g, msg.ops);
+    if (g && msg && msg.t === 'mapreq' && typeof msg.id === 'string') askMap(g, msg.id);
+    else if (g && msg && msg.t === 'ops') takeOps(g, msg.ops);
     else if (g && msg && msg.t === 'win' && num(msg.w) && num(msg.h) && msg.w > 300 && msg.h > 250 && msg.w < 8000 && msg.h < 8000) {
       g.win = { w: Math.round(msg.w), h: Math.round(msg.h) };
       applyField();
@@ -353,6 +400,7 @@ function hostConnection(c) {
     const g = guests.get(c.peer);
     if (!g) return;
     guests.delete(c.peer);
+    if (ask && ask.g === g) hideAsk();
     pruneFeeds();
     applyField();
     try {
@@ -499,6 +547,7 @@ function removeStubs() {
 
 function applyState(m) {
   const world = api.world;
+  if (typeof m.map === 'string') api.noteMap(m.map);
   if (m.mode !== world.mode) api.newField(m.mode);
   world.started = !!m.started;
   world.counts = m.counts || {};
@@ -601,6 +650,7 @@ async function joinGroup(code) {
         clearTimeout(timer);
         enterJoiner(m, code);
       } else if (m.t === 'st' && mp.role === 'joiner') applyState(m);
+      else if (m.t === 'mapres' && mp.role === 'joiner') toast(m.ok ? 'The host changed the map' : 'The host said no to the map change', 4500);
       else if (m.t === 'full') {
         clearTimeout(timer);
         status = 'That group is full.';
@@ -667,7 +717,11 @@ export function leave(why) {
   const wasJoiner = was === 'joiner';
   const bye = was === 'host' ? new Promise((r) => setTimeout(r, 150)) : Promise.resolve();
   bye.then(() => stop());
-  if (wasJoiner) removeStubs();
+  if (wasJoiner) {
+    removeStubs();
+    api.noteMap('plain'); // (their own field is plain again)
+  }
+  hideAsk();
   mp.role = null;
   mp.side = null;
   mp.code = '';
@@ -987,6 +1041,20 @@ export function initMultiplayer(hooks) {
   toastEl = el('div', 'mp-toast');
   toastEl.hidden = true;
   api.wrap.append(toastEl);
+  // the host's question when a joiner asks for another map
+  askEl = el('div', 'mp-ask');
+  askEl.setAttribute('role', 'alertdialog');
+  askEl.hidden = true;
+  const askText = el('span', 'mp-ask-text');
+  const yes = el('button', 'mp-btn mp-ask-btn', 'Accept');
+  const no = el('button', 'mp-btn mp-ask-btn', 'No');
+  yes.type = no.type = 'button';
+  yes.addEventListener('click', () => answerAsk(true));
+  no.addEventListener('click', () => answerAsk(false));
+  const row = el('div', 'mp-ask-row');
+  row.append(yes, no);
+  askEl.append(askText, row);
+  document.body.append(askEl); // (on top of every window)
   document.getElementById('multiplayer').addEventListener('click', () => {
     if (panel.hidden) openPanel();
     else closePanel();
