@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=441';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=441';
-import { buildCreatureArt } from './creatures.js?v=441';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=441';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=441';
-import { drawWellUnit } from './gravity.js?v=441';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=441';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=441';
-import { WaterLayer } from './water.js?v=441';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=441';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=441';
-import { Sfx } from './sfx.js?v=441';
-import { World } from './world.js?v=441';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=441';
-import { buildUnitArt, drawDrop } from './art_units.js?v=441';
-import { drawGibbonHatWorn } from './gibbon.js?v=441';
-import { drawGatorHatWorn } from './gator.js?v=441';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=441';
-import { drawRabbitUnit } from './magician.js?v=441';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=441';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=441';
+import { BESTIARY } from './bestiary.js?v=442';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=442';
+import { buildCreatureArt } from './creatures.js?v=442';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=442';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=442';
+import { drawWellUnit } from './gravity.js?v=442';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=442';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=442';
+import { WaterLayer } from './water.js?v=442';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=442';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=442';
+import { Sfx } from './sfx.js?v=442';
+import { World } from './world.js?v=442';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=442';
+import { buildUnitArt, drawDrop } from './art_units.js?v=442';
+import { drawGibbonHatWorn } from './gibbon.js?v=442';
+import { drawGatorHatWorn } from './gator.js?v=442';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=442';
+import { drawRabbitUnit } from './magician.js?v=442';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=442';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=442';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -881,80 +881,101 @@ function layRiver() {
   }
 }
 
-// the swamp: a lot of murky water (ponds joined by channels), mangroves standing in it, and bare trees (with the odd leafy one) all about.
-// Fixed, like the forest, as fractions of the field.
-const SWAMP_PONDS = [
-  [70, [[0.18, 0.3], [0.24, 0.33], [0.3, 0.28]]],
-  [76, [[0.66, 0.2], [0.73, 0.25], [0.82, 0.22]]],
-  [92, [[0.38, 0.52], [0.5, 0.56], [0.62, 0.5]]],
-  [66, [[0.14, 0.72], [0.22, 0.76], [0.3, 0.72]]],
-  [72, [[0.7, 0.74], [0.78, 0.78], [0.88, 0.72]]],
-  [52, [[0.34, 0.16], [0.4, 0.13], [0.46, 0.18]]],
-  [54, [[0.58, 0.88], [0.64, 0.84], [0.7, 0.9]]],
-  [50, [[0.06, 0.5], [0.1, 0.46]]],
-  [52, [[0.9, 0.46], [0.94, 0.52]]],
-  // the channels that join them
-  [30, [[0.3, 0.28], [0.34, 0.4], [0.4, 0.5]]],
-  [30, [[0.62, 0.5], [0.68, 0.6], [0.74, 0.74]]],
-  [28, [[0.5, 0.56], [0.44, 0.66], [0.32, 0.72]]],
-  [28, [[0.73, 0.25], [0.68, 0.38], [0.62, 0.5]]],
+// the swamp, kept simple like the forest: a wide murky river winding across with a lake in the middle and two small ponds, a border of
+// trees all round (bare ones on the outside, mangroves just inside them) and a few mangroves wading along the banks. The middle stays open.
+// Fixed, as fractions of the field.
+const SWAMP_WATER = [
+  [140, [[-0.06, 0.3], [0.15, 0.34], [0.34, 0.5], [0.5, 0.56], [0.66, 0.62], [0.85, 0.56], [1.06, 0.7]]], // the river
+  [230, [[0.4, 0.52], [0.5, 0.57], [0.6, 0.6]]], // the lake in the middle of it
+  [110, [[0.8, 0.2], [0.87, 0.24], [0.92, 0.22]]],
+  [110, [[0.08, 0.8], [0.15, 0.84], [0.24, 0.82]]],
 ];
+// a smooth curve through fixed points (Catmull-Rom), as field coordinates
+function swampCurve(pts, per) {
+  const out = [];
+  const at = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  for (let i = 0; i < pts.length - 1; i++) {
+    for (let s = 0; s < per; s++) {
+      const t = s / per;
+      const q = (k) => {
+        const a = at(i - 1)[k];
+        const b = at(i)[k];
+        const c = at(i + 1)[k];
+        const d = at(i + 2)[k];
+        return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+      };
+      out.push([q(0) * W, q(1) * H]);
+    }
+  }
+  return out;
+}
 function layPonds() {
-  for (const [w, pts] of SWAMP_PONDS) {
+  for (const [w, pts] of SWAMP_WATER) {
     let st = null;
-    for (const [fx, fy] of pts) {
+    for (const [x, y] of swampCurve(pts, 10)) {
       if (!st) {
-        st = world.terrain.begin('water', fx * W, fy * H, w);
+        st = world.terrain.begin('water', x, y, w);
         st.scenery = true; // (part of the map)
-      } else world.terrain.extend(st, fx * W, fy * H);
+      } else world.terrain.extend(st, x, y);
     }
   }
 }
 function layMarsh() {
-  const T = world.terrain;
   const placed = [];
   const near = (x, y, gap) => placed.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < gap * gap);
-  const plant = (x, y, i, kind) => {
+  const plant = (x, y, i, kind, size) => {
     const p = world.addProp('tree', x, y);
     p.scenery = true;
     if (kind === 'bare') p.bare = true;
     if (kind === 'mangrove') p.mangrove = true;
-    p.size = 0.92 + 0.2 * grassHash(i, 7);
+    p.size = (size || 1) * (0.92 + 0.16 * grassHash(i, 7));
     placed.push([x, y]);
   };
-  // mangroves: standing in the water along the edges of the ponds, their roots under the surface
-  let n = 0;
-  for (const [w, pts] of SWAMP_PONDS) {
-    if (w < 40) continue;
-    for (const [fx, fy] of pts) {
-      for (let k = 0; k < 2; k++) {
-        n++;
-        const a = grassHash(n, 3) * TAU;
-        const r = w * (0.35 + 0.3 * grassHash(n, 4));
-        const x = fx * W + Math.cos(a) * r;
-        const y = fy * H + Math.sin(a) * r * 0.8;
-        if (x < 10 || x > W - 10 || y < 40 || y > H * 0.93) continue;
-        if (!T.near(x, y, 14, WATER) || near(x, y, 34)) continue;
-        plant(x, y, n, 'mangrove');
+  const jit = (k, s) => (grassHash(Math.floor(k * 2), s) - 0.5) * 6;
+  // the border: two rows of bare trees right on the edge, and a row of mangroves just inside them
+  const S = 30;
+  const edge = (n, at) => {
+    for (let k = 0; k < n; k++) {
+      for (const row of [0, 1]) {
+        const [x, y] = at(k + row * 0.5, row * 17);
+        if (x < 0 || x > W || y < 0 || y > H || near(x, y, 22)) continue;
+        plant(x, y, 500 + k * 2 + row, grassHash(k, row + 20) < 0.07 ? 'leafy' : 'bare');
       }
     }
-  }
-  // everything else: a loose scatter, thicker towards the edges, never in the water
-  const COLS = 16;
-  const ROWS = 11;
-  for (let gy = 0; gy < ROWS; gy++) {
-    for (let gx = 0; gx < COLS; gx++) {
-      const h1 = grassHash(gx + 0.5, gy * 1.3);
-      const h2 = grassHash(gx * 1.7, gy + 0.3);
-      const h3 = grassHash(gx + 9.1, gy + 4.7);
-      const fx = (gx + 0.15 + 0.7 * h1) / COLS;
-      const fy = (gy + 0.15 + 0.7 * h2) / ROWS;
-      const edge = Math.min(fx, 1 - fx, fy, 1 - fy); // 0 at the border
-      if (h3 > 0.5 + 0.4 * Math.max(0, 1 - edge * 5)) continue;
-      const x = fx * W;
-      const y = fy * H;
-      if (y < 30 || T.near(x, y, 22, WATER) || near(x, y, 26)) continue;
-      plant(x, y, gx * 31 + gy, h3 < 0.06 ? 'leafy' : 'bare');
+  };
+  edge(Math.ceil(W / S), (k, d) => [k * S + jit(k, 1), 24 + d]); // top
+  edge(Math.ceil(W / S), (k, d) => [k * S + jit(k, 3), H - 3 - d]); // bottom
+  edge(Math.ceil(H / S), (k, d) => [3 + d, k * S + 24 + jit(k, 5)]); // left
+  edge(Math.ceil(H / S), (k, d) => [W - 3 - d, k * S + 24 + jit(k, 7)]); // right
+  const mangs = [];
+  const M = 80; // the mangroves just inside, well spaced so they don't hide the field
+  const inner = (n, at) => {
+    for (let k = 0; k < n; k++) {
+      const [x, y] = at(k + 0.5);
+      if (x < 0 || x > W || y < 30 || y > H || (mangs.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 60 * 60))) continue;
+      mangs.push([x, y]);
+      plant(x, y, 700 + k + Math.round(x), 'mangrove', 0.9);
+    }
+  };
+  inner(Math.floor(W / M), (k) => [k * M + 20, 64]);
+  inner(Math.floor(W / M), (k) => [k * M + 56, H - 40]);
+  inner(Math.floor(H / M), (k) => [34, k * M + 90]);
+  inner(Math.floor(H / M), (k) => [W - 34, k * M + 56]);
+  // and mangroves wading along the banks, one every so often, on alternate sides
+  let n = 0;
+  for (const [w, pts] of SWAMP_WATER) {
+    if (w < 130) continue;
+    const line = swampCurve(pts, 10);
+    for (let i = 8; i < line.length - 8; i += 6) {
+      const [x0, y0] = line[i - 3];
+      const [x1, y1] = line[i + 3];
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const side = n++ % 2 ? 1 : -1;
+      const x = line[i][0] + (-(y1 - y0) / len) * side * w * 0.46;
+      const y = line[i][1] + ((x1 - x0) / len) * side * w * 0.46;
+      if (x < 70 || x > W - 70 || y < 90 || y > H - 70 || mangs.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 95 * 95)) continue;
+      mangs.push([x, y]);
+      plant(x, y, 900 + n, 'mangrove', 0.85);
     }
   }
 }
