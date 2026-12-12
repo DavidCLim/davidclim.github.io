@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=459';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=459';
-import { buildCreatureArt } from './creatures.js?v=459';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=459';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=459';
-import { drawWellUnit } from './gravity.js?v=459';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=459';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=459';
-import { WaterLayer } from './water.js?v=459';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=459';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=459';
-import { Sfx } from './sfx.js?v=459';
-import { World } from './world.js?v=459';
-import { TREE_BURN } from './fire.js?v=459';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=459';
-import { buildUnitArt, drawDrop } from './art_units.js?v=459';
-import { drawGibbonHatWorn } from './gibbon.js?v=459';
-import { drawGatorHatWorn } from './gator.js?v=459';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=459';
-import { drawRabbitUnit } from './magician.js?v=459';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=459';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=459';
+import { BESTIARY } from './bestiary.js?v=460';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=460';
+import { buildCreatureArt } from './creatures.js?v=460';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=460';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=460';
+import { drawWellUnit } from './gravity.js?v=460';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=460';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=460';
+import { WaterLayer } from './water.js?v=460';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=460';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=460';
+import { Sfx } from './sfx.js?v=460';
+import { World } from './world.js?v=460';
+import { TREE_BURN } from './fire.js?v=460';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=460';
+import { buildUnitArt, drawDrop } from './art_units.js?v=460';
+import { drawGibbonHatWorn } from './gibbon.js?v=460';
+import { drawGatorHatWorn } from './gator.js?v=460';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=460';
+import { drawRabbitUnit } from './magician.js?v=460';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=460';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=460';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -678,27 +678,36 @@ eraserBtn.addEventListener('click', () => {
 // It is laid again whenever the field is cleared, so Clear and New battle give you the map's own starting field.
 let mapId = 'plain';
 const fctx = floorCanvas.getContext('2d');
+// the groups the maps are listed under, in order
+const MAP_GROUPS = [
+  { id: 'natural', label: 'Natural' },
+  { id: 'manmade', label: 'Man-made' },
+];
 const MAPS = [
   {
     id: 'plain',
+    group: 'natural',
     label: 'Plain',
     sub: 'The empty white field.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="4"/></svg>',
   },
   {
     id: 'forest',
+    group: 'natural',
     label: 'Forest',
     sub: 'Grass, trees all round and a river across.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c-5 0-8 3.3-8 7.2-3 .7-5 3.2-5 6.2 0 3.6 2.9 6.1 6.2 6.1H31c3.3 0 6-2.5 6-6 0-3-2-5.5-5-6.2C32 7.3 29 4 24 4z"/><path d="M24 23.5V35M24 29l-4-3M24 31l4-3"/><path d="M5 43c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
   {
     id: 'swamp',
+    group: 'natural',
     label: 'Swamp',
     sub: 'Murky ground, green water, trees and mangroves.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 31V15M30 29V18M23 33V22"/><ellipse cx="16" cy="11" rx="2.8" ry="5"/><ellipse cx="30" cy="14" rx="2.8" ry="4.6"/><ellipse cx="23" cy="19" rx="2.6" ry="4"/><path d="M5 38c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
   {
     id: 'tundra',
+    group: 'natural',
     label: 'Tundra',
     sub: 'Snow, scattered pines, ice patches and ponds.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v36M8.4 15l31.2 18M8.4 33l31.2-18"/><path d="M19 9l5 4 5-4M19 39l5-4 5 4"/></svg>',
@@ -1072,26 +1081,39 @@ function buildMapChoices() {
   mapChoices.textContent = '';
   const asking = mp.role === 'joiner';
   mapLead.textContent = asking ? 'Ask the host to change the map. They will get to say yes or no.' : 'Pick a map. It lays out the ground and terrain for you, and clears the field.';
-  for (const m of MAPS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mp-choice';
-    b.setAttribute('aria-pressed', String(m.id === mapId));
-    const pic = document.createElement('span');
-    pic.className = 'mp-choice-icon';
-    pic.innerHTML = m.icon;
-    const t = document.createElement('b');
-    t.textContent = m.label;
-    const s = document.createElement('small');
-    s.textContent = m.sub;
-    b.append(pic, t, s);
-    b.addEventListener('click', () => {
-      mapPanel.hidden = true;
-      if (asking) {
-        if (m.id !== mapId) mpAskMap(m.id);
-      } else pickMap(m.id);
-    });
-    mapChoices.append(b);
+  for (const g of MAP_GROUPS) {
+    const h = document.createElement('h3');
+    h.className = 'map-group';
+    h.textContent = g.label;
+    mapChoices.append(h);
+    for (const m of MAPS.filter((x) => x.group === g.id)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mp-choice';
+      b.setAttribute('aria-pressed', String(m.id === mapId));
+      b.dataset.group = g.id;
+      const pic = document.createElement('span');
+      pic.className = 'mp-choice-icon';
+      pic.innerHTML = m.icon;
+      const t = document.createElement('b');
+      t.textContent = m.label;
+      const s = document.createElement('small');
+      s.textContent = m.sub;
+      b.append(pic, t, s);
+      b.addEventListener('click', () => {
+        mapPanel.hidden = true;
+        if (asking) {
+          if (m.id !== mapId) mpAskMap(m.id);
+        } else pickMap(m.id);
+      });
+      mapChoices.append(b);
+    }
+    if (!mapChoices.querySelector(`[data-group="${g.id}"]`)) {
+      const soon = document.createElement('p');
+      soon.className = 'map-soon';
+      soon.textContent = 'Coming soon';
+      mapChoices.append(soon);
+    }
   }
 }
 $('map-btn').addEventListener('click', () => {
