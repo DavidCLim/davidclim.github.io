@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=435';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=435';
-import { buildCreatureArt } from './creatures.js?v=435';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=435';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=435';
-import { drawWellUnit } from './gravity.js?v=435';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=435';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=435';
-import { WaterLayer } from './water.js?v=435';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=435';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=435';
-import { Sfx } from './sfx.js?v=435';
-import { World } from './world.js?v=435';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=435';
-import { buildUnitArt, drawDrop } from './art_units.js?v=435';
-import { drawGibbonHatWorn } from './gibbon.js?v=435';
-import { drawGatorHatWorn } from './gator.js?v=435';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=435';
-import { drawRabbitUnit } from './magician.js?v=435';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=435';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=435';
+import { BESTIARY } from './bestiary.js?v=436';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=436';
+import { buildCreatureArt } from './creatures.js?v=436';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=436';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=436';
+import { drawWellUnit } from './gravity.js?v=436';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=436';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=436';
+import { WaterLayer } from './water.js?v=436';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=436';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=436';
+import { Sfx } from './sfx.js?v=436';
+import { World } from './world.js?v=436';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=436';
+import { buildUnitArt, drawDrop } from './art_units.js?v=436';
+import { drawGibbonHatWorn } from './gibbon.js?v=436';
+import { drawGatorHatWorn } from './gator.js?v=436';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=436';
+import { drawRabbitUnit } from './magician.js?v=436';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=436';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=436';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -788,7 +788,7 @@ function layTrees() {
     for (let k = 0; k < n; k++) {
       for (const row of [0, 1, 2]) {
         const [x, y] = at(k + (row % 2) * 0.5, row * 19);
-        if (x < 0 || x > W || y < 0 || y > H || T.near(x, y, 13, WATER) || near(x, y, 20)) continue;
+        if (x < 0 || x > W || y < 0 || y > H || near(x, y, 20)) continue; // (they stand over the river where it meets the edge)
         plant(x, y, 500 + k * 3 + row + Math.round(x + y));
       }
     }
@@ -798,7 +798,7 @@ function layTrees() {
   edge(Math.ceil(W / S), (k, d) => [k * S + jit(k, 3), H - 3 - d + jit(k, 4) * 0.3]); // bottom
   edge(Math.ceil(H / S), (k, d) => [3 + d + jit(k, 5) * 0.4, k * S + 24 + jit(k, 6)]); // left
   edge(Math.ceil(H / S), (k, d) => [W - 3 - d + jit(k, 7) * 0.4, k * S + 24 + jit(k, 8)]); // right
-  // the four corners are filled in too (a gap there leaves room to put units in the trees); the river keeps its own corners clear
+  // the four corners are filled in too (a gap there leaves room to put units in the trees)
   let c = 0;
   for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     for (let r = 0; r < 3; r++) {
@@ -808,7 +808,7 @@ function layTrees() {
         const oy = r * 19 + (grassHash(c, 12) - 0.5) * 5;
         const x = fx ? W - 4 - ox : 4 + ox;
         const y = fy ? H - 3 - oy : 24 + oy;
-        if (x < 0 || x > W || T.near(x, y, 13, WATER) || near(x, y, 15)) continue;
+        if (x < 0 || x > W || near(x, y, 15)) continue;
         plant(x, y, 900 + c);
       }
     }
