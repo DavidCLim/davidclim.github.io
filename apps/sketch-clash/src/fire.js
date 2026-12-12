@@ -1,6 +1,6 @@
 // Fire on the field: trees catch fire from flame and burn to a charred trunk (water protects them), and a unit that is on fire runs for the
 // nearest water, which puts it out.
-import { FEET } from './config.js?v=453';
+import { FEET } from './config.js?v=454';
 
 const WATER = 1;
 export const TREE_BURN = 6.5; // seconds a tree burns; then it stays as a charred trunk
@@ -15,7 +15,7 @@ export function treeWet(world, p) {
 }
 
 export function igniteTree(world, p, src) {
-  if (p.dead || p.type !== 'tree' || p.cactus || p.char || p.fire !== undefined || treeWet(world, p)) return;
+  if (p.dead || p.type !== 'tree' || p.char || p.fire !== undefined || treeWet(world, p)) return;
   p.fire = 0;
   p.fireSrc = src || null;
   p.spreadT = 0.3;

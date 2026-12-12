@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=453';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=453';
-import { buildCreatureArt } from './creatures.js?v=453';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=453';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=453';
-import { drawWellUnit } from './gravity.js?v=453';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=453';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=453';
-import { WaterLayer } from './water.js?v=453';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=453';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=453';
-import { Sfx } from './sfx.js?v=453';
-import { World } from './world.js?v=453';
-import { TREE_BURN } from './fire.js?v=453';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=453';
-import { buildUnitArt, drawDrop } from './art_units.js?v=453';
-import { drawGibbonHatWorn } from './gibbon.js?v=453';
-import { drawGatorHatWorn } from './gator.js?v=453';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=453';
-import { drawRabbitUnit } from './magician.js?v=453';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=453';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=453';
+import { BESTIARY } from './bestiary.js?v=454';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=454';
+import { buildCreatureArt } from './creatures.js?v=454';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=454';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=454';
+import { drawWellUnit } from './gravity.js?v=454';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=454';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=454';
+import { WaterLayer } from './water.js?v=454';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=454';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=454';
+import { Sfx } from './sfx.js?v=454';
+import { World } from './world.js?v=454';
+import { TREE_BURN } from './fire.js?v=454';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=454';
+import { buildUnitArt, drawDrop } from './art_units.js?v=454';
+import { drawGibbonHatWorn } from './gibbon.js?v=454';
+import { drawGatorHatWorn } from './gator.js?v=454';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=454';
+import { drawRabbitUnit } from './magician.js?v=454';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=454';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=454';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -698,10 +698,10 @@ const MAPS = [
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 31V15M30 29V18M23 33V22"/><ellipse cx="16" cy="11" rx="2.8" ry="5"/><ellipse cx="30" cy="14" rx="2.8" ry="4.6"/><ellipse cx="23" cy="19" rx="2.6" ry="4"/><path d="M5 38c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
   {
-    id: 'desert',
-    label: 'Desert',
-    sub: 'Sand dunes, cacti and an oasis with palms.',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V12a4 4 0 018 0v0M24 40V12a4 4 0 00-8 0"/><path d="M16 26h-5a3 3 0 01-3-3v-6M32 22h5a3 3 0 003-3v-6"/><path d="M6 41h36"/></svg>',
+    id: 'tundra',
+    label: 'Tundra',
+    sub: 'Snow, pine trees and a frozen lake with holes in the ice.',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v36M8.4 15l31.2 18M8.4 33l31.2-18"/><path d="M19 9l5 4 5-4M19 39l5-4 5 4"/></svg>',
   },
 ];
 
@@ -709,7 +709,7 @@ const MAPS = [
 const FLOORS = {
   forest: { base: '#8dcf5c', dark: '#5fa63c', light: '#b3e684' },
   swamp: { base: '#8a9a55', dark: '#566a30', light: '#aab878', mud: '#78874a', reed: true },
-  desert: { base: '#ecd49a', dark: '#cfae6e', light: '#f8ebc2', sand: true },
+  tundra: { base: '#eaf1f7', dark: '#b4c9db', light: '#ffffff' },
 };
 
 // a hash of two numbers, 0..1: the same every time, so the grass never shifts between redraws
@@ -762,22 +762,6 @@ function renderFloor() {
         fctx.beginPath();
         fctx.ellipse(x + 0.6, y - 14.5 * s, 1.7, 3.4 * s, 0, 0, TAU);
         fctx.fill();
-      }
-      if (fl.sand) {
-        // grains instead of grass: a little tuft of three specks, a few pale and a few dark, and now and then a pebble
-        fctx.fillStyle = light ? fl.light : fl.dark;
-        for (const [dx, dy, r] of [[-3.4, 0, 1.2], [0.2, -2.6, 1.5], [3.2, 0.4, 1.1]]) {
-          fctx.beginPath();
-          fctx.arc(x + dx * s, y + dy * s, r * s, 0, TAU);
-          fctx.fill();
-        }
-        if (b > 0.94) {
-          fctx.fillStyle = '#c9a96c';
-          fctx.beginPath();
-          fctx.ellipse(x, y, 2.6 * s, 1.7 * s, 0.3, 0, TAU);
-          fctx.fill();
-        }
-        continue;
       }
       fctx.strokeStyle = light ? fl.light : fl.dark;
       fctx.lineWidth = light ? 1.3 : 1.5;
@@ -1019,62 +1003,83 @@ function layMarsh() {
   }
 }
 
-// the desert: bare sand with two oases (a pond ringed with palms), a few palms on their own, and cacti scattered about. Fixed, as fractions.
-const DESERT_WATER = [
-  [130, [[0.3, 0.52], [0.36, 0.56], [0.43, 0.52]]], // the big oasis
-  [84, [[0.8, 0.22], [0.86, 0.26]]], // and a small one
-];
-function layDesert() {
+// the tundra: a big frozen lake across the middle, iced over except for a few holes where the dark water shows, and snowy pines
+// round the edge and scattered over the snow. Fixed, as fractions of the field.
+const TUNDRA_LAKE = [210, [[0.22, 0.5], [0.38, 0.46], [0.58, 0.53], [0.78, 0.48]]];
+const TUNDRA_HOLES = [[0.34, 0.47, 20], [0.5, 0.52, 23], [0.64, 0.53, 19], [0.74, 0.48, 17]];
+function layTundra() {
   const T = world.terrain;
+  const [lw, lpts] = TUNDRA_LAKE;
+  let st = null;
+  for (const [fx, fy] of lpts) {
+    if (!st) {
+      st = T.begin('water', fx * W, fy * H, lw);
+      st.scenery = true; // (part of the map)
+    } else T.extend(st, fx * W, fy * H);
+  }
+  // the pines (planted before the ice goes down, so they keep off the water)
   const placed = [];
   const near = (x, y, gap) => placed.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < gap * gap);
-  const plant = (x, y, i, kind, size) => {
+  let n = 0;
+  const plant = (x, y) => {
     const p = world.addProp('tree', x, y);
     p.scenery = true;
-    p[kind] = true;
-    if (kind === 'cactus') p.cv = Math.floor(grassHash(i, 3) * 3); // (a tall saguaro, a round barrel or a prickly pear)
-    p.size = (size || 1) * (0.9 + 0.2 * grassHash(i, 7));
+    p.pine = true;
+    p.size = 0.9 + 0.2 * grassHash(++n, 7);
     placed.push([x, y]);
   };
-  const pools = [];
-  for (const [w, pts] of DESERT_WATER) {
-    let st = null;
-    for (const [fx, fy] of pts) {
-      if (!st) {
-        st = T.begin('water', fx * W, fy * H, w);
-        st.scenery = true; // (part of the map)
-      } else T.extend(st, fx * W, fy * H);
-      pools.push([fx * W, fy * H, w]);
+  const wet = (x, y) => (T.at(x, y) & WATER) || T.near(x, y, 26, WATER);
+  const S = 36;
+  const edge = (count, at) => {
+    for (let k = 0; k < count; k++) {
+      for (const row of [0, 1]) {
+        const [x, y] = at(k + row * 0.5, row * 24 + grassHash(k, row + 4) * 8);
+        if (x < 0 || x > W || y < 24 || y > H || near(x, y, 26) || wet(x, y)) continue;
+        if (row && grassHash(k, row + 9) > 0.55) continue; // (the second row is patchy)
+        plant(x, y);
+      }
     }
-  }
-  // palms standing round the water, close to its edge
-  let n = 0;
-  for (const [px, py, w] of pools) {
-    for (let k = 0; k < 7; k++) {
-      n++;
-      const a = (k / 7) * TAU + grassHash(n, 2) * 0.8;
-      const r = w * 0.5 + 12 + grassHash(n, 5) * 14;
-      const x = px + Math.cos(a) * r * 1.15;
-      const y = py + Math.sin(a) * r * 0.9;
-      if (x < 20 || x > W - 20 || y < 50 || y > H - 30 || (T.at(x, y) & WATER) || T.near(x, y, 4, WATER) || near(x, y, 46)) continue;
-      plant(x, y, n, 'palm');
-    }
-  }
-  // the rest: the odd lone palm, and cacti, over the whole field and away from the water
-  const COLS = 10;
+  };
+  edge(Math.ceil(W / S), (k, d) => [k * S + (grassHash(k, 1) - 0.5) * 10, 26 + d]);
+  edge(Math.ceil(W / S), (k, d) => [k * S + (grassHash(k, 2) - 0.5) * 10, H - 4 - d]);
+  edge(Math.ceil(H / S), (k, d) => [5 + d, k * S + 26 + (grassHash(k, 3) - 0.5) * 10]);
+  edge(Math.ceil(H / S), (k, d) => [W - 5 - d, k * S + 26 + (grassHash(k, 4) - 0.5) * 10]);
+  // and some out on the snow
+  const COLS = 11;
   const ROWS = 8;
   for (let gy = 0; gy < ROWS; gy++) {
     for (let gx = 0; gx < COLS; gx++) {
-      const h1 = grassHash(gx + 0.5, gy * 1.3);
-      const h2 = grassHash(gx * 1.7, gy + 0.3);
-      const h3 = grassHash(gx + 9.1, gy + 4.7);
-      if (h3 > 0.34) continue;
-      const x = ((gx + 0.15 + 0.7 * h1) / COLS) * W;
-      const y = ((gy + 0.15 + 0.7 * h2) / ROWS) * H;
-      if (y < 50 || y > H - 20 || T.near(x, y, 30, WATER) || near(x, y, 60)) continue;
-      plant(x, y, gx * 29 + gy, h3 < 0.04 ? 'palm' : 'cactus', h3 < 0.04 ? 1 : 0.95);
+      if (grassHash(gx + 9.1, gy + 4.7) > 0.3) continue;
+      const x = ((gx + 0.15 + 0.7 * grassHash(gx + 0.5, gy * 1.3)) / COLS) * W;
+      const y = ((gy + 0.15 + 0.7 * grassHash(gx * 1.7, gy + 0.3)) / ROWS) * H;
+      if (y < 60 || y > H - 20 || wet(x, y) || near(x, y, 56)) continue;
+      plant(x, y);
     }
   }
+  // the ice: rows of it across the lake, kept clear of the holes and of the shore, worked out first (laying ice changes what counts as water)
+  const holes = TUNDRA_HOLES.map(([fx, fy, r]) => [fx * W, fy * H, r]);
+  const inside = (x, y) => {
+    if (holes.some(([hx, hy, r]) => (hx - x) ** 2 + (hy - y) ** 2 < (r + 13) ** 2)) return false;
+    if (!(T.at(x, y) & WATER)) return false;
+    for (let a = 0; a < 8; a++) if (!(T.at(x + Math.cos((a / 8) * TAU) * 12, y + Math.sin((a / 8) * TAU) * 12) & WATER)) return false;
+    return true;
+  };
+  const rows = [];
+  for (let y = 0; y <= H; y += 9) {
+    let run = null;
+    for (let x = 0; x <= W; x += 7) {
+      if (inside(x, y)) {
+        if (!run) rows.push((run = []));
+        run.push([x, y]);
+      } else run = null;
+    }
+  }
+  rows.forEach((run, i) => {
+    const s = T.begin('ice', run[0][0], run[0][1], 26);
+    s.scenery = true;
+    s.noShine = i % 5 !== 0; // (the sheen on the ice, but only along a few rows)
+    for (let k = 1; k < run.length; k++) T.extend(s, run[k][0], run[k][1]);
+  });
 }
 
 function layMap() {
@@ -1086,8 +1091,8 @@ function layMap() {
     layPonds();
     layPads();
     layMarsh();
-  } else if (mapId === 'desert') {
-    layDesert();
+  } else if (mapId === 'tundra') {
+    layTundra();
   }
 }
 
@@ -2463,7 +2468,7 @@ function drawProp(p) {
   const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
   ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
   if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
-    const crown = p.cactus ? ['cactus', 'barrelcactus', 'pear'][p.cv || 0] : p.palm ? 'palm' : p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
+    const crown = p.pine ? 'pine' : p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
     if (p.fire !== undefined) drawBurningTree(p, k, crown, performance.now() / 1000);
     else drawStanding(p, k, terrainArt[p.char ? 'chartree' : crown]);
     if (p.type === 'tower') {
