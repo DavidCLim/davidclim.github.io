@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=447';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=447';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=447';
+import { TAU, K } from './config.js?v=448';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=448';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=448';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1136,9 +1136,23 @@ function drawCharTree(g) {
   g.fillRect(-2.6, -56, 1.8, 54);
 }
 
+// a low drift of sand heaped round the foot of a desert plant, so it sits in the dunes and doesn't stand on top of them
+function sandMound(g, rx) {
+  g.fillStyle = '#e4c88a';
+  g.beginPath();
+  g.ellipse(0, 1.5, rx, rx * 0.26, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = '#c9a766';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(0, 1.5, rx, rx * 0.26, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+  g.stroke();
+}
+
 // A date palm: a tall leaning trunk with rings round it, and a crown of long drooping fronds with a couple of dates.
 function drawPalm(g) {
   shadowEll(g, 30, 6.5, 1);
+  sandMound(g, 19);
   g.lineCap = 'round';
   g.lineJoin = 'round';
   const trunk = () => {
@@ -1194,8 +1208,8 @@ function drawPalm(g) {
     }
   };
   for (const f of FRONDS) frond(f, null, 0);
-  FRONDS.forEach((f, i) => frond(f, i % 2 ? '#4f9a3c' : '#62ad47', 0));
-  g.strokeStyle = '#2e6a2c';
+  FRONDS.forEach((f, i) => frond(f, i % 2 ? '#8a9d4a' : '#a0b05a', 0));
+  g.strokeStyle = '#66763a';
   g.lineWidth = 1.3;
   for (const [dx, dy] of FRONDS) {
     g.beginPath();
@@ -1206,7 +1220,7 @@ function drawPalm(g) {
   for (const [x, y] of [[4, -82], [12, -80]]) {
     g.beginPath();
     g.arc(x, y, 3.8, 0, TAU);
-    g.fillStyle = '#7a4a22';
+    g.fillStyle = '#8a5a2a';
     g.fill();
     ink(g, 1.6);
     g.stroke();
@@ -1216,6 +1230,7 @@ function drawPalm(g) {
 // A saguaro cactus: a ribbed green column with two arms bent up, and a pink flower on top.
 function drawCactus(g) {
   shadowEll(g, 24, 5.5, 1);
+  sandMound(g, 17);
   g.lineCap = 'round';
   g.lineJoin = 'round';
   const LIMBS = [[[0, -8], [0, -68], 21], [[-4, -34], [-22, -34], 11.5], [[-22, -34], [-22, -56], 11.5], [[4, -46], [23, -46], 11.5], [[23, -46], [23, -66], 11.5]];
@@ -1230,8 +1245,8 @@ function drawCactus(g) {
     }
   };
   stroke(INK, 4.2);
-  stroke('#62a552', 0);
-  g.strokeStyle = '#3f7d3a';
+  stroke('#86a974', 0);
+  g.strokeStyle = '#628a55';
   g.lineWidth = 1.4;
   for (const dx of [-5.5, 0, 5.5]) {
     g.beginPath();
@@ -1245,7 +1260,7 @@ function drawCactus(g) {
     g.lineTo(x, x < 0 ? -54 : -64);
     g.stroke();
   }
-  g.fillStyle = '#8cc67a';
+  g.fillStyle = '#a9c795';
   g.fillRect(-7.5, -64, 2.6, 52);
   g.fillStyle = '#f3b6cb';
   for (let i = 0; i < 5; i++) {
