@@ -4,11 +4,11 @@
 //   the tune      a catchy one: notes fly out to a crowd of them, and whoever a note reaches can't help but dance. While
 //                 they are dancing they can't attack (though anyone can still shoot them)
 // The very big pay the tune no mind.
-import { TAU, K, FEET } from './config.js?v=477';
-import { WALL, WATER } from './terrain.js?v=477';
-import { interrupt, tooHeavy } from './bubble.js?v=477';
-import { popLamp } from './genie.js?v=477';
-import { shieldCross, shieldHit } from './shield.js?v=477';
+import { TAU, K, FEET } from './config.js?v=478';
+import { WALL, WATER } from './terrain.js?v=478';
+import { interrupt, tooHeavy } from './bubble.js?v=478';
+import { popLamp } from './genie.js?v=478';
+import { shieldCross, shieldHit } from './shield.js?v=478';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

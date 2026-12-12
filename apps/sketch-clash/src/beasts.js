@@ -1,8 +1,7 @@
-import { streak, award } from './achievements.js?v=477';
-import { TAU, FEET, GAIT } from './config.js?v=477';
-import { WATER, ICE, WALL } from './terrain.js?v=477';
-import { igniteTree } from './fire.js?v=477';
-import { detour } from './detour.js?v=477';
+import { TAU, FEET, GAIT } from './config.js?v=478';
+import { WATER, ICE, WALL } from './terrain.js?v=478';
+import { igniteTree } from './fire.js?v=478';
+import { detour } from './detour.js?v=478';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -131,10 +130,7 @@ export function installBeasts(World) {
     const fly = !!d.flying || (u.alt > 0.5);
     const here = T.at(ox, oy + FEET);
     u.inWater = !!(here & WATER);
-    if (!fly && u.inWater && u.burn > 0) {
-      u.burn = 0;
-      award('cooloff');
-    }
+    if (!fly && u.inWater && u.burn > 0) u.burn = 0;
     if (u.slow > 0) {
       dx *= 0.45;
       dy *= 0.45;
@@ -233,7 +229,6 @@ export function installBeasts(World) {
     u.y = ny;
     // a robot with his feet in the water (walked, knocked or landed there) short-circuits and drops dead
     if (d.robot && this.live && !(u.alt > 0.15) && (T.at(u.x, u.y + FEET) & WATER)) {
-      streak('meltdown', this.clock, 10, 5);
       this.shortCircuit(u);
       return;
     }
@@ -336,7 +331,7 @@ export function installBeasts(World) {
     p.hot = 0.2;
     if (p.hp <= 0) {
       p.dead = true;
-      { streak('domino', this.clock, 5, 10); this.blastAt(p.x, p.y - 12, 30, 95, null); }
+      this.blastAt(p.x, p.y - 12, 30, 95, null);
     }
   };
 
@@ -425,7 +420,7 @@ export function installBeasts(World) {
       p.fuse -= dt;
       if (p.fuse <= 0) {
         p.dead = true;
-        if (p.type === 'barrel') { streak('domino', this.clock, 5, 10); this.blastAt(p.x, p.y - 12, 30, 95, null); }
+        if (p.type === 'barrel') this.blastAt(p.x, p.y - 12, 30, 95, null);
         else this.blastAt(p.x, p.y - 4, 26, 110, null);
       }
     }

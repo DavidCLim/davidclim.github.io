@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=477';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=477';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=477';
-import { drawGatorHatDrop } from './gator.js?v=477';
+import { TAU, K } from './config.js?v=478';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=478';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=478';
+import { drawGatorHatDrop } from './gator.js?v=478';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1075,12 +1075,6 @@ function drawCowboyTorso(g, look, blink) {
   g.quadraticCurveTo(2, 1.8, 5, 2.8);
   g.moveTo(9, 2.8);
   g.quadraticCurveTo(12, 1.8, 15.6, 2.6);
-  g.stroke();
-  // a small smile below it
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.3;
-  g.beginPath();
-  g.arc(7, 8.4, 2.8, Math.PI * 0.2, Math.PI * 0.8);
   g.stroke();
   // a red bandana knotted at the neck
   g.fillStyle = '#c8302f';

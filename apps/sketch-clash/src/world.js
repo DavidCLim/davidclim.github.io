@@ -1,26 +1,25 @@
-import { award, streak, tallyKill } from './achievements.js?v=477';
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=477';
-import { TerrainMap, WALL, WATER, ICE } from './terrain.js?v=477';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=477';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=477';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=477';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=477';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=477';
-import { installBeasts } from './beasts.js?v=477';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=477';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=477';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=477';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=477';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=477';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=477';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=477';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=477';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=477';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=477';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=477';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=477';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=477';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=477';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=478';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=478';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=478';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=478';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=478';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=478';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=478';
+import { installBeasts } from './beasts.js?v=478';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx } from './bubble.js?v=478';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=478';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=478';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=478';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=478';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=478';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=478';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=478';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=478';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=478';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=478';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=478';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=478';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=478';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -708,7 +707,6 @@ export class World {
       for (const s of [14, 30, 48]) if (wetAt(u.x + (gx / gl) * s, u.y + (gy / gl) * s)) wet = true;
     }
     if (wet && !(u.flyT > 0)) {
-      award('skyhigh');
       u.flyT = f.time;
       u.strafe = Math.random() < 0.5 ? -1 : 1;
       this.jetDust(u);
@@ -923,7 +921,6 @@ export class World {
         return;
       }
       u.dead = true;
-      tallyKill(src, u);
       this.anyDead = true;
       if (u.def.magnet) scatterScrap(this, u);
       if (this.stats && u.team && !u.def.becomes) {
@@ -1528,7 +1525,6 @@ export class World {
       if (!under && Math.abs(da) > cone + (o.def.radius / Math.max(dist, 1)) * 0.9) return;
       o.burn = d.burnTime;
       o.burnSrc = u;
-      if (d.kind === 'flame' && (this.terrain.at(o.x, o.y + FEET) & ICE)) award('temperature');
       this.hurt(o, d.dps * (u.air && d.airborne ? 1.5 : 1) * dt, o.x, o.y, 'burn', u);
     });
     for (const p of this.props) {
