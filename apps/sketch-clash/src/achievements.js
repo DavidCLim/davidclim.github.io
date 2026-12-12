@@ -1,39 +1,39 @@
 // Achievements: a list of names and nothing else. How each one is got is left to be found out. What has been got is kept in
 // this browser. Anything in the game can call `award(id)`; the first time counts, and whoever is listening is told its name.
-import { TABS } from './config.js?v=471';
+import { TABS } from './config.js?v=472';
 
 const KEY = 'sketch-clash-awards';
 
 // the window shows them under these headings
 export const AWARD_GROUPS = [
   ['First Times', [
-    ['welcome', 'A New Challenger'],
-    ['bookworm', 'Keeper of Lore'],
+    ['welcome', 'A New Challenger Approaches'],
+    ['bookworm', 'Knowledge Is Power'],
     ['together', 'Partners in Crime'],
-    ['rivals', 'Sworn Rivals'],
-    ['champion', 'Spoils of War'],
-    ['code', 'Code Breaker'],
+    ['rivals', 'This Town Ain’t Big Enough'],
+    ['champion', 'To the Victor Go the Spoils'],
+    ['code', 'Open Sesame'],
   ]],
   ['Chaos', [
-    ['temperature', 'Varying Temperature'],
-    ['cooloff', 'Saved by the Splash'],
-    ['skyhigh', 'Walking on Air'],
-    ['meltdown', 'Total Meltdown'],
-    ['scorched', 'Scorched Earth'],
-    ['domino', 'Fireworks Show'],
+    ['temperature', 'Out of the Freezer, Into the Fire'],
+    ['cooloff', 'Stop, Drop and Splash'],
+    ['skyhigh', 'Who Needs a Bridge?'],
+    ['meltdown', 'Warranty Void If Wet'],
+    ['scorched', 'Where There’s Smoke, There’s Fire'],
+    ['domino', 'Blast from the Past'],
   ]],
   ['Battle', [
-    ['onearmy', 'One-Man Army'],
-    ['giant', 'Giant Slayer'],
+    ['onearmy', 'If You Want It Done Right'],
+    ['giant', 'The Bigger They Are, the Harder They Fall'],
     ['odds', 'Against All Odds'],
-    ['laststand', 'The Last Stand'],
-    ['seven', 'The Magnificent Seven'],
+    ['laststand', 'Last One Standing'],
+    ['seven', 'Lucky Number Seven'],
   ]],
   ['Legendary', [
     ['king', 'Long Live the King'],
-    ['coven', 'The Grand Coven'],
-    ['tour', 'Globetrotter'],
-    ['complete', 'Living Legend'],
+    ['coven', 'Double, Double, Toil and Trouble'],
+    ['tour', 'Around the World and Back Again'],
+    ['complete', 'Been There, Done That'],
   ]],
 ];
 export const AWARDS = AWARD_GROUPS.flatMap(([, list]) => list);

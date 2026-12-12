@@ -1,26 +1,26 @@
-import { AWARDS, AWARD_GROUPS, award, hasAward, onAward, visitMap, battleAwards } from './achievements.js?v=471';
-import { BESTIARY } from './bestiary.js?v=471';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=471';
-import { buildCreatureArt } from './creatures.js?v=471';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=471';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=471';
-import { drawWellUnit } from './gravity.js?v=471';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=471';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=471';
-import { WaterLayer } from './water.js?v=471';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=471';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=471';
-import { Sfx } from './sfx.js?v=471';
-import { World } from './world.js?v=471';
-import { TREE_BURN } from './fire.js?v=471';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=471';
-import { buildUnitArt, drawDrop } from './art_units.js?v=471';
-import { drawGibbonHatWorn } from './gibbon.js?v=471';
-import { drawGatorHatWorn } from './gator.js?v=471';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=471';
-import { drawRabbitUnit } from './magician.js?v=471';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=471';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=471';
+import { AWARDS, AWARD_GROUPS, award, hasAward, onAward, visitMap, battleAwards } from './achievements.js?v=472';
+import { BESTIARY } from './bestiary.js?v=472';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=472';
+import { buildCreatureArt } from './creatures.js?v=472';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=472';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=472';
+import { drawWellUnit } from './gravity.js?v=472';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=472';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=472';
+import { WaterLayer } from './water.js?v=472';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=472';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=472';
+import { Sfx } from './sfx.js?v=472';
+import { World } from './world.js?v=472';
+import { TREE_BURN } from './fire.js?v=472';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=472';
+import { buildUnitArt, drawDrop } from './art_units.js?v=472';
+import { drawGibbonHatWorn } from './gibbon.js?v=472';
+import { drawGatorHatWorn } from './gator.js?v=472';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=472';
+import { drawRabbitUnit } from './magician.js?v=472';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=472';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=472';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1251,10 +1251,24 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- Achievements: a window of names, lit up as they are got ----------
 const awardsPanel = $('awards-panel');
-// drawn like the buttons' icons: one plain line, round ends, at most one flat fill
+// drawn like the Multiplayer window's icons: a black line round flat, bright colours
 const AWARD_ICONS = {
-  got: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6H4v1a3.5 3.5 0 0 0 3.5 3.5M17 6h3v1a3.5 3.5 0 0 1-3.5 3.5"/><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffd54a"/><path d="M12 14v4M8 20h8"/></svg>',
-  not: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M12 14.5v2"/></svg>',
+  // a cup with a star on it (its colour is its category's), and confetti
+  got: `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M13 11H7v1.500a8 8 0 0 0 8.500 8M35 11h6v1.500a8 8 0 0 1-8.500 8"/>
+    <path d="M24 29v8"/>
+    <rect class="cup" x="14" y="37" width="20" height="7" rx="2.500"/>
+    <path class="cup" d="M13 7h22v12a11 11 0 0 1-22 0z"/>
+    <path d="m24 11 2 4.200 4.600.600-3.400 3.200.900 4.600-4.100-2.300-4.100 2.300.900-4.600-3.400-3.200 4.600-.600z" fill="#ffffff" stroke-width="1.8"/>
+    <g stroke="none"><circle cx="6" cy="31" r="2.800" fill="#ef4444"/><circle cx="42" cy="30" r="2.800" fill="#2f6bf0"/><circle cx="8" cy="3.500" r="2.200" fill="#27c24c"/><circle cx="42" cy="3.500" r="2.200" fill="#ffd21f"/></g>
+  </svg>`,
+  // a padlock keeping its secret
+  not: `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M15 21v-6a9 9 0 0 1 18 0v6"/>
+    <rect x="8" y="21" width="32" height="23" rx="7" fill="#eceef3"/>
+    <path d="M20 29.500a4 4 0 1 1 5.800 3.600c-1.200.600-1.800 1.300-1.800 2.700"/>
+    <circle cx="24" cy="39.500" r="1.800" fill="currentColor" stroke="none"/>
+  </svg>`,
 };
 function buildAwards() {
   const body = $('awards-body');
@@ -1269,6 +1283,7 @@ function buildAwards() {
     head.append(label, count);
     const grid = document.createElement('ul');
     grid.className = 'aw-list';
+    grid.dataset.cat = title;
     let n = 0;
     for (const [id, name] of list) {
       const li = document.createElement('li');
