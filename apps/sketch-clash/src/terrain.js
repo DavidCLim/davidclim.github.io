@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=445';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=445';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=445';
+import { TAU, K } from './config.js?v=446';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=446';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=446';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -1136,6 +1136,130 @@ function drawCharTree(g) {
   g.fillRect(-2.6, -56, 1.8, 54);
 }
 
+// A date palm: a tall leaning trunk with rings round it, and a crown of long drooping fronds with a couple of dates.
+function drawPalm(g) {
+  shadowEll(g, 30, 6.5, 1);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const trunk = () => {
+    g.beginPath();
+    g.moveTo(-9, 3);
+    g.quadraticCurveTo(-2, -6, -4, -30);
+    g.quadraticCurveTo(-5, -60, 5, -84);
+    g.lineTo(11.5, -84);
+    g.quadraticCurveTo(3, -58, 4.5, -30);
+    g.quadraticCurveTo(5, -6, 11, 3);
+    g.quadraticCurveTo(4, 1, 1, 4);
+    g.quadraticCurveTo(-3, 1, -9, 3);
+    g.closePath();
+  };
+  trunk();
+  g.fillStyle = '#a67c4c';
+  g.fill();
+  g.save();
+  trunk();
+  g.clip();
+  g.strokeStyle = '#7d5a33';
+  g.lineWidth = 1.6;
+  for (let y = -6; y > -84; y -= 8) {
+    g.beginPath();
+    g.moveTo(-14, y + 2);
+    g.quadraticCurveTo(2, y - 2.6, 18, y + 2);
+    g.stroke();
+  }
+  g.fillStyle = '#c29a64';
+  g.fillRect(-1, -84, 3, 86);
+  g.restore();
+  ink(g, 2.2);
+  trunk();
+  g.stroke();
+  // the crown
+  const cx = 8;
+  const cy = -86;
+  const FRONDS = [[-52, -62, 7.5], [-44, -88, 8], [-24, -108, 8], [4, -114, 8], [32, -106, 8], [50, -84, 8], [55, -62, 7.5], [-8, -70, 7], [26, -72, 7]];
+  const frond = ([dx, dy, w], col, grow) => {
+    const tx = cx + dx;
+    const ty = dy;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.quadraticCurveTo(cx + dx * 0.45, cy + (ty - cy) * 0.95 - 18, tx, ty);
+    g.quadraticCurveTo(cx + dx * 0.55, cy + (ty - cy) * 0.55 - 6 + w, cx, cy + 2);
+    g.closePath();
+    if (col) {
+      g.fillStyle = col;
+      g.fill();
+    } else {
+      ink(g, 4.2 + grow);
+      g.stroke();
+    }
+  };
+  for (const f of FRONDS) frond(f, null, 0);
+  FRONDS.forEach((f, i) => frond(f, i % 2 ? '#4f9a3c' : '#62ad47', 0));
+  g.strokeStyle = '#2e6a2c';
+  g.lineWidth = 1.3;
+  for (const [dx, dy] of FRONDS) {
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.quadraticCurveTo(cx + dx * 0.45, cy + (dy - cy) * 0.95 - 16, cx + dx * 0.92, dy + (dy < cy - 20 ? 4 : -2));
+    g.stroke();
+  }
+  for (const [x, y] of [[4, -82], [12, -80]]) {
+    g.beginPath();
+    g.arc(x, y, 3.8, 0, TAU);
+    g.fillStyle = '#7a4a22';
+    g.fill();
+    ink(g, 1.6);
+    g.stroke();
+  }
+}
+
+// A saguaro cactus: a ribbed green column with two arms bent up, and a pink flower on top.
+function drawCactus(g) {
+  shadowEll(g, 24, 5.5, 1);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const LIMBS = [[[0, -8], [0, -68], 21], [[-4, -34], [-22, -34], 11.5], [[-22, -34], [-22, -56], 11.5], [[4, -46], [23, -46], 11.5], [[23, -46], [23, -66], 11.5]];
+  const stroke = (col, extra) => {
+    g.strokeStyle = col;
+    for (const [[x0, y0], [x1, y1], w] of LIMBS) {
+      g.lineWidth = w + extra;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.stroke();
+    }
+  };
+  stroke(INK, 4.2);
+  stroke('#62a552', 0);
+  g.strokeStyle = '#3f7d3a';
+  g.lineWidth = 1.4;
+  for (const dx of [-5.5, 0, 5.5]) {
+    g.beginPath();
+    g.moveTo(dx, -12);
+    g.lineTo(dx, -66);
+    g.stroke();
+  }
+  for (const x of [-22, 23]) {
+    g.beginPath();
+    g.moveTo(x, -38);
+    g.lineTo(x, x < 0 ? -54 : -64);
+    g.stroke();
+  }
+  g.fillStyle = '#8cc67a';
+  g.fillRect(-7.5, -64, 2.6, 52);
+  g.fillStyle = '#f3b6cb';
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU;
+    g.beginPath();
+    g.ellipse(Math.cos(a) * 3.4, -78 + Math.sin(a) * 2.6, 3, 2.1, a, 0, TAU);
+    g.fill();
+  }
+  g.fillStyle = '#ffe27a';
+  g.beginPath();
+  g.arc(0, -78, 1.8, 0, TAU);
+  g.fill();
+}
+
 // A mangrove: a low, wide crown of dark leaves on a short trunk, held up on a spread of arching roots that dip into the water.
 function drawMangrove(g) {
   shadowEll(g, 36, 7, 1);
@@ -1275,6 +1399,8 @@ export function buildTerrainArt() {
     deadtree: makeLayer(-48, -128, 48, 10, drawDeadTree),
     mangrove: makeLayer(-48, -128, 48, 10, drawMangrove),
     chartree: makeLayer(-48, -128, 48, 10, drawCharTree),
+    palm: makeLayer(-62, -128, 62, 10, drawPalm),
+    cactus: makeLayer(-48, -100, 48, 10, drawCactus),
     tower: makeLayer(-54, -172, 54, 20, drawTower),
     towerHole: makeLayer(-54, -172, 54, 20, drawTowerHole),
     towerEave: makeLayer(-54, -172, 54, 20, drawTowerEave),

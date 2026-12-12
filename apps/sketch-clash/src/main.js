@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=445';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=445';
-import { buildCreatureArt } from './creatures.js?v=445';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=445';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=445';
-import { drawWellUnit } from './gravity.js?v=445';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=445';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=445';
-import { WaterLayer } from './water.js?v=445';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=445';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=445';
-import { Sfx } from './sfx.js?v=445';
-import { World } from './world.js?v=445';
-import { TREE_BURN } from './fire.js?v=445';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=445';
-import { buildUnitArt, drawDrop } from './art_units.js?v=445';
-import { drawGibbonHatWorn } from './gibbon.js?v=445';
-import { drawGatorHatWorn } from './gator.js?v=445';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=445';
-import { drawRabbitUnit } from './magician.js?v=445';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=445';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=445';
+import { BESTIARY } from './bestiary.js?v=446';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=446';
+import { buildCreatureArt } from './creatures.js?v=446';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=446';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=446';
+import { drawWellUnit } from './gravity.js?v=446';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=446';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=446';
+import { WaterLayer } from './water.js?v=446';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=446';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=446';
+import { Sfx } from './sfx.js?v=446';
+import { World } from './world.js?v=446';
+import { TREE_BURN } from './fire.js?v=446';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=446';
+import { buildUnitArt, drawDrop } from './art_units.js?v=446';
+import { drawGibbonHatWorn } from './gibbon.js?v=446';
+import { drawGatorHatWorn } from './gator.js?v=446';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=446';
+import { drawRabbitUnit } from './magician.js?v=446';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=446';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=446';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -697,12 +697,19 @@ const MAPS = [
     sub: 'Murky ground, green water, trees and mangroves.',
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 31V15M30 29V18M23 33V22"/><ellipse cx="16" cy="11" rx="2.8" ry="5"/><ellipse cx="30" cy="14" rx="2.8" ry="4.6"/><ellipse cx="23" cy="19" rx="2.6" ry="4"/><path d="M5 38c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
+  {
+    id: 'desert',
+    label: 'Desert',
+    sub: 'Sand dunes, cacti and an oasis with palms.',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V12a4 4 0 018 0v0M24 40V12a4 4 0 00-8 0"/><path d="M16 26h-5a3 3 0 01-3-3v-6M32 22h5a3 3 0 003-3v-6"/><path d="M6 41h36"/></svg>',
+  },
 ];
 
 // the ground under each map: a flat colour with small tufts, and for the swamp patches of mud and a few reeds
 const FLOORS = {
   forest: { base: '#8dcf5c', dark: '#5fa63c', light: '#b3e684' },
   swamp: { base: '#8a9a55', dark: '#566a30', light: '#aab878', mud: '#78874a', reed: true },
+  desert: { base: '#ecd49a', dark: '#cfae6e', light: '#f8ebc2', sand: true },
 };
 
 // a hash of two numbers, 0..1: the same every time, so the grass never shifts between redraws
@@ -724,6 +731,20 @@ function renderFloor() {
   fctx.fillRect(0, 0, W, H);
   fctx.lineCap = 'round';
   fctx.lineJoin = 'round';
+  if (fl.sand) {
+    // long soft dunes across the field: a pale back and a darker line along each crest
+    for (let k = 0; k < 6; k++) {
+      const yb = ((k + 0.55) / 6) * H;
+      const wave = (x) => yb + Math.sin(x * 0.011 + k * 1.7) * 20 + Math.sin(x * 0.029 + k) * 6;
+      for (const [col, wide, off] of [['rgba(255, 246, 218, 0.5)', 38, 0], ['rgba(190, 150, 84, 0.3)', 4, 17]]) {
+        fctx.strokeStyle = col;
+        fctx.lineWidth = wide;
+        fctx.beginPath();
+        for (let x = -20; x <= W + 20; x += 24) (x < 0 ? fctx.moveTo(x, wave(x) + off) : fctx.lineTo(x, wave(x) + off));
+        fctx.stroke();
+      }
+    }
+  }
   const STEP = 23;
   for (let gy = -1; gy * STEP < H + STEP; gy++) {
     for (let gx = -1; gx * STEP < W + STEP; gx++) {
@@ -755,6 +776,26 @@ function renderFloor() {
         fctx.beginPath();
         fctx.ellipse(x + 0.6, y - 14.5 * s, 1.7, 3.4 * s, 0, 0, TAU);
         fctx.fill();
+      }
+      if (fl.sand) {
+        // a few wind ripples and now and then a pebble, instead of grass
+        if (a < 0.5) {
+          fctx.strokeStyle = light ? fl.light : fl.dark;
+          fctx.lineWidth = light ? 1.6 : 1.3;
+          for (let r = 0; r < 2; r++) {
+            fctx.beginPath();
+            fctx.moveTo(x - (8 - r * 2) * s, y + r * 4);
+            fctx.quadraticCurveTo(x, y + r * 4 - 3.4 * s, x + (8 - r * 2) * s, y + r * 4);
+            fctx.stroke();
+          }
+        }
+        if (b > 0.94) {
+          fctx.fillStyle = '#c9a96c';
+          fctx.beginPath();
+          fctx.ellipse(x, y, 2.6 * s, 1.7 * s, 0.3, 0, TAU);
+          fctx.fill();
+        }
+        continue;
       }
       fctx.strokeStyle = light ? fl.light : fl.dark;
       fctx.lineWidth = light ? 1.3 : 1.5;
@@ -996,6 +1037,63 @@ function layMarsh() {
   }
 }
 
+// the desert: bare sand with two oases (a pond ringed with palms), a few palms on their own, and cacti scattered about. Fixed, as fractions.
+const DESERT_WATER = [
+  [130, [[0.3, 0.52], [0.36, 0.56], [0.43, 0.52]]], // the big oasis
+  [84, [[0.8, 0.22], [0.86, 0.26]]], // and a small one
+];
+function layDesert() {
+  const T = world.terrain;
+  const placed = [];
+  const near = (x, y, gap) => placed.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < gap * gap);
+  const plant = (x, y, i, kind, size) => {
+    const p = world.addProp('tree', x, y);
+    p.scenery = true;
+    p[kind] = true;
+    p.size = (size || 1) * (0.9 + 0.2 * grassHash(i, 7));
+    placed.push([x, y]);
+  };
+  const pools = [];
+  for (const [w, pts] of DESERT_WATER) {
+    let st = null;
+    for (const [fx, fy] of pts) {
+      if (!st) {
+        st = T.begin('water', fx * W, fy * H, w);
+        st.scenery = true; // (part of the map)
+      } else T.extend(st, fx * W, fy * H);
+      pools.push([fx * W, fy * H, w]);
+    }
+  }
+  // palms standing round the water, close to its edge
+  let n = 0;
+  for (const [px, py, w] of pools) {
+    for (let k = 0; k < 7; k++) {
+      n++;
+      const a = (k / 7) * TAU + grassHash(n, 2) * 0.8;
+      const r = w * 0.5 + 12 + grassHash(n, 5) * 14;
+      const x = px + Math.cos(a) * r * 1.15;
+      const y = py + Math.sin(a) * r * 0.9;
+      if (x < 20 || x > W - 20 || y < 50 || y > H - 30 || (T.at(x, y) & WATER) || T.near(x, y, 4, WATER) || near(x, y, 46)) continue;
+      plant(x, y, n, 'palm');
+    }
+  }
+  // the rest: the odd lone palm, and cacti, over the whole field and away from the water
+  const COLS = 10;
+  const ROWS = 8;
+  for (let gy = 0; gy < ROWS; gy++) {
+    for (let gx = 0; gx < COLS; gx++) {
+      const h1 = grassHash(gx + 0.5, gy * 1.3);
+      const h2 = grassHash(gx * 1.7, gy + 0.3);
+      const h3 = grassHash(gx + 9.1, gy + 4.7);
+      if (h3 > 0.34) continue;
+      const x = ((gx + 0.15 + 0.7 * h1) / COLS) * W;
+      const y = ((gy + 0.15 + 0.7 * h2) / ROWS) * H;
+      if (y < 50 || y > H - 20 || T.near(x, y, 30, WATER) || near(x, y, 60)) continue;
+      plant(x, y, gx * 29 + gy, h3 < 0.04 ? 'palm' : 'cactus', h3 < 0.04 ? 1 : 0.95);
+    }
+  }
+}
+
 function layMap() {
   if (mp.role === 'joiner') return;
   if (mapId === 'forest') {
@@ -1005,6 +1103,8 @@ function layMap() {
     layPonds();
     layPads();
     layMarsh();
+  } else if (mapId === 'desert') {
+    layDesert();
   }
 }
 
@@ -2380,7 +2480,7 @@ function drawProp(p) {
   const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
   ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
   if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
-    const crown = p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
+    const crown = p.cactus ? 'cactus' : p.palm ? 'palm' : p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
     if (p.fire !== undefined) drawBurningTree(p, k, crown, performance.now() / 1000);
     else drawStanding(p, k, terrainArt[p.char ? 'chartree' : crown]);
     if (p.type === 'tower') {
