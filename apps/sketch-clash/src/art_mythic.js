@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=469';
-import { OUT } from './sprites.js?v=469';
-import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=469';
+import { TAU } from './config.js?v=470';
+import { OUT } from './sprites.js?v=470';
+import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=470';
 
 // Mythical creatures that aren't egg-shaped: slime, giant, dragon.
 

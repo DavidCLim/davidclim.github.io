@@ -3,9 +3,8 @@
 // any one of them may be the real one. The doubles can do no harm, but enemies can't tell them apart and waste their
 // attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those standing
 // close. He keeps swapping places with them, and nothing at all shows when he does.
-import { award } from './achievements.js?v=469';
-import { TAU, K, FEET } from './config.js?v=469';
-import { WALL, WATER } from './terrain.js?v=469';
+import { TAU, K, FEET } from './config.js?v=470';
+import { WALL, WATER } from './terrain.js?v=470';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -55,7 +54,6 @@ function pullRabbit(world, u) {
   const x = u.x + u.facing * HAT_AT.x;
   const z = FEET - HAT_AT.y; // how high off the ground it starts
   const to = { x: clamp(x + u.facing * rand(7, 24), 10, world.w - 10), y: clamp(u.y + rand(-13, 14), 18, world.h - 18) };
-  award('rabbit');
   world.mgRabbits.push({
     rabbit: true, x, y: u.y, z, from: { x, y: u.y, z }, to, mode: 'leap', t: 0, age: 0,
     ang: u.facing > 0 ? 0 : Math.PI, face: u.facing, hop: 0, bumps: 0, hit: new Map(),
