@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=420';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=420';
-import { buildCreatureArt } from './creatures.js?v=420';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=420';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=420';
-import { drawWellUnit } from './gravity.js?v=420';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=420';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=420';
-import { WaterLayer } from './water.js?v=420';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=420';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=420';
-import { Sfx } from './sfx.js?v=420';
-import { World } from './world.js?v=420';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=420';
-import { buildUnitArt, drawDrop } from './art_units.js?v=420';
-import { drawGibbonHatWorn } from './gibbon.js?v=420';
-import { drawGatorHatWorn } from './gator.js?v=420';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=420';
-import { drawRabbitUnit } from './magician.js?v=420';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=420';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=420';
+import { BESTIARY } from './bestiary.js?v=422';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=422';
+import { buildCreatureArt } from './creatures.js?v=422';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=422';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=422';
+import { drawWellUnit } from './gravity.js?v=422';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=422';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=422';
+import { WaterLayer } from './water.js?v=422';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=422';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=422';
+import { Sfx } from './sfx.js?v=422';
+import { World } from './world.js?v=422';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=422';
+import { buildUnitArt, drawDrop } from './art_units.js?v=422';
+import { drawGibbonHatWorn } from './gibbon.js?v=422';
+import { drawGatorHatWorn } from './gator.js?v=422';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=422';
+import { drawRabbitUnit } from './magician.js?v=422';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=422';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=422';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -662,7 +662,6 @@ function reset() {
   modal.hidden = true;
   // (clearing in the middle of a team battle puts the field back to getting ready: START comes back)
   startBtn.hidden = world.mode !== 'team' || mp.role === 'joiner';
-  mapSeed = Math.random() * 1000;
   layMap(); // (a map's trees and water come back with it)
 }
 clearBtn.addEventListener('click', reset);
@@ -735,63 +734,68 @@ function renderFloor() {
   }
 }
 
-let mapSeed = 1; // changes each time a map is laid, so no two forests are quite alike (kept while the window is resized)
-const seeded = () => {
-  let s = (Math.floor(mapSeed * 1e6) % 2147483646) + 1;
-  return () => {
-    s = (s * 48271) % 2147483647;
-    return s / 2147483647;
-  };
-};
 
-// the river: a wide band of water from the top right corner to the bottom left, wandering off the straight line
-function layRiver() {
-  const x0 = W + 14;
-  const y0 = -14;
-  const x1 = -14;
-  const y1 = H + 14;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const len = Math.hypot(dx, dy);
-  const nx = -dy / len;
-  const ny = dx / len;
-  const n = Math.ceil(len / 5);
-  const p = mapSeed;
-  let st = null;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    // (it keeps to the corners at both ends and wanders in between)
-    const hold = Math.min(1, Math.sin(Math.PI * t) * 2.6);
-    const off = (Math.sin(t * 7.1 + p) * 17 + Math.sin(t * 17.3 + p * 2.3) * 6 + Math.sin(t * 3.3 + p * 1.3) * 24) * hold;
-    const x = x0 + dx * t + nx * off;
-    const y = y0 + dy * t + ny * off;
-    if (!st) {
-      st = world.terrain.begin('water', x, y, 54);
-      st.scenery = true; // (part of the map)
-    } else world.terrain.extend(st, x, y);
-  }
-}
+// the forest's trees are always laid out the same way: these are the crown centres on a 1710 x 820 field (the picture the layout was copied from),
+// stretched to fit whatever size the field is, so the forest looks the same every time
+const FOREST_TREES = [
+  // top, left to right (a few stand over the title)
+  [20, 205], [105, 200], [185, 255], [265, 285], [330, 215], [350, 265], [430, 295], [410, 195], [480, 225], [520, 290],
+  [570, 235], [560, 300], [615, 260], [640, 215], [690, 210], [680, 255], [725, 235], [795, 255], [870, 270], [940, 260],
+  [990, 225], [930, 215], [1025, 265], [1060, 295], [1010, 215], [1100, 250], [1140, 280], [1190, 250], [1215, 285],
+  [1275, 260], [1315, 285], [1370, 245], [1425, 260], [1475, 215], [1440, 205], [60, 255], [225, 250], [300, 300], [455, 260], [600, 205], [760, 215], [835, 225], [900, 300], [1060, 215], [1250, 215], [1330, 225],
+  // left side, top to bottom
+  [20, 290], [90, 310], [40, 385], [110, 370], [25, 450], [100, 440], [60, 510], [125, 525], [30, 575], [70, 610],
+  [105, 650], [30, 660], [80, 700], [45, 780], [70, 825],
+  // right side, top to bottom
+  [1610, 365], [1675, 350], [1620, 430], [1690, 440], [1575, 480], [1650, 495], [1700, 540], [1580, 565], [1640, 575],
+  [1690, 600], [1600, 645], [1660, 655], [1700, 705], [1610, 720], [1650, 765], [1580, 745], [1695, 795], [1620, 815],
+  [1660, 865], [1690, 920],
+  // bottom, left to right (the unit palette covers the middle)
+  [265, 920], [360, 905], [340, 870], [440, 855], [480, 810], [520, 895], [560, 930], [450, 925], [600, 830], [650, 850],
+  [700, 925], [745, 845], [780, 940], [830, 860], [880, 830], [930, 820], [985, 835], [1050, 880], [1120, 825], [1150, 860],
+  [1190, 910], [1250, 810], [1280, 880], [1330, 830], [1340, 905], [1395, 870], [1450, 890], [1440, 840], [1510, 860],
+  [1560, 900], [1590, 830], [1620, 880], [1670, 910], [1690, 850],
+];
+const FOREST_REF = { w: 1710, top: 180, h: 820, trunk: 75 }; // (a crown sits about 75 px above its foot)
 
-// a thick, uneven belt of trees all round the edge: deeper in some places and thinner in others, never in a line, never on the river
 function layTrees() {
-  const T = world.terrain;
-  const rnd = seeded();
-  const left = 8;
-  const right = W - 8;
-  const top = 34; // (the ones at the top may stand over the title)
-  const bottom = H - 4;
-  const GAP = 17;
-  for (let tries = 0; tries < 7000; tries++) {
-    const x = left + rnd() * (right - left);
-    const y = top + rnd() * (bottom - top);
-    const edge = Math.min(x - left, right - x, y - top, bottom - y);
-    const depth = 46 + 17 * (Math.sin(x * 0.021 + mapSeed) + Math.sin(y * 0.027 + mapSeed * 2.1)) * 0.5 + (rnd() - 0.5) * 14;
-    if (edge > depth) continue;
-    if (T.near(x, y, 14, WATER)) continue;
-    if (world.props.some((q) => !q.dead && (q.x - x) ** 2 + (q.y - y) ** 2 < GAP * GAP)) continue;
+  FOREST_TREES.forEach(([cx, cy], i) => {
+    const x = (cx / FOREST_REF.w) * W;
+    const y = Math.min(0.985, (cy + FOREST_REF.trunk - FOREST_REF.top) / FOREST_REF.h) * H;
     const p = world.addProp('tree', x, y);
     p.scenery = true; // (part of the map: not counted in the legend)
-    p.size = 0.9 + rnd() * 0.24;
+    p.size = 0.94 + (((i * 37) % 13) / 13) * 0.16;
+  });
+}
+
+// the river: a wide band of water from the top right corner to the bottom left. Its course is copied from the same picture as the trees
+// (centre line on the 1710 x 820 field), so it is the same every time
+const FOREST_RIVER = [
+  [1790, 40], [1700, 55], [1600, 105], [1500, 165], [1400, 205], [1300, 235], [1200, 265], [1100, 295], [1000, 335], [900, 385],
+  [800, 405], [700, 455], [600, 495], [500, 535], [400, 565], [300, 605], [200, 665], [100, 720], [20, 780], [-60, 850],
+];
+function layRiver() {
+  const P = FOREST_RIVER;
+  const at = (i) => P[Math.max(0, Math.min(P.length - 1, i))];
+  let st = null;
+  for (let i = 0; i < P.length - 1; i++) {
+    for (let s = 0; s < 12; s++) {
+      const t = s / 12;
+      // (Catmull-Rom: a smooth curve through the points)
+      const q = (k) => {
+        const a = at(i - 1)[k];
+        const b = at(i)[k];
+        const c = at(i + 1)[k];
+        const d = at(i + 2)[k];
+        return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+      };
+      const x = (q(0) / FOREST_REF.w) * W;
+      const y = (q(1) / FOREST_REF.h) * H;
+      if (!st) {
+        st = world.terrain.begin('water', x, y, 54);
+        st.scenery = true; // (part of the map)
+      } else world.terrain.extend(st, x, y);
+    }
   }
 }
 
