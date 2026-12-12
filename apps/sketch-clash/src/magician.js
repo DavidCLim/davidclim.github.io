@@ -3,9 +3,9 @@
 // any one of them may be the real one. The doubles can do no harm, but enemies can't tell them apart and waste their
 // attacks on them; each bursts into confetti when it is knocked down or its time is up, which stings those standing
 // close. He keeps swapping places with them, and nothing at all shows when he does.
-import { award } from './achievements.js?v=468';
-import { TAU, K, FEET } from './config.js?v=468';
-import { WALL, WATER } from './terrain.js?v=468';
+import { award } from './achievements.js?v=469';
+import { TAU, K, FEET } from './config.js?v=469';
+import { WALL, WATER } from './terrain.js?v=469';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

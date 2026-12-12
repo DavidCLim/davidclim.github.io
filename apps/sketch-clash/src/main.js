@@ -1,26 +1,26 @@
-import { AWARDS, award, hasAward, onAward, visitMap, battleAwards } from './achievements.js?v=468';
-import { BESTIARY } from './bestiary.js?v=468';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=468';
-import { buildCreatureArt } from './creatures.js?v=468';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=468';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=468';
-import { drawWellUnit } from './gravity.js?v=468';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=468';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=468';
-import { WaterLayer } from './water.js?v=468';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=468';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=468';
-import { Sfx } from './sfx.js?v=468';
-import { World } from './world.js?v=468';
-import { TREE_BURN } from './fire.js?v=468';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=468';
-import { buildUnitArt, drawDrop } from './art_units.js?v=468';
-import { drawGibbonHatWorn } from './gibbon.js?v=468';
-import { drawGatorHatWorn } from './gator.js?v=468';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=468';
-import { drawRabbitUnit } from './magician.js?v=468';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=468';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=468';
+import { AWARDS, AWARD_GROUPS, award, hasAward, onAward, visitMap } from './achievements.js?v=469';
+import { BESTIARY } from './bestiary.js?v=469';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=469';
+import { buildCreatureArt } from './creatures.js?v=469';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=469';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=469';
+import { drawWellUnit } from './gravity.js?v=469';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=469';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=469';
+import { WaterLayer } from './water.js?v=469';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=469';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=469';
+import { Sfx } from './sfx.js?v=469';
+import { World } from './world.js?v=469';
+import { TREE_BURN } from './fire.js?v=469';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=469';
+import { buildUnitArt, drawDrop } from './art_units.js?v=469';
+import { drawGibbonHatWorn } from './gibbon.js?v=469';
+import { drawGatorHatWorn } from './gator.js?v=469';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=469';
+import { drawRabbitUnit } from './magician.js?v=469';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=469';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=469';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1258,22 +1258,36 @@ const AWARD_ICONS = {
   not: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
 };
 function buildAwards() {
-  const list = $('awards-list');
-  list.textContent = '';
-  let n = 0;
-  for (const [id, name] of AWARDS) {
-    const li = document.createElement('li');
-    const have = hasAward(id);
-    if (have) n++;
-    li.className = `aw-item${have ? ' got' : ''}`;
-    li.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
-    li.setAttribute('aria-label', `${name}, ${have ? 'unlocked' : 'locked'}`);
-    const s = document.createElement('span');
-    s.textContent = name;
-    li.append(s);
-    list.append(li);
+  const body = $('awards-body');
+  body.textContent = '';
+  let got = 0;
+  for (const [title, list] of AWARD_GROUPS) {
+    const head = document.createElement('h3');
+    head.className = 'bz-tab';
+    const label = document.createElement('span');
+    label.textContent = title;
+    const count = document.createElement('em');
+    head.append(label, count);
+    const grid = document.createElement('ul');
+    grid.className = 'aw-list';
+    let n = 0;
+    for (const [id, name] of list) {
+      const li = document.createElement('li');
+      const have = hasAward(id);
+      if (have) n++;
+      li.className = `aw-item${have ? ' got' : ''}`;
+      li.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
+      li.setAttribute('aria-label', `${name}, ${have ? 'unlocked' : 'locked'}`);
+      const s = document.createElement('span');
+      s.textContent = name;
+      li.append(s);
+      grid.append(li);
+    }
+    got += n;
+    count.textContent = `${n} of ${list.length}`;
+    body.append(head, grid);
   }
-  $('awards-count').textContent = `${n} of ${AWARDS.length}`;
+  $('awards-count').textContent = `${got} of ${AWARDS.length}`;
 }
 $('awards').addEventListener('click', () => {
   if (awardsPanel.hidden) {
@@ -2002,8 +2016,7 @@ function syncUi() {
     world.endBattle();
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
     overWinner = winner;
-    battleAwards(world.stats, winner);
-    if (mp.role === 'host' && winner && winner === mp.side) award('bragging');
+    if (winner) award('champion');
     checkKing(winner);
     checkSalt(winner);
     banner.className = `banner ${winner || ''}`;
@@ -3160,7 +3173,6 @@ initMultiplayer({
   // what the host says about the battle: shown here, since a joiner's own field is not running
   setResult(isOver, winner) {
     if (isOver) {
-      if (winner && winner === mp.side) award('bragging');
       banner.className = `banner ${winner || ''}`;
       banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
     }

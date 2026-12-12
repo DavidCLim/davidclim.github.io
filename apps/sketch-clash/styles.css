@@ -1155,29 +1155,29 @@ canvas {
 /* the map panel's category headings (the Bestiary's look), each across both columns */
 #map-choices .map-group { grid-column: 1 / -1; margin: 0 0 -2px; }
 
-/* ---------- achievements: two columns of names, and the note that one has been got ---------- */
-.aw-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0 0 6px; list-style: none; }
+/* ---------- achievements: a wide window like the Bestiary, tiles under category headings, and the note that one has been got ---------- */
+.aw-total { font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-style: normal; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; color: #6a6d79; }
+.aw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px; margin: 0; padding: 0 0 6px; list-style: none; }
 .aw-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 10px 12px;
   border: 3px solid #b9bcc6;
-  border-radius: 16px;
+  border-radius: 20px;
   color: #8a8d98;
   font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
   font-size: 0.95rem;
   letter-spacing: 0.03em;
   line-height: 1.15;
+  text-align: center;
   text-transform: uppercase;
 }
-.aw-item svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.aw-item svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .aw-item.got { border-color: #26232c; background: #fff1b8; box-shadow: 0 4px 0 #26232c; color: #26232c; }
 .award-toast { top: auto; bottom: 120px; }
 .award-toast b { color: #b47a00; }
-@media (max-width: 560px) {
-  .aw-list { grid-template-columns: 1fr; }
-}
 /* on a narrower window the row of buttons would run into the title: the buttons close up and the Bestiary loses its word */
 @media (max-width: 1120px) {
   .tools { gap: 5px; right: 8px; }

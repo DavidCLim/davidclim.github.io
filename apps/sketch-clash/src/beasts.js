@@ -1,8 +1,8 @@
-import { award, streak } from './achievements.js?v=468';
-import { TAU, FEET, GAIT } from './config.js?v=468';
-import { WATER, ICE, WALL } from './terrain.js?v=468';
-import { igniteTree } from './fire.js?v=468';
-import { detour } from './detour.js?v=468';
+import { award } from './achievements.js?v=469';
+import { TAU, FEET, GAIT } from './config.js?v=469';
+import { WATER, ICE, WALL } from './terrain.js?v=469';
+import { igniteTree } from './fire.js?v=469';
+import { detour } from './detour.js?v=469';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -234,7 +234,6 @@ export function installBeasts(World) {
     // a robot with his feet in the water (walked, knocked or landed there) short-circuits and drops dead
     if (d.robot && this.live && !(u.alt > 0.15) && (T.at(u.x, u.y + FEET) & WATER)) {
       award('circuit');
-      streak('meltdown', this.clock, 10, 5);
       this.shortCircuit(u);
       return;
     }
@@ -337,7 +336,7 @@ export function installBeasts(World) {
     p.hot = 0.2;
     if (p.hp <= 0) {
       p.dead = true;
-      { award('kaboom'); streak('domino', this.clock, 5, 10); this.blastAt(p.x, p.y - 12, 30, 95, null); }
+      { award('kaboom'); this.blastAt(p.x, p.y - 12, 30, 95, null); }
     }
   };
 
@@ -426,7 +425,7 @@ export function installBeasts(World) {
       p.fuse -= dt;
       if (p.fuse <= 0) {
         p.dead = true;
-        if (p.type === 'barrel') { award('kaboom'); streak('domino', this.clock, 5, 10); this.blastAt(p.x, p.y - 12, 30, 95, null); }
+        if (p.type === 'barrel') { award('kaboom'); this.blastAt(p.x, p.y - 12, 30, 95, null); }
         else this.blastAt(p.x, p.y - 4, 26, 110, null);
       }
     }
