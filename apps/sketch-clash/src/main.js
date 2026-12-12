@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=446';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=446';
-import { buildCreatureArt } from './creatures.js?v=446';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=446';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=446';
-import { drawWellUnit } from './gravity.js?v=446';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=446';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=446';
-import { WaterLayer } from './water.js?v=446';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=446';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=446';
-import { Sfx } from './sfx.js?v=446';
-import { World } from './world.js?v=446';
-import { TREE_BURN } from './fire.js?v=446';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=446';
-import { buildUnitArt, drawDrop } from './art_units.js?v=446';
-import { drawGibbonHatWorn } from './gibbon.js?v=446';
-import { drawGatorHatWorn } from './gator.js?v=446';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=446';
-import { drawRabbitUnit } from './magician.js?v=446';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=446';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=446';
+import { BESTIARY } from './bestiary.js?v=447';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=447';
+import { buildCreatureArt } from './creatures.js?v=447';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=447';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=447';
+import { drawWellUnit } from './gravity.js?v=447';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=447';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=447';
+import { WaterLayer } from './water.js?v=447';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=447';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=447';
+import { Sfx } from './sfx.js?v=447';
+import { World } from './world.js?v=447';
+import { TREE_BURN } from './fire.js?v=447';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=447';
+import { buildUnitArt, drawDrop } from './art_units.js?v=447';
+import { drawGibbonHatWorn } from './gibbon.js?v=447';
+import { drawGatorHatWorn } from './gator.js?v=447';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=447';
+import { drawRabbitUnit } from './magician.js?v=447';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=447';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=447';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -778,17 +778,7 @@ function renderFloor() {
         fctx.fill();
       }
       if (fl.sand) {
-        // a few wind ripples and now and then a pebble, instead of grass
-        if (a < 0.5) {
-          fctx.strokeStyle = light ? fl.light : fl.dark;
-          fctx.lineWidth = light ? 1.6 : 1.3;
-          for (let r = 0; r < 2; r++) {
-            fctx.beginPath();
-            fctx.moveTo(x - (8 - r * 2) * s, y + r * 4);
-            fctx.quadraticCurveTo(x, y + r * 4 - 3.4 * s, x + (8 - r * 2) * s, y + r * 4);
-            fctx.stroke();
-          }
-        }
+        // now and then a pebble, instead of grass
         if (b > 0.94) {
           fctx.fillStyle = '#c9a96c';
           fctx.beginPath();
