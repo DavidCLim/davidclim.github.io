@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=460';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=460';
-import { buildCreatureArt } from './creatures.js?v=460';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=460';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=460';
-import { drawWellUnit } from './gravity.js?v=460';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=460';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=460';
-import { WaterLayer } from './water.js?v=460';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=460';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=460';
-import { Sfx } from './sfx.js?v=460';
-import { World } from './world.js?v=460';
-import { TREE_BURN } from './fire.js?v=460';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=460';
-import { buildUnitArt, drawDrop } from './art_units.js?v=460';
-import { drawGibbonHatWorn } from './gibbon.js?v=460';
-import { drawGatorHatWorn } from './gator.js?v=460';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=460';
-import { drawRabbitUnit } from './magician.js?v=460';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=460';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=460';
+import { BESTIARY } from './bestiary.js?v=462';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=462';
+import { buildCreatureArt } from './creatures.js?v=462';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=462';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=462';
+import { drawWellUnit } from './gravity.js?v=462';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=462';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=462';
+import { WaterLayer } from './water.js?v=462';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=462';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=462';
+import { Sfx } from './sfx.js?v=462';
+import { World } from './world.js?v=462';
+import { TREE_BURN } from './fire.js?v=462';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=462';
+import { buildUnitArt, drawDrop } from './art_units.js?v=462';
+import { drawGibbonHatWorn } from './gibbon.js?v=462';
+import { drawGatorHatWorn } from './gator.js?v=462';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=462';
+import { drawRabbitUnit } from './magician.js?v=462';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=462';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=462';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -681,7 +681,6 @@ const fctx = floorCanvas.getContext('2d');
 // the groups the maps are listed under, in order
 const MAP_GROUPS = [
   { id: 'natural', label: 'Natural' },
-  { id: 'manmade', label: 'Man-made' },
 ];
 const MAPS = [
   {
@@ -1083,15 +1082,19 @@ function buildMapChoices() {
   mapLead.textContent = asking ? 'Ask the host to change the map. They will get to say yes or no.' : 'Pick a map. It lays out the ground and terrain for you, and clears the field.';
   for (const g of MAP_GROUPS) {
     const h = document.createElement('h3');
-    h.className = 'map-group';
-    h.textContent = g.label;
+    h.className = 'bz-tab map-group';
+    const maps = MAPS.filter((x) => x.group === g.id);
+    const name = document.createElement('span');
+    name.textContent = g.label;
+    const count = document.createElement('em');
+    count.textContent = `${maps.length} maps`;
+    h.append(name, count);
     mapChoices.append(h);
-    for (const m of MAPS.filter((x) => x.group === g.id)) {
+    for (const m of maps) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'mp-choice';
       b.setAttribute('aria-pressed', String(m.id === mapId));
-      b.dataset.group = g.id;
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       pic.innerHTML = m.icon;
@@ -1107,12 +1110,6 @@ function buildMapChoices() {
         } else pickMap(m.id);
       });
       mapChoices.append(b);
-    }
-    if (!mapChoices.querySelector(`[data-group="${g.id}"]`)) {
-      const soon = document.createElement('p');
-      soon.className = 'map-soon';
-      soon.textContent = 'Coming soon';
-      mapChoices.append(soon);
     }
   }
 }

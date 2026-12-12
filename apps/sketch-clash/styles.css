@@ -1152,6 +1152,5 @@ canvas {
   .bz-top { grid-template-columns: 1fr; }
 }
 
-/* the map panel's group headings, each across both columns */
-#map-choices .map-group { grid-column: 1 / -1; margin: 6px 0 -4px; font-size: 1.15rem; color: #26232c; }
-#map-choices .map-soon { grid-column: 1 / -1; margin: 0; padding: 14px; border: 2px dashed #b9bcc6; border-radius: 14px; text-align: center; color: #6a6d79; }
+/* the map panel's category headings (the Bestiary's look), each across both columns */
+#map-choices .map-group { grid-column: 1 / -1; margin: 0 0 -2px; }
