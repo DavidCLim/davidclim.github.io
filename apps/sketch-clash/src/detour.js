@@ -1,8 +1,8 @@
 // A robot won't step into water if there is another way, and a straight line to where he is going often runs into it. So when he is stopped by water he looks
 // for the way round: a breadth-first search over a coarse map of dry ground, to the reachable spot that is nearest to where he wants
 // to be. `detour` gives the points to walk through, an empty list if he is there already, or null when no dry way leads there.
-import { FEET } from './config.js?v=466';
-import { WATER, WALL } from './terrain.js?v=466';
+import { FEET } from './config.js?v=468';
+import { WATER, WALL } from './terrain.js?v=468';
 
 const CELL = 5; // (the same as the terrain's own, so a cell that looks dry to the search is dry underfoot)
 

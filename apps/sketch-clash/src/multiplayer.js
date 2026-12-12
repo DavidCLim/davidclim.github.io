@@ -5,8 +5,8 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { award } from './achievements.js?v=466';
-import { SPECIES, TABS } from './config.js?v=466';
+import { award } from './achievements.js?v=468';
+import { SPECIES, TABS } from './config.js?v=468';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -272,6 +272,7 @@ function stateMessage() {
   // (this is only made while somebody is in the group)
   if (w.mode !== 'team') award('together');
   else if (w.started) award('rivals');
+  if (guests.size >= 3) award('gang');
   return {
     t: 'st',
     map: api.mapId(),
@@ -556,6 +557,7 @@ function applyState(m) {
   world.started = !!m.started;
   if (m.mode !== 'team') award('together');
   else if (m.started) award('rivals');
+  if (m.n >= 4) award('gang');
   world.counts = m.counts || {};
   world.speciesCounts = m.sp || {};
   world.sideSpecies = m.ss || {};

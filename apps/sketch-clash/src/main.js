@@ -1,26 +1,26 @@
-import { AWARDS, award, hasAward, onAward, visitMap } from './achievements.js?v=466';
-import { BESTIARY } from './bestiary.js?v=466';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=466';
-import { buildCreatureArt } from './creatures.js?v=466';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=466';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=466';
-import { drawWellUnit } from './gravity.js?v=466';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=466';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=466';
-import { WaterLayer } from './water.js?v=466';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=466';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=466';
-import { Sfx } from './sfx.js?v=466';
-import { World } from './world.js?v=466';
-import { TREE_BURN } from './fire.js?v=466';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=466';
-import { buildUnitArt, drawDrop } from './art_units.js?v=466';
-import { drawGibbonHatWorn } from './gibbon.js?v=466';
-import { drawGatorHatWorn } from './gator.js?v=466';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=466';
-import { drawRabbitUnit } from './magician.js?v=466';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=466';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=466';
+import { AWARDS, award, hasAward, onAward, visitMap, battleAwards } from './achievements.js?v=468';
+import { BESTIARY } from './bestiary.js?v=468';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=468';
+import { buildCreatureArt } from './creatures.js?v=468';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=468';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=468';
+import { drawWellUnit } from './gravity.js?v=468';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=468';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=468';
+import { WaterLayer } from './water.js?v=468';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=468';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=468';
+import { Sfx } from './sfx.js?v=468';
+import { World } from './world.js?v=468';
+import { TREE_BURN } from './fire.js?v=468';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=468';
+import { buildUnitArt, drawDrop } from './art_units.js?v=468';
+import { drawGibbonHatWorn } from './gibbon.js?v=468';
+import { drawGatorHatWorn } from './gator.js?v=468';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=468';
+import { drawRabbitUnit } from './magician.js?v=468';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=468';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=468';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -2002,7 +2002,8 @@ function syncUi() {
     world.endBattle();
     const winner = red > 0 ? 'red' : blue > 0 ? 'blue' : null;
     overWinner = winner;
-    if (winner) award('champion');
+    battleAwards(world.stats, winner);
+    if (mp.role === 'host' && winner && winner === mp.side) award('bragging');
     checkKing(winner);
     checkSalt(winner);
     banner.className = `banner ${winner || ''}`;
@@ -3159,6 +3160,7 @@ initMultiplayer({
   // what the host says about the battle: shown here, since a joiner's own field is not running
   setResult(isOver, winner) {
     if (isOver) {
+      if (winner && winner === mp.side) award('bragging');
       banner.className = `banner ${winner || ''}`;
       banner.textContent = winner ? `${TEAMS[winner].label} team wins!` : 'Draw!';
     }
