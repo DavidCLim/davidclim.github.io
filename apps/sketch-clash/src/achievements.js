@@ -1,39 +1,42 @@
 // Achievements: a list of names and nothing else. How each one is got is left to be found out. What has been got is kept in
 // this browser. Anything in the game can call `award(id)`; the first time counts, and whoever is listening is told its name.
-import { TABS } from './config.js?v=475';
+import { TABS } from './config.js?v=476';
 
 const KEY = 'sketch-clash-awards';
+
+// each is [id, name, how hard (1 to 4), how it was got: only shown once it has been]
+export const AWARD_LEVELS = ['Easy', 'Medium', 'Hard', 'Extreme'];
 
 // the window shows them under these headings
 export const AWARD_GROUPS = [
   ['First Times', [
-    ['welcome', 'A New Challenger Approaches'],
-    ['bookworm', 'Knowledge Is Power'],
-    ['together', 'Partners in Crime'],
-    ['rivals', 'This Town Ain’t Big Enough'],
-    ['champion', 'To the Victor Go the Spoils'],
-    ['code', 'Open Sesame'],
+    ['welcome', 'A New Challenger', 1, 'You opened Sketch Clash for the first time.'],
+    ['bookworm', 'Knowledge Is Power', 1, 'You opened the Bestiary.'],
+    ['together', 'Partners in Crime', 2, 'You played a group sandbox with someone else.'],
+    ['rivals', 'This Town Ain’t Big Enough', 2, 'You fought a team battle in a group.'],
+    ['champion', 'Spoils of War', 1, 'You won a team battle.'],
+    ['code', 'Open Sesame', 2, 'You entered a code that works.'],
   ]],
   ['Chaos', [
-    ['temperature', 'Out of the Freezer, Into the Fire'],
-    ['cooloff', 'Stop, Drop and Splash'],
-    ['skyhigh', 'Who Needs a Bridge?'],
-    ['meltdown', 'Warranty Void If Wet'],
-    ['scorched', 'Where There’s Smoke, There’s Fire'],
-    ['domino', 'Blast from the Past'],
+    ['temperature', 'Varying Temperature', 2, 'A flamethrower burned someone who was standing on ice.'],
+    ['cooloff', 'Stop, Drop and Splash', 1, 'Someone on fire got into water and was put out.'],
+    ['skyhigh', 'Who Needs a Bridge?', 1, 'A Jet Trooper took off to get across water.'],
+    ['meltdown', 'Warranty Void If Wet', 2, '10 robots short-circuited within 5 seconds.'],
+    ['scorched', 'Where There’s Smoke, There’s Fire', 2, '12 trees caught fire within 10 seconds.'],
+    ['domino', 'Blast from the Past', 3, '5 barrels blew up within 10 seconds.'],
   ]],
   ['Battle', [
-    ['onearmy', 'If You Want It Done Right'],
-    ['giant', 'The Bigger They Are, the Harder They Fall'],
-    ['odds', 'Against All Odds'],
-    ['laststand', 'Last One Standing'],
-    ['seven', 'Lucky Number Seven'],
+    ['onearmy', 'One-Man Army', 3, 'A single Army unit took down 10.'],
+    ['giant', 'The Bigger They Are, the Harder They Fall', 3, 'You beat a side that had a MechaZaur, using only Army units.'],
+    ['odds', 'Against All Odds', 3, 'You won while outnumbered 3 to 1, using only Army units.'],
+    ['laststand', 'The Last Stand', 3, 'You started with 10 or more and won with only one left.'],
+    ['seven', 'The Magnificent Seven', 4, 'Exactly 7 Samurai beat 21 or more.'],
   ]],
   ['Legendary', [
-    ['king', 'Long Live the King'],
-    ['coven', 'Double, Double, Toil and Trouble'],
-    ['tour', 'Around the World and Back Again'],
-    ['complete', 'Been There, Done That'],
+    ['king', 'Long Live the King', 4, 'You unlocked King Dracula.'],
+    ['coven', 'The Grand Coven', 3, 'With one of every magic unit on your side, you beat 20 or more.'],
+    ['tour', 'Around the World and Back Again', 1, 'You visited the Forest, the Swamp and the Tundra.'],
+    ['complete', 'Living Legend', 4, 'You got every other achievement.'],
   ]],
 ];
 export const AWARDS = AWARD_GROUPS.flatMap(([, list]) => list);

@@ -1,26 +1,26 @@
-import { AWARDS, AWARD_GROUPS, award, hasAward, onAward, visitMap, battleAwards } from './achievements.js?v=475';
-import { BESTIARY } from './bestiary.js?v=475';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=475';
-import { buildCreatureArt } from './creatures.js?v=475';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=475';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=475';
-import { drawWellUnit } from './gravity.js?v=475';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=475';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=475';
-import { WaterLayer } from './water.js?v=475';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=475';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=475';
-import { Sfx } from './sfx.js?v=475';
-import { World } from './world.js?v=475';
-import { TREE_BURN } from './fire.js?v=475';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=475';
-import { buildUnitArt, drawDrop } from './art_units.js?v=475';
-import { drawGibbonHatWorn } from './gibbon.js?v=475';
-import { drawGatorHatWorn } from './gator.js?v=475';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=475';
-import { drawRabbitUnit } from './magician.js?v=475';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=475';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=475';
+import { AWARDS, AWARD_GROUPS, award, hasAward, onAward, visitMap, battleAwards, AWARD_LEVELS } from './achievements.js?v=476';
+import { BESTIARY } from './bestiary.js?v=476';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=476';
+import { buildCreatureArt } from './creatures.js?v=476';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=476';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=476';
+import { drawWellUnit } from './gravity.js?v=476';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=476';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=476';
+import { WaterLayer } from './water.js?v=476';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=476';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=476';
+import { Sfx } from './sfx.js?v=476';
+import { World } from './world.js?v=476';
+import { TREE_BURN } from './fire.js?v=476';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=476';
+import { buildUnitArt, drawDrop } from './art_units.js?v=476';
+import { drawGibbonHatWorn } from './gibbon.js?v=476';
+import { drawGatorHatWorn } from './gator.js?v=476';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=476';
+import { drawRabbitUnit } from './magician.js?v=476';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=476';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=476';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1285,14 +1285,18 @@ function buildAwards() {
     let n = 0;
     for (const [id, name] of list) {
       const li = document.createElement('li');
+      const tile = document.createElement('button');
+      tile.type = 'button';
       const have = hasAward(id);
       if (have) n++;
-      li.className = `aw-item${have ? ' got' : ''}`;
-      li.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
-      li.setAttribute('aria-label', `${name}, ${have ? 'unlocked' : 'locked'}`);
+      tile.className = `aw-item${have ? ' got' : ''}`;
+      tile.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
+      tile.setAttribute('aria-label', `${name}, ${have ? 'unlocked' : 'locked'}`);
       const s = document.createElement('span');
       s.textContent = name;
-      li.append(s);
+      tile.append(s);
+      tile.addEventListener('click', () => showAward(id));
+      li.append(tile);
       grid.append(li);
     }
     got += n;
@@ -1303,12 +1307,50 @@ function buildAwards() {
   }
   $('awards-count').textContent = `${got} of ${AWARDS.length}`;
 }
+// one of them on its own: how hard it is, and, once it has been got, how
+let awardsScroll = 0; // (where the list was, to go back to)
+function showAward(id) {
+  const [, name, level, how] = AWARDS.find((a) => a[0] === id);
+  const have = hasAward(id);
+  const card = awardsPanel.querySelector('.mp-card');
+  const detail = $('awards-detail');
+  if (detail.hidden) awardsScroll = card.scrollTop;
+  detail.textContent = '';
+  const box = document.createElement('div');
+  box.className = `aw-one${have ? ' got' : ''}`;
+  box.dataset.cat = AWARD_GROUPS.find(([, list]) => list.some((a) => a[0] === id))[0];
+  box.innerHTML = AWARD_ICONS[have ? 'got' : 'not'];
+  const title = document.createElement('h3');
+  title.textContent = name;
+  const state = document.createElement('em');
+  state.textContent = have ? 'Unlocked' : 'Locked';
+  const rank = document.createElement('div');
+  rank.className = `aw-level level-${level}`;
+  rank.innerHTML = `<b>Difficulty</b><span aria-hidden="true">${AWARD_LEVELS.map((_, i) => `<i${i < level ? ' class="on"' : ''}></i>`).join('')}</span><b>${AWARD_LEVELS[level - 1]}</b>`;
+  const about = document.createElement('p');
+  about.textContent = have ? how : 'Unlock it to find out how.';
+  box.append(title, state, rank, about);
+  detail.append(box);
+  detail.hidden = false;
+  $('awards-body').hidden = true;
+  $('awards-back').hidden = false;
+  card.scrollTop = 0;
+}
+function showAwardList() {
+  const back = !$('awards-detail').hidden;
+  $('awards-detail').hidden = true;
+  $('awards-body').hidden = false;
+  $('awards-back').hidden = true;
+  if (back) awardsPanel.querySelector('.mp-card').scrollTop = awardsScroll;
+}
+$('awards-back').addEventListener('click', showAwardList);
 $('awards').addEventListener('click', () => {
   if (awardsPanel.hidden) {
     settingsPanel.hidden = true;
     codePanel.hidden = true;
     mapPanel.hidden = true;
     bestiaryPanel.hidden = true;
+    showAwardList();
     buildAwards();
   }
   awardsPanel.hidden = !awardsPanel.hidden;
