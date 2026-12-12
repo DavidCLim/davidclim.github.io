@@ -17,10 +17,10 @@
 //  He keeps hold of things: what he throws he hauls back, and he only lets go when he has finished with them.
 //  - Arrows, stars, bombs and rockets stop in mid-air and go back. (Bullets he cannot take hold of.)
 // Fire, magic and poison go straight past the metal.
-import { TAU, FEET, K } from './config.js?v=450';
-import { drawLayer } from './sprites.js?v=450';
-import { drawGatlingBarrels } from './art_units.js?v=450';
-import { interrupt } from './bubble.js?v=450';
+import { TAU, FEET, K } from './config.js?v=451';
+import { drawLayer } from './sprites.js?v=451';
+import { drawGatlingBarrels } from './art_units.js?v=451';
+import { interrupt } from './bubble.js?v=451';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
