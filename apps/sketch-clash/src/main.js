@@ -1,24 +1,24 @@
-import { BESTIARY } from './bestiary.js?v=436';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=436';
-import { buildCreatureArt } from './creatures.js?v=436';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=436';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=436';
-import { drawWellUnit } from './gravity.js?v=436';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=436';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=436';
-import { WaterLayer } from './water.js?v=436';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=436';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=436';
-import { Sfx } from './sfx.js?v=436';
-import { World } from './world.js?v=436';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=436';
-import { buildUnitArt, drawDrop } from './art_units.js?v=436';
-import { drawGibbonHatWorn } from './gibbon.js?v=436';
-import { drawGatorHatWorn } from './gator.js?v=436';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=436';
-import { drawRabbitUnit } from './magician.js?v=436';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=436';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=436';
+import { BESTIARY } from './bestiary.js?v=437';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretLink, secretOfCode, SALT_ON } from './config.js?v=437';
+import { buildCreatureArt } from './creatures.js?v=437';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=437';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=437';
+import { drawWellUnit } from './gravity.js?v=437';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=437';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER } from './terrain.js?v=437';
+import { WaterLayer } from './water.js?v=437';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=437';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=437';
+import { Sfx } from './sfx.js?v=437';
+import { World } from './world.js?v=437';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=437';
+import { buildUnitArt, drawDrop } from './art_units.js?v=437';
+import { drawGibbonHatWorn } from './gibbon.js?v=437';
+import { drawGatorHatWorn } from './gator.js?v=437';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=437';
+import { drawRabbitUnit } from './magician.js?v=437';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=437';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=437';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -801,8 +801,8 @@ function layTrees() {
   // the four corners are filled in too (a gap there leaves room to put units in the trees)
   let c = 0;
   for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-    for (let r = 0; r < 3; r++) {
-      for (let q = 0; q < 3; q++) {
+    for (let r = 0; r < 4; r++) {
+      for (let q = 0; q < 4; q++) {
         c++;
         const ox = q * 19 + (r % 2) * 9 + (grassHash(c, 11) - 0.5) * 6;
         const oy = r * 19 + (grassHash(c, 12) - 0.5) * 5;
