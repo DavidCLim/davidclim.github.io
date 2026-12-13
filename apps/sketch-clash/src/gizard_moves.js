@@ -5,11 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=535';
-import { WALL, WATER } from './terrain.js?v=535';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=535';
-import { interrupt, tooHeavy } from './bubble.js?v=535';
-import { shape } from './gizard.js?v=535';
+import { TAU, FEET } from './config.js?v=536';
+import { WALL, WATER } from './terrain.js?v=536';
+import { airLift } from './lift.js?v=536';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=536';
+import { interrupt, tooHeavy } from './bubble.js?v=536';
+import { shape } from './gizard.js?v=536';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -72,6 +73,41 @@ function victim(world, u, t, reach, light) {
   return best || (reachable(t) && !(light && tooHeavy(t)) ? t : null);
 }
 
+// ---------------------------------------------------------------- those in the air
+// The hands reach up for one on a jetpack and take him out of the sky; the swat and the fist knock him down into the floor
+const ground = (o) => { // (no more flying for a while)
+  o.flyT = 0;
+  o.air = false;
+  if (o.def.fly) o.flyCd = o.def.fly.rest + 1;
+  if (o.def.airborne) o.airT = 5;
+};
+// who is up there where the blow is coming down
+function caughtUnder(world, h, r) {
+  return world.units.filter((o) => o.side !== h.side && !o.dead && !o.buried && !o.swept && airLift(o) > 0 && Math.hypot(o.x - h.x, o.y - h.y) <= r + o.def.radius * 0.5).map((o) => ({ o, from: o.alt }));
+}
+// carried down under it (q: how far down it has come)
+function press(list, q) {
+  for (const { o, from } of list) {
+    if (o.dead) continue;
+    ground(o);
+    o.alt = from * (1 - q);
+    o.kx = o.ky = 0;
+  }
+}
+// and into the floor: flat on their backs seeing stars (the great ones are only brought to ground)
+function floorThem(world, list) {
+  for (const { o } of list) {
+    o.alt = 0;
+    if (o.dead) continue;
+    dust(world, o.x, o.y, 14, 18);
+    spray(world, o.x, o.y + FEET - 3, 12, 120);
+    if (!o.def.noKnock && world.trip(o, 0, 0)) {
+      o.slipAge = 0.55; // (no somersault: they are down already)
+      o.slip = 1.75;
+    }
+  }
+}
+
 export function releaseMove(world, u, move, t) {
   if (move === 'sand') {
     const m = u.def.pool;
@@ -83,9 +119,10 @@ export function releaseMove(world, u, move, t) {
   // (with nobody light enough to throw, he swats instead)
   if (move === 'smack' || (move === 'fling' && !o)) {
     const m = u.def.moves.smack;
-    const at = crowd(world, u.side, u, m.radius, u.def.range) || { x: t.x, y: t.y };
+    const after = airLift(t) > 0 ? t : null; // (one in the air is swatted for himself)
+    const at = after ? { x: t.x, y: t.y } : crowd(world, u.side, u, m.radius, u.def.range) || { x: t.x, y: t.y };
     const dir = at.x >= u.x ? 1 : -1;
-    world.gzHands.push({ kind: 'smack', o: null, x: at.x, y: at.y, age: 0, dir, size: SIZE, held: false, side: u.side, owner: u, spec: m });
+    world.gzHands.push({ kind: 'smack', o: null, after, x: at.x, y: at.y, age: 0, dir, size: SIZE, held: false, side: u.side, owner: u, spec: m });
     u.gzLast = 'smack';
     dust(world, at.x - dir * 52, at.y, 10, 18);
     if (world.sfx) world.sfx('whoosh', at.x);
@@ -156,10 +193,13 @@ function grab(world, h, was) {
   const o = h.o;
   const age = h.age;
   if (age < RISE && reachable(o)) {
+    h.air = airLift(o); // (the arm stretches up as high as he is)
+    if (!h.heavy) h.lift = h.air;
     h.x = o.x;
     h.y = o.y;
   }
   if (was < RISE && age >= RISE && !h.heavy && reachable(o) && Math.hypot(o.x - h.x, o.y - h.y) < 24) {
+    if (h.air > 0) ground(o);
     interrupt(o);
     o.mired = null;
     o.sunk = 0;
@@ -203,9 +243,16 @@ function stepSmack(world, h, dt) {
   const was = h.age;
   h.age += dt;
   if (was < 0.08 && h.age >= 0.08) spray(world, h.x - h.dir * 52, h.y + FEET - 3, 14, 120);
+  if (h.after && h.age < REAR && !h.after.dead && !h.after.buried) {
+    h.x = h.after.x;
+    h.y = h.after.y;
+  }
+  if (h.age >= REAR && !h.under) h.under = caughtUnder(world, h, h.spec.radius);
+  if (h.age >= REAR && h.age < SMASH) press(h.under, clamp((h.age - REAR) / (SMASH - REAR)) ** 2.2);
   if (was < SMASH && h.age >= SMASH) {
     crush(world, h, h.x, h.y, null, false);
     impact(world, h.x, h.y);
+    floorThem(world, h.under || []);
   }
   return h.age < CRUMBLE;
 }
@@ -240,7 +287,7 @@ function stepFling(world, h, dt) {
   if (was < 0.08 && age >= 0.08) spray(world, h.x, h.y + FEET - 3, 12, 110);
   if (!h.away) grab(world, h, was);
   if (h.held && (o.dead || o.buried || o.swept !== h)) letGo(h);
-  if (age >= SHUT && age < SLAM) h.lift = m.height * smooth(clamp((age - SHUT) / (WIND - SHUT))) + 10 * smooth(clamp((age - WIND) / (SLAM - WIND)));
+  if (age >= SHUT && age < SLAM) h.lift = (h.air || 0) + (m.height - (h.air || 0)) * smooth(clamp((age - SHUT) / (WIND - SHUT))) + 10 * smooth(clamp((age - WIND) / (SLAM - WIND)));
   if (was < SLAM && age >= SLAM && h.held) {
     // away they go
     const at = mark(world, h);
@@ -285,12 +332,15 @@ function stepHand(world, h, dt) {
   grab(world, h, was);
   // (dead, or something else has taken them)
   if (h.held && (o.dead || o.buried || o.swept !== h)) letGo(h);
+  // (one too big to take, up in the air: the fist brings him down with it)
+  if (h.heavy && age >= SLAM && !h.under) h.under = airLift(o) > 0 ? [{ o, from: o.alt }] : [];
+  if (h.under && age < DOWN) press(h.under, clamp((age - SLAM) / (DOWN - SLAM)) ** 2);
   if (h.heavy) {
     if (age < SLAM && !o.dead) {
       h.x = o.x;
       h.y = o.y;
     }
-  } else if (age >= SHUT && age < WIND) h.lift = m.height * smooth(clamp((age - SHUT) / (WIND - SHUT)));
+  } else if (age >= SHUT && age < WIND) h.lift = lerp(h.air || 0, m.height, smooth(clamp((age - SHUT) / (WIND - SHUT))));
   else if (age >= WIND && age < SLAM) h.lift = m.height + 10 * smooth((age - WIND) / (SLAM - WIND));
   else if (age >= SLAM && age < DOWN) {
     const q = (age - SLAM) / (DOWN - SLAM);
@@ -311,7 +361,10 @@ function stepHand(world, h, dt) {
     spray(world, h.x, h.y + 2 - h.lift, 10, 75);
     if (world.sfx) world.sfx('slam', h.x);
   }
-  if (was < DOWN && age >= DOWN) slam(world, h);
+  if (was < DOWN && age >= DOWN) {
+    slam(world, h);
+    floorThem(world, h.under || []);
+  }
   return age < GONE;
 }
 
