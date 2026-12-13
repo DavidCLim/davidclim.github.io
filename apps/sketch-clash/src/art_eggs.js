@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=483';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=483';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=483';
-import { drawOrb } from './gravity.js?v=483';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=483';
+import { TAU, K } from './config.js?v=484';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=484';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=484';
+import { drawOrb } from './gravity.js?v=484';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=484';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2012,8 +2012,8 @@ export function drawVampHairWorn(g) {
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 // Mr Moneyman: built the way King Dracula is, big and round. A gold egg with white whiskers, brows and mustache, one
-// monocle, a high collar, a navy coat with gold trim, a ruby pin and a watch chain. Behind him a wine
-// red cape; on him a tall top hat (its own layer, so that he can raise it); a sack of money in his fist.
+// monocle, a high collar, a navy coat with gold trim and a ruby pin. On him a tall
+// top hat (its own layer, so that he can raise it).
 function puffs(g, spots, r, fill) {
   // a soft shape made of rounds, with one line round the lot of it
   g.strokeStyle = OUT;
@@ -2112,24 +2112,6 @@ function drawMoneyBody(g, look) {
   g.moveTo(14.6, 11);
   g.lineTo(6.4, 24);
   g.stroke();
-  // gold buttons, and the watch chain slung across
-  g.strokeStyle = OUT;
-  g.lineWidth = 1;
-  g.fillStyle = '#ffc93a';
-  for (const [x, y] of [[-9, 14.6], [-9.6, 19.4]]) {
-    g.beginPath();
-    g.arc(x, y, 1.7, 0, TAU);
-    g.fill();
-    g.stroke();
-  }
-  for (const [w, c] of [[2.6, OUT], [1.2, '#ffd966']]) {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(-8, 15);
-    g.quadraticCurveTo(-3, 22.4, 2.4, 17.6);
-    g.stroke();
-  }
   g.restore();
   // the ruby pin at his throat
   g.beginPath();
@@ -2246,39 +2228,6 @@ function drawTallHat(g) {
   g.strokeStyle = '#c8901a';
   g.lineWidth = 1.1;
   g.stroke();
-}
-
-// Origin: where his fist has it, by the neck
-function drawMoneySack(g) {
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  g.fillStyle = '#cfa662';
-  g.beginPath();
-  g.moveTo(-3.4, 0);
-  g.bezierCurveTo(-15, 6, -13, 21, 0, 21);
-  g.bezierCurveTo(13, 21, 15, 6, 3.4, 0);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(-3, 0);
-  g.lineTo(-5.6, -5.6);
-  g.quadraticCurveTo(0, -3, 5.6, -5.6);
-  g.lineTo(3, 0);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  rr(g, -4.6, -1.4, 9.2, 3, 1.4);
-  g.fillStyle = '#7a5a2a';
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#23703a';
-  g.font = 'bold 12px sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('$', 0, 11.6);
 }
 
 export const EGG_DROPS = {
@@ -2506,7 +2455,6 @@ export function buildEggArt() {
       torsoAngry: makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, 1)),
       torsoSide: [1, 0, -1].map((look) => makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, look))),
       hat: makeLayer(-27, -35, 27, 8, drawTallHat),
-      sack: makeLayer(-16, -8, 16, 24, drawMoneySack),
     },
     druid: {
       feet: feetSet('#2c170a'),
