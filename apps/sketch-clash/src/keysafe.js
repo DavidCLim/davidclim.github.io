@@ -1,7 +1,7 @@
 // The key to the safe (safe.js). While the safe is standing there, the first Wizard to get up a wizard tower finds it: it
 // pops out of the roof like a coin, he comes down, carries it over and unlocks the door, and out comes a lamp (gizard.js).
-import { TAU, K, FEET } from './config.js?v=515';
-import { releaseLamp, shape, glint, GOLD } from './gizard.js?v=515';
+import { TAU, K, FEET } from './config.js?v=516';
+import { releaseLamp, shape, glint, GOLD } from './gizard.js?v=516';
 
 const POP = 1.15; // seconds: the key jumping out of the tower
 const UNLOCK = 1.2; // and going into the lock and turning
@@ -45,7 +45,7 @@ export function stepKey(world) {
   if (!u) return;
   const p = u.perch.p;
   const m = u.def.perch;
-  s.key = { who: u, phase: 'pop', t: 0, x: p.x, top: p.y - m.height, door: p.y - 6, via: false };
+  s.key = { who: u, tower: p, phase: 'pop', t: 0, x: p.x, top: p.y - m.height, door: p.y - 6, via: false };
   u.errand = true;
   u.castT = 0;
   u.castFire = false;
@@ -123,7 +123,7 @@ export function stepErrand(world, u, dt) {
       s.key = null;
       s.open = true;
       s.openT = 0;
-      releaseLamp(world, s);
+      releaseLamp(world, s, u, k.tower);
       s.wob = 0.2;
       sparkle(world, s.x + DIAL[0], s.by + DIAL[1], 14, 60);
       if (world.sfx) {

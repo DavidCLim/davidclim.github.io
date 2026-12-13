@@ -972,12 +972,18 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // The Gobling Gizard (gizard.js): half genie, half wizard, out of the lamp in the safe. He sends out a sand tornado like
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
-  kind: 'gizard', hp: 3200, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  kind: 'gizard', hp: 4200, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 30, sight: 420, range: 250, holdDist: 150,
-  cooldownMin: 2.6, cooldownMax: 3.2, castTime: 0.7, egg: true, size: 1.35, ring: 1.35,
+  cooldownMin: 1.9, cooldownMax: 2.4, castTime: 0.6, egg: true, size: 1.35, ring: 1.35,
+  // his other powers (gizard_moves.js): sandstone spikes in a row, a wave that carries them off, a great fist
+  moves: {
+    spikes: { reach: 200, radius: 15, damage: 110, toss: 150 },
+    wave: { reach: 110, speed: 140, life: 1.05, half: 38, damage: 60 },
+    fist: { radius: 36, damage: 220, knock: 230 },
+  },
   // the tornado (the words are the Genie's, see GENIE). tall: how much bigger it stands. orbs: how many go round it;
   // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again
-  storm: { speed: 58, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 55, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
+  storm: { speed: 58, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 70, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
 };
 
 export const SPECIES = {
@@ -1045,6 +1051,7 @@ export const TABS = [
 // The secrets: each is won, or given by a code or a link, and kept by this browser. While none has been found there is no tab
 // for them; when one is, this one appears between Magic and Terrain, with whoever has been found in it.
 // King Dracula: win a team battle against a MechaZaur with a Vampire still standing (having started with three).
+// Gobling Gizard: let him out of the safe's lamp.
 // Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
 // still standing.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
@@ -1055,6 +1062,7 @@ export const KING_CODE = 'night-ruler-7';
 export const SALT_CODE = 'salty-sea-9';
 const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
+  gizard: { key: 'sketch-clash-gizard', code: null, param: null, found: false }, // (won by letting him out of the lamp)
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
   moneyman: { key: 'sketch-clash-moneyman', code: null, param: null, found: false }, // (won only by opening his safe)
 };

@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=515';
-import { WATER, ICE, WALL } from './terrain.js?v=515';
-import { igniteTree } from './fire.js?v=515';
-import { detour } from './detour.js?v=515';
-import { safeShot, safeBlast } from './safe.js?v=515';
-import { stepErrand } from './keysafe.js?v=515';
+import { TAU, FEET, GAIT } from './config.js?v=516';
+import { WATER, ICE, WALL } from './terrain.js?v=516';
+import { igniteTree } from './fire.js?v=516';
+import { detour } from './detour.js?v=516';
+import { safeShot, safeBlast } from './safe.js?v=516';
+import { stepErrand } from './keysafe.js?v=516';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -26,6 +26,7 @@ export function installBeasts(World) {
 
   // ------------------------------------------------------------ the frame step
   P.stepUnit = function (u, dt) {
+    if (u.lofted) return; // (up in the lamp's tornado: gizard.js has him)
     if (u.bubble) {
       // floating in one of the Bubble Witch's bubbles (bubble.js moves it)
       u.breath += dt;

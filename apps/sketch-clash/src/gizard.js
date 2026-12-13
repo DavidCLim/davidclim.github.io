@@ -2,9 +2,10 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=515';
-import { OUT } from './sprites.js?v=515';
-import { drawFunnel, castTornado, dust, spray, HIGH } from './genie.js?v=515';
+import { TAU, K, FEET } from './config.js?v=516';
+import { OUT } from './sprites.js?v=516';
+import { drawFunnel, castTornado, dust, spray, HIGH } from './genie.js?v=516';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=516';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -37,21 +38,48 @@ export function glint(g, x, y, r, fill) {
 }
 
 // one of his orbs: a ball of gold light
-export function drawOrbBall(g, x, y, r) {
-  const halo = g.createRadialGradient(x, y, r * 0.5, x, y, r * 2.1);
-  halo.addColorStop(0, 'rgba(255, 196, 80, 0.55)');
-  halo.addColorStop(1, 'rgba(255, 196, 80, 0)');
+// one of his orbs: a ball of whirling sand, soft and grainy, with a ribbon of it winding round. spin turns it
+export function drawOrbBall(g, x, y, r, spin = 0) {
+  const halo = g.createRadialGradient(x, y, r * 0.5, x, y, r * 1.9);
+  halo.addColorStop(0, 'rgba(222, 166, 104, 0.6)');
+  halo.addColorStop(1, 'rgba(222, 166, 104, 0)');
   g.fillStyle = halo;
-  g.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
-  const fill = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-  fill.addColorStop(0, '#fffbe0');
-  fill.addColorStop(0.55, '#ffc23d');
-  fill.addColorStop(1, '#cf6f1a');
-  shape(g, fill, 1.3 * K, () => g.arc(x, y, r, 0, TAU));
-  g.fillStyle = '#ffffff';
+  g.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
+  const grain = (a, d, s, col) => {
+    g.fillStyle = col;
+    g.fillRect(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s);
+  };
+  // the ball: no hard line round it, only the sand thinning out
+  const fill = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.08);
+  fill.addColorStop(0, '#fbe6bd');
+  fill.addColorStop(0.5, '#e3b175');
+  fill.addColorStop(0.86, '#bd8350');
+  fill.addColorStop(1, 'rgba(176, 120, 72, 0.55)');
+  g.fillStyle = fill;
   g.beginPath();
-  g.arc(x - r * 0.36, y - r * 0.4, r * 0.22, 0, TAU);
+  g.arc(x, y, r * 1.08, 0, TAU);
   g.fill();
+  // grains: speckled over it, and loose round the edge
+  for (let i = 0; i < 12; i++) grain(spin * 0.5 + i * 2.4, r * (0.2 + ((i * 0.37) % 0.75)), r * 0.17, i % 3 ? '#96592c' : '#fff0cf');
+  for (let i = 0; i < 16; i++) grain(spin + i * (TAU / 16), r * (1.05 + ((i * 0.29) % 0.28)), r * (0.14 + ((i * 0.41) % 0.14)), i % 2 ? '#b07848' : '#e8bd84');
+  // and trailing off behind
+  for (let i = 0; i < 5; i++) grain(spin - 0.7 - i * 0.5, r * (1.45 + 0.16 * i), r * (0.3 - i * 0.04), i % 2 ? '#b07848' : '#e8bd84');
+  // and the whirl of it: three curls of sand winding in to the middle
+  g.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const a = spin + i * (TAU / 3);
+    for (const [col, wide] of [['#9c6234', 0.3], ['#fff0cf', 0.13]]) {
+      g.strokeStyle = col;
+      g.lineWidth = r * wide;
+      g.beginPath();
+      for (let j = 0; j <= 7; j++) {
+        const q = j / 7;
+        const t = a + q * 2.5;
+        g[j ? 'lineTo' : 'moveTo'](x + Math.cos(t) * r * (0.95 - q * 0.75), y + Math.sin(t) * r * (0.95 - q * 0.75));
+      }
+      g.stroke();
+    }
+  }
 }
 
 // ---------------------------------------------------------------- the lamp
@@ -155,8 +183,9 @@ function drawLampShape(g) {
 const OUT_OF_SAFE = 2; // seconds from the door opening until it can be hit
 
 // the door is open: here comes the lamp
-export function releaseLamp(world, s) {
-  world.gzLamp = { x: s.x, by: s.by, t: 0, e: null, gone: false, born: false, dir: s.x > world.w - 90 ? -1 : 1, team: null, puff: 0, target: null };
+// (wiz and tower: who fetched the key, and out of where)
+export function releaseLamp(world, s, wiz, tower) {
+  world.gzLamp = { x: s.x, by: s.by, t: 0, e: null, gone: false, born: false, dir: s.x > world.w - 90 ? -1 : 1, team: null, puff: 0, target: null, wiz, tower, swept: [] };
 }
 
 // where its foot is: up out of the door, hanging over the safe, and down near the ground once the safe has gone
@@ -233,6 +262,98 @@ function puffs(world, x, y, n) {
   }
 }
 
+// ---------------------------------------------------------------- what the tornado sweeps up
+// The wizard tower the key came out of, and the Wizard who fetched it: torn up, whirled round in the lamp's tornado, and
+// flung out as it bursts. The tower smashes where it lands and that is the end of the Wizard
+const TOSS = 2.45; // when it bursts
+const LAND = 3.15;
+
+function sweepUp(world, L) {
+  const w = L.wiz && !L.wiz.dead && world.units.includes(L.wiz) ? L.wiz : null;
+  const towers = new Set([L.tower, w && w.perch && w.perch.p].filter((p) => p && !p.dead && world.props.includes(p)));
+  let i = 0;
+  for (const p of towers) {
+    const guest = p.guest;
+    if (guest && guest.perch && guest.perch.p === p) guest.perch = null;
+    p.guest = null;
+    world.props = world.props.filter((q) => q !== p);
+    L.swept.push({ kind: 'tower', p, from: [p.x, p.y], at: L.e + i * 0.1, phase: i * 2.1, side: L.dir });
+    dust(world, p.x, p.y - FEET, 16, 24);
+    i++;
+  }
+  if (w) {
+    if (w.perch && w.perch.p.guest === w) w.perch.p.guest = null;
+    w.perch = null;
+    w.errand = false;
+    w.castT = 0;
+    w.castFire = false;
+    w.buried = true; // (nothing can get at him up there)
+    w.lofted = true; // (and he does nothing of his own: see stepUnit)
+    L.swept.push({ kind: 'wiz', u: w, from: [w.x, w.y + FEET], at: L.e + 0.14, phase: 3.3, side: -L.dir });
+    dust(world, w.x, w.y, 8, 14);
+  }
+}
+
+// where a swept thing is: (x, y) on the ground under it, h above that, how it is turned and how big it looks
+function flight(world, L, it) {
+  const s = spot(world, L);
+  const tower = it.kind === 'tower';
+  const q0 = L.e - it.at;
+  const [fx, fy] = it.from;
+  if (q0 < 0.25) return { x: fx + Math.sin(L.e * 36) * 1.3, y: fy, h: Math.max(0, q0) * 14, roll: Math.sin(L.e * 27) * 0.08, size: 1 };
+  const round = (e) => {
+    const a = e * 6.2 + it.phase;
+    return {
+      x: s.x + Math.cos(a) * (tower ? 34 : 24),
+      y: s.y + Math.sin(a) * 8,
+      h: (tower ? 34 : 66) + Math.sin(e * 2.3 + it.phase) * 14,
+      roll: Math.sin(a) * (tower ? 0.7 : 0.4) + (e - it.at) * (tower ? 2.4 : 6),
+      size: 0.9 + 0.14 * Math.sin(a), // (nearer as it comes round the front)
+    };
+  };
+  if (L.e < TOSS) {
+    const to = round(L.e);
+    const q = smooth(clamp((q0 - 0.25) / 0.6));
+    return { x: lerp(fx, to.x, q), y: lerp(fy, to.y, q), h: lerp(3.5, to.h, q) + Math.sin(q * Math.PI) * 16, roll: to.roll * q, size: lerp(1, to.size, q) };
+  }
+  const was = round(TOSS);
+  const q = clamp((L.e - TOSS) / (LAND - TOSS));
+  const lx = Math.max(16, Math.min(world.w - 16, s.x + it.side * (tower ? 112 : 92)));
+  const ly = Math.max(30, Math.min(world.h - 12, s.y + (tower ? 22 : -14)));
+  // (turned on round to come down on its side)
+  const end = Math.PI * 2 * Math.ceil(was.roll / (Math.PI * 2)) + it.side * 1.5;
+  return { x: lerp(was.x, lx, q), y: lerp(was.y, ly, q), h: lerp(was.h, 0, q) + Math.sin(q * Math.PI) * 44, roll: lerp(was.roll, end, q), size: lerp(was.size, 1, q) };
+}
+
+function comeDown(world, L, it) {
+  const f = flight(world, L, it);
+  if (it.kind === 'tower') {
+    // it goes to pieces
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * TAU;
+      const sp = rand(30, 110);
+      world.gzBits.push({ x: f.x + rand(-8, 8), y: f.y + rand(-6, 6), h: rand(2, 24), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.4, vh: rand(40, 110), age: 0, life: rand(0.8, 1.3), size: rand(2.4, 5), color: i % 3 ? '#b9ae9c' : '#5b3f8f', rot: rand(0, TAU), spin: rand(-9, 9) });
+    }
+    dust(world, f.x, f.y - FEET, 22, 34);
+    if (world.sfx) world.sfx('smash', f.x);
+  } else {
+    const u = it.u;
+    u.x = f.x;
+    u.y = f.y - FEET;
+    u.buried = false;
+    u.lofted = false;
+    dust(world, f.x, f.y - FEET, 8, 14);
+    if (world.units.includes(u) && !u.dead) world.hurt(u, 1e6, u.x, u.y, 'magic', null);
+  }
+}
+
+// for drawing: each of them as it is just now
+export function sweptNow(world) {
+  const L = world.gzLamp;
+  if (!L || L.e === null) return [];
+  return L.swept.filter((it) => !it.down).map((it) => ({ ...it, ...flight(world, L, it) }));
+}
+
 // the lamp shakes, spits the tornado out, he forms in it, it blows apart and the lamp is gone
 function erupt(world, L, dt) {
   const was = L.e;
@@ -256,11 +377,19 @@ function erupt(world, L, dt) {
       world.sfx('slam', s.x);
     }
   }
+  if (at(0.9)) sweepUp(world, L);
+  for (const it of L.swept) {
+    if (!it.down && L.e >= LAND) {
+      comeDown(world, L, it);
+      it.down = true;
+    }
+  }
   if (at(1.1) && !L.born) {
     L.born = true;
     const u = world.addUnit('gizard', L.team, s.x, s.y - FEET);
     u.popT = 0;
     u.facing = -L.dir;
+    if (world.onGizard) world.onGizard(); // (he is yours now: see the Secrets tab)
   }
   if (at(2.45)) {
     // it blows apart, throwing back whoever stands close
@@ -284,7 +413,7 @@ function erupt(world, L, dt) {
     spray(world, lamp.x, lamp.y - 9, 16, 80, 0.8);
     if (world.sfx) world.sfx('pop', lamp.x);
   }
-  if (L.e > 3.3) world.gzLamp = null;
+  if (L.e > 3.4) world.gzLamp = null;
 }
 
 // ---------------------------------------------------------------- him
@@ -326,6 +455,7 @@ export function stepGizard(world, u, dt) {
       }
     }
     if (!u.castFire && u.castT <= 0 && u.cdT <= 0 && dist <= d.range) {
+      u.gzMove = pickMove(world, u, dist);
       u.castT = d.castTime;
       u.castFire = true;
     }
@@ -334,9 +464,13 @@ export function stepGizard(world, u, dt) {
     u.castFire = false;
     u.castFlash = 0.3;
     if (t) {
-      const w = castTornado(world, u, t, d.storm);
-      w.orbs = [];
-      for (let i = 0; i < d.storm.orbs; i++) w.orbs.push({ i, t: 0.4 + (i / d.storm.orbs) * d.storm.beat, out: null });
+      const move = u.gzMove;
+      u.gzLast = move;
+      if (move === 'storm') {
+        const w = castTornado(world, u, t, d.storm);
+        w.orbs = [];
+        for (let i = 0; i < d.storm.orbs; i++) w.orbs.push({ i, t: 0.4 + (i / d.storm.orbs) * d.storm.beat, out: null });
+      } else releaseMove(world, u, move, t);
       u.cdT = rand(d.cooldownMin, d.cooldownMax);
     }
   }
@@ -413,6 +547,7 @@ export function stepGizardFx(world, dt) {
     if (L.e !== null) erupt(world, L, dt);
   }
   for (const w of world.gnTwisters) if (w.orbs) stepOrbs(world, w, dt);
+  stepMoves(world, dt);
 }
 
 // the orbs of one tornado: those behind it, then (front) those before it
@@ -426,14 +561,14 @@ export function drawStormOrbs(ctx, dpr, w, front) {
     if (o.out) {
       // a tail of light behind it
       ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(255, 205, 100, 0.7)';
+      ctx.strokeStyle = 'rgba(222, 168, 104, 0.75)';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(lerp(p.x, p.from.x, 0.4), lerp(p.y, p.from.y, 0.4));
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
     }
-    drawOrbBall(ctx, p.x, p.y, 4.2);
+    drawOrbBall(ctx, p.x, p.y, 4.8, w.age * 7 + o.i * 2);
   }
   ctx.restore();
 }
@@ -457,7 +592,7 @@ export function drawEruptionBack(ctx, dpr, world) {
 }
 
 // the lamp, the sand pouring from its spout, orbs round the tornado, and the ring it leaves as it bursts
-export function drawLampAndEruption(ctx, dpr, world) {
+export function drawLampAndEruption(ctx, dpr, world, drawSwept) {
   const L = world.gzLamp;
   if (!L) return;
   const e = L.e;
@@ -503,6 +638,9 @@ export function drawLampAndEruption(ctx, dpr, world) {
     }
   }
 
+  // whatever it has swept up, inside it
+  if (e !== null && drawSwept) for (const it of sweptNow(world)) drawSwept(it);
+
   if (e !== null && e > 0.9) {
     const grown = smooth(clamp((e - 0.9) / 0.6));
     const out = clamp((e - 2.35) / 0.6);
@@ -526,7 +664,7 @@ export function drawLampAndEruption(ctx, dpr, world) {
         const h = (i / 8 + e * 0.3) % 1;
         const a = e * 5.5 + (i / 8) * TAU;
         const r = 14 + 34 * h + out * 80;
-        drawOrbBall(ctx, s.x + Math.cos(a) * r, s.y - 8 - h * 108 * grown + Math.sin(a) * r * 0.24, 3.8);
+        drawOrbBall(ctx, s.x + Math.cos(a) * r, s.y - 8 - h * 108 * grown + Math.sin(a) * r * 0.24, 4.4, e * 8 + i * 2);
       }
       ctx.globalAlpha = 1;
     }
