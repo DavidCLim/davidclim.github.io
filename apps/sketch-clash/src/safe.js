@@ -2,11 +2,11 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=518';
-import { WATER, WALL } from './terrain.js?v=518';
-import { drawLayer } from './sprites.js?v=518';
-import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=518';
-import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=518';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=519';
+import { WATER, WALL } from './terrain.js?v=519';
+import { drawLayer } from './sprites.js?v=519';
+import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=519';
+import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=519';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -87,7 +87,7 @@ function appear(world, quiet) {
 
 // the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
 export function summonSafe(world, quiet) {
-  if (!SAFE_ON || world.safeOff || world.money || secretFound('gizard')) return false; // (once he is yours it is gone for good)
+  if (!SAFE_ON || world.safeOff || world.money) return false;
   if (world.safe && world.safe.open) vanish(world, false); // (an opened one makes way for a fresh one)
   if (world.gzLamp && world.gzLamp.e !== null) return false;
   world.gzLamp = null;
@@ -95,10 +95,11 @@ export function summonSafe(world, quiet) {
   return !!world.safe;
 }
 
-// at the start of a field (a fresh page, New battle) it is every now and then already standing there, with no entrance
+// at the start of a field (a fresh page, New battle) it is every now and then already standing there, with no entrance.
+// Once the Gizard is yours it never turns up on its own again (the code still brings it)
 const AT_START = 1 / 3;
 export function safeAtStart(world) {
-  if (Math.random() < AT_START) summonSafe(world, true);
+  if (!secretFound('gizard') && Math.random() < AT_START) summonSafe(world, true);
 }
 
 // who has a go at it, with nobody else in sight
