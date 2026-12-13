@@ -5,12 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=537';
-import { WALL, WATER } from './terrain.js?v=537';
-import { airLift } from './lift.js?v=537';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=537';
-import { interrupt, tooHeavy } from './bubble.js?v=537';
-import { shape } from './gizard.js?v=537';
+import { TAU, FEET } from './config.js?v=538';
+import { WALL, WATER } from './terrain.js?v=538';
+import { airLift } from './lift.js?v=538';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=538';
+import { interrupt, tooHeavy } from './bubble.js?v=538';
+import { shape } from './gizard.js?v=538';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -473,50 +473,128 @@ function paintHand(g, curl, part, more) {
   }
 }
 
-// the arm it is on: straight up out of the ground, thick at the foot and narrowing to the wrist
+// the arm it is on: up out of the ground, thick at the foot and narrowing to the wrist. However far over it leans, it
+// still comes up out of the sand and arches across, never lies flat along it with a cut end
 function arm(g, x0, y0, x1, y1, size, more) {
   const d = Math.hypot(x1 - x0, y1 - y0);
   if (d < 2) return;
-  const nx = -(y1 - y0) / d;
-  const ny = (x1 - x0) / d;
   const foot = 8.2 * size + more * size;
   const top = 4.6 * size + (more * size) / 2;
+  const over = 1 - clamp((y0 - y1) / d); // (0 straight up, 1 lying over)
+  const cx = lerp((x0 + x1) / 2, x0, over * 0.6);
+  const cy = (y0 + y1) / 2 - over * Math.min(22 * size, Math.abs(x1 - x0) * 0.5);
+  const left = [];
+  const right = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const s = 1 - t;
+    const x = s * s * x0 + 2 * s * t * cx + t * t * x1;
+    const y = s * s * y0 + 2 * s * t * cy + t * t * y1;
+    const dx = s * (cx - x0) + t * (x1 - cx);
+    const dy = s * (cy - y0) + t * (y1 - cy);
+    const long = Math.hypot(dx, dy) || 1;
+    const wide = s * s * foot + (1 - s * s) * top;
+    left.push([x - (dy / long) * wide, y + (dx / long) * wide]);
+    right.push([x + (dy / long) * wide, y - (dx / long) * wide]);
+  }
   g.beginPath();
-  g.moveTo(x0 + nx * foot, y0 + ny * foot);
-  g.quadraticCurveTo((x0 + x1) / 2 + nx * top, (y0 + y1) / 2 + ny * top, x1 + nx * top, y1 + ny * top);
-  g.lineTo(x1 - nx * top, y1 - ny * top);
-  g.quadraticCurveTo((x0 + x1) / 2 - nx * top, (y0 + y1) / 2 - ny * top, x0 - nx * foot, y0 - ny * foot);
+  g.moveTo(...left[0]);
+  for (const p of left) g.lineTo(...p);
+  for (let i = right.length - 1; i >= 0; i--) g.lineTo(...right[i]);
+  g.closePath();
+  g.fill();
+  // and the pool drawn up into it: a broad foot flaring out of the sand, all of a piece with the arm
+  const tall = 11 * size;
+  const tx = x0 + (cx - x0) * clamp(tall / Math.max(1, y0 - cy));
+  const ty = y0 - tall * clamp((y0 - cy) / tall);
+  const skirt = 11 * size + more;
+  g.beginPath();
+  g.moveTo(x0 - skirt, y0 + 1);
+  g.quadraticCurveTo(x0 - 7 * size, y0 - 1, tx - foot * 0.72, ty);
+  g.lineTo(tx + foot * 0.72, ty);
+  g.quadraticCurveTo(x0 + 7 * size, y0 - 1, x0 + skirt, y0 + 1);
+  g.quadraticCurveTo(x0, y0 + 5.5 * size + more, x0 - skirt, y0 + 1);
   g.closePath();
   g.fill();
 }
 
-// the fingers round the one it holds: three come across their front from one side, bowed to go round a round body, and
-// the thumb comes up from the other, with them showing in between. (shut: how far round they have got, 0 to 1)
-function wrap(g, o, turn, face, shut, swell) {
-  const s = clamp((o.def.radius || 5.5) / 5.5, 0.9, 1.5) * swell;
-  g.save();
-  g.translate(o.x, o.y - (o.lift || 0));
-  g.rotate(turn);
-  g.scale(s * face, s);
-  for (let i = (o.def.radius || 5.5) < 5 ? 1 : 0; i < 3; i++) { // (the little ones need only two, or they are lost in it)
-    const t = clamp(shut * 1.3 - (2 - i) * 0.15); // (one after another)
-    if (t <= 0) continue;
-    const y = 0.7 + i * 4.6 + ((o.def.radius || 5.5) < 5 ? 2.2 : 0); // (and set lower: they sit low)
+// All five round the one it holds: the four fingers come across their front from one side, one under the next and bowed
+// to go round a round body, and the thumb comes up from the other side over their ends. Gives back one shape to lay down
+// for each, so that each can be rounded off on its own. (shut: how far round they have got, 0 to 1)
+const WRAP = [ // [how far down, how thick, where the tip ends]
+  [-0.2, 3, -10.4], [3.4, 3.15, -11], [7, 3, -10], [10.4, 2.6, -8.4],
+];
+function grip(o, turn, face, shut, swell) {
+  const s = Math.max(0.9, Math.min(1.5, (o.def.radius || 5.5) / 5.5)) * swell;
+  const lay = (paint) => (c) => {
+    c.save();
+    c.translate(o.x, o.y - (o.lift || 0));
+    c.rotate(turn);
+    c.scale(s * face, s);
+    paint(c);
+    c.restore();
+  };
+  const all = [];
+  WRAP.forEach(([y, wide, tip], i) => {
+    const t = clamp(shut * 1.35 - i * 0.1); // (one after another)
+    if (t <= 0) return;
     const pts = [];
     for (let n = 0; n <= 8; n++) {
       const q = (n / 8) * t;
       const p = 1 - q;
-      pts.push([p * p * 11 + 2 * p * q * 0.5 + q * q * (-11 + i * 0.6), p * p * (y - 1) + 2 * p * q * (y + 3.2) + q * q * (y - 1.2)]);
+      pts.push([p * p * 11 + 2 * p * q * 0.5 + q * q * tip, p * p * (y - 1) + 2 * p * q * (y + 2.8) + q * q * (y - 1)]);
     }
-    finger(g, pts, 3.3, 0);
-    g.beginPath(); // (the knuckle)
-    g.arc(11, y - 1, 2.2, 0, TAU);
-    g.fill();
-  }
-  const up = clamp(shut * 1.3 - 0.3);
-  if (up > 0) finger(g, [[-3, 16], [-3 - 5.5 * up, 16 - 2.5 * up], [-8.5 * up - 3 * (1 - up), 16 - 3.6 * up]], 4, 0);
-  g.restore();
+    all.push(lay((c) => {
+      finger(c, pts, wide, 0);
+      c.beginPath(); // (the knuckle)
+      c.arc(11, y - 1, wide * 0.66, 0, TAU);
+      c.fill();
+    }));
+  });
+  const up = clamp(shut * 1.35 - 0.35);
+  if (up > 0) all.push(lay((c) => finger(c, [[-2, 17], [lerp(-2, -9.5, up), lerp(17, 13, up)], [lerp(-3, -10.6, up), lerp(17, 7.4, up)], [lerp(-3, -6, up), lerp(17, 3.8, up)]], 4.4, 0)));
+  return all;
 }
+
+// the hollow and the pads of an open hand, so that its palm is not flat (laid in its own frame)
+function contours(c, x, y, size, turn, face, open) {
+  if (open <= 0) return;
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.scale(size * face, size);
+  cloud(c, 0.6, 2.4, 5.4, 5.2, SAND.deep, 0.6 * open); // (the hollow)
+  cloud(c, -5.4, 6, 3.8, 4.6, SAND.pale, 0.8 * open); // (the ball of the thumb)
+  cloud(c, 4.6, 8, 3, 4, SAND.light, 0.8 * open);
+  cloud(c, 0, -3.4, 8, 2.6, SAND.pale, 0.65 * open); // (under the knuckles)
+  for (const d of FINGERS) {
+    const pts = joints(d, 0, 0);
+    for (let i = 1; i < pts.length; i++) cloud(c, (pts[i - 1][0] + pts[i][0]) / 2 - 0.5, (pts[i - 1][1] + pts[i][1]) / 2, 1.9, 2.4, SAND.pale, 0.7 * open);
+  }
+  c.restore();
+}
+
+// the pool feeding it: grains sliding in across it from all round to the foot of the arm
+function feed(g, x, floor, r, age, alpha) {
+  if (alpha <= 0.01) return;
+  for (let n = 0; n < 24; n++) {
+    const q = frac(hash(n + 700) + age * (0.75 + hash(n + 701) * 0.5));
+    const ang = hash(n + 702) * TAU + q * 1.6;
+    const far = lerp(r, 6, q * q);
+    const side = 1 + hash(n + 703) * 1.5;
+    g.globalAlpha = alpha * Math.min(1, q * 4) * Math.min(1, (1 - q) * 6);
+    g.fillStyle = TONES[n % TONES.length];
+    g.fillRect(x + Math.cos(ang) * far - side / 2, floor + Math.sin(ang) * far * 0.36 - q ** 3 * 6 - side / 2, side, side);
+  }
+  g.globalAlpha = 1;
+}
+// and on up inside it to the hand: swells of paler and darker sand climbing the arm one after another
+const rising = (x0, y0, x1, y1, size, age) => (c) => {
+  for (let n = 0; n < 10; n++) {
+    const q = frac(n / 10 + age * 0.8);
+    cloud(c, lerp(x0, x1, q) + Math.sin(n * 2.4) * 4.5 * size, lerp(y0, y1, q), (5.5 - 2 * q) * size, 4.6 * size, n % 2 ? SAND.deep : SAND.pale, (n % 2 ? 0.2 : 0.5) * Math.sin(q * Math.PI));
+  }
+};
 
 // lay the hand down with its palm at (x, y)
 function hand(g, x, y, size, turn, face, curl, part, more) {
@@ -579,9 +657,52 @@ function spill(g, x, y, floor, wide, age, alpha) {
 
 // Lay shapes down on a spare canvas, colour everything that is there in one go, and put the result on the field (which
 // also lets the whole of it fade as one). rect: the stretch of field it can cover. paint: lays the shapes down.
-// colour: a fill for them
+// colour: a fill for them. round: how far in from its edges to round it off (lit along one side, shaded along the other,
+// both fading away inwards, so that it stands up solid with no line anywhere). flow: what else to lay on it
 let spare = null;
-function oneSand(g, rect, alpha, paint, colour, over) {
+let soft = null; // (a blurred copy of the shapes, made by shrinking them)
+let rim = null;
+let BLUR = 3;
+function room(c, wide, high) {
+  const canvas = c || document.createElement('canvas');
+  if (canvas.width < wide || canvas.height < high) {
+    canvas.width = Math.max(canvas.width, wide);
+    canvas.height = Math.max(canvas.height, high);
+  }
+  return canvas;
+}
+function blurred(wide, high) {
+  const w = Math.ceil(wide / BLUR);
+  const h = Math.ceil(high / BLUR);
+  soft = room(soft, w + 2, h + 2);
+  const s = soft.getContext('2d');
+  s.globalCompositeOperation = 'source-over';
+  s.clearRect(0, 0, w + 2, h + 2);
+  s.drawImage(spare, 0, 0, wide, high, 0, 0, wide / BLUR, high / BLUR);
+  return s;
+}
+// what is left of the shapes when a blurred copy of them, moved a little over, is taken away: a soft rim down one side
+function relief(c, wide, high, off) {
+  BLUR = Math.max(2, Math.round(off * 1.3));
+  blurred(wide, high);
+  rim = room(rim, wide, high);
+  const r = rim.getContext('2d');
+  for (const [rgb, way, a] of [[SAND.pale, 1, 0.75], [SAND.deep, -1, 0.55]]) {
+    r.globalCompositeOperation = 'source-over';
+    r.clearRect(0, 0, wide, high);
+    r.fillStyle = tone(rgb);
+    r.fillRect(0, 0, wide, high);
+    r.globalCompositeOperation = 'destination-out';
+    for (let n = 0; n < 2; n++) r.drawImage(soft, 0, 0, wide / BLUR, high / BLUR, way * off, way * off, wide, high);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = a;
+    c.drawImage(rim, 0, 0, wide, high, 0, 0, wide, high);
+    c.restore();
+  }
+}
+function oneSand(g, rect, alpha, paint, colour, over, round, flow) {
   if (alpha <= 0) return;
   const m = g.getTransform();
   // (sand is soft: it need not be painted as finely as the screen, which saves a lot of work)
@@ -614,6 +735,11 @@ function oneSand(g, rect, alpha, paint, colour, over) {
     c.fillStyle = over(c);
     c.fillRect(rect.x, rect.y, rect.w, rect.h);
   }
+  if (flow) {
+    c.globalCompositeOperation = 'source-atop';
+    flow(c);
+  }
+  if (round) relief(c, wide, high, Math.max(1, Math.round(round * a)));
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = alpha;
@@ -659,8 +785,11 @@ export function drawArmPools(g, world) {
   if (!world.gzHands) return;
   for (const h of world.gzHands) {
     const [from, till] = h.kind === 'smack' ? [LIE, CRUMBLE] : h.kind === 'fling' ? [SLAM + 0.22, SLAM + 0.67] : [DOWN + 0.16, GONE];
-    const grown = smooth(clamp(h.age / 0.2)) * (1 - clamp((h.age - from) / (till - from)));
-    if (grown > 0.02) paintPit(g, footOf(h), h.y + FEET + 1, 16 * h.size * (0.55 + 0.45 * grown), 0, h.age, grown, 0.8);
+    // (it fades exactly as the hand does, so that the two go together)
+    const gone = clamp((h.age - from) / (till - from));
+    const grown = smooth(clamp(h.age / 0.2));
+    const there = grown * (1 - gone * gone);
+    if (there > 0.02) paintPit(g, footOf(h), h.y + FEET + 1, 17 * h.size * (0.55 + 0.45 * grown), 0, h.age, there, 0.8);
   }
 }
 
@@ -732,24 +861,33 @@ function drawHand(g, h, front) {
   const slim = h.held ? 1 - 0.42 * clamp((curl - 0.3) / 0.7) : 1; // (the palm draws in behind them, so the fingers stand out)
   const box = about(x, y, 34 * big, footX, floor);
   const colour = lit(x, big);
-  const sandy = grit(false, x, y - age * 7); // (its grain creeping up through it)
-  // behind all of it: a soft haze, and a ragged edge of loose grains
+  const sandy = grit(false, x, y - age * 22); // (its grain streaming up through it)
+  const up2 = rising(footX, floor + 2, wx, wy, size, age);
+  const flow = (part) => (c) => {
+    up2(c);
+    if (part !== 'front') contours(c, x, y, big, turn, face * slim, 1 - clamp(curl * 2));
+  };
+  // behind all of it: its shadow, the pool sliding in to it, a soft haze, and a ragged edge of loose grains
   const behind = () => {
+    feed(g, footX, floor + 2, 27 * size, age, fade);
     for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, 'all', more, true), fringe);
     oneSand(g, box, fade, (c) => whole(c, 'all', 2, true), grit(true, x, y - age * 12));
   };
   if (h.heavy) {
     behind();
-    oneSand(g, box, fade, (c) => whole(c, 'all', 0, true), colour, sandy);
+    oneSand(g, box, fade, (c) => whole(c, 'all', 0, true), colour, sandy, 2.6, flow('all'));
   } else if (!front) {
     behind();
-    oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour, sandy);
-  } else if (h.held) oneSand(g, box, fade, (c) => wrap(c, h.o, turn, face, clamp((curl - 0.3) / 0.7), 1 + 0.1 * pinch), colour, sandy);
-  else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour, sandy);
+    oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour, sandy, 2.6, flow('back'));
+  } else if (h.held) {
+    const o = h.o;
+    const about2 = { x: o.x - 30, y: o.y - (o.lift || 0) - 30, w: 60, h: 66 };
+    for (const one of grip(o, turn, face, clamp((curl - 0.3) / 0.7), 1 + 0.1 * pinch)) oneSand(g, about2, fade, one, lit(o.x, 1.1), sandy, 1.15);
+  } else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour, sandy, 1.8);
   if (front) spill(g, x, y + 4 * big, floor + 2, 22 * big, age, fade);
   if (!front || h.heavy) {
-    cloud(g, footX, floor + 2, 22, 8, SAND.body, 0.95);
-    cloud(g, footX, floor + 1, 14, 5, SAND.light, 0.9);
+    cloud(g, footX, floor + 3, 33, 10, SAND.body, 0.95 * fade);
+    cloud(g, footX, floor + 2, 14, 5, SAND.light, 0.6 * fade);
   }
   if (front) slamRing(g, h);
 }
@@ -767,7 +905,7 @@ function drawSmack(g, h) {
   if (gone < 1) {
     cloud(g, footX, floor, 30, 10, SAND.deep, 0.42 * clamp(age / 0.08) * (1 - gone));
     // its shadow, gathering where it is going to land
-    cloud(g, h.x, floor, 22 + 22 * clamp(age / REAR), 8 + 7 * clamp(age / REAR), SAND.shade, 0.4 * clamp(age / REAR) * (1 - down));
+    cloud(g, h.x, floor, 22 + 22 * clamp(age / REAR), 8 + 7 * clamp(age / REAR), SAND.deep, 0.5 * clamp(age / REAR) * (1 - down));
   }
   if (up > 0 && gone < 1) {
     const rear = smooth(clamp((age - RISE) / (REAR - RISE)));
@@ -776,8 +914,10 @@ function drawSmack(g, h) {
     const wx = h.x - face * (27 + 8 * rear * (1 - down));
     const wy = floor - high;
     const angle = lerp(0.1 - 0.55 * rear, 1.57, down);
-    const size = h.size * (0.55 + 0.45 * up) * (1 - gone * 0.25);
-    const curl = -0.12 - 0.18 * rear * (1 - down);
+    // (it looms as it swings over, coming out of the picture at whoever is watching)
+    const loom = 1 + 0.24 * Math.sin(Math.PI * clamp((age - REAR) / (SMASH - REAR)));
+    const size = h.size * (0.55 + 0.45 * up) * (1 - gone * 0.25) * loom;
+    const curl =-0.12 - 0.18 * rear * (1 - down);
     const flat = lerp(1, 0.55, down); // (lying flat on the ground)
     const whole = (c, more) => {
       arm(c, footX, floor + 2, wx + face * Math.sin(angle) * 4 * size, wy - Math.cos(angle) * 4 * size * flat, size, more);
@@ -793,12 +933,23 @@ function drawSmack(g, h) {
     const box = about(wx, wy, 48 * size, footX, floor);
     const fade = 1 - gone * gone;
     const mid = wx + face * 20 * down;
-    for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, more), fringe);
+    feed(g, footX, floor + 2, 29 * size, age, fade);
+    for (const[more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, more), fringe);
     oneSand(g, box, fade, (c) => whole(c, 2), grit(true, wx, wy - age * 12));
-    oneSand(g, box, fade, (c) => whole(c, 0), lit(mid, size), grit(false, wx, wy - age * 7));
+    // the palm's hollow and pads, then the whole of it rounded off
+    const up2 = rising(footX, floor + 2, wx, wy, size, age);
+    oneSand(g, box, fade, (c) => whole(c, 0), lit(mid, size), grit(false, wx, wy - age * 22), 3, (c) => {
+      up2(c);
+      c.save();
+      c.translate(wx, wy);
+      c.scale(1, flat);
+      c.rotate(face * angle);
+      contours(c, 0, -13 * size, size, 0, face, 1);
+      c.restore();
+    });
     spill(g, mid, wy, floor + 2, 30 * size, age, fade * (1 - down));
-    cloud(g, footX, floor + 2, 28, 10, SAND.body, 0.95 * fade);
-    cloud(g, footX, floor + 1, 18, 6, SAND.light, 0.9 * fade);
+    cloud(g, footX, floor + 3, 36, 11, SAND.body, 0.95 * fade);
+    cloud(g, footX, floor + 2, 18, 6, SAND.light, 0.6 * fade);
   }
   slamRing(g, h);
 }
