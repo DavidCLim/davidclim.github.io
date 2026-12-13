@@ -735,7 +735,7 @@ export const MAGICIAN = {
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
   // (clear: with no enemy this near, the fight is won and he runs back to his clone)
   // (wave: the wand-waving before he is gone)
-  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.75, time: 3.4, speed: 112, clear: 240 },
+  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.45, time: 3.4, speed: 112, clear: 420 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {
@@ -872,7 +872,7 @@ export const MECHAZORD = {
   // width: half its width at his jaws, growing by `widen` as the fire swells; speed: how fast the fire rushes out; sweep:
   // how fast he can swing it once firing (radians a second). reach: how far it goes. range: how near someone must be for
   // him to start it
-  beam: { every: 4, chance: 0.14, cooldown: [24, 34], range: 340, reach: 340, width: 8, widen: 20, speed: 1100, dps: 200, charge: 1.15, fire: 1.35, sweep: 0.4 },
+  beam: { every: 4, chance: 0.14, cooldown: [24, 34], range: 340, reach: 340, width: 5.5, widen: 10, speed: 1100, dps: 200, charge: 1.15, fire: 1.35, sweep: 0.4 },
   // his third attack: a sweep of the tail along the ground. It does no damage; whoever it catches is flipped off their
   // feet and lies stunned. first: seconds before he can; cooldown: between sweeps; reach: how far the tail gets;
   // time: how long the sweep takes

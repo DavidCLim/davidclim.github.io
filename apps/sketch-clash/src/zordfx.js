@@ -1,10 +1,10 @@
 // MechaZaur's own part of the world: his missiles, and the effects that go with him (the shockwave as he lets loose, the
 // embers and heat rings in his breath, the ground it leaves burning, the great blast when he goes). Only the missiles
 // hurt anyone; the rest is for show.
-import { TAU, K, FEET } from './config.js?v=496';
-import { WATER } from './terrain.js?v=496';
-import { shieldCross, shieldHit } from './shield.js?v=496';
-import { swipeTurn, SWIPE_BACK } from './zordlimbs.js?v=496';
+import { TAU, K, FEET } from './config.js?v=497';
+import { WATER } from './terrain.js?v=497';
+import { shieldCross, shieldHit } from './shield.js?v=497';
+import { swipeTurn, SWIPE_BACK } from './zordlimbs.js?v=497';
 
 const TEAL = '70, 245, 200';
 const GOLD = '255, 196, 80';
@@ -95,7 +95,7 @@ function beamMouth(u) {
   return { x: u.x + u.facing * 54 * K, y: u.y + 1 * K - (u.alt || 0) * u.def.hoverH };
 }
 
-const BEAM_GAP = 6.5; // how far apart its puffs are
+const BEAM_GAP = 4.2; // how far apart its puffs are
 // it gets steadily bigger nearly the whole way
 const swellOver = (reach) => reach * 0.9;
 
@@ -121,9 +121,9 @@ function pourBeam(world, u, dt) {
       // then come out spaced along the stream, not in one lump)
       age: b.pourT - dt,
       life: (b.reach + 18) / v,
-      size: 4.4,
-      full: 22 + Math.random() * 6,
-      lat: (Math.random() - 0.5) * 38,
+      size: 2.6,
+      full: 11 + Math.random() * 3,
+      lat: (Math.random() - 0.5) * 17,
       phase: Math.random() * TAU,
       dark: Math.random() < 0.32,
     });
