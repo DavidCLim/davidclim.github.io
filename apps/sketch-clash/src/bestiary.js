@@ -6,7 +6,7 @@ export const BESTIARY = {
   flamethrower: { text: 'Sprays a short cone of fire that sets enemies alight and keeps burning them. Deadly up close, helpless from far away.', damage: '30 a second, plus burning' },
   sniper: { text: 'Drops to the ground to line up a long, slow shot that pierces through two enemies. Up close he fires from the hip instead.', damage: '50 a shot, pierces 2' },
   grenadier: { text: 'Lobs grenades that explode in a wide blast, hurting everything bunched together. Cannot hit anyone right in front of him.', damage: '52 in a blast' },
-  archer: { text: 'Draws his bow slowly and shoots from a long way off, staying well back from the fight.', damage: '45 an arrow' },
+  archer: { text: 'Draws his bow and shoots from a long way off, staying well back from the fight.', damage: '45 an arrow' },
   cowboy: { text: 'Slow on his feet and tougher than a Soldier, and his rifle hits a lot harder.', damage: '58 a shot' },
   ninja: { text: 'Dashes in with a katana and slashes again and again, circling from side to side. The fastest of all the units.', damage: '12 a slash, very quick', range: 'Melee' },
   trooper: { text: 'A walking suit of armour that fires its rifle in bursts of three. Slower but far tougher than a Soldier, and it explodes when it falls.', damage: '16 a bullet, three at a time' },
