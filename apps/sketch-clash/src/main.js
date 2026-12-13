@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=500';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=500';
-import { buildCreatureArt } from './creatures.js?v=500';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=500';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=500';
-import { drawWellUnit } from './gravity.js?v=500';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=500';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=500';
-import { WaterLayer } from './water.js?v=500';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=500';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=500';
-import { Sfx } from './sfx.js?v=500';
-import { World } from './world.js?v=500';
-import { TREE_BURN } from './fire.js?v=500';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=500';
-import { buildUnitArt, drawDrop } from './art_units.js?v=500';
-import { drawGibbonHatWorn } from './gibbon.js?v=500';
-import { drawGatorHatWorn } from './gator.js?v=500';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=500';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=500';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=500';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=500';
+import { BESTIARY } from './bestiary.js?v=501';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=501';
+import { buildCreatureArt } from './creatures.js?v=501';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=501';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=501';
+import { drawWellUnit } from './gravity.js?v=501';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=501';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=501';
+import { WaterLayer } from './water.js?v=501';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=501';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=501';
+import { Sfx } from './sfx.js?v=501';
+import { World } from './world.js?v=501';
+import { TREE_BURN } from './fire.js?v=501';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=501';
+import { buildUnitArt, drawDrop } from './art_units.js?v=501';
+import { drawGibbonHatWorn } from './gibbon.js?v=501';
+import { drawGatorHatWorn } from './gator.js?v=501';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=501';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=501';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=501';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=501';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1095,7 +1095,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=500`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=501`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');

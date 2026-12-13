@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=500';
-import { WALL, WATER } from './terrain.js?v=500';
+import { TAU, FEET } from './config.js?v=501';
+import { WALL, WATER } from './terrain.js?v=501';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -130,7 +130,7 @@ export function stepBubbleWitch(world, u, dt) {
     }
     if (u.castFire && u.castT <= 0) {
       u.castFire = false;
-      if (blow(world, u)) u.castFlash = 0.24;
+      if (blow(world, u)) u.castFlash = u.spell === 'pin' ? 0.36 : 0.24;
       u.cdT = rand(d.cooldownMin, d.cooldownMax);
     }
   } else {
@@ -392,11 +392,13 @@ function nextMark(world, b, from, reach) {
 
 function flick(world, u) {
   const m = u.def.pin;
-  const [x, y] = wandTip(u);
+  const x = u.x + u.facing * 14.6;
+  const y = u.y - 1;
   const b = { x, y, vx: u.facing * m.speed, vy: 0, o: null, side: u.side, owner: u, r: m.r, hits: 0, age: 0, since: 9, trail: [], done: new Set() };
   b.o = u.mark && loose(u.mark) ? u.mark : nextMark(world, b, null, u.def.range + 30);
   if (!b.o) return false;
   world.pinballs.push(b);
+  world.soapPops.push({ x, y, r: 9, age: 0, life: 0.28, seed: Math.random() * TAU });
   if (world.sfx) world.sfx('blow', u.x);
   return true;
 }
