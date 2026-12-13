@@ -642,6 +642,13 @@ export const DECKHAND = {
   egg: true, noDrop: true, pivot: { x: 4 * K, y: 12 * K },
 };
 
+// Mr Moneyman: a secret (see SECRETS_TAB), let out of a safe (safe.js). He flicks gold coins, three at a time.
+export const MONEYMAN = {
+  kind: 'rifle', hp: 600, ...BODY, speed: 44, sight: 400, range: 270, holdDist: 170, kite: 70,
+  burst: 3, burstGap: 0.09, cooldownMin: 0.8, cooldownMax: 1.2, damage: 22, bulletSpeed: 430, spread: 0.07, coin: true,
+  pivot: { x: 13 * K, y: 9 * K }, muzzleLen: 8 * K,
+};
+
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
 // his tune sets a crowd of them dancing, so that they can't attack.
 export const BARD = {
@@ -992,6 +999,7 @@ export const SPECIES = {
   vampire: { id: 'vampire', label: 'Vampire', def: VAMPIRE },
   kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
   saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
+  moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
   gibbondore: { id: 'gibbondore', label: 'Gibbondore The Great', def: GIBBONDORE },
@@ -1028,6 +1036,7 @@ export const SALT_CODE = 'salty-sea-9';
 const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
+  moneyman: { key: 'sketch-clash-moneyman', code: null, param: null, found: false }, // (won only by opening his safe)
 };
 // Captain Saltbeard is switched off (his code, art and attacks are all kept, in saltbeard.js and art_salt.js): set this to
 // true to bring him back as a secret.
@@ -1099,7 +1108,7 @@ export function secretOfCode(code) {
       // (nor there)
     }
     // opened from a link made by someone who has it
-    if (q && q.get(m.param) === m.code) {
+    if (q && m.code && q.get(m.param) === m.code) {
       found = true;
       q.delete(m.param);
       linked = true;
@@ -1121,4 +1130,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', ...TABS[3].items.filter((id) => id !== 'kingdracula' && id !== 'saltbeard'), 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', 'moneyman', ...TABS[3].items.filter((id) => !['kingdracula', 'saltbeard', 'moneyman'].includes(id)), 'barrel', 'tree', 'tower'];

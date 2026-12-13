@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=478';
-import { makeLayer, rr, OUT } from './sprites.js?v=478';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=478';
-import { drawOrb } from './gravity.js?v=478';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=478';
+import { TAU, K } from './config.js?v=479';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=479';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=479';
+import { drawOrb } from './gravity.js?v=479';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=479';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2011,7 +2011,163 @@ export function drawVampHairWorn(g) {
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
+// Mr Moneyman: a gold egg in a navy suit, a gold tie, round gold spectacles and a bowler hat (the hat is its own layer, so
+// that he can raise it), with a sack of money in his fist
+function drawMoneyBody(g, look) {
+  eggBody(g, '#ffdc66', '#d99c1e');
+  g.fillStyle = '#ffeea8';
+  g.beginPath();
+  g.ellipse(-10.7, -5.4, 2.6, 2.3, 0, 0, TAU);
+  g.fill();
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = '#232c4a';
+  g.beginPath();
+  g.moveTo(-24, 7);
+  g.quadraticCurveTo(0, 12, 24, 7);
+  g.lineTo(24, 26);
+  g.lineTo(-24, 26);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  // pinstripes
+  g.strokeStyle = '#46558a';
+  g.lineWidth = 0.9;
+  for (const x of [-15, -9, -3, 17]) {
+    g.beginPath();
+    g.moveTo(x, 11);
+    g.lineTo(x * 0.92, 25);
+    g.stroke();
+  }
+  // the shirt front, and the tie
+  g.fillStyle = '#fbfbf6';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(-2, 9.6);
+  g.lineTo(6.5, 22);
+  g.lineTo(15, 9.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffcb2e';
+  g.beginPath();
+  g.moveTo(4.4, 10.2);
+  g.lineTo(8.6, 10.2);
+  g.lineTo(9.8, 17.6);
+  g.lineTo(6.5, 20.6);
+  g.lineTo(3.2, 17.6);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.restore();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.stroke();
+  drawSniperEyes(g, [-1.5, 14.2], look, false);
+  // round gold spectacles
+  for (const [w, c] of [[2.9, OUT], [1.3, '#ffc93a']]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    for (const x of [-1.5, 14.2]) {
+      g.beginPath();
+      g.arc(x, -4.8, 7.1, 0, TAU);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(5.6, -5.4);
+    g.quadraticCurveTo(6.35, -7, 7.1, -5.4);
+    g.stroke();
+  }
+  // a pleased little smile
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(7, 2.2, 4.2, Math.PI * 0.22, Math.PI * 0.78);
+  g.stroke();
+}
+
+// Origin: the middle of the brim
+function drawBowler(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.7;
+  g.fillStyle = '#2b2836';
+  g.beginPath();
+  g.moveTo(-14, 0);
+  g.bezierCurveTo(-15, -20, 15, -20, 14, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffc93a';
+  g.beginPath();
+  g.moveTo(-14, -5.4);
+  g.quadraticCurveTo(0, -3.4, 14, -5.4);
+  g.lineTo(14, -0.8);
+  g.quadraticCurveTo(0, 1.2, -14, -0.8);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#2b2836';
+  g.beginPath();
+  g.ellipse(0, 0.6, 21, 3.6, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.moveTo(-9.6, -8);
+  g.quadraticCurveTo(-7.6, -13, -2.6, -14);
+  g.stroke();
+}
+
+// Origin: where his fist has it, by the neck
+function drawMoneySack(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = '#cfa662';
+  g.beginPath();
+  g.moveTo(-3.4, 0);
+  g.bezierCurveTo(-15, 6, -13, 21, 0, 21);
+  g.bezierCurveTo(13, 21, 15, 6, 3.4, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-3, 0);
+  g.lineTo(-5.6, -5.6);
+  g.quadraticCurveTo(0, -3, 5.6, -5.6);
+  g.lineTo(3, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  rr(g, -4.6, -1.4, 9.2, 3, 1.4);
+  g.fillStyle = '#7a5a2a';
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#23703a';
+  g.font = 'bold 12px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('$', 0, 11.6);
+}
+
 export const EGG_DROPS = {
+  moneyman(g) {
+    // his bowler
+    g.scale(0.6, 0.6);
+    g.translate(0, 6);
+    drawBowler(g);
+  },
   saltbeard: saltDrop,
   deckhand: deckDrop,
   kingdracula(g) {
@@ -2115,6 +2271,7 @@ const GHOSTS = {
   kingdracula: ['#f3effc', '#d4cbec', () => {}],
   saltbeard: ['#d8ffc8', '#8fe58a', () => {}],
   deckhand: ['#d8ffc8', '#8fe58a', () => {}],
+  moneyman: ['#fff6da', '#f2df9e', () => {}],
   necromancer: ['#ece8f4', '#c8bfd9', (g) => {
     g.fillStyle = '#c3b8d8';
     g.strokeStyle = '#a094ba';
@@ -2221,6 +2378,14 @@ export function buildEggArt() {
       feet: feetSet('#2fa04a'),
       ...eggSet(drawDeckBody),
       sword: makeLayer(-6, -24, 6, 8, drawDeckSword),
+    },
+    moneyman: {
+      feet: feetSet('#1a2038'),
+      torso: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
+      torsoAngry: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
+      torsoSide: [1, 0, -1].map((look) => makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, look))),
+      hat: makeLayer(-24, -20, 24, 8, drawBowler),
+      sack: makeLayer(-16, -8, 16, 24, drawMoneySack),
     },
     druid: {
       feet: feetSet('#2c170a'),

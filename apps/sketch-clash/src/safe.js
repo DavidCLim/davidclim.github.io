@@ -1,0 +1,583 @@
+// The safe: how Mr Moneyman is found. Once in a while a big iron safe is standing on the field, knocking from the inside.
+// Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
+// then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
+// field takes it too. Nothing says any of this: it is found out by watching what the safe does.
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=479';
+import { WATER, WALL } from './terrain.js?v=479';
+import { drawLayer } from './sprites.js?v=479';
+
+// seconds: before the first one, how long one stands there, and between one and the next
+const FIRST = [45, 90];
+const STAY = 90;
+const CRACKED_STAY = 90;
+const GAP = [90, 180];
+// fire: seconds of flame to glow fully, seconds to cool again, and how hot water has to find it to crack it
+const HEAT_UP = 1.6;
+const COOL = 25;
+const HOT = 0.55;
+// the units that will have a go at it when there is nobody else about (the plain sorts of attack), and how near they must be
+const CURIOUS = new Set(['rifle', 'sniper', 'flame', 'melee', 'grenade', 'archer']);
+const NOTICE = 190;
+const WALK = 42;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+export function initSafe(world) {
+  world.safe = null;
+  world.safeWait = rand(...FIRST);
+  world.safeOff = false; // (no safe in a multiplayer group)
+  world.money = null; // Mr Moneyman, between the door coming off and his leaving
+  world.coins = [];
+  world.safeDoor = null;
+}
+
+// it goes, to come back another time
+function vanish(world, puff) {
+  const s = world.safe;
+  if (!s) return;
+  s.dead = true;
+  world.safe = null;
+  world.safeWait = rand(...GAP);
+  if (!puff) return;
+  for (let i = 0; i < 9; i++) {
+    world.puffs.push({ x: s.x + rand(-14, 14), y: s.by - rand(0, 26), vx: rand(-14, 14), vy: rand(-22, -6), age: 0, life: rand(0.6, 1.1), size: rand(5, 10), white: true });
+  }
+}
+
+// Clear All takes the safe (and whatever came out of it)
+export function resetSafe(world) {
+  vanish(world, false);
+  if (world.money) finish(world);
+  world.coins = [];
+  world.safeDoor = null;
+}
+
+function finish(world) {
+  const m = world.money;
+  world.money = null;
+  if (m.friend) m.friend.shake = 0;
+  if (world.onSafeDone) world.onSafeDone();
+}
+
+const wet = (world, s) => [-9, 0, 9].some((dx) => world.terrain.at(s.x + dx, s.by - 2) & WATER);
+
+function appear(world) {
+  const T = world.terrain;
+  for (let tries = 0; tries < 30; tries++) {
+    const x = rand(world.w * 0.16, world.w * 0.84);
+    const by = rand(Math.max(90, world.h * 0.28), world.h * 0.68);
+    const taken = [-16, 0, 16].some((dx) => [-24, -8, 4].some((dy) => T.at(x + dx, by + dy) & (WATER | WALL)));
+    if (taken || world.props.some((p) => !p.dead && Math.hypot(p.x - x, p.y - by) < 46)) continue;
+    // (it stands in for a unit as something to attack: x, y and def.radius are what an attack looks at)
+    world.safe = { isSafe: true, dead: false, side: -1, x, by, y: by - FEET - 4, alt: 0, def: { radius: 30, sep: 20 }, age: 0, t: 0, heat: 0, cracked: false, wob: 0, knockT: 0, knock: rand(1, 2.5), clink: 0, hiss: 0 };
+    for (let i = 0; i < 7; i++) {
+      world.puffs.push({ x: x + rand(-14, 14), y: by - rand(0, 10), vx: rand(-18, 18), vy: rand(-8, -2), age: 0, life: rand(0.5, 0.9), size: rand(3, 6), dust: true });
+    }
+    if (world.sfx) world.sfx('slam', x);
+    return;
+  }
+  world.safeWait = 20; // (no room for it just now)
+}
+
+// who has a go at it, with nobody else in sight
+export function safeTarget(world, u) {
+  const s = world.safe;
+  if (!s || !CURIOUS.has(u.def.kind) || u.def.mega || u.def.bigFire) return null;
+  return Math.hypot(s.x - u.x, s.y - u.y) < NOTICE ? s : null;
+}
+
+// a blow of any sort: it rings, and that is all
+export function safeHit(world, x, y) {
+  const s = world.safe;
+  if (!s) return;
+  s.wob = Math.max(s.wob, 0.16);
+  if (s.clink > 0) return;
+  s.clink = 0.09;
+  for (let i = 0; i < 4; i++) {
+    const a = Math.random() * TAU;
+    const sp = rand(40, 100);
+    world.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.18, 0.32), max: 0.35 });
+  }
+  if (world.sfx) world.sfx('clink', x);
+}
+
+// a shot flying at (x, y): stopped by it?
+export function safeShot(world, x, y) {
+  const s = world.safe;
+  if (!s || Math.abs(x - s.x) > 14 || y < s.by - 32 || y > s.by + 1) return false;
+  safeHit(world, x, y);
+  return true;
+}
+
+// a flamethrower's jet from m at angle ang: does it lick the safe?
+export function safeFlame(world, m, ang, range, cone, dt) {
+  const s = world.safe;
+  if (!s) return;
+  const dx = s.x - m.x;
+  const dy = s.by - 15 - m.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > range + 14) return;
+  const da = Math.atan2(Math.sin(Math.atan2(dy, dx) - ang), Math.cos(Math.atan2(dy, dx) - ang));
+  if (dist > 16 && Math.abs(da) > cone + 14 / dist) return;
+  if (wet(world, s)) return; // (water keeps it cool)
+  s.heat = Math.min(1, s.heat + dt / HEAT_UP + dt / COOL);
+}
+
+// an explosion
+export function safeBlast(world, x, y, r) {
+  const s = world.safe;
+  if (!s || Math.hypot(x - s.x, y - (s.by - 14)) > r + 16) return;
+  if (!s.cracked) {
+    s.wob = 0.45;
+    return;
+  }
+  open(world);
+}
+
+function open(world) {
+  const s = world.safe;
+  s.dead = true;
+  world.safe = null;
+  unlockSecret('moneyman');
+  if (world.onSafeOpen) world.onSafeOpen();
+  if (world.sfx) world.sfx('smash', s.x);
+  world.safeDoor = { x: s.x, y: s.by + 8, z: 22, vx: rand(50, 90) * (Math.random() < 0.5 ? -1 : 1), vz: 210, rot: 0, spin: rand(7, 10), age: 0 };
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * TAU;
+    const sp = rand(15, 115);
+    world.coins.push({ x: s.x + rand(-6, 6), y: s.by + rand(-4, 4), z: rand(10, 22), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(90, 260), spin: Math.random() * 6, age: 0 });
+  }
+  world.money = { phase: 'climb', t: 0, sx: s.x, sy: s.by, shell: 0, x: s.x, y: s.by - FEET, facing: 1, anim: 0, moving: false, friend: null };
+}
+
+// someone to shake hands with: the nearest on his feet
+function nearest(world, x, y) {
+  let best = null;
+  let bd = 320;
+  for (const u of world.units) {
+    if (u.dead || u.buried || u.alt > 0.3 || u.def.flying || u.def.creature || u.def.kind === 'beast' || u.inWater || u.slip > 0 || u.perch || u.bubble) continue;
+    const d = Math.hypot(u.x - x, u.y - y);
+    if (d < bd) {
+      bd = d;
+      best = u;
+    }
+  }
+  return best;
+}
+
+function next(m, phase) {
+  m.phase = phase;
+  m.t = 0;
+  m.moving = false;
+}
+
+// he climbs out, dusts himself off, goes and shakes someone's hand, raises his hat and is gone
+function stepMoney(world, dt) {
+  const m = world.money;
+  m.t += dt;
+  m.shell += dt;
+  m.moving = false;
+  const front = m.sy + 9 - FEET;
+  if (m.phase === 'climb') {
+    const q = Math.min(1, m.t / 0.9);
+    m.y = m.sy - FEET - 8 + (front - (m.sy - FEET - 8)) * q;
+    if (m.t >= 1.1) next(m, 'dust');
+  } else if (m.phase === 'dust') {
+    if (Math.floor(m.t / 0.28) !== Math.floor((m.t - dt) / 0.28) && m.t < 1.2) {
+      const side = Math.floor(m.t / 0.28) % 2 ? 1 : -1;
+      world.puffs.push({ x: m.x + side * 6, y: m.y + 3, vx: side * 14, vy: -5, age: 0, life: 0.55, size: 2.4, dust: true });
+    }
+    if (m.t >= 1.4) {
+      m.friend = nearest(world, m.x, m.y);
+      next(m, m.friend ? 'walk' : 'tip');
+    }
+  } else if (m.phase === 'walk') {
+    const f = m.friend;
+    if (!f || f.dead) {
+      next(m, 'tip');
+      return;
+    }
+    const side = m.x < f.x ? -1 : 1;
+    const dx = f.x + side * 15 - m.x;
+    const dy = f.y - m.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 2 || m.t > 6) {
+      if (dist < 24) {
+        next(m, 'shake');
+        m.facing = f.x > m.x ? 1 : -1;
+      } else next(m, 'tip');
+      return;
+    }
+    const step = Math.min(dist, WALK * dt);
+    m.x += (dx / dist) * step;
+    m.y += (dy / dist) * step;
+    if (Math.abs(dx) > 1) m.facing = dx > 0 ? 1 : -1;
+    m.moving = true;
+    m.anim += dt * 7.3;
+    if (dist < 34) f.shake = 0.2; // (he holds still to be greeted)
+  } else if (m.phase === 'shake') {
+    const f = m.friend;
+    if (!f || f.dead) {
+      next(m, 'tip');
+      return;
+    }
+    f.shake = 0.2;
+    f.facing = m.x > f.x ? 1 : -1;
+    if (m.t >= 1.6) next(m, 'tip');
+  } else if (m.phase === 'tip') {
+    if (m.t >= 1.1) {
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * TAU;
+        const sp = rand(10, 60);
+        world.coins.push({ x: m.x, y: m.y + FEET, z: rand(6, 18), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(90, 190), spin: Math.random() * 6, age: 2 });
+      }
+      for (let i = 0; i < 6; i++) {
+        world.puffs.push({ x: m.x + rand(-6, 6), y: m.y + rand(-6, 6), vx: rand(-12, 12), vy: rand(-18, -4), age: 0, life: rand(0.5, 0.9), size: rand(4, 8), white: true });
+      }
+      if (world.sfx) world.sfx('pop', m.x);
+      finish(world);
+    }
+  }
+}
+
+export function stepSafe(world, dt) {
+  // the coins and the door, wherever they are
+  for (const c of world.coins) {
+    c.age += dt;
+    if (c.z <= 0) continue;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.vz -= 520 * dt;
+    c.z = Math.max(0, c.z + c.vz * dt);
+    c.spin += dt * 11;
+  }
+  if (world.coins.some((c) => c.age > 7)) world.coins = world.coins.filter((c) => c.age <= 7);
+  const d = world.safeDoor;
+  if (d) {
+    d.age += dt;
+    if (d.z > 0) {
+      d.x += d.vx * dt;
+      d.vz -= 520 * dt;
+      d.z = Math.max(0, d.z + d.vz * dt);
+      d.rot += d.spin * dt;
+      if (d.z === 0) d.rot = Math.PI / 2;
+    }
+    if (d.age > 7) world.safeDoor = null;
+  }
+  if (world.money) stepMoney(world, dt);
+
+  const s = world.safe;
+  if (!s) {
+    if (world.safeOff || world.money || secretFound('moneyman')) return;
+    world.safeWait -= dt;
+    if (world.safeWait <= 0) appear(world);
+    return;
+  }
+  if (world.safeOff) {
+    vanish(world, false);
+    return;
+  }
+  s.age += dt;
+  s.t += dt;
+  s.wob = Math.max(0, s.wob - dt);
+  s.clink = Math.max(0, s.clink - dt);
+  s.knockT = Math.max(0, s.knockT - dt);
+  // somebody in there
+  s.knock -= dt;
+  if (s.knock <= 0) {
+    s.knock = rand(3.5, 7);
+    s.knockT = 0.6;
+    s.wob = Math.max(s.wob, 0.35);
+    if (world.sfx) world.sfx('knock', s.x);
+  }
+  if (wet(world, s)) {
+    if (s.heat > 0.05) {
+      s.hiss -= dt;
+      if (s.hiss <= 0) {
+        s.hiss = 0.09;
+        world.puffs.push({ x: s.x + rand(-15, 15), y: s.by - rand(0, 14), vx: rand(-8, 8), vy: rand(-30, -14), age: 0, life: rand(0.5, 0.9), size: rand(3, 7), white: true });
+      }
+    }
+    if (s.heat >= HOT && !s.cracked) {
+      s.cracked = true;
+      s.age = STAY - CRACKED_STAY;
+      s.wob = 0.45;
+      if (world.sfx) {
+        world.sfx('smash', s.x);
+        world.sfx('flame', s.x);
+      }
+    }
+    s.heat = Math.max(0, s.heat - dt * 0.45);
+  } else s.heat = Math.max(0, s.heat - dt / COOL);
+  // nobody walks through it
+  for (const u of world.units) {
+    if (u.dead || u.buried || u.def.flying || u.alt > 0.5) continue;
+    const dx = (u.x - s.x) / 18;
+    const dy = (u.y + FEET - (s.by - 5)) / 11;
+    const q = Math.hypot(dx, dy);
+    if (q >= 1) continue;
+    const nx = q > 0.001 ? dx / q : 1;
+    const ny = q > 0.001 ? dy / q : 0;
+    u.x = s.x + nx * 18;
+    u.y = s.by - 5 + ny * 11 - FEET;
+  }
+  if (s.age > STAY && s.heat < 0.1) vanish(world, true);
+}
+
+// ---------------------------------------------------------------- drawing
+const INK = '#1c1a22';
+
+function box(g, x, y, w, h, r) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+}
+function part(g, x, y, w, h, r, fill, lw = 1.8) {
+  box(g, x, y, w, h, r);
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = lw;
+  g.stroke();
+}
+
+// the door on its own, centred on (0, 0): shut on the safe, or flying off it
+function drawDoor(g) {
+  const gr = g.createLinearGradient(0, -36, 0, 36);
+  gr.addColorStop(0, '#a9b1c3');
+  gr.addColorStop(1, '#6e7587');
+  part(g, -35, -36, 70, 72, 9, gr);
+  for (const [x, y] of [[-28, -29], [28, -29], [-28, 29], [28, 29]]) {
+    g.beginPath();
+    g.arc(x, y, 2.6, 0, TAU);
+    g.fillStyle = '#d5d9e4';
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.stroke();
+  }
+  // a brass plate
+  part(g, -11, -30, 22, 15, 4, '#e8b844', 1.5);
+  g.fillStyle = '#5a3c08';
+  g.font = 'bold 13px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('$', 0, -22);
+  // the dial
+  g.beginPath();
+  g.arc(-12, 4, 15, 0, TAU);
+  g.fillStyle = '#eceef4';
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 1.8;
+  g.stroke();
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU;
+    g.beginPath();
+    g.moveTo(-12 + Math.cos(a) * 9.5, 4 + Math.sin(a) * 9.5);
+    g.lineTo(-12 + Math.cos(a) * 12.5, 4 + Math.sin(a) * 12.5);
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(-12, 4, 5, 0, TAU);
+  g.fillStyle = '#545a6b';
+  g.fill();
+  g.stroke();
+  // the wheel handle
+  g.strokeStyle = INK;
+  g.lineWidth = 6;
+  const spokes = [0, 1, 2].map((i) => (i / 3) * TAU - Math.PI / 2);
+  for (const a of spokes) {
+    g.beginPath();
+    g.moveTo(19, 4);
+    g.lineTo(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12);
+    g.stroke();
+  }
+  g.strokeStyle = '#e8b844';
+  g.lineWidth = 3;
+  for (const a of spokes) {
+    g.beginPath();
+    g.moveTo(19, 4);
+    g.lineTo(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12);
+    g.stroke();
+  }
+  for (const a of spokes) {
+    g.beginPath();
+    g.arc(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12, 3.4, 0, TAU);
+    g.fillStyle = '#e8b844';
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(19, 4, 4.4, 0, TAU);
+  g.fillStyle = '#ffd968';
+  g.fill();
+  g.stroke();
+}
+
+// the safe in art units, standing on (0, 0)
+function drawBox(g, heat, cracked, isOpen) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = 'rgba(0, 0, 0, 0.24)';
+  g.beginPath();
+  g.ellipse(0, -2, 56, 12, 0, 0, TAU);
+  g.fill();
+  for (const x of [-34, 34]) part(g, x - 10, -13, 20, 13, 3, '#3a3e4a');
+  const gr = g.createLinearGradient(0, -106, 0, -8);
+  gr.addColorStop(0, '#8b93a6');
+  gr.addColorStop(1, '#4f5566');
+  part(g, -46, -106, 92, 98, 13, gr);
+  g.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  box(g, -38, -102, 76, 5, 2.5);
+  g.fill();
+  if (isOpen) {
+    part(g, -35, -93, 70, 72, 9, '#1b1821');
+    for (const [x, y] of [[-20, -26], [-8, -25], [6, -26], [19, -25], [-13, -31], [1, -31], [13, -31]]) {
+      g.beginPath();
+      g.ellipse(x, y, 8, 4, 0, 0, TAU);
+      g.fillStyle = '#ffcf3a';
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+  } else {
+    g.save();
+    g.translate(0, -57);
+    drawDoor(g);
+    g.restore();
+  }
+  // the hinges
+  for (const y of [-83, -45]) part(g, -42, y, 10, 15, 2.5, '#3a3e4a', 1.5);
+  // glowing
+  if (heat > 0.01) {
+    g.save();
+    g.globalAlpha *= heat * 0.62;
+    box(g, -46, -106, 92, 98, 13);
+    g.fillStyle = '#ff4a14';
+    g.fill();
+    g.restore();
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha *= heat * 0.5;
+    const glow = g.createRadialGradient(0, -57, 8, 0, -57, 76);
+    glow.addColorStop(0, 'rgba(255, 150, 40, 0.6)');
+    glow.addColorStop(1, 'rgba(255, 60, 10, 0)');
+    g.fillStyle = glow;
+    g.fillRect(-80, -135, 160, 156);
+    g.restore();
+  }
+  if (cracked && !isOpen) {
+    g.strokeStyle = INK;
+    g.lineWidth = 2.6;
+    g.beginPath();
+    for (const line of [[[-35, -80], [-22, -73], [-24, -62], [-12, -57]], [[35, -36], [23, -40], [19, -29], [8, -26], [6, -20]], [[14, -92], [9, -80], [17, -73], [13, -65]], [[-22, -73], [-13, -82]]]) {
+      line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    }
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 190, 90, 0.9)';
+    g.lineWidth = 0.9;
+    g.stroke();
+  }
+}
+
+export function drawSafe(ctx, dpr, world) {
+  const s = world.safe;
+  const m = world.money;
+  const src = s || (m && m.shell < 6 ? m : null);
+  if (!src) return;
+  const x = s ? s.x : m.sx;
+  const by = s ? s.by : m.sy;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, x * dpr, by * dpr);
+  // (the empty shell fades once he has gone on his way)
+  if (!s) ctx.globalAlpha = Math.min(1, (6 - m.shell) / 1.2);
+  if (s && s.wob > 0) ctx.rotate(Math.sin(s.t * 32) * 0.2 * s.wob);
+  ctx.scale(K, K);
+  drawBox(ctx, s ? s.heat : 0, s ? s.cracked : false, !s);
+  // the knocking, heard from outside
+  if (s && s.knockT > 0) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = Math.min(1, s.knockT / 0.25);
+    for (const side of [-1, 1]) {
+      for (const [y, len] of [[-92, 15], [-70, 11]]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 54, y);
+        ctx.lineTo(side * (54 + len), y - (y < -80 ? 8 : 1));
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// the coins and the door
+export function drawSafeLoot(ctx, dpr, world) {
+  ctx.save();
+  const d = world.safeDoor;
+  if (d) {
+    ctx.setTransform(dpr, 0, 0, dpr, d.x * dpr, (d.y - d.z) * dpr);
+    ctx.globalAlpha = Math.min(1, (7 - d.age) / 1.5);
+    ctx.rotate(d.rot);
+    ctx.scale(K, K);
+    if (d.z === 0) ctx.scale(1, 0.55);
+    drawDoor(ctx);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.5;
+  for (const c of world.coins) {
+    ctx.globalAlpha = Math.min(1, (7 - c.age) / 1.2);
+    const w = c.z > 0 ? 0.5 + 2 * Math.abs(Math.cos(c.spin)) : 2.5;
+    ctx.fillStyle = '#ffcf3a';
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y - c.z, w, c.z > 0 ? 2.5 : 1.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// him, while he is on his way out: drawn as the unit he is, with the handshake and the raised hat
+export function moneyUnit(world) {
+  const m = world.money;
+  if (!m) return null;
+  return {
+    mrMoney: true, species: 'moneyman', def: SPECIES.moneyman.def, x: m.x, y: m.y, sk: m.y, facing: m.facing, anim: m.anim, moving: m.moving,
+    pose: 0, gaze: 1, breath: m.shell, hp: SPECIES.moneyman.def.hp, hit: 0, flash: 0, burn: 0, atk: 0, recoil: 0,
+    tip: m.phase === 'tip' ? Math.sin(Math.min(1, m.t / 1.1) * Math.PI) : 0,
+  };
+}
+
+export function drawHandshake(ctx, dpr, world) {
+  const m = world.money;
+  if (!m || m.phase !== 'shake' || !m.friend) return;
+  const f = m.friend;
+  const mx = (m.x + f.x) / 2;
+  const my = (m.y + f.y) / 2 + 3 + Math.sin(m.t * 16) * 1.3;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  for (const [who, colour] of [[m, '#232c4a'], [f, '#4a4654']]) {
+    const sx = who.x + (mx > who.x ? 4 : -4);
+    for (const [w, c] of [[2.9, INK], [1.9, colour]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(sx, who.y + 3);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, 2.3, 1.8, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

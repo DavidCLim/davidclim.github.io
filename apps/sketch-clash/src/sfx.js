@@ -19,6 +19,7 @@ const SOUNDS = {
   magnet: { gap: 0.18, vol: 0.15, tone: { f0: 130, f1: 460, dur: 0.3, type: 'triangle', vol: 1 } },
   volt: { gap: 0.11, vol: 0.13, noise: { dur: 0.16, f0: 4800, f1: 1700, type: 'bandpass' }, tone: { f0: 330, f1: 90, dur: 0.15, type: 'sawtooth', vol: 0.5 } },
   clink: { gap: 0.07, vol: 0.07, tone: { f0: 2100, f1: 1500, dur: 0.05, type: 'square', vol: 1 } },
+  knock: { gap: 0.3, vol: 0.3, tone: { f0: 190, f1: 70, dur: 0.09, type: 'sine', vol: 1 }, noise: { dur: 0.04, f0: 700, f1: 300, type: 'lowpass', vol: 0.4 } },
   summon: { gap: 0.2, vol: 0.2, tone: { f0: 160, f1: 55, dur: 0.5, type: 'sawtooth', vol: 1 } },
 };
 
