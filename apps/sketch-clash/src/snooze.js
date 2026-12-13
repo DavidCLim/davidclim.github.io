@@ -3,9 +3,9 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, FEET, SPECIES, secretFound } from './config.js?v=542';
-import { WATER, WALL } from './terrain.js?v=542';
-import { drawSnores } from './art_snooze.js?v=542';
+import { TAU, FEET, SPECIES, secretFound } from './config.js?v=543';
+import { WATER, WALL } from './terrain.js?v=543';
+import { drawSnores } from './art_snooze.js?v=543';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -96,10 +96,23 @@ export function makeDream() {
 
 // somebody touched something: the three minutes start again
 export function dreamStir(dream) {
-  if (dream.phase === 'wait' || dream.phase === 'doze') {
+  if (!dream.skipped && (dream.phase === 'wait' || dream.phase === 'doze')) {
     dream.phase = 'wait';
     dream.idle = 0;
   }
+}
+
+// the "snooze" code: no waiting, the Soldier nods off now. (Presses don't stir them from this one, so there is time to pick up
+// the eraser.) 'ok', or why not: 'busy' he is already about, 'soldier' there is not just the one Soldier
+export function dreamSkip(world, dream) {
+  if (dream.phase === 'walk' || dream.phase === 'woken') return 'busy';
+  const living = world.units.filter((u) => !u.dead);
+  if (living.length !== 1 || living[0].species !== 'soldier') return 'soldier';
+  dream.sleeper = living[0];
+  dream.phase = 'doze';
+  dream.t = 0;
+  dream.skipped = true;
+  return 'ok';
 }
 
 const hazardThere = (world, h) => {
@@ -129,6 +142,7 @@ export function dreamEnd(world, dream) {
   tidyUp(world, dream);
   dream.phase = 'wait';
   dream.idle = 0;
+  dream.skipped = false;
   dream.walker = null;
   dream.sleeper = null;
 }
@@ -212,6 +226,7 @@ export function stepDream(world, dream, dt, open, say, win) {
     if (many !== 1 || only.species !== 'soldier' || secretFound('snoozalot')) {
       dream.phase = 'wait';
       dream.idle = 0;
+      dream.skipped = false;
       return;
     }
     dream.sleeper = only;
@@ -228,6 +243,7 @@ export function stepDream(world, dream, dt, open, say, win) {
         dream.t = 0;
         dream.next = 2.5;
         dream.laid = 0;
+        dream.skipped = false;
         dream.walker = walkerFor(world, only);
         say('Shh!', ' Someone is sleepwalking. Don’t let him bump into anything');
       }

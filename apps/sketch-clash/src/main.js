@@ -1,32 +1,32 @@
-import { BESTIARY } from './bestiary.js?v=542';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=542';
-import { buildCreatureArt } from './creatures.js?v=542';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=542';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=542';
-import { drawWellUnit } from './gravity.js?v=542';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=542';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=542';
-import { WaterLayer } from './water.js?v=542';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=542';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=542';
-import { makeHistory, forgetHistory } from './history.js?v=542';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=542';
-import { Sfx } from './sfx.js?v=542';
-import { World } from './world.js?v=542';
-import { TREE_BURN } from './fire.js?v=542';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=542';
-import { buildUnitArt, drawDrop } from './art_units.js?v=542';
-import { drawGibbonHatWorn } from './gibbon.js?v=542';
-import { drawGatorHatWorn } from './gator.js?v=542';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=542';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=542';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=542';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, drawDreamMarks } from './snooze.js?v=542';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=542';
-import { liftShots } from './lift.js?v=542';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=542';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=542';
-import { safeUnder } from './keysafe.js?v=542';
+import { BESTIARY } from './bestiary.js?v=543';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=543';
+import { buildCreatureArt } from './creatures.js?v=543';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=543';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=543';
+import { drawWellUnit } from './gravity.js?v=543';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=543';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=543';
+import { WaterLayer } from './water.js?v=543';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=543';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=543';
+import { makeHistory, forgetHistory } from './history.js?v=543';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=543';
+import { Sfx } from './sfx.js?v=543';
+import { World } from './world.js?v=543';
+import { TREE_BURN } from './fire.js?v=543';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=543';
+import { buildUnitArt, drawDrop } from './art_units.js?v=543';
+import { drawGibbonHatWorn } from './gibbon.js?v=543';
+import { drawGatorHatWorn } from './gator.js?v=543';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=543';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=543';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=543';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks } from './snooze.js?v=543';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=543';
+import { liftShots } from './lift.js?v=543';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=543';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=543';
+import { safeUnder } from './keysafe.js?v=543';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1189,7 +1189,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=542`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=543`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1518,6 +1518,16 @@ function submitCode() {
     else {
       codeStatus.style.color = '';
       codeStatus.textContent = mp.role ? "The safe can't come out in multiplayer." : "It can't come out just now.";
+    }
+    return;
+  }
+  // "snooze" skips Sir Snoozalot's three minutes (snooze.js)
+  if (code === 'snooze') {
+    const why = secretFound('snoozalot') ? 'yours' : mp.role || world.mode !== 'free' ? 'mode' : dreamSkip(world, dream);
+    if (why === 'ok') codePanel.hidden = true;
+    else {
+      codeStatus.style.color = '';
+      codeStatus.textContent = { yours: 'Sir Snoozalot is already yours.', mode: 'That only works in the sandbox.', busy: "He's already up and about.", soldier: 'Put down just one Soldier first.' }[why];
     }
     return;
   }
