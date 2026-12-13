@@ -2,9 +2,9 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=481';
-import { WATER, WALL } from './terrain.js?v=481';
-import { drawLayer } from './sprites.js?v=481';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=482';
+import { WATER, WALL } from './terrain.js?v=482';
+import { drawLayer } from './sprites.js?v=482';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
