@@ -724,7 +724,7 @@ export const BUBBLEWITCH = {
 // in his place and slips away unseen.
 // the wand. reach: how near he must get (on top of the other's own size); rush: how fast he runs in; windup: seconds to
 // draw it back; every: seconds between swings; knock: how hard it shoves
-const MAGIC_WAND = { reach: 13, rush: 108, windup: 0.26, every: 0.55, damage: 18, knock: 30 };
+const MAGIC_WAND = { reach: 13, rush: 108, windup: 0.26, every: 0.55, damage: 24, knock: 30 };
 export const MAGICIAN = {
   kind: 'magician', hp: 420, ...BODY, speed: 40, sight: 400, range: 330,
   castTime: 0.26, egg: true,
@@ -735,7 +735,7 @@ export const MAGICIAN = {
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
   // (clear: with no enemy this near, the fight is won and he runs back to his clone)
   // (wave: the wand-waving before he is gone)
-  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.8, time: 3.4, speed: 112, clear: 240 },
+  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.75, time: 3.4, speed: 112, clear: 240 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {

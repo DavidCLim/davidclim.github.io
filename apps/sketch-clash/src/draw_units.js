@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=495';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=495';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=495';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=495';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=495';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=495';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=495';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=495';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=495';
-import { kingPose, drawKingAura } from './king.js?v=495';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=495';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=495';
-import { drawMagicianAir, POP_TWIRL, FLOURISH } from './magician.js?v=495';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=495';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=495';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=495';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=495';
-import { drawMalfAir, limpPose } from './malf.js?v=495';
-import { drawShieldAir } from './shield.js?v=495';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=495';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=495';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=495';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=495';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=495';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=495';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=495';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=496';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=496';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=496';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=496';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=496';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=496';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=496';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=496';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=496';
+import { kingPose, drawKingAura } from './king.js?v=496';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=496';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=496';
+import { drawMagicianAir, POP_TWIRL, FLOURISH } from './magician.js?v=496';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=496';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=496';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=496';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=496';
+import { drawMalfAir, limpPose } from './malf.js?v=496';
+import { drawShieldAir } from './shield.js?v=496';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=496';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=496';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=496';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=496';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=496';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=496';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=496';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2659,101 +2659,97 @@ function drawMagicianPops(ctx, dpr, sprites, world) {
   }
 }
 
-// The Magician's way out: his cape whirls up round him like a curtain, little stars circling it. `rise` is how far up it
-// is (0 to 1), `spin` how far round it has whirled, `pinch` how far it has drawn in on itself
-function drawVeil(ctx, dpr, x, y, rise, spin, pinch) {
-  const ground = y + FEET + 1;
-  const high = 27 * rise;
-  const low = 14.5 * (1 - 0.08 * pinch);
-  const top = 9.5 * (1 - 0.3 * pinch);
-  // how wide it is, part of the way up (0 at the foot, 1 at the top)
-  const half = (h) => low + (top - low) * h + Math.sin(h * Math.PI) * 3 * (1 - pinch);
+// The Magician's way out: one smooth sweep of his cape across himself, from behind him to in front, and on. `s` runs from
+// 0 to 2: up to 1 the cloth is drawing over him, after that its tail follows and uncovers who is left there
+function drawSwish(ctx, dpr, x, y, face, s) {
+  const ease = (t) => (1 - Math.cos(Math.PI * clamp01(t))) / 2;
+  const lead = -14 + 28 * ease(s);
+  const trail = -14 + 28 * ease(s - 1);
+  if (lead - trail < 0.6) return;
+  const wide = lead - trail;
+  // how high the cloth stands at each place across him, with a slow ripple running along it
+  const high = (at) => 23 - (at / 14) ** 2 * 7 + Math.sin(at * 0.24 - s * 3.6) * 1.1;
+  const billow = 5 * Math.sin(Math.min(1, wide / 28) * Math.PI * 0.5);
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.translate(x, y + FEET + 0.5);
+  ctx.scale(face, 1);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const stars = (front) => {
-    for (let i = 0; i < 4; i++) {
-      const a = spin * 0.55 + (i / 4) * TAU;
-      if (Math.sin(a) > 0 !== front) continue;
-      const sx = x + Math.cos(a) * (low + 6);
-      const sy = ground - 5 - high * (0.25 + 0.2 * (i % 3)) + Math.sin(a) * 5;
-      const r = (front ? 3 : 2.2) * Math.min(1, rise * 2);
-      ctx.beginPath();
-      for (let j = 0; j < 8; j++) {
-        const b = spin * 0.4 + (j / 8) * TAU;
-        const at = j % 2 ? r * 0.32 : r;
-        if (j) ctx.lineTo(sx + Math.cos(b) * at, sy + Math.sin(b) * at);
-        else ctx.moveTo(sx + Math.cos(b) * at, sy + Math.sin(b) * at);
-      }
-      ctx.closePath();
-      ctx.fillStyle = '#ffe45c';
-      ctx.fill();
-      ctx.strokeStyle = '#a86b00';
-      ctx.lineWidth = 1.5 * K;
-      ctx.stroke();
+  const top = () => {
+    for (let i = 1; i <= 12; i++) {
+      const at = trail + (wide * i) / 12;
+      ctx.lineTo(at, -high(at));
     }
   };
-  stars(false);
-  // the edge at the top flaps as it goes round
-  const edge = (i) => {
-    const s = i / 16;
-    return [x - half(1) + s * half(1) * 2, ground - high - Math.sin(s * Math.PI * 3 - spin) * 2 * rise];
-  };
-  const outline = () => {
+  const front = () => ctx.bezierCurveTo(lead + billow, -high(lead) * 0.72, lead + billow, -high(lead) * 0.25, lead, 0);
+  const cloth = () => {
     ctx.beginPath();
-    ctx.moveTo(x - half(0), ground - 1);
-    for (let i = 1; i <= 8; i++) ctx.lineTo(x - half(i / 8), ground - high * (i / 8));
-    for (let i = 0; i <= 16; i++) ctx.lineTo(...edge(i));
-    for (let i = 8; i >= 0; i--) ctx.lineTo(x + half(i / 8), ground - high * (i / 8));
-    ctx.quadraticCurveTo(x, ground + 4, x - half(0), ground - 1);
+    ctx.moveTo(trail, 0);
+    ctx.bezierCurveTo(trail + billow, -high(trail) * 0.25, trail + billow, -high(trail) * 0.72, trail, -high(trail));
+    top();
+    front();
+    ctx.quadraticCurveTo((lead + trail) / 2, 2.6, trail, 0);
     ctx.closePath();
   };
-  outline();
+  cloth();
   ctx.fillStyle = MAGICIAN_CAPE.cloth;
   ctx.fill();
-  // folds going round it, showing the red lining
+  // the red lining turned out along its leading edge, and one soft fold
   ctx.save();
   ctx.clip();
-  for (let k = 0; k < 4; k++) {
-    const a = spin + (k / 4) * TAU;
-    const face = Math.cos(a);
-    if (face <= 0) continue;
-    ctx.beginPath();
-    for (let i = 0; i <= 8; i++) ctx.lineTo(x + Math.sin(a + (i / 8) * 0.9) * half(i / 8), ground + 3 - (high + 7) * (i / 8));
-    for (let i = 8; i >= 0; i--) ctx.lineTo(x + Math.sin(a + (i / 8) * 0.9) * half(i / 8) + face * 5.5 * (1 - 0.5 * (i / 8)), ground + 3 - (high + 7) * (i / 8));
-    ctx.closePath();
-    ctx.fillStyle = MAGICIAN_CAPE.lining;
-    ctx.fill();
-  }
+  ctx.beginPath();
+  ctx.moveTo(lead, -high(lead));
+  front();
+  ctx.strokeStyle = MAGICIAN_CAPE.lining;
+  ctx.lineWidth = Math.min(7, wide * 0.4);
+  ctx.stroke();
+  ctx.beginPath();
+  const fold = trail + wide * 0.42;
+  ctx.moveTo(fold - 1, -high(fold));
+  ctx.quadraticCurveTo(fold + billow, -high(fold) * 0.5, fold - 2, 2);
+  ctx.strokeStyle = '#234568';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
   ctx.restore();
-  outline();
+  cloth();
   ctx.strokeStyle = '#0b1626';
   ctx.lineWidth = 1.8 * K;
   ctx.stroke();
-  // and its orange hem, top and bottom
+  // the orange hem along the top
+  ctx.beginPath();
+  ctx.moveTo(trail, -high(trail));
+  top();
   ctx.strokeStyle = MAGICIAN_CAPE.hem;
-  ctx.lineWidth = 1.7;
-  ctx.beginPath();
-  for (let i = 0; i <= 16; i++) {
-    if (i) ctx.lineTo(...edge(i));
-    else ctx.moveTo(...edge(i));
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // two little twinkles riding its front corner
+  for (let i = 0; i < 2; i++) {
+    const r = (2.4 - i * 0.7) * Math.sin((clamp01(s / 2) * 0.86 + 0.07) * Math.PI);
+    const sx = lead + 2 - i * 6;
+    const sy = -high(lead) - 3 - i * 2;
+    ctx.beginPath();
+    for (let j = 0; j < 8; j++) {
+      const a = s * 2 + i + (j / 8) * TAU;
+      const at = j % 2 ? r * 0.32 : r;
+      if (j) ctx.lineTo(sx + Math.cos(a) * at, sy + Math.sin(a) * at);
+      else ctx.moveTo(sx + Math.cos(a) * at, sy + Math.sin(a) * at);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#ffe45c';
+    ctx.fill();
+    ctx.strokeStyle = '#a86b00';
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
   }
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - half(0) + 1, ground - 0.6);
-  ctx.quadraticCurveTo(x, ground + 3.4, x + half(0) - 1, ground - 0.6);
-  ctx.stroke();
-  stars(true);
   ctx.restore();
 }
 
-// ...and the curtain falling away from the one he has left behind
+// ...and its tail drawing off the one he has left behind
 function drawMagicianVeils(ctx, dpr, world) {
   if (!world.mgVeils) return;
   for (const v of world.mgVeils) {
-    const q = v.age / v.life;
-    if (q < 1) drawVeil(ctx, dpr, v.x, v.y, 1 - q * q, v.spin + v.age * 16, 1 - Math.min(1, q * 2.5));
+    if (v.age < v.life) drawSwish(ctx, dpr, v.x, v.y, v.face, 1 + v.age / v.life);
   }
 }
 
@@ -2851,10 +2847,7 @@ function drawMagicianSeen(ctx, dpr, sprites, u) {
     ctx.stroke();
   }
   u.y = ground;
-  if (vanish && p > 0.26) {
-    const q = clamp01((p - 0.26) / 0.42);
-    drawVeil(ctx, dpr, u.x, ground, q * q * (3 - 2 * q), p * 17, clamp01((p - 0.72) / 0.28));
-  }
+  if (vanish && p > 0.4) drawSwish(ctx, dpr, u.x, ground, u.facing, clamp01((p - 0.4) / 0.6));
 }
 
 // ---------------------------------------------------------------- the Genie
