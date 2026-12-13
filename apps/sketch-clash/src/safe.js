@@ -2,15 +2,17 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=514';
-import { WATER, WALL } from './terrain.js?v=514';
-import { drawLayer } from './sprites.js?v=514';
-import { stepKey, dropKey, drawKeyAndLamp } from './keysafe.js?v=514';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=515';
+import { WATER, WALL } from './terrain.js?v=515';
+import { drawLayer } from './sprites.js?v=515';
+import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=515';
+import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=515';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
 const STAY = 90;
 const CRACKED_STAY = 90;
+const OPENED_STAY = 6; // once its lamp is out, how much longer an opened safe stands
 const GAP = [90, 180];
 // fire: seconds of flame to glow fully, seconds to cool again, and how hot water has to find it to crack it
 const HEAT_UP = 1.6;
@@ -19,10 +21,12 @@ const HOT = 0.55;
 // the units that will have a go at it when there is nobody else about (the plain sorts of attack), and how near they must be
 const CURIOUS = new Set(['rifle', 'sniper', 'flame', 'melee', 'grenade', 'archer']);
 const NOTICE = 190;
+const LAMP_NOTICE = 420; // (the lamp catches the eye from further off)
 const WALK = 42;
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function initSafe(world) {
+  world.gzLamp = null; // the lamp out of it (gizard.js)
   world.safe = null;
   world.safeWait = rand(...FIRST);
   world.safeOff = false; // (no safe in a multiplayer group)
@@ -47,6 +51,7 @@ function vanish(world, puff) {
 
 // Clear All takes the safe (and whatever came out of it)
 export function resetSafe(world) {
+  world.gzLamp = null;
   vanish(world, false);
   if (world.money) finish(world);
   world.coins = [];
@@ -84,6 +89,8 @@ function appear(world, quiet) {
 export function summonSafe(world, quiet) {
   if (!SAFE_ON || world.safeOff || world.money) return false;
   if (world.safe && world.safe.open) vanish(world, false); // (an opened one makes way for a fresh one)
+  if (world.gzLamp && world.gzLamp.e !== null) return false;
+  world.gzLamp = null;
   if (!world.safe) appear(world, quiet);
   return !!world.safe;
 }
@@ -96,6 +103,8 @@ export function safeAtStart(world) {
 
 // who has a go at it, with nobody else in sight
 export function safeTarget(world, u) {
+  const lamp = lampTarget(world);
+  if (lamp && CURIOUS.has(u.def.kind) && !u.def.mega && !u.def.bigFire && Math.hypot(lamp.x - u.x, lamp.y - u.y) < LAMP_NOTICE) return lamp;
   const s = world.safe;
   if (!s || s.open || !CURIOUS.has(u.def.kind) || u.def.mega || u.def.bigFire) return null;
   return Math.hypot(s.x - u.x, s.y - u.y) < NOTICE ? s : null;
@@ -118,6 +127,10 @@ export function safeHit(world, x, y) {
 
 // a shot flying at (x, y): stopped by it?
 export function safeShot(world, x, y) {
+  if (lampAtPoint(world, x, y)) {
+    strikeLamp(world);
+    return true;
+  }
   const s = world.safe;
   if (!s || Math.abs(x - s.x) > 14 || y < s.by - 32 || y > s.by + 1) return false;
   safeHit(world, x, y);
@@ -126,6 +139,7 @@ export function safeShot(world, x, y) {
 
 // a flamethrower's jet from m at angle ang: does it lick the safe?
 export function safeFlame(world, m, ang, range, cone, dt) {
+  lampFlame(world, m, ang, range, cone);
   const s = world.safe;
   if (!s || !MONEY_ON) return; // (only the key opens it)
   const dx = s.x - m.x;
@@ -140,6 +154,7 @@ export function safeFlame(world, m, ang, range, cone, dt) {
 
 // an explosion
 export function safeBlast(world, x, y, r) {
+  lampBlast(world, x, y, r);
   const s = world.safe;
   if (!s || Math.hypot(x - s.x, y - (s.by - 14)) > r + 16) return;
   if (!s.cracked) {
@@ -284,12 +299,13 @@ export function stepSafe(world, dt) {
 
   const s = world.safe;
   if (!s) {
-    if (!SAFE_ON || world.safeOff || world.money || (MONEY_ON && secretFound('moneyman'))) return;
+    if (!SAFE_ON || world.safeOff || world.money || world.gzLamp || (MONEY_ON && secretFound('moneyman'))) return;
     world.safeWait -= dt;
     if (world.safeWait <= 0) appear(world);
     return;
   }
   if (world.safeOff) {
+    world.gzLamp = null;
     vanish(world, false);
     return;
   }
@@ -341,6 +357,7 @@ export function stepSafe(world, dt) {
   stepKey(world);
   // (left shut it goes away again; once opened, or with its key on the way, it stays)
   if (s.age > STAY && s.heat < 0.1 && !s.key && !s.open) vanish(world, true);
+  if (s.open && s.openT > OPENED_STAY) vanish(world, true);
 }
 
 // ---------------------------------------------------------------- drawing
@@ -491,6 +508,7 @@ export function drawSafe(ctx, dpr, world) {
   ctx.setTransform(dpr, 0, 0, dpr, x * dpr, by * dpr);
   // (the empty shell fades once he has gone on his way)
   if (!s) ctx.globalAlpha = Math.min(1, (6 - m.shell) / 1.2);
+  else if (s.open) ctx.globalAlpha = Math.min(1, Math.max(0, OPENED_STAY - s.openT));
   if (s && s.wob > 0) ctx.rotate(Math.sin(s.t * 32) * 0.2 * s.wob);
   ctx.scale(K, K);
   drawBox(ctx, s ? s.heat : 0, s ? s.cracked : false, !s, s && s.open ? Math.min(1, s.openT / 0.55) : undefined);
@@ -513,7 +531,7 @@ export function drawSafe(ctx, dpr, world) {
 
 // the coins and the door
 export function drawSafeLoot(ctx, dpr, world) {
-  drawKeyAndLamp(ctx, dpr, world);
+  drawKeyFlight(ctx, dpr, world);
   ctx.save();
   const d = world.safeDoor;
   if (d) {

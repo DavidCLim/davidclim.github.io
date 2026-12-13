@@ -1,8 +1,7 @@
 // The key to the safe (safe.js). While the safe is standing there, the first Wizard to get up a wizard tower finds it: it
-// pops out of the roof like a coin, he comes down, carries it over and unlocks the door, and out comes a lamp. The lamp does
-// nothing yet.
-import { TAU, K, FEET } from './config.js?v=514';
-import { OUT } from './sprites.js?v=514';
+// pops out of the roof like a coin, he comes down, carries it over and unlocks the door, and out comes a lamp (gizard.js).
+import { TAU, K, FEET } from './config.js?v=515';
+import { releaseLamp, shape, glint, GOLD } from './gizard.js?v=515';
 
 const POP = 1.15; // seconds: the key jumping out of the tower
 const UNLOCK = 1.2; // and going into the lock and turning
@@ -124,6 +123,7 @@ export function stepErrand(world, u, dt) {
       s.key = null;
       s.open = true;
       s.openT = 0;
+      releaseLamp(world, s);
       s.wob = 0.2;
       sparkle(world, s.x + DIAL[0], s.by + DIAL[1], 14, 60);
       if (world.sfx) {
@@ -141,31 +141,6 @@ function startWalk(world, u, k) {
 }
 
 // ---------------------------------------------------------------- drawing
-const GOLD = '#ffcf3a';
-const GOLD_DARK = '#c8901c';
-
-function shape(g, fill, lw, trace) {
-  g.beginPath();
-  trace();
-  g.fillStyle = fill;
-  g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = lw;
-  g.stroke();
-}
-
-// a four-pointed glint
-function glint(g, x, y, r, fill) {
-  g.beginPath();
-  g.moveTo(x, y - r);
-  g.quadraticCurveTo(x, y, x + r, y);
-  g.quadraticCurveTo(x, y, x, y + r);
-  g.quadraticCurveTo(x, y, x - r, y);
-  g.quadraticCurveTo(x, y, x, y - r);
-  g.fillStyle = fill;
-  g.fill();
-}
-
 // the key, upright, centred on (0, 0): a ring to hold it by and two teeth
 function drawKeyShape(g) {
   g.lineJoin = 'round';
@@ -226,153 +201,11 @@ function drawKey(ctx, dpr, world, s) {
   }
 }
 
-// the lamp: a violet and gold one, a good size bigger than the Genie's. Origin: the middle of its foot; the spout is in front
-function drawLampShape(g) {
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  // the curled handle behind
-  for (const [col, wide] of [[OUT, 6.6], [GOLD, 3.4]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    g.beginPath();
-    g.moveTo(-17, -23);
-    g.bezierCurveTo(-32, -34, -40, -10, -19, -12);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-27, -26.5);
-    g.bezierCurveTo(-34, -34, -24, -39, -22, -32);
-    g.stroke();
-  }
-  // a stepped foot
-  shape(g, GOLD_DARK, 1.8, () => {
-    g.moveTo(-13, 0);
-    g.lineTo(-9, -4.6);
-    g.lineTo(9, -4.6);
-    g.lineTo(13, 0);
-    g.closePath();
-  });
-  shape(g, GOLD, 1.8, () => {
-    g.moveTo(-6, -4.6);
-    g.lineTo(-3.6, -9);
-    g.lineTo(3.6, -9);
-    g.lineTo(6, -4.6);
-    g.closePath();
-  });
-  // the bowl, drawn up into the spout
-  shape(g, '#6d3fc4', 1.8, () => {
-    g.moveTo(-20, -18);
-    g.bezierCurveTo(-20, -30, -8, -31, 1, -30.6);
-    g.quadraticCurveTo(14, -30, 20, -23);
-    g.quadraticCurveTo(28, -22, 29, -34);
-    g.lineTo(38, -32);
-    g.quadraticCurveTo(35, -11, 16, -11);
-    g.quadraticCurveTo(9, -7.6, 0, -8);
-    g.bezierCurveTo(-13, -8, -20, -12, -20, -18);
-    g.closePath();
-  });
-  // a gold band round it
-  for (const [col, wide] of [[OUT, 6.6], [GOLD, 3.6]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    g.beginPath();
-    g.moveTo(-18.4, -17);
-    g.quadraticCurveTo(0, -12.6, 18.4, -18.6);
-    g.stroke();
-  }
-  // a big stone in the middle of it and a small one either side
-  shape(g, '#6ff0ff', 1.5, () => {
-    g.moveTo(0, -23);
-    g.lineTo(6.4, -15.6);
-    g.lineTo(0, -9.4);
-    g.lineTo(-6.4, -15.6);
-    g.closePath();
-  });
-  for (const [x, y] of [[-12, -16], [12, -17]]) shape(g, '#ff5c8a', 1.5, () => g.arc(x, y, 2.4, 0, TAU));
-  g.fillStyle = '#ffffff';
-  g.beginPath();
-  g.ellipse(-1.8, -17.6, 1.5, 2.6, 0.7, 0, TAU);
-  g.fill();
-  // the collar on the spout
-  shape(g, GOLD, 1.5, () => {
-    g.moveTo(27.4, -34.6);
-    g.lineTo(39.6, -32);
-    g.lineTo(38.4, -28);
-    g.lineTo(27.8, -30.4);
-    g.closePath();
-  });
-  // the neck, the domed lid and its star
-  shape(g, GOLD, 1.5, () => g.roundRect(-10, -33.6, 20, 4.2, 2));
-  shape(g, '#9a6cf0', 1.8, () => {
-    g.moveTo(-8.4, -33.6);
-    g.bezierCurveTo(-13, -41, -3, -42, 0, -48);
-    g.bezierCurveTo(3, -42, 13, -41, 8.4, -33.6);
-    g.closePath();
-  });
-  shape(g, GOLD, 1.5, () => g.arc(0, -49, 2.6, 0, TAU));
-  glint(g, 0, -57, 6.4, '#fff3a8');
-  // shine
-  g.strokeStyle = 'rgba(214, 190, 255, 0.95)';
-  g.lineWidth = 1.9;
-  g.beginPath();
-  g.moveTo(-15, -22);
-  g.quadraticCurveTo(-11, -27, -3, -27.4);
-  g.stroke();
-  g.beginPath();
-  g.moveTo(-5.4, -36);
-  g.quadraticCurveTo(-5.6, -39, -2.4, -41.4);
-  g.stroke();
-}
-
-// out of the safe: first seen inside the doorway, then it rises up over it and hangs there, shining
-function drawMagicLamp(ctx, dpr, s) {
-  const t = s.openT;
-  if (t < 0.3) return;
-  const out = smooth(clamp((t - 0.6) / 1.3));
-  const x = lerp(s.x - 3, s.x - 1, out);
-  const y = lerp(s.by - 7, s.by - 40, out) + Math.sin(t * 1.8) * 1.6 * out;
-  const size = lerp(0.5, 1, out);
-  const show = clamp((t - 0.3) / 0.3);
-  ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-  ctx.globalAlpha = show;
-  ctx.scale(K * size, K * size);
-  // its glow
-  const r = 56 + Math.sin(t * 2.1) * 4;
-  const glow = ctx.createRadialGradient(2, -26, 6, 2, -26, r);
-  glow.addColorStop(0, 'rgba(255, 214, 90, 0.75)');
-  glow.addColorStop(0.55, 'rgba(176, 130, 255, 0.34)');
-  glow.addColorStop(1, 'rgba(150, 100, 255, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(2 - r, -26 - r, r * 2, r * 2);
-  // glints circling it, passing behind and then in front
-  const circle = (front) => {
-    for (let i = 0; i < 4; i++) {
-      const a = t * 0.9 + (i / 4) * TAU;
-      if (Math.sin(a) >= 0 !== front) continue;
-      glint(ctx, 3 + Math.cos(a) * 50, -23 + Math.sin(a) * 17, (front ? 6.4 : 4.4) * out, i % 2 ? '#c9a2ff' : '#ffe46b');
-    }
-  };
-  circle(false);
-  drawLampShape(ctx);
-  circle(true);
-  // a violet smoke curling up from the spout
-  for (let i = 0; i < 7; i++) {
-    const q = (t * 0.4 + i / 7) % 1;
-    ctx.globalAlpha = show * out * 0.7 * Math.sin(q * Math.PI);
-    ctx.fillStyle = '#b996ff';
-    ctx.beginPath();
-    ctx.arc(37 + Math.sin(q * 6.5) * 7, -36 - q * 34, 1.6 + q * 4.6, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-// drawn over the units: the key on its way, or the lamp once the door is open
-export function drawKeyAndLamp(ctx, dpr, world) {
+// drawn over the units: the key on its way
+export function drawKeyFlight(ctx, dpr, world) {
   const s = world.safe;
   if (!s) return;
   ctx.save();
-  if (s.open) drawMagicLamp(ctx, dpr, s);
-  else if (s.key) drawKey(ctx, dpr, world, s);
+  if (s.key) drawKey(ctx, dpr, world, s);
   ctx.restore();
 }

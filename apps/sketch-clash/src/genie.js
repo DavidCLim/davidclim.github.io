@@ -6,9 +6,9 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=514';
-import { WALL } from './terrain.js?v=514';
-import { interrupt, tooHeavy } from './bubble.js?v=514';
+import { TAU, K, FEET } from './config.js?v=515';
+import { WALL } from './terrain.js?v=515';
+import { interrupt, tooHeavy } from './bubble.js?v=515';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -22,7 +22,7 @@ export function resetGenieFx(world) {
   world.gnDust = []; // soft clouds of it
 }
 
-function dust(world, x, y, n, wide) {
+export function dust(world, x, y, n, wide) {
   for (let i = 0; i < Math.ceil(n / 2); i++) {
     const a = rand(0, TAU);
     world.gnDust.push({ x: x + Math.cos(a) * wide * rand(0.15, 0.7), y: y + FEET + Math.sin(a) * wide * 0.25, vx: Math.cos(a) * rand(12, 32), vy: Math.sin(a) * 8 - rand(3, 12), age: 0, life: rand(0.35, 0.75), size: rand(2, 4), deep: i % 3 === 0 });
@@ -30,7 +30,7 @@ function dust(world, x, y, n, wide) {
 }
 
 // grains of sand thrown out from a spot (`gold`: how many of them are sparks of magic instead)
-function spray(world, x, y, n, speed, gold = 0) {
+export function spray(world, x, y, n, speed, gold = 0) {
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU);
     const sp = speed * rand(0.35, 1.15);
@@ -131,14 +131,16 @@ const nearestFoe = (world, u) => {
 };
 
 // ---------------------------------------------------------------- casting
-function castTornado(world, u, t) {
-  const m = u.def.twister;
+export function castTornado(world, u, t, spec = u.def.twister) {
+  const m = spec;
   const x = clamp(u.x + u.facing * 20, 10, world.w - 10);
   const y = u.y;
-  world.gnTwisters.push({ twister: true, x, y, ang: Math.atan2(t.y - y, t.x - x), age: 0, aim: null, think: 0, puff: 0, held: [], side: u.side, owner: u, spec: m });
+  const w = { twister: true, x, y, ang: Math.atan2(t.y - y, t.x - x), age: 0, aim: null, think: 0, puff: 0, held: [], side: u.side, owner: u, spec: m };
+  world.gnTwisters.push(w);
   dust(world, x, y, 12, 24);
   spray(world, x, y + FEET - 4, 9, 90);
   if (world.sfx) world.sfx('whoosh', x);
+  return w;
 }
 
 function castPit(world, u, spot) {
@@ -533,7 +535,7 @@ function pour(ctx, b, alpha = 1) {
 const fineness = (crowd) => (crowd <= 2 ? 1 : crowd <= 4 ? 0.6 : 0.34);
 
 // ---------------------------------------------------------------- the tornado
-const HIGH = 82; // how tall a tornado stands
+export const HIGH = 82; // how tall a tornado stands
 
 // half its width at height q (0 at the foot, 1 at the top): splayed where it meets the ground, pinched to a thin stem,
 // then opening out wider and wider to a broad flat head
@@ -649,7 +651,7 @@ export function drawTwisterUnit(ctx, dpr, w, crowd = 1) {
   const swell = 1 + (1 - fade) * 0.35;
   ctx.translate(w.x, foot);
   ctx.scale(swell, 1 - (1 - fade) * 0.25);
-  drawFunnel(ctx, 0, 0, grown, w.age, HIGH, fineness(crowd));
+  drawFunnel(ctx, 0, 0, grown, w.age, HIGH * (w.spec.tall || 1), fineness(crowd));
   ctx.restore();
 }
 

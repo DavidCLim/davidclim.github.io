@@ -969,6 +969,17 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 
 // `faction` decides who fights whom in free-for-all (defaults to the
 // species itself); a knight is the same faction as the cavalry.
+// The Gobling Gizard (gizard.js): half genie, half wizard, out of the lamp in the safe. He sends out a sand tornado like
+// the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
+export const GIZARD = {
+  kind: 'gizard', hp: 3200, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 30, sight: 420, range: 250, holdDist: 150,
+  cooldownMin: 2.6, cooldownMax: 3.2, castTime: 0.7, egg: true, size: 1.35, ring: 1.35,
+  // the tornado (the words are the Genie's, see GENIE). tall: how much bigger it stands. orbs: how many go round it;
+  // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again
+  storm: { speed: 58, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 55, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
+};
+
 export const SPECIES = {
   soldier: { id: 'soldier', label: 'Soldier', def: SOLDIER },
   flamethrower: { id: 'flamethrower', label: 'Flamethrower', def: FLAMETHROWER },
@@ -1002,6 +1013,7 @@ export const SPECIES = {
   bubblewitch: { id: 'bubblewitch', label: 'Bubble Witch', def: BUBBLEWITCH },
   magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
   genie: { id: 'genie', label: 'Genie', def: GENIE },
+  gizard: { id: 'gizard', label: 'Gobling Gizard', def: GIZARD },
   druid: { id: 'druid', label: 'Druid', def: DRUID },
   gravity: { id: 'gravity', label: 'Gravity Wizard', def: GRAVITY },
   bard: { id: 'bard', label: 'Bard', def: BARD },
@@ -1142,4 +1154,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];

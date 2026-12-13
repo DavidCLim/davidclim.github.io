@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=514';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=514';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=514';
-import { drawOrb } from './gravity.js?v=514';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=514';
+import { TAU, K } from './config.js?v=515';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=515';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=515';
+import { drawOrb } from './gravity.js?v=515';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=515';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -998,6 +998,183 @@ function drawGenieHand(g) {
   g.ellipse(1.2, -4.6, 2, 2.6, 0.5, 0, TAU);
   g.fill();
   g.stroke();
+}
+
+// ------------------------------------------------------------ the Gobling Gizard
+// Half genie, half wizard: the Genie's rose-pink egg, gold shoulders and hoop, in a wizard's long violet robe and white
+// beard, with four of the Genie's ponytails fanned out of the top of his head.
+const ROBE = '#5b2f9e';
+
+// one ponytail, gathered in a gold band at (x, y): up, and curling over to `side` (-1 left, 1 right)
+function drawPonytail(g, x, y, turn, side) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(turn);
+  g.scale(side, 1);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = GENIE.hair;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(-3.6, 0);
+  g.bezierCurveTo(-6.4, -11, 0, -20.6, 10, -20.4);
+  g.bezierCurveTo(19, -20, 20.6, -13, 27, -8);
+  g.bezierCurveTo(21, -6.6, 17, -8.6, 15, -12.6);
+  g.bezierCurveTo(10, -14.4, 5, -10, 3.6, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#6a559a';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(-1.4, -8);
+  g.bezierCurveTo(0, -16, 8, -19, 13.6, -16.6);
+  g.quadraticCurveTo(18, -14.4, 20.6, -10.6);
+  g.stroke();
+  g.beginPath();
+  g.roundRect(-5, -3.6, 10, 5.4, 2.2);
+  g.fillStyle = GENIE.gold;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.restore();
+}
+
+function drawPonytails(g, cx) {
+  drawPonytail(g, cx - 13.6, -16.4, -0.62, -1);
+  drawPonytail(g, cx + 13.6, -16.4, 0.62, 1);
+  drawPonytail(g, cx - 5, -21.6, -0.14, -1);
+  drawPonytail(g, cx + 5, -21.6, 0.14, 1);
+}
+
+function drawGizardBody(g, front, gz, casting) {
+  const cx = front ? 0 : 4.8;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  eggBody(g, GENIE.skin, GENIE.shade);
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
+  g.clip();
+  // his robe, gold at the collar and dusted with stars, with a sash
+  g.beginPath();
+  g.moveTo(-26, 4);
+  g.quadraticCurveTo(cx, 20, 26, 4);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
+  g.closePath();
+  g.fillStyle = ROBE;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 3.6;
+  g.stroke();
+  g.strokeStyle = GENIE.gold;
+  g.lineWidth = 1.9;
+  g.stroke();
+  g.fillStyle = GENIE.gold;
+  g.fillRect(-24, 16.6, 48, 4.6);
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(-24, 16.6);
+  g.lineTo(24, 16.6);
+  g.moveTo(-24, 21.2);
+  g.lineTo(24, 21.2);
+  g.stroke();
+  g.fillStyle = '#ffe46b';
+  for (const [x, y, r] of [[cx - 13, 12.6, 2.6], [cx + 13.4, 13, 2.2], [cx - 9, 24, 1.8], [cx + 11, 24.4, 2]]) {
+    star5(g, x, y, r, r * 0.45);
+    g.fill();
+  }
+  g.restore();
+  drawGenieShoulders(g, cx);
+  const xs = [cx - 7.4, cx + 7.4];
+  bigEyes(g, xs, gz, -4, 4.4, 4.5, 1.4, 2.7);
+  // bushy white brows, the Genie's shape (low in the middle as he casts)
+  const keen = casting ? 1.4 : 0;
+  g.fillStyle = '#fbfaf5';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1;
+  for (const [x, side] of [[xs[0], -1], [xs[1], 1]]) {
+    g.beginPath();
+    g.moveTo(x - side * 4.4, -8 + keen);
+    g.quadraticCurveTo(x + side * 0.4, -13.4, x + side * 8, -13.6 - keen);
+    g.quadraticCurveTo(x + side * 3.4, -9.6, x - side * 4.4, -6.6 + keen);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  // the wizard's beard, down to a point, and a curling moustache over it
+  g.beginPath();
+  g.moveTo(cx + 3.4, 28.6);
+  g.bezierCurveTo(cx - 0.4, 23, cx - 9, 15, cx - 8.4, 7);
+  g.bezierCurveTo(cx - 5, 3.4, cx + 6, 3.4, cx + 9.6, 7);
+  g.bezierCurveTo(cx + 9.8, 15, cx + 6, 22.6, cx + 3.4, 28.6);
+  g.closePath();
+  g.fillStyle = '#fbfaf5';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx + 0.6, 4.2);
+    g.quadraticCurveTo(cx + 0.6 + side * 6, 2.6, cx + 0.6 + side * 12, 8.6);
+    g.quadraticCurveTo(cx + 0.6 + side * 6, 9.4, cx + 0.6, 7.2);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  drawPonytails(g, 0);
+  // the hoop in his ear
+  for (const [col, wide] of [[OUT, 3.6], [GENIE.gold, 1.9]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.arc(front ? -20 : -17.6, 0.6, 4, 0, TAU);
+    g.stroke();
+  }
+}
+
+// his staff: dark wood bound in gold, with a gold cup at the top for the little tornado to stand in. Origin: the grip
+function drawGizardStaff(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  for (const [col, wide] of [[OUT, 5.6], ['#8a5a2b', 3]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(0, 23);
+    g.quadraticCurveTo(1.6, 0, 0, -21);
+    g.stroke();
+  }
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.fillStyle = GENIE.gold;
+  for (const y of [-13, 9]) {
+    g.beginPath();
+    g.roundRect(-3, y, 6.4, 3.6, 1.4);
+    g.fill();
+    g.stroke();
+  }
+  g.beginPath();
+  g.moveTo(-6.6, -27);
+  g.quadraticCurveTo(-5.4, -20, 0, -20);
+  g.quadraticCurveTo(5.4, -20, 6.6, -27);
+  g.quadraticCurveTo(0, -23.6, -6.6, -27);
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+// what his ghost keeps
+export function drawGizardTailsWorn(g) {
+  g.save();
+  g.translate(0, 20);
+  drawPonytails(g, 0);
+  g.restore();
 }
 
 // his lamp. Origin: the middle of its foot. The spout curls up in front, and its tip is at GENIE_SPOUT
@@ -2309,6 +2486,16 @@ export const EGG_DROPS = {
       g.stroke();
     }
   },
+  gizard(g) {
+    // his gold earring
+    for (const [col, wide] of [[OUT, 4.6], ['#ffc531', 2.4]]) {
+      g.strokeStyle = col;
+      g.lineWidth = wide;
+      g.beginPath();
+      g.ellipse(0, 0, 7.4, 5.6, 0, 0, TAU);
+      g.stroke();
+    }
+  },
   magician(g) {
     g.scale(0.54, 0.54);
     g.translate(5, 27);
@@ -2356,6 +2543,7 @@ const GHOSTS = {
   bubblewitch: ['#eef9fb', '#c4dde4', () => {}],
   magician: ['#e8f8f6', '#bfe2de', () => {}],
   genie: ['#fdeaf4', '#f0c0da', () => {}],
+  gizard: ['#fdeaf4', '#f0c0da', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
   bard: ['#fff5e2', '#f2dcb2', () => {}],
@@ -2409,6 +2597,16 @@ export function buildEggArt() {
       bare: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0], true)),
       hat: makeLayer(-44, -56, 40, 12, (g) => drawTopHat(g, 0)),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
+    },
+    gizard: {
+      // (room above for his ponytails)
+      torso: makeLayer(-56, -60, 56, 36, (g) => drawGizardBody(g, false, GAZE3[0], false)),
+      torsoAngry: makeLayer(-56, -60, 56, 36, (g) => drawGizardBody(g, false, GAZE3[0], false)),
+      torsoSide: GAZE3.map((gz) => makeLayer(-56, -60, 56, 36, (g) => drawGizardBody(g, false, gz, false))),
+      cast: makeLayer(-56, -60, 56, 36, (g) => drawGizardBody(g, false, GAZE3[0], true)),
+      hand: makeLayer(-12, -10, 8, 8, drawGenieHand),
+      staff: makeLayer(-10, -30, 10, 27, drawGizardStaff),
+      feet: feetSet('#4a2f8c'),
     },
     genie: {
       // (room above for his topknot)
