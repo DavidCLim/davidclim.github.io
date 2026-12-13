@@ -1155,3 +1155,16 @@ canvas {
 
 /* the map panel's category headings (the Bestiary's look), each across both columns */
 #map-choices .map-group { grid-column: 1 / -1; margin: 0 0 -2px; }
+
+/* Undo and Redo, in a short row of their own under the other buttons */
+.history {
+  position: absolute;
+  top: 52px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+.icon-btn:disabled { opacity: 0.38; cursor: default; }
+.icon-btn:disabled:hover { background: #ffffff; }
+@media (max-width: 680px) { .history { top: 128px; right: 10px; gap: 6px; } }

@@ -1,27 +1,27 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=509';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=509';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=509';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=509';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=509';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=509';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=509';
-import { installBeasts } from './beasts.js?v=509';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=509';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=509';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=509';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=509';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=509';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=509';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=509';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=509';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=509';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=509';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=509';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=509';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=509';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=509';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=509';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=509';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=510';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=510';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=510';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=510';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=510';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=510';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=510';
+import { installBeasts } from './beasts.js?v=510';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=510';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=510';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=510';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=510';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=510';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=510';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=510';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=510';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=510';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=510';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=510';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=510';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=510';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=510';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=510';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=510';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -566,7 +566,13 @@ export class World {
       this.counts[u.side] = (this.counts[u.side] || 0) + 1;
     }
     for (const p of this.props) {
-      if (!p.dead && !p.scenery && (p.type === 'barrel' || p.type === 'tree' || p.type === 'tower')) this.speciesCounts[p.type] = (this.speciesCounts[p.type] || 0) + 1;
+      if (p.dead || p.scenery || (p.type !== 'barrel' && p.type !== 'tree' && p.type !== 'tower')) continue;
+      this.speciesCounts[p.type] = (this.speciesCounts[p.type] || 0) + 1;
+      if (this.mode !== 'team') continue;
+      // (each team's counter lists its own: whoever put it down in a group, else whose half it stands on)
+      const side = p.by || (p.x < this.w / 2 ? 'red' : 'blue');
+      const mine = this.sideSpecies[side] || (this.sideSpecies[side] = {});
+      mine[p.type] = (mine[p.type] || 0) + 1;
     }
     this.enemyGrids.clear();
     for (const side of this.grids.keys()) {

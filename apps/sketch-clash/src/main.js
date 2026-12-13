@@ -1,25 +1,26 @@
-import { BESTIARY } from './bestiary.js?v=509';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=509';
-import { buildCreatureArt } from './creatures.js?v=509';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=509';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=509';
-import { drawWellUnit } from './gravity.js?v=509';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=509';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=509';
-import { WaterLayer } from './water.js?v=509';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=509';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, MP_COLOURS } from './multiplayer.js?v=509';
-import { Sfx } from './sfx.js?v=509';
-import { World } from './world.js?v=509';
-import { TREE_BURN } from './fire.js?v=509';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=509';
-import { buildUnitArt, drawDrop } from './art_units.js?v=509';
-import { drawGibbonHatWorn } from './gibbon.js?v=509';
-import { drawGatorHatWorn } from './gator.js?v=509';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=509';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=509';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=509';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=509';
+import { BESTIARY } from './bestiary.js?v=510';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=510';
+import { buildCreatureArt } from './creatures.js?v=510';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=510';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=510';
+import { drawWellUnit } from './gravity.js?v=510';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=510';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=510';
+import { WaterLayer } from './water.js?v=510';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=510';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=510';
+import { makeHistory, forgetHistory } from './history.js?v=510';
+import { Sfx } from './sfx.js?v=510';
+import { World } from './world.js?v=510';
+import { TREE_BURN } from './fire.js?v=510';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=510';
+import { buildUnitArt, drawDrop } from './art_units.js?v=510';
+import { drawGibbonHatWorn } from './gibbon.js?v=510';
+import { drawGatorHatWorn } from './gator.js?v=510';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=510';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=510';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=510';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=510';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -34,6 +35,8 @@ const labelRed = $('label-red');
 const labelBlue = $('label-blue');
 const legend = $('legend');
 const clearBtn = $('clear');
+const undoBtn = $('undo');
+const redoBtn = $('redo');
 const eraserBtn = $('eraser');
 const pauseBtn = $('pause');
 const teamToggle = $('team-toggle');
@@ -45,6 +48,7 @@ const palette = $('palette');
 const sprites = { ...buildSprites(), ...buildUnitArt(), ...buildCreatureArt(), ...buildEggArt() };
 const terrainArt = buildTerrainArt();
 const world = new World();
+const history = makeHistory(world);
 const sfx = new Sfx();
 world.sfx = (name, x) => sfx.play(name, x, W);
 
@@ -314,6 +318,7 @@ function putProp(kind, x, y) {
   if (!world.propFits(kind, x, y + off)) return false;
   const p = world.addProp(kind, x, y + off);
   if (p && mp.side) p.by = mp.side; // (in a group: so that this player's Clear can take it away again)
+  history.prop(p);
   return true;
 }
 
@@ -345,6 +350,7 @@ function terrainDown(x, y) {
   } else {
     tstroke = { kind, st: world.terrain.begin(kind, x, y, STROKE_BASE[kind] * brushWidth()), lx: x, ly: y };
     if (mp.side) tstroke.st.by = mp.side;
+    history.stroke(tstroke.st);
   }
 }
 
@@ -395,6 +401,7 @@ function startStroke(x, y) {
 function put(sp, team, x, y) {
   const u = world.addUnit(sp, team, x, y);
   if (mp.role === 'host') u.mpOwner = 'host';
+  history.unit(u);
   return u;
 }
 
@@ -410,7 +417,7 @@ function canPlace(px, py, team) {
 // A tap or a held press: a patch of the lattice around the pointer.
 function dab(x, y) {
   if (erasing) {
-    world.eraseAt(x, y, Math.max(brush, 7), world.mode === 'team' ? mp.side : null);
+    history.change(() => world.eraseAt(x, y, Math.max(brush, 7), world.mode === 'team' ? mp.side : null));
     return;
   }
   if (!stroke) startStroke(x, y);
@@ -511,6 +518,7 @@ stageCanvas.addEventListener('pointerdown', (e) => {
   lastPaint = { x: ptr.x, y: ptr.y };
   stroke = null;
   tstroke = null;
+  history.begin(); // (what this press does is one step to undo)
   if (erasing) {
     if (canPaint()) dab(ptr.x, ptr.y);
   } else if (!species) {
@@ -554,9 +562,10 @@ stageCanvas.addEventListener('pointermove', (e) => {
 });
 
 function endPaint(e) {
-  mpPress(false);
   // a tap that never travelled still drops a patch
   if (ptr.down && stroke && !stroke.started && canPaint() && !erasing) dab(stroke.ox, stroke.oy);
+  history.end();
+  mpPress(false);
   ptr.down = false;
   stroke = null;
   if (tstroke && tstroke.st) groundDirty = true;
@@ -685,8 +694,29 @@ function clearSide(side) {
 clearBtn.addEventListener('click', () => {
   if (mp.role && world.mode === 'team' && mp.side) {
     if (mp.role === 'joiner') mpClear();
-    else clearSide(mp.side);
-  } else if (mp.role !== 'joiner') reset();
+    else history.change(() => clearSide(mp.side));
+  } else if (mp.role !== 'joiner') history.change(reset);
+});
+
+// Undo and Redo. In a group each player has their own, and the host does it for a joiner
+function stepBack(redo) {
+  if (mp.role === 'joiner') {
+    mpUndo(redo);
+    return;
+  }
+  if (world.mode === 'team' && over) return;
+  if (redo) history.redo();
+  else history.undo();
+  groundDirty = true;
+}
+undoBtn.addEventListener('click', () => stepBack(false));
+redoBtn.addEventListener('click', () => stepBack(true));
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k !== 'z' && k !== 'y') return;
+  e.preventDefault();
+  stepBack(k === 'y' || e.shiftKey);
 });
 
 eraserBtn.addEventListener('click', () => {
@@ -1092,6 +1122,7 @@ function pickMap(id) {
   if (!MAPS.some((m) => m.id === id)) return;
   mapId = id;
   renderFloor();
+  forgetHistory();
   reset();
 }
 function buildMapChoices() {
@@ -1116,7 +1147,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=509`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=510`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1621,6 +1652,7 @@ pauseBtn.addEventListener('click', () => {
 
 function setMode(mode) {
   if (mode === world.mode) return;
+  forgetHistory();
   world.mode = mode;
   const team = mode === 'team';
   teamToggle.checked = team;
@@ -1644,6 +1676,7 @@ startBtn.addEventListener('click', () => {
 const result = $('result');
 const modal = $('modal');
 $('new-battle').addEventListener('click', () => {
+  forgetHistory();
   reset();
   startBtn.hidden = world.mode !== 'team';
 });
@@ -1832,7 +1865,7 @@ function legendBox(team) {
     for (const id of SPECIES_ORDER) {
       const n = counts[id] || 0;
       if (!n) continue;
-      sum += n;
+      if (!NEUTRAL.includes(id) || !team) sum += n; // (a team's number is its units, not its trees)
       let row = rows.get(id);
       if (!row) {
         const icon = document.createElement('canvas');
@@ -1881,13 +1914,14 @@ const syncBlue = legendBox('blue');
 function syncLegend() {
   const team = world.mode === 'team';
   const all = world.speciesCounts;
-  const listed = team ? NEUTRAL : SPECIES_ORDER;
+  const listed = team ? [] : SPECIES_ORDER; // (in a team battle the single pieces of terrain are in their team's box)
   const plain = {};
   for (const id of listed) if (all[id] > 0) plain[id] = all[id];
   const anything = SPECIES_ORDER.some((id) => all[id] > 0);
   // (both stay up while a team battle has anything in it, so a team that has been wiped out reads 0)
   // (in a group both are always up, so each player can see both sides)
-  const fighting = team && (!!mp.role || world.started || (world.counts.red || 0) + (world.counts.blue || 0) > 0);
+  const has = (side) => Object.keys(world.sideSpecies[side] || {}).length > 0;
+  const fighting = team && (!!mp.role || world.started || (world.counts.red || 0) + (world.counts.blue || 0) > 0 || has('red') || has('blue'));
   syncPlain(plain, Object.keys(plain).length > 0);
   syncRed(world.sideSpecies.red || {}, fighting);
   syncBlue(world.sideSpecies.blue || {}, fighting);
@@ -1964,6 +1998,9 @@ world.onSafeDone = (fresh) => {
 function syncUi() {
   syncLegend();
   syncLimits();
+  const busy = world.mode === 'team' && over;
+  undoBtn.disabled = mp.role !== 'joiner' && (busy || !history.canUndo);
+  redoBtn.disabled = mp.role !== 'joiner' && (busy || !history.canRedo);
   if (world.mode !== 'team') return;
   const red = world.counts.red || 0;
   const blue = world.counts.blue || 0;
@@ -3142,6 +3179,7 @@ initMultiplayer({
   result: () => ({ over, winner: over ? overWinner : null }),
   // a fresh field in the given mode (also what a group starts from)
   newField(mode) {
+    forgetHistory();
     if (mode !== world.mode) setMode(mode);
     else reset();
     startBtn.hidden = mode !== 'team' || mp.role === 'joiner';

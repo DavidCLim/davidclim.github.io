@@ -5,7 +5,8 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=509';
+import { SPECIES, TABS } from './config.js?v=510';
+import { makeHistory } from './history.js?v=510';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -257,6 +258,11 @@ function askMap(g, id) {
   askEl.hidden = false;
 }
 
+// (a joiner) steps back or forward through their own doings
+export function mpUndo(redo) {
+  if (mp.role === 'joiner') queue.push({ o: redo ? 'y' : 'z' });
+}
+
 // (a joiner) takes their own side off the host's field
 export function mpClear() {
   if (mp.role === 'joiner') queue.push({ o: 'c' });
@@ -320,18 +326,28 @@ function takeOps(g, ops) {
   const world = api.world;
   const { W, H } = api.field();
   const team = world.mode === 'team';
+  const past = g.past || (g.past = makeHistory(world));
   for (const op of ops.slice(0, 400)) {
     if (!op || typeof op !== 'object') continue;
     if (op.o === 'dn') {
       g.down = !!op.d; // (their finger or mouse button is down: their outline shows)
+      if (g.down) past.begin();
+      else past.end();
+      continue;
+    }
+    if (op.o === 'z' || op.o === 'y') {
+      if (!(team && api.result().over)) {
+        if (op.o === 'z') past.undo();
+        else past.redo();
+      }
       continue;
     }
     if (op.o === 'c') {
-      if (team && g.side) api.clearSide(g.side);
+      if (team && g.side) past.change(() => api.clearSide(g.side));
       continue;
     }
     if (op.o === 'e') {
-      if (num(op.x) && num(op.y) && num(op.r)) world.eraseAt(op.x, op.y, Math.min(120, Math.max(1, op.r)), team ? g.side : null);
+      if (num(op.x) && num(op.y) && num(op.r)) past.change(() => world.eraseAt(op.x, op.y, Math.min(120, Math.max(1, op.r)), team ? g.side : null));
       continue;
     }
     if (!num(op.x) || !num(op.y)) continue;
@@ -342,15 +358,18 @@ function takeOps(g, ops) {
       if (world.atLimit(op.sp)) continue;
       const u = world.addUnit(op.sp, team ? g.side : null, op.x, op.y);
       u.mpOwner = g.owner;
+      past.unit(u);
     } else if (op.o === 'p') {
       if (!PROPS.has(op.kind) || op.x < 8 || op.x > W - 8 || op.y < 12 || op.y > H - 12) continue;
       const p = world.propFits(op.kind, op.x, op.y) ? world.addProp(op.kind, op.x, op.y) : null;
       if (p && team) p.by = g.side;
+      past.prop(p);
     } else if (op.o === 'tb') {
       if (!STROKES.has(op.kind) || !num(op.id) || !num(op.w)) continue;
       if (g.strokes.size > 40) g.strokes.delete(g.strokes.keys().next().value);
       const st = world.terrain.begin(op.kind, Math.min(W - 8, Math.max(8, op.x)), Math.min(H - 12, Math.max(12, op.y)), Math.min(200, Math.max(1, op.w)));
       if (team) st.by = g.side;
+      past.stroke(st);
       g.strokes.set(op.id, st);
     } else if (op.o === 'te') {
       const st = g.strokes.get(op.id);
