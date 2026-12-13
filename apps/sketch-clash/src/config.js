@@ -972,20 +972,20 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // The Gobling Gizard (gizard.js): half genie, half wizard, out of the lamp in the safe. He sends out a sand tornado like
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
-  kind: 'gizard', hp: 4200, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  kind: 'gizard', hp: 2800, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
   lamp: true, // (put down, he is in his lamp until something hits it)
-  ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 30, sight: 420, range: 250, holdDist: 150,
-  cooldownMin: 1.9, cooldownMax: 2.4, castTime: 0.6, egg: true, size: 1.35, ring: 1.35,
+  ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 20, sight: 520, range: 340, holdDist: 225,
+  cooldownMin: 1.2, cooldownMax: 1.5, castTime: 0.45, egg: true, size: 1.35, ring: 1.35,
   // his other powers (gizard_moves.js). The hand: how high it lifts someone and how far it throws them, what that does
   // (heavy: to one too big to lift, who gets it brought down on them), and who it knocks aside where it lands
   moves: {
     hand: { height: 58, toss: 30, damage: 260, heavy: 60, dizzy: 0.9, splash: 34, knock: 220 },
   },
   // the quicksand (the words are the Genie's, see GENIE): a vast one
-  pool: { range: 250, radius: 100, life: 6.5, drag: 9, every: 0.5, damage: 6, again: 1.2, cooldown: [9, 11] },
+  pool: { range: 340, radius: 100, life: 6.5, drag: 9, every: 0.5, damage: 6, again: 1.2, cooldown: [7, 8.5] },
   // the tornado (the words are the Genie's, see GENIE). tall: how much bigger it stands. orbs: how many go round it;
   // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again
-  storm: { speed: 58, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 70, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
+  storm: { speed: 85, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 70, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
 };
 
 export const SPECIES = {
