@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=484';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=484';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=484';
-import { drawOrb } from './gravity.js?v=484';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=484';
+import { TAU, K } from './config.js?v=485';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=485';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=485';
+import { drawOrb } from './gravity.js?v=485';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=485';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2012,7 +2012,7 @@ export function drawVampHairWorn(g) {
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 // Mr Moneyman: built the way King Dracula is, big and round. A gold egg with white whiskers, brows and mustache, one
-// monocle, a high collar, a navy coat with gold trim and a ruby pin. On him a tall
+// monocle, a high collar, a navy coat with gold trim and a red tie. On him a tall
 // top hat (its own layer, so that he can raise it).
 function puffs(g, spots, r, fill) {
   // a soft shape made of rounds, with one line round the lot of it
@@ -2113,21 +2113,6 @@ function drawMoneyBody(g, look) {
   g.lineTo(6.4, 24);
   g.stroke();
   g.restore();
-  // the ruby pin at his throat
-  g.beginPath();
-  g.arc(5, 11.6, 3, 0, TAU);
-  g.fillStyle = '#ff3f5e';
-  g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = 3;
-  g.stroke();
-  g.strokeStyle = '#ffc94a';
-  g.lineWidth = 1.2;
-  g.stroke();
-  g.fillStyle = '#ffffff';
-  g.beginPath();
-  g.arc(4, 10.6, 0.8, 0, TAU);
-  g.fill();
   // white whiskers puffed out at each side
   for (const side of [-1, 1]) puffs(g, [[side * 26.6, -7], [side * 29, -2], [side * 26.8, 2.6]], 3.6, '#f7f7f2');
   drawSniperEyes(g, [-1.5, 14.2], look, false);
