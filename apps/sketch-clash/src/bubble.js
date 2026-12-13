@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=501';
-import { WALL, WATER } from './terrain.js?v=501';
+import { TAU, FEET } from './config.js?v=502';
+import { WALL, WATER } from './terrain.js?v=502';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -31,7 +31,6 @@ export function resetBubbleFx(world) {
   world.catches = []; // bubbles with someone in them
   world.soapPops = []; // splashes
   world.pinballs = []; // her bouncing bubbles
-  world.slicks = []; // soapy patches left on the ground
 }
 
 // where the ring of her wand is as she lets a bubble go
@@ -394,7 +393,7 @@ function flick(world, u) {
   const m = u.def.pin;
   const x = u.x + u.facing * 14.6;
   const y = u.y - 1;
-  const b = { x, y, vx: u.facing * m.speed, vy: 0, o: null, side: u.side, owner: u, r: m.r, hits: 0, age: 0, since: 9, trail: [], done: new Set() };
+  const b = { x, y, vx: u.facing * m.speed, vy: 0, o: null, side: u.side, owner: u, r: m.r, hits: 0, age: 0, since: 9, done: new Set() };
   b.o = u.mark && loose(u.mark) ? u.mark : nextMark(world, b, null, u.def.range + 30);
   if (!b.o) return false;
   world.pinballs.push(b);
@@ -409,7 +408,7 @@ function knock(o, dx, dy, force) {
   o.ky = (o.ky || 0) + dy * force;
 }
 
-// the last of it: a great soapy splash, and the patch it leaves
+// the last of it: a great soapy splash
 function burst(world, b) {
   const m = b.owner.def.pin;
   splash(world, b.x, b.y, Math.max(22, b.r * 2.1));
@@ -422,8 +421,6 @@ function burst(world, b) {
     knock(o, dx / dist, dy / dist, m.knock * 0.7);
     world.hurt(o, m.burst * rand(0.9, 1.1), o.x, o.y, 'magic', b.owner);
   });
-  const gy = b.y + 2 + FEET;
-  if (!(world.terrain.at(b.x, gy) & (WATER | WALL))) world.slicks.push({ x: b.x, y: gy, r: m.slick, side: b.side, age: 0, life: m.lasts, seed: Math.random() * TAU, tripped: new Set() });
 }
 
 // one pinball on its way. Returns false once it has burst
@@ -432,7 +429,7 @@ function bounce(world, b, dt) {
   b.age += dt;
   b.since += dt;
   if (!b.o || !loose(b.o)) b.o = nextMark(world, b, null, m.leap);
-  if (!b.o || b.age > 6 || (world.terrain.at(b.x, b.y + 10) & WALL)) {
+  if (!b.o || b.age > 9 || (world.terrain.at(b.x, b.y + 10) & WALL)) {
     burst(world, b);
     return false;
   }
@@ -443,8 +440,6 @@ function bounce(world, b, dt) {
   const turn = Math.min(1, dt * (5 + b.since * 30));
   b.vx += ((dx / dist) * m.speed - b.vx) * turn;
   b.vy += ((dy / dist) * m.speed - b.vy) * turn;
-  b.trail.push([b.x, b.y]);
-  if (b.trail.length > 7) b.trail.shift();
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   if (Math.hypot(b.o.x - b.x, b.o.y - 2 - b.y) > b.o.def.radius + b.r * 0.8) return true;
@@ -473,18 +468,6 @@ function bounce(world, b, dt) {
   return true;
 }
 
-// a soapy patch: up go the heels of any enemy on foot who steps in it (once each)
-function soapy(world, s, dt) {
-  s.age += dt;
-  world.eachEnemyNear(s.side, s.x, s.y - FEET, s.r + 12, (o) => {
-    if (s.tripped.has(o) || !loose(o) || tooHeavy(o) || o.def.flying || o.alt > 0.5) return;
-    if (((o.x - s.x) / s.r) ** 2 + ((o.y + FEET - s.y) / (s.r * 0.55)) ** 2 > 1) return;
-    const way = Math.abs(o.kx || 0) > 20 ? Math.sign(o.kx) : o.facing || 1;
-    if (world.trip(o, way * 70, 0)) s.tripped.add(o);
-  });
-  return s.age < s.life;
-}
-
 export function stepBubbleFx(world, dt) {
   for (const u of world.units) if (u.bubbleProof > 0) u.bubbleProof -= dt;
   if (world.soap.length) {
@@ -493,7 +476,6 @@ export function stepBubbleFx(world, dt) {
   }
   if (world.catches.length) world.catches = world.catches.filter((c) => carry(world, c, dt));
   if (world.pinballs.length) world.pinballs = world.pinballs.filter((b) => bounce(world, b, dt));
-  if (world.slicks.length) world.slicks = world.slicks.filter((s) => soapy(world, s, dt));
   if (world.soapPops.length) {
     for (const p of world.soapPops) p.age += dt;
     world.soapPops = world.soapPops.filter((p) => p.age <= p.life);
@@ -574,44 +556,8 @@ export function drawSoap(ctx, x, y, r, squash = 0, alpha = 1, line = 0.7) {
   ctx.globalAlpha = was;
 }
 
-// the soapy patch: a pale puddle with a wavy edge, froth round it and a shine across it
-function drawSlick(ctx, s) {
-  const open = ease(Math.min(1, s.age / 0.25));
-  const fade = Math.min(1, (s.life - s.age) / 0.8);
-  if (fade <= 0) return;
-  const rx = s.r * open;
-  const ry = rx * 0.55;
-  ctx.save();
-  ctx.globalAlpha = fade;
-  ctx.beginPath();
-  for (let i = 0; i <= 28; i++) {
-    const a = (i / 28) * TAU;
-    const k = 1 + Math.sin(a * 4 + s.seed) * 0.08 + Math.sin(a * 7 - s.seed) * 0.05;
-    if (i) ctx.lineTo(s.x + Math.cos(a) * rx * k, s.y + Math.sin(a) * ry * k);
-    else ctx.moveTo(s.x + Math.cos(a) * rx * k, s.y + Math.sin(a) * ry * k);
-  }
-  ctx.fillStyle = 'rgba(160, 208, 255, 0.45)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(96, 140, 210, 0.75)';
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.ellipse(s.x, s.y, rx * 0.66, ry * 0.62, 0, Math.PI * 1.08, Math.PI * 1.42);
-  ctx.stroke();
-  for (let i = 0; i < 9; i++) {
-    const a = s.seed + i * 2.4;
-    const far = 0.45 + ((i * 5) % 9) / 16;
-    drawSoap(ctx, s.x + Math.cos(a) * rx * far, s.y + Math.sin(a) * ry * far, (1.4 + (i % 3) * 0.9) * open, 0, fade, 0.4);
-  }
-  ctx.restore();
-}
-
 // the shadows of the bubbles, on the ground under them
 export function drawBubbleGround(ctx, world) {
-  for (const s of world.slicks) drawSlick(ctx, s);
   ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
   for (const c of world.catches) {
     const k = 1 - 0.28 * Math.min(1, c.lift / LIFT);
@@ -640,28 +586,10 @@ export function drawBubbleAir(ctx, world) {
     const squash = Math.sin(c.age * 17) * 0.11 * Math.exp(-c.age * 4.5) + Math.sin(c.age * 4.6 + c.seed) * 0.028;
     drawSoap(ctx, x, y, r, squash);
   }
-  // the pinball: hard and bright, its shine going round as it spins, little bubbles strung out behind
+  // the pinball: a bubble like her others, only it squashes and springs back each time it comes off somebody
   for (const b of world.pinballs) {
-    b.trail.forEach(([x, y], i) => {
-      if (i % 2) drawSoap(ctx, x, y, b.r * (0.18 + i * 0.05), 0, 0.3 + i * 0.09, 0.4);
-    });
-    const squash = Math.cos(b.since * 34) * 0.24 * Math.exp(-b.since * 11);
-    ctx.fillStyle = 'rgba(96, 178, 255, 0.8)';
-    ctx.beginPath();
-    ctx.ellipse(b.x, b.y, b.r * (1 + squash), b.r * (1 - squash), 0, 0, TAU);
-    ctx.fill();
-    drawSoap(ctx, b.x, b.y, b.r, squash, 1, 0.7);
-    ctx.strokeStyle = '#2f5cb0';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(b.x, b.y, b.r * (1 + squash), b.r * (1 - squash), 0, 0, TAU);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = b.r * 0.2;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r * 0.62, b.age * 11, b.age * 11 + 1.1);
-    ctx.stroke();
+    const squash = Math.sin(b.age * 9) * 0.05 + Math.cos(b.since * 24) * 0.2 * Math.exp(-b.since * 8);
+    drawSoap(ctx, b.x, b.y, b.r, squash);
   }
   for (const p of world.soapPops) {
     const q = p.age / p.life;
