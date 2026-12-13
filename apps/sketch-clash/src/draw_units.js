@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=507';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=507';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=507';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=507';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=507';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=507';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=507';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=507';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=507';
-import { kingPose, drawKingAura } from './king.js?v=507';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=507';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=507';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=507';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=507';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=507';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=507';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=507';
-import { drawMalfAir, limpPose } from './malf.js?v=507';
-import { drawShieldAir } from './shield.js?v=507';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=507';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=507';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=507';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=507';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=507';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=507';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=507';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=508';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=508';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=508';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=508';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=508';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=508';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=508';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=508';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=508';
+import { kingPose, drawKingAura } from './king.js?v=508';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=508';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=508';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=508';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=508';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=508';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=508';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=508';
+import { drawMalfAir, limpPose } from './malf.js?v=508';
+import { drawShieldAir } from './shield.js?v=508';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=508';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=508';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=508';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=508';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=508';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=508';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=508';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2764,9 +2764,9 @@ function drawMagicianPops(ctx, dpr, sprites, world) {
   }
 }
 
-// How he vanishes: like a man slipping through time who has got the hang of it. He squeezes in, then is drawn out sideways
-// like toffee, a slow wave running down him, with echoes in the colours of his cape and fine strands coming off him. Then
-// there are two of him, joined by ribbons that thin and part. Everything moves smoothly: nothing is random
+// How he vanishes: like a man slipping through time who has got the hang of it. A breath in, then he is pulled out into
+// one long sleek shape, which comes apart into two of him that spring back like jelly. A single gold thread joins them
+// for a moment. Nothing else
 
 // his picture as he stood, taken once
 function warpPad(sprites, u) {
@@ -2780,107 +2780,37 @@ function warpPad(sprites, u) {
   return magicianPad(u.warp);
 }
 
-// the sheet he is pulled about on before it goes onto the field
-const SHEET = { half: 92, up: 40, down: 24 };
-let warpSheet = null;
-
-// `pull` 0 is him whole and 1 drawn right out (below 0 he is squeezed narrow); `flow` moves the wave along him
-function drawPulled(ctx, pad, x, y, pull, flow, shift, alpha, tint) {
+// `pull` 0 is him whole and 1 drawn right out; below 0 he is squeezed narrow and tall. His middle goes furthest, so that
+// he comes to a point at each side
+function drawPulled(ctx, pad, x, y, pull, alpha) {
   if (alpha <= 0.01) return;
-  const s = GHOST.scale;
-  if (!warpSheet) {
-    const canvas = document.createElement('canvas');
-    canvas.width = SHEET.half * 2 * s;
-    canvas.height = (SHEET.up + SHEET.down) * s;
-    warpSheet = { canvas, g: canvas.getContext('2d') };
-  }
-  const { canvas, g } = warpSheet;
   const src = pad.canvas;
-  g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  const tall = 1 - 0.24 * pull;
-  for (let sy = 0; sy < src.height; sy += 2) {
-    const v = sy / src.height;
-    const wide = Math.max(0.6, 1 + pull * (1.3 + 0.75 * Math.sin(v * 8 + flow)));
-    const off = pull * 5.5 * Math.sin(v * 11 - flow * 1.6) * s;
-    const w = src.width * wide;
-    g.drawImage(src, 0, sy, src.width, 2, SHEET.half * s + off - w / 2, SHEET.up * s + (sy - GHOST.up * s) * tall, w, 2 * tall + 0.7);
-  }
-  if (tint) {
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = tint;
-    g.fillRect(0, 0, canvas.width, canvas.height);
-  }
+  const s = GHOST.scale;
+  const mid = -4; // his middle, from where he stands
+  const tall = 1 - 0.55 * pull;
   const before = ctx.globalAlpha;
   ctx.globalAlpha = before * alpha;
-  ctx.drawImage(canvas, x + shift - SHEET.half, y - SHEET.up, canvas.width / s, canvas.height / s);
+  for (let sy = 0; sy < src.height; sy += 2) {
+    const from = sy / s - GHOST.up - mid; // how far this strip is from his middle
+    const wide = Math.max(0.55, 1 + pull * (0.35 + 2.8 * Math.exp(-((from / 7) ** 2))));
+    const w = (src.width / s) * wide;
+    ctx.drawImage(src, 0, sy, src.width, 2, x - w / 2, y + mid + from * tall, w, (2 / s) * tall + 0.15);
+  }
   ctx.globalAlpha = before;
 }
 
-// him, with a gold echo trailing one way and a red one the other
-function drawEchoed(ctx, pad, x, y, pull, flow, shift, alpha) {
-  const on = clamp01(pull);
-  drawPulled(ctx, pad, x, y, pull * 1.12, flow - 0.7, shift - 9 * on, alpha * 0.45 * on, '#ffb52e');
-  drawPulled(ctx, pad, x, y, pull * 1.12, flow + 0.7, shift + 9 * on, alpha * 0.45 * on, '#e23d1c');
-  drawPulled(ctx, pad, x, y, pull, flow, shift, alpha);
-}
-
-// fine strands drawn out of his sides, sharp at the far end: height from his middle, side, length
-const STRANDS = [[-13, 1, 17], [-9, -1, 24], [-3.5, 1, 12], [0.5, -1, 16], [4, 1, 25], [6.5, -1, 13]];
-function drawStrands(ctx, x, y, pull, flow) {
-  if (pull <= 0.08) return;
-  ctx.lineWidth = 0.5;
-  ctx.strokeStyle = '#b8640a';
-  ctx.fillStyle = '#ffd36b';
-  STRANDS.forEach(([high, side, len], i) => {
-    const at = y + high * (1 - 0.24 * pull) + Math.sin(flow * 1.4 + i * 2) * 0.8;
-    const from = x + side * (9 + 13 * pull);
-    const to = from + side * len * pull;
-    const thick = 1.1 * Math.min(1, pull * 1.6);
+// the gold thread: sharp at both ends
+function drawThread(ctx, x1, x2, y, thick) {
+  if (thick <= 0.05) return;
+  const mid = (x1 + x2) / 2;
+  for (const [colour, k] of [['#ffb52e', 1], ['#fff6cf', 0.45]]) {
+    ctx.fillStyle = colour;
     ctx.beginPath();
-    ctx.moveTo(from, at - thick);
-    ctx.quadraticCurveTo((from + to) / 2, at - thick * 0.6, to, at);
-    ctx.quadraticCurveTo((from + to) / 2, at + thick * 0.6, from, at + thick);
-    ctx.quadraticCurveTo(from - side * 2, at, from, at - thick);
+    ctx.moveTo(x1, y);
+    ctx.quadraticCurveTo(mid, y - thick * k * 2, x2, y);
+    ctx.quadraticCurveTo(mid, y + thick * k * 2, x1, y);
     ctx.fill();
-    ctx.stroke();
-  });
-}
-
-// the ribbons that join the two of him, pinched ever thinner till they part and draw back into each
-function drawTaffy(ctx, ax, bx, y, t) {
-  const PART = 0.6;
-  ctx.lineWidth = 0.55;
-  ctx.strokeStyle = '#b8640a';
-  ctx.fillStyle = '#ffd36b';
-  const mid = (ax + bx) / 2;
-  [[-10, 1.6], [-2.5, 2.4], [4.5, 1.8]].forEach(([high, thick]) => {
-    const at = y + high;
-    if (t < PART) {
-      const q = t / PART;
-      const waist = thick * (1 - q) + 0.2;
-      ctx.beginPath();
-      ctx.moveTo(ax, at - thick);
-      ctx.quadraticCurveTo(mid, at - waist * 0.2, bx, at - thick);
-      ctx.lineTo(bx, at + thick);
-      ctx.quadraticCurveTo(mid, at + waist * 0.2, ax, at + thick);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      return;
-    }
-    const q = (t - PART) / (1 - PART);
-    for (const end of [ax, bx]) {
-      const tip = end + (mid - end) * (1 - q) * (1 - q);
-      ctx.beginPath();
-      ctx.moveTo(end, at - thick * (1 - q));
-      ctx.lineTo(tip, at);
-      ctx.lineTo(end, at + thick * (1 - q));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-  });
+  }
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -2888,13 +2818,14 @@ const smooth = (t) => t * t * (3 - 2 * t);
 function drawPulledApart(ctx, dpr, sprites, u) {
   const pad = warpPad(sprites, u);
   const p = clamp01(1 - u.castT / u.def.hide.wave);
-  // a breath in, then out he goes
-  const pull = p < 0.3 ? -0.24 * Math.sin((p / 0.3) * Math.PI) : smooth((p - 0.3) / 0.7);
-  const flow = p * 5;
+  // a breath in, then out he goes, quicker and quicker
+  const out = clamp01((p - 0.35) / 0.65);
+  const pull = p < 0.35 ? -0.22 * Math.sin((p / 0.35) * Math.PI) : out * out;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawStrands(ctx, u.x, u.y, pull, flow);
-  drawEchoed(ctx, pad, u.x, u.y, pull, flow, 0, 1);
+  drawPulled(ctx, pad, u.x, u.y, pull, 1);
+  const reach = 12 + 46 * out * out;
+  drawThread(ctx, u.x - reach, u.x + reach, u.y - 4, 1.5 * out);
   ctx.restore();
 }
 
@@ -2905,15 +2836,14 @@ function drawSplitting(ctx, dpr, sprites, u) {
   const t = clamp01(1 - u.split / SPLIT);
   const side = u.splitTo || 1;
   const stay = -side * 16 * Math.sin(Math.PI * t);
-  const go = side * 36 * smooth(t);
-  const pull = 1 - smooth(Math.min(1, t * 1.12));
-  const flow = 5 + t * 4;
+  const go = side * 36 * (1 - (1 - t) ** 3);
+  const pull = Math.exp(-4.5 * t) * Math.cos(11 * t); // (springing back, and a wobble past)
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawTaffy(ctx, u.x + stay, u.x + go, u.y, t);
-  drawStrands(ctx, u.x, u.y, pull * (1 - t), flow);
-  drawEchoed(ctx, pad, u.x, u.y, pull, flow + 1.5, go, (1 - t) * 0.85);
-  drawEchoed(ctx, pad, u.x, u.y, pull, flow, stay, 1);
+  const part = smooth(clamp01(t / 0.45));
+  drawThread(ctx, u.x + stay - 58 * (1 - part), u.x + go + 58 * (1 - part), u.y - 4, 1.5 * (1 - part));
+  drawPulled(ctx, pad, u.x + go, u.y, pull, 1 - t);
+  drawPulled(ctx, pad, u.x + stay, u.y, pull, 1);
   ctx.restore();
 }
 

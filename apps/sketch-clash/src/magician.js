@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=507';
-import { WALL, WATER } from './terrain.js?v=507';
+import { TAU, K, FEET } from './config.js?v=508';
+import { WALL, WATER } from './terrain.js?v=508';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -13,7 +13,7 @@ export const POP_TWIRL = 0.34;
 // how long the wand stays up, on him and on each new double, once the casting is done
 export const FLOURISH = 0.4;
 // how long he and the double take to come apart, as he vanishes
-export const SPLIT = 0.55;
+export const SPLIT = 0.5;
 
 export function resetMagicianFx(world) {
   world.mgSparks = []; // little gold stars
@@ -266,7 +266,6 @@ function act(world, u, dt) {
     u.split = Math.max(0, u.split - dt);
     if (u.split === 0) {
       smoke(world, u.x, u.y + 2, 7, 0.8); // (a puff as the double settles)
-      stars(world, u.x, u.y - 6, 7, 60);
     }
     return;
   }
