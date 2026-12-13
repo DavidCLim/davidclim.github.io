@@ -1,27 +1,27 @@
-import { BESTIARY } from './bestiary.js?v=511';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=511';
-import { buildCreatureArt } from './creatures.js?v=511';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=511';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=511';
-import { drawWellUnit } from './gravity.js?v=511';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=511';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=511';
-import { WaterLayer } from './water.js?v=511';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=511';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=511';
-import { makeHistory, forgetHistory } from './history.js?v=511';
-import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=511';
-import { Sfx } from './sfx.js?v=511';
-import { World } from './world.js?v=511';
-import { TREE_BURN } from './fire.js?v=511';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=511';
-import { buildUnitArt, drawDrop } from './art_units.js?v=511';
-import { drawGibbonHatWorn } from './gibbon.js?v=511';
-import { drawGatorHatWorn } from './gator.js?v=511';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=511';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=511';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=511';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=511';
+import { BESTIARY } from './bestiary.js?v=512';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=512';
+import { buildCreatureArt } from './creatures.js?v=512';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=512';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=512';
+import { drawWellUnit } from './gravity.js?v=512';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=512';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=512';
+import { WaterLayer } from './water.js?v=512';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=512';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=512';
+import { makeHistory, forgetHistory } from './history.js?v=512';
+import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=512';
+import { Sfx } from './sfx.js?v=512';
+import { World } from './world.js?v=512';
+import { TREE_BURN } from './fire.js?v=512';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=512';
+import { buildUnitArt, drawDrop } from './art_units.js?v=512';
+import { drawGibbonHatWorn } from './gibbon.js?v=512';
+import { drawGatorHatWorn } from './gator.js?v=512';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=512';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=512';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=512';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=512';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1154,7 +1154,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=511`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=512`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1228,36 +1228,70 @@ function addPresets() {
   save.addEventListener('click', () => {
     const all = readPresets();
     all.push(takePreset(world, all, mapId, W, H, mapPicture()));
-    if (writePresets(all)) buildMapChoices();
-    else mapLead.textContent = "Couldn't save it: this browser has no room left. Delete a preset and try again.";
+    if (writePresets(all)) {
+      buildMapChoices();
+      mapChoices.querySelector(`.preset-name[data-id="${all[all.length - 1].id}"]`)?.focus();
+    } else mapLead.textContent = "Couldn't save it: this browser has no room left. Delete a preset and try again.";
   });
   mapChoices.append(h, save);
   for (const p of list) {
     const card = document.createElement('div');
-    card.className = 'preset';
+    card.className = 'mp-choice preset';
+    card.setAttribute('aria-pressed', String(!!preset && preset.id === p.id));
+    // the picture loads it
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'mp-choice';
-    b.setAttribute('aria-pressed', String(!!preset && preset.id === p.id));
+    b.className = 'preset-load';
+    b.setAttribute('aria-label', `Load ${p.name}`);
     const pic = document.createElement('span');
     pic.className = 'mp-choice-icon';
     const shot = document.createElement('img');
     shot.src = String(p.thumb).startsWith('data:image/') ? p.thumb : '';
     shot.alt = '';
     pic.append(shot);
-    const t = document.createElement('b');
-    t.textContent = p.name;
-    b.append(pic, t);
+    b.append(pic);
     b.addEventListener('click', () => {
       mapPanel.hidden = true;
       pickPreset(p);
+    });
+    // its name, typed over to change it
+    const title = document.createElement('input');
+    title.type = 'text';
+    title.className = 'preset-name';
+    title.value = p.name;
+    title.maxLength = 24;
+    title.spellcheck = false;
+    title.autocomplete = 'off';
+    title.dataset.id = p.id;
+    title.setAttribute('aria-label', 'Preset name');
+    title.addEventListener('focus', () => title.select());
+    title.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // (typing a name is not the game's shortcuts)
+      if (e.key === 'Enter') title.blur();
+      else if (e.key === 'Escape') {
+        title.blur();
+        mapPanel.hidden = true;
+      }
+    });
+    title.addEventListener('change', () => {
+      const all = readPresets();
+      const mine = all.find((x) => x.id === p.id);
+      if (!mine) return;
+      const typed = title.value.trim();
+      if (typed) {
+        mine.name = typed;
+        if (!writePresets(all)) return;
+        p.name = typed;
+        b.setAttribute('aria-label', `Load ${typed}`);
+      }
+      title.value = p.name; // (left empty, it keeps the name it had)
     });
     // (deleting takes a second press, so that one slip doesn't lose a map)
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'preset-del';
     del.textContent = '×';
-    del.setAttribute('aria-label', `Delete ${p.name}`);
+    del.setAttribute('aria-label', 'Delete preset');
     del.addEventListener('click', () => {
       if (del.textContent === '×') {
         del.textContent = 'Delete?';
@@ -1266,7 +1300,7 @@ function addPresets() {
       writePresets(readPresets().filter((x) => x.id !== p.id));
       buildMapChoices();
     });
-    card.append(b, del);
+    card.append(b, title, del);
     mapChoices.append(card);
   }
 }

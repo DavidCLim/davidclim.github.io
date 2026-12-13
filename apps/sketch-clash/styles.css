@@ -1171,7 +1171,28 @@ canvas {
 
 /* Presets (the maps you saved), at the foot of the Map window */
 #map-choices .preset-save { grid-column: 1 / -1; }
-.preset { position: relative; display: grid; }
+.preset { position: relative; }
+.mp-choice.preset { cursor: default; padding-bottom: 14px; }
+.mp-choice.preset:hover, .mp-choice.preset:active { transform: none; box-shadow: 0 5px 0 #26232c; }
+.preset-load { justify-self: stretch; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; transition: transform 100ms ease; }
+.preset-load:hover { transform: translateY(-2px); }
+.preset-name {
+  justify-self: stretch;
+  min-width: 0;
+  width: 100%;
+  padding: 3px 4px;
+  border: 2px dashed #cfd2dc;
+  border-radius: 10px;
+  background: transparent;
+  color: #26232c;
+  font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: text;
+}
+.preset-name:focus { outline: none; border-style: solid; border-color: #26232c; background: #ffffff; }
 .preset-del {
   position: absolute;
   top: 8px;
