@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=524';
-import { WALL } from './terrain.js?v=524';
-import { strikePlaced } from './gizard.js?v=524';
-import { interrupt, tooHeavy } from './bubble.js?v=524';
+import { TAU, K, FEET } from './config.js?v=525';
+import { WALL } from './terrain.js?v=525';
+import { strikePlaced } from './gizard.js?v=525';
+import { interrupt, tooHeavy } from './bubble.js?v=525';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -350,6 +350,23 @@ function whirl(world, w, dt) {
       w.held.push({ o, t: 0, tick: m.every, slot, a: Math.atan2(o.y - w.y, o.x - w.x), r: Math.max(6, Math.hypot(o.x - w.x, o.y - w.y)) });
     });
   }
+  // and drags in those a little further off (not the heavy ones)
+  if (m.suck && !ending && w.age > 0.25) {
+    world.eachEnemyNear(w.side, w.x, w.y, m.suck, (o) => {
+      if (o.dead || o.buried || o.swept || o.def.noKnock || o.gnProof > world.clock || !free(o) || tooHeavy(o)) return;
+      const dx = w.x - o.x;
+      const dy = w.y - o.y;
+      const d = Math.hypot(dx, dy);
+      if (d > m.suck || d < 4) return;
+      const step = Math.min(d, m.draw * (1.15 - d / m.suck) * dt);
+      const nx = o.x + (dx / d) * step;
+      const ny = o.y + (dy / d) * step;
+      if (world.terrain.at(nx, ny + FEET) & WALL) return;
+      o.x = nx;
+      o.y = ny;
+    });
+  }
+
   // and round and round they go
   w.held = w.held.filter((h) => {
     const o = h.o;
@@ -361,10 +378,10 @@ function whirl(world, w, dt) {
     }
     h.t += dt;
     h.a += dt * m.spin;
-    h.r += (9 + (h.slot % 3) * 4 - h.r) * Math.min(1, dt * 5);
+    h.r += ((9 + (h.slot % 3) * 4) * (m.wide || 1) - h.r) * Math.min(1, dt * 5);
     o.x = clamp(w.x + Math.cos(h.a) * h.r, 6, world.w - 6);
     o.y = clamp(w.y + Math.sin(h.a) * h.r * 0.45, 10, world.h - 10);
-    o.lift = Math.min(1, h.t / 0.4) * (10 + (h.slot % 4) * 8 + Math.sin(h.t * 5 + h.slot) * 2);
+    o.lift = Math.min(1, h.t / 0.4) * ((10 + (h.slot % 4) * 8) * (m.wide || 1) + Math.sin(h.t * 5 + h.slot) * 2);
     o.roll = Math.sin(h.a) * 0.75 * Math.min(1, h.t / 0.3);
     o.kx = o.ky = 0;
     o.dazed = Math.max(o.dazed || 0, 0.1); // (whatever they meant to do must wait)
@@ -655,7 +672,8 @@ export function drawTwisterUnit(ctx, dpr, w, crowd = 1) {
   ctx.save();
   ctx.globalAlpha = 0.2 + 0.8 * fade;
   // the ground beneath it, scoured: a soft stain with no edge
-  cloud(ctx, w.x, foot, 36 * grown, 11.5 * grown, SAND.shade, 0.5);
+  const broad = w.spec.wide || 1;
+  cloud(ctx, w.x, foot, 36 * grown * broad, 11.5 * grown * broad, SAND.shade, 0.5);
   const swell = 1 + (1 - fade) * 0.35;
   ctx.translate(w.x, foot);
   ctx.scale(swell, 1 - (1 - fade) * 0.25);

@@ -2,11 +2,11 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=524';
-import { OUT } from './sprites.js?v=524';
-import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=524';
-import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=524';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=524';
+import { TAU, K, FEET } from './config.js?v=525';
+import { OUT } from './sprites.js?v=525';
+import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=525';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=525';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=525';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -484,7 +484,7 @@ function orbAt(w, o) {
   const a = w.age * 3.4 + (o.i / w.spec.orbs) * TAU;
   const h = 0.16 + 0.6 * ((o.i * 0.41) % 1);
   const grown = clamp(w.age / 0.45);
-  const r = (26 + 24 * h) * grown;
+  const r = (26 + 24 * h) * grown * (w.spec.wide || 1) * 0.85;
   return { x: w.x + Math.cos(a) * r, y: w.y + FEET - h * HIGH * w.spec.tall * 0.82 * grown + Math.sin(a) * r * 0.24, front: Math.sin(a) >= 0 };
 }
 // and where it is while it is off striking someone: out (q 0..1) and home again (1..2)

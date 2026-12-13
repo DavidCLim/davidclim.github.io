@@ -984,8 +984,9 @@ export const GIZARD = {
   // the quicksand (the words are the Genie's, see GENIE): a vast one
   pool: { range: 340, radius: 100, life: 6.5, drag: 9, every: 0.5, damage: 6, again: 1.2, cooldown: [7, 8.5] },
   // the tornado (the words are the Genie's, see GENIE). tall: how much bigger it stands. orbs: how many go round it;
-  // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again
-  storm: { speed: 85, steer: 3, life: 4.2, tall: 1.3, horde: 56, pull: 30, most: 6, hold: 1.6, spin: 9.5, every: 0.45, tick: 13, damage: 70, fling: 320, dizzy: 0.6, again: 2.2, heavy: 12, orbs: 6, reach: 66, strike: 26, beat: 1.3, shove: 130 },
+  // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again.
+  // wide: how far out those it carries go round. suck / draw: from how far off it drags people in, and how fast
+  storm: { speed: 85, steer: 3, life: 5.5, tall: 2.1, wide: 2.1, suck: 130, draw: 95, horde: 90, pull: 52, most: 20, hold: 2.4, spin: 9.5, every: 0.4, tick: 22, damage: 130, fling: 430, dizzy: 0.8, again: 2, heavy: 34, orbs: 9, reach: 100, strike: 34, beat: 1.1, shove: 150 },
 };
 
 export const SPECIES = {
