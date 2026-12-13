@@ -2,10 +2,10 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=516';
-import { OUT } from './sprites.js?v=516';
-import { drawFunnel, castTornado, dust, spray, HIGH } from './genie.js?v=516';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=516';
+import { TAU, K, FEET } from './config.js?v=517';
+import { OUT } from './sprites.js?v=517';
+import { drawFunnel, castTornado, dust, spray, HIGH } from './genie.js?v=517';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=517';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -386,7 +386,12 @@ function erupt(world, L, dt) {
   }
   if (at(1.1) && !L.born) {
     L.born = true;
-    const u = world.addUnit('gizard', L.team, s.x, s.y - FEET);
+    // (one put down inside his lamp is on the field already; the safe's comes new)
+    const u = L.unit || world.addUnit('gizard', L.team, s.x, s.y - FEET);
+    u.lamped = false;
+    u.x = s.x;
+    u.y = s.y - FEET;
+    u.kx = u.ky = 0;
     u.popT = 0;
     u.facing = -L.dir;
     if (world.onGizard) world.onGizard(); // (he is yours now: see the Secrets tab)
@@ -413,7 +418,23 @@ function erupt(world, L, dt) {
     spray(world, lamp.x, lamp.y - 9, 16, 80, 0.8);
     if (world.sfx) world.sfx('pop', lamp.x);
   }
-  if (L.e > 3.4) world.gzLamp = null;
+  if (L.e > 3.4) {
+    if (L.unit) L.done = true;
+    else world.gzLamp = null;
+  }
+}
+
+// ---------------------------------------------------------------- put down on the field
+// He waits inside his lamp until somebody hits it (popLamp in genie.js sends the hit here), and then it goes off as the
+// safe's does
+export function strikePlaced(world, u) {
+  if (u.gzPop) return;
+  let dir = u.facing || 1;
+  if (u.x + dir * 46 < 30 || u.x + dir * 46 > world.w - 30) dir = -dir;
+  u.gzPop = { x: u.x, by: u.y + FEET, t: 10, e: 0, gone: false, born: false, dir, team: u.team, puff: 0, wiz: null, tower: null, swept: [], unit: u };
+  u.burn = u.poison = 0;
+  world.gzPops.push(u.gzPop);
+  if (world.sfx) world.sfx('magic', u.x);
 }
 
 // ---------------------------------------------------------------- him
@@ -421,6 +442,10 @@ function erupt(world, L, dt) {
 const EMERGE = 1.75;
 
 export function stepGizard(world, u, dt) {
+  if (u.lamped) {
+    u.kx = u.ky = 0;
+    return;
+  }
   const d = u.def;
   if (u.popT != null) {
     u.popT += dt;
@@ -546,6 +571,14 @@ export function stepGizardFx(world, dt) {
     L.t += dt;
     if (L.e !== null) erupt(world, L, dt);
   }
+  for (const P of world.gzPops) {
+    if (!P.born && !world.units.includes(P.unit)) {
+      // (rubbed out before he got out: nothing more comes of it)
+      P.unit.gzPop = null;
+      P.done = true;
+    } else erupt(world, P, dt);
+  }
+  if (world.gzPops.length) world.gzPops = world.gzPops.filter((P) => !P.done);
   for (const w of world.gnTwisters) if (w.orbs) stepOrbs(world, w, dt);
   stepMoves(world, dt);
 }
@@ -575,8 +608,7 @@ export function drawStormOrbs(ctx, dpr, w, front) {
 
 // ---------------------------------------------------------------- the eruption, drawn
 // the great tornado, behind him
-export function drawEruptionBack(ctx, dpr, world) {
-  const L = world.gzLamp;
+export function drawEruptionBack(ctx, dpr, world, L) {
   if (!L || L.e === null || L.e < 0.7) return;
   const s = spot(world, L);
   const grown = smooth(clamp((L.e - 0.7) / 0.65));
@@ -591,9 +623,54 @@ export function drawEruptionBack(ctx, dpr, world) {
   ctx.restore();
 }
 
+// the lamp with its glow, the glints circling it and (while nothing is happening) smoke curling from the spout.
+// (x, y): its foot. show: how much it is there. fired: going off. up: risen. tilt: shaking and tipped
+function paintLamp(ctx, dpr, x, y, size, dir, t, show, fired, up, tilt, quiet) {
+  ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
+  ctx.globalAlpha = show;
+  ctx.scale(K * size * dir, K * size);
+  const r = 56 + Math.sin(t * 2.1) * 4 + fired * 24;
+  const glow = ctx.createRadialGradient(2, -26, 6, 2, -26, r);
+  glow.addColorStop(0, `rgba(255, 214, 90, ${0.75 + 0.2 * fired})`);
+  glow.addColorStop(0.55, 'rgba(176, 130, 255, 0.34)');
+  glow.addColorStop(1, 'rgba(150, 100, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(2 - r, -26 - r, r * 2, r * 2);
+  // glints circling it, passing behind and then in front
+  const circle = (front) => {
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.9 + (i / 4) * TAU;
+      if (Math.sin(a) >= 0 !== front) continue;
+      glint(ctx, 3 + Math.cos(a) * 50, -23 + Math.sin(a) * 17, (front ? 6.4 : 4.4) * up, i % 2 ? '#c9a2ff' : '#ffe46b');
+    }
+  };
+  circle(false);
+  ctx.save();
+  ctx.rotate(tilt);
+  drawLampShape(ctx);
+  ctx.restore();
+  circle(true);
+  if (!quiet) return;
+  // a violet smoke curling up from the spout
+  for (let i = 0; i < 7; i++) {
+    const q = (t * 0.4 + i / 7) % 1;
+    ctx.globalAlpha = show * up * 0.7 * Math.sin(q * Math.PI);
+    ctx.fillStyle = '#b996ff';
+    ctx.beginPath();
+    ctx.arc(37 + Math.sin(q * 6.5) * 7, -36 - q * 34, 1.6 + q * 4.6, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// one put down on the field, waiting: just off the ground, bobbing
+export function drawRestingLamp(ctx, dpr, u, clock) {
+  ctx.save();
+  paintLamp(ctx, dpr, u.x - 1, u.y + FEET - 8 + Math.sin(clock * 1.8) * 1.6, 1, 1, clock, 1, 0, 1, 0, true);
+  ctx.restore();
+}
+
 // the lamp, the sand pouring from its spout, orbs round the tornado, and the ring it leaves as it bursts
-export function drawLampAndEruption(ctx, dpr, world, drawSwept) {
-  const L = world.gzLamp;
+export function drawLampAndEruption(ctx, dpr, world, drawSwept, L) {
   if (!L) return;
   const e = L.e;
   const at = lampAt(L);
@@ -639,7 +716,7 @@ export function drawLampAndEruption(ctx, dpr, world, drawSwept) {
   }
 
   // whatever it has swept up, inside it
-  if (e !== null && drawSwept) for (const it of sweptNow(world)) drawSwept(it);
+  if (e !== null && drawSwept && L === world.gzLamp) for (const it of sweptNow(world)) drawSwept(it);
 
   if (e !== null && e > 0.9) {
     const grown = smooth(clamp((e - 0.9) / 0.6));
@@ -683,45 +760,8 @@ export function drawLampAndEruption(ctx, dpr, world, drawSwept) {
   }
 
   if (!L.gone && L.t >= 0.3 && size > 0.02) {
-    const t = L.t;
-    const show = clamp((t - 0.3) / 0.3);
     const fired = e === null ? 0 : clamp(e / 0.7);
-    ctx.setTransform(dpr, 0, 0, dpr, at.x * dpr, at.y * dpr);
-    ctx.globalAlpha = show;
-    ctx.scale(K * size * L.dir, K * size);
-    // its glow
-    const r = 56 + Math.sin(t * 2.1) * 4 + fired * 24;
-    const glow = ctx.createRadialGradient(2, -26, 6, 2, -26, r);
-    glow.addColorStop(0, `rgba(255, 214, 90, ${0.75 + 0.2 * fired})`);
-    glow.addColorStop(0.55, 'rgba(176, 130, 255, 0.34)');
-    glow.addColorStop(1, 'rgba(150, 100, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(2 - r, -26 - r, r * 2, r * 2);
-    // glints circling it, passing behind and then in front
-    const circle = (front) => {
-      for (let i = 0; i < 4; i++) {
-        const a = t * 0.9 + (i / 4) * TAU;
-        if (Math.sin(a) >= 0 !== front) continue;
-        glint(ctx, 3 + Math.cos(a) * 50, -23 + Math.sin(a) * 17, (front ? 6.4 : 4.4) * at.up, i % 2 ? '#c9a2ff' : '#ffe46b');
-      }
-    };
-    circle(false);
-    ctx.save();
-    ctx.rotate(tip + shake);
-    drawLampShape(ctx);
-    ctx.restore();
-    circle(true);
-    // a violet smoke curling up from the spout
-    if (e === null) {
-      for (let i = 0; i < 7; i++) {
-        const q = (t * 0.4 + i / 7) % 1;
-        ctx.globalAlpha = show * at.up * 0.7 * Math.sin(q * Math.PI);
-        ctx.fillStyle = '#b996ff';
-        ctx.beginPath();
-        ctx.arc(37 + Math.sin(q * 6.5) * 7, -36 - q * 34, 1.6 + q * 4.6, 0, TAU);
-        ctx.fill();
-      }
-    }
+    paintLamp(ctx, dpr, at.x, at.y, size, L.dir, L.t, clamp((L.t - 0.3) / 0.3), fired, at.up, tip + shake, e === null);
   }
   ctx.restore();
 }

@@ -2,10 +2,10 @@
 //   spikes: he drives his staff down and a row of sandstone spikes bursts up out of the ground, one after another
 //   wave:   a curling wave of sand rolls out from him, carrying off whoever it catches
 //   fist:   a great fist of sand rises out of the ground and slams down on the thickest of them
-import { TAU, K, FEET } from './config.js?v=516';
-import { OUT } from './sprites.js?v=516';
-import { dust, spray } from './genie.js?v=516';
-import { shape } from './gizard.js?v=516';
+import { TAU, K, FEET } from './config.js?v=517';
+import { OUT } from './sprites.js?v=517';
+import { dust, spray } from './genie.js?v=517';
+import { shape } from './gizard.js?v=517';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -23,6 +23,7 @@ export function resetGizardFx(world) {
   world.gzWaves = [];
   world.gzFists = [];
   world.gzBits = []; // (pieces of the swept-up tower)
+  world.gzPops = []; // (lamps put down on the field and now going off)
 }
 
 const ORDER = ['storm', 'fist', 'spikes', 'wave'];

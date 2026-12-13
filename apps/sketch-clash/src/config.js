@@ -973,6 +973,7 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
   kind: 'gizard', hp: 4200, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  lamp: true, // (put down, he is in his lamp until something hits it)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 30, sight: 420, range: 250, holdDist: 150,
   cooldownMin: 1.9, cooldownMax: 2.4, castTime: 0.6, egg: true, size: 1.35, ring: 1.35,
   // his other powers (gizard_moves.js): sandstone spikes in a row, a wave that carries them off, a great fist

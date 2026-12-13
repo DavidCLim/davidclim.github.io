@@ -6,9 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=516';
-import { WALL } from './terrain.js?v=516';
-import { interrupt, tooHeavy } from './bubble.js?v=516';
+import { TAU, K, FEET } from './config.js?v=517';
+import { WALL } from './terrain.js?v=517';
+import { strikePlaced } from './gizard.js?v=517';
+import { interrupt, tooHeavy } from './bubble.js?v=517';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -53,6 +54,10 @@ function anyAwake(world, side) {
 // Out he comes: up from the spout in a puff of smoke, over, and down on his feet. The lamp lies there a moment and goes
 export function popLamp(world, u) {
   if (!u.lamped) return;
+  if (u.def.kind === 'gizard') {
+    strikePlaced(world, u); // (his lamp goes off in its own way)
+    return;
+  }
   const m = u.def.lamp;
   u.lamped = false;
   u.popT = 0;
