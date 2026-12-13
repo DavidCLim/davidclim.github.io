@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=517';
-import { WALL } from './terrain.js?v=517';
-import { strikePlaced } from './gizard.js?v=517';
-import { interrupt, tooHeavy } from './bubble.js?v=517';
+import { TAU, K, FEET } from './config.js?v=518';
+import { WALL } from './terrain.js?v=518';
+import { strikePlaced } from './gizard.js?v=518';
+import { interrupt, tooHeavy } from './bubble.js?v=518';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -103,7 +103,7 @@ function leaping(world, u, dt) {
 
 // ---------------------------------------------------------------- finding them
 // the middle of the thickest crowd of this side's enemies (the nearer of two alike), within `far` of `from` if given
-function crowd(world, side, from, reach, far = Infinity) {
+export function crowd(world, side, from, reach, far = Infinity) {
   let spot = null;
   let best = 0;
   for (const o of world.units) {
@@ -148,8 +148,8 @@ export function castTornado(world, u, t, spec = u.def.twister) {
   return w;
 }
 
-function castPit(world, u, spot) {
-  const m = u.def.quicksand;
+export function castPit(world, u, spot, spec = u.def.quicksand) {
+  const m = spec;
   world.gnPits.push({ x: clamp(spot.x, 12, world.w - 12), y: clamp(spot.y, 20, world.h - 14), age: 0, tick: 0.2, held: new Map(), side: u.side, owner: u, spec: m, turn: rand(0, TAU) });
   dust(world, spot.x, spot.y, 14, m.radius);
   spray(world, spot.x, spot.y + FEET - 3, 7, 62);
@@ -489,8 +489,8 @@ export function stepGenieFx(world, dt) {
 // All of his sand is made the same way, and kept very plain: soft shapes with no hard edges, a few broad bands showing
 // which way it is moving, and a few little grains in five shades. Nothing is outlined. Every grain follows its own steady path, worked out
 // from its number and the time, so that none of it flickers
-const TONES = ['#a8693f', '#c4854f', '#dc9f66', '#eebb80', '#fbd9a6'];
-const SAND = { deep: '154, 96, 54', shade: '190, 126, 78', body: '220, 162, 104', light: '240, 194, 134', pale: '253, 226, 182' };
+export const TONES = ['#a8693f', '#c4854f', '#dc9f66', '#eebb80', '#fbd9a6'];
+export const SAND = { deep: '154, 96, 54', shade: '190, 126, 78', body: '220, 162, 104', light: '240, 194, 134', pale: '253, 226, 182' };
 
 const frac = (v) => v - Math.floor(v);
 const hash = (n) => frac(Math.sin(n * 12.9898 + 4.137) * 43758.5453);
@@ -514,7 +514,7 @@ function puffArt(rgb) {
 }
 
 // (alpha is on top of whatever the context is already faded to)
-function cloud(ctx, x, y, rx, ry, rgb, alpha) {
+export function cloud(ctx, x, y, rx, ry, rgb, alpha) {
   if (alpha <= 0.01 || rx <= 0.1) return;
   const was = ctx.globalAlpha;
   ctx.globalAlpha = was * Math.min(1, alpha);
@@ -665,11 +665,14 @@ const FLAT = 0.58; // how squashed the pit looks, seen from where we are
 
 // It has no edge anywhere: the sand is deepest in colour at the middle and thins out to nothing, in a ragged way, with
 // scattered grains going on past it into the ground
-const pitGrown = (p) => Math.min(1, ease(Math.min(1, p.age / 0.35)), Math.max(0, (p.spec.life - p.age) / 0.45));
+const pitGrown = (p) => Math.min(1, ease(Math.min(1, p.age / (0.35 * Math.max(1, p.spec.radius / 50)))), Math.max(0, (p.spec.life - p.age) / 0.45));
 
 // a pit of radius `r` about (cx, y), as it is `age` seconds on, turned `turn`, at strength `grown`
 function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
   const p = { turn, age };
+  const big = Math.max(1, r / 42); // (the Gizard's great pool: more arms, broader, and grain to match)
+  const arms = big > 1.6 ? 4 : 2;
+  const broad = big ** 0.8;
   ctx.save();
   ctx.globalAlpha = grown;
   ctx.translate(cx, y);
@@ -687,14 +690,22 @@ function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
   ctx.fill();
   // sunk in the middle
   cloud(ctx, 0, 0, r * 0.5, r * 0.5, SAND.deep, 0.75);
-  // the pull of it: two soft arms winding slowly in, thinning to nothing at both ends
+  // sand turning slowly round in a great one
+  if (big > 1.6) {
+    for (let n = 0; n < 14; n++) {
+      const ang = hash(n + 90) * TAU + p.turn + p.age * (0.5 + hash(n + 91) * 0.6);
+      const rr = r * (0.2 + hash(n + 92) * 0.75);
+      cloud(ctx, Math.cos(ang) * rr, Math.sin(ang) * rr, r * 0.24, r * 0.24, n % 2 ? SAND.pale : SAND.shade, 0.5);
+    }
+  }
+  // the pull of it: soft arms winding slowly in, thinning to nothing at both ends
   ctx.lineCap = 'butt';
-  for (let n = 0; n < 2; n++) {
+  for (let n = 0; n < arms; n++) {
     for (let part = 0; part < 4; part++) {
       const path = new Path2D();
       for (let i = 0; i <= 5; i++) {
         const along = (part + i / 5) / 4;
-        const ang = p.turn + p.age * 1.9 + n * Math.PI + along * 3.4;
+        const ang = p.turn + p.age * 1.9 + (n / arms) * TAU + along * 3.4;
         const rr = r * (0.94 - along * 0.74);
         if (i) path.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
         else path.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
@@ -702,7 +713,7 @@ function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
       const see = [0.4, 1, 1, 0.55][part];
       for (const [rgb, off, wide, a] of [[SAND.deep, 1.8, 3.4, 0.28], [SAND.pale, -0.6, 3, 0.7]]) {
         ctx.strokeStyle = `rgba(${rgb}, ${a * see})`;
-        ctx.lineWidth = wide * (0.55 + 0.45 * see);
+        ctx.lineWidth = wide * broad * (0.55 + 0.45 * see);
         ctx.save();
         ctx.translate(0, off);
         ctx.stroke(path);
@@ -714,12 +725,12 @@ function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
   // a few grains, creeping inward and round
   const near = bags();
   const out = bags();
-  const grains = Math.round(36 * detail);
+  const grains = Math.round(36 * detail * (big > 1 ? big * big * 0.7 : 1));
   for (let n = 0; n < grains; n++) {
     const q = frac(hash(n + 200) - p.age * (0.05 + hash(n + 201) * 0.09));
     const far = r * (0.12 + q ** 0.8 * 1.3);
     const a = hash(n + 202) * TAU + p.turn + p.age * (0.35 + (1 - q) * 2.1);
-    grain(far < r * 0.9 ? near : out, Math.floor(hash(n + 203) * 4), cx + Math.cos(a) * far, y + Math.sin(a) * far * FLAT, 0.45 + hash(n + 204) ** 2 * 0.65);
+    grain(far < r * 0.9 ? near : out, Math.floor(hash(n + 203) * 4), cx + Math.cos(a) * far, y + Math.sin(a) * far * FLAT, (0.45 + hash(n + 204) ** 2 * 0.65) * Math.min(1.5, big));
   }
   ctx.save();
   pour(ctx, near, 0.8 * grown);

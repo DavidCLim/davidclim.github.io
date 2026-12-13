@@ -1,181 +1,177 @@
 // The Gobling Gizard's other sand powers (his tornado and its orbs are in gizard.js):
-//   spikes: he drives his staff down and a row of sandstone spikes bursts up out of the ground, one after another
-//   wave:   a curling wave of sand rolls out from him, carrying off whoever it catches
-//   fist:   a great fist of sand rises out of the ground and slams down on the thickest of them
-import { TAU, K, FEET } from './config.js?v=517';
-import { OUT } from './sprites.js?v=517';
-import { dust, spray } from './genie.js?v=517';
-import { shape } from './gizard.js?v=517';
+//   quicksand: a vast pool of it, the Genie's kind many times over, under the thickest of them
+//   the hand:  a great hand of sand comes up out of the ground, takes hold of someone, lifts them high and throws them
+//              down. Whoever is too heavy to lift gets it brought down on top of them instead
+// All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
+import { TAU, FEET } from './config.js?v=518';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=518';
+import { interrupt, tooHeavy } from './bubble.js?v=518';
+import { shape } from './gizard.js?v=518';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (v) => v * v * (3 - 2 * v);
 const lerp = (a, b, q) => a + (b - a) * q;
-const LINE = 1.8 * K;
-const SAND = { dark: '#8f5a30', deep: '#b98150', body: '#dda868', light: '#f4d399' };
-const RISE = 0.45; // the fist: up,
-const FALL = 0.62; // down on them,
-const REST = 1.05; // lying there,
-const CRUMBLE = 1.5; // and gone
+const frac = (v) => v - Math.floor(v);
+const hash = (n) => frac(Math.sin(n * 12.9898 + 4.137) * 43758.5453);
+
+// the hand, in seconds: up out of the ground, shut on them, up with them, down, and gone
+const RISE = 0.32;
+const SHUT = 0.5;
+const LIFTED = 1.15;
+const DOWN = 1.34;
+const GONE = 1.95;
 
 export function resetGizardFx(world) {
-  world.gzSpikes = [];
-  world.gzWaves = [];
-  world.gzFists = [];
+  world.gzHands = [];
   world.gzBits = []; // (pieces of the swept-up tower)
   world.gzPops = []; // (lamps put down on the field and now going off)
 }
 
-const ORDER = ['storm', 'fist', 'spikes', 'wave'];
-
-// which he will do next: round them in turn, passing over one that would not reach (and his tornado while one is still out)
+// which he will do next: quicksand whenever it is ready, and otherwise his tornado and the hand by turns
 export function pickMove(world, u, dist) {
-  const m = u.def.moves;
-  const can = {
-    storm: !world.gnTwisters.some((w) => w.owner === u && w.orbs),
-    fist: true,
-    spikes: dist <= m.spikes.reach,
-    wave: dist <= m.wave.reach,
-  };
-  // (crowded: the wave, to get them off him)
-  if (dist < 55 && u.gzLast !== 'wave') return 'wave';
-  const from = u.gzNext || 0;
-  for (let i = 0; i < ORDER.length; i++) {
-    const move = ORDER[(from + i) % ORDER.length];
-    if (can[move]) {
-      u.gzNext = (from + i + 1) % ORDER.length;
-      return move;
-    }
-  }
-  return 'fist';
+  if (u.pitCd <= 0 && dist <= u.def.pool.range && !world.gnPits.some((p) => p.owner === u)) return 'sand';
+  const storm = !world.gnTwisters.some((w) => w.owner === u && w.orbs);
+  return storm && u.gzLast !== 'storm' && dist >= 55 ? 'storm' : 'hand';
 }
 
-// where the fist should fall: on whoever has the most about them, of those in reach
-function thickest(world, u, t, reach) {
-  const near = [];
-  for (const o of world.units) {
-    if (o.side === u.side || o.dead || o.buried || o.popT != null) continue;
-    if (Math.hypot(o.x - u.x, o.y - u.y) <= reach) near.push(o);
-  }
-  let best = t;
+// can the hand get hold of them at all (one in quicksand can be plucked out of it)
+const reachable = (o) => !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !o.soapShield && !o.bubble && !o.vined && !o.sipped && !o.latched && !(o.perch && o.perch.state !== 'walk');
+
+// who it takes: the biggest of those in reach
+function victim(world, u, t, reach) {
+  let best = null;
   let most = 0;
-  for (let i = 0; i < near.length; i += Math.max(1, Math.floor(near.length / 30))) {
-    const a = near[i];
-    let n = 0;
-    for (const o of near) if (Math.hypot(o.x - a.x, o.y - a.y) <= 34) n++;
-    if (n > most) {
-      most = n;
-      best = a;
+  for (const o of world.units) {
+    if (o.side === u.side || !reachable(o) || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
+    const worth = o.hp + (world.gzHands.some((h) => h.o === o) ? -1e6 : 0);
+    if (!best || worth > most) {
+      most = worth;
+      best = o;
     }
   }
-  return best;
+  return best || (reachable(t) ? t : null);
 }
 
 export function releaseMove(world, u, move, t) {
-  const m = u.def.moves;
-  const x = u.x + u.facing * 14;
-  const y = u.y + FEET;
-  const dx = t.x - u.x;
-  const dy = t.y - u.y;
-  const d = Math.hypot(dx, dy) || 1;
-  const nx = dx / d;
-  const ny = dy / d;
-  if (move === 'spikes') {
-    const n = Math.min(12, Math.ceil((d + 40) / 17));
-    const hit = new Set();
-    for (let i = 0; i < n; i++) {
-      const along = 20 + i * 17;
-      const off = (i % 2 ? 5 : -5) * (i ? 1 : 0);
-      world.gzSpikes.push({ x: x + nx * along - ny * off, y: y + ny * along + nx * off, age: -i * 0.045, size: 0.8 + Math.min(0.55, i * 0.06), hit, side: u.side, owner: u, spec: m.spikes });
-    }
-    dust(world, x, y - FEET, 10, 16);
-    if (world.sfx) world.sfx('slam', x);
-  } else if (move === 'wave') {
-    world.gzWaves.push({ x: x + nx * 6, y: y + ny * 6, nx, ny, age: 0, hit: new Set(), side: u.side, owner: u, spec: m.wave });
-    dust(world, x, y - FEET, 12, 26);
-    if (world.sfx) world.sfx('whoosh', x);
-  } else {
-    const spot = thickest(world, u, t, u.def.range);
-    const face = spot.x >= u.x ? 1 : -1;
-    world.gzFists.push({ x: spot.x, y: spot.y + FEET, bx: spot.x - face * 34, by: spot.y + FEET + 3, face, age: 0, side: u.side, owner: u, spec: m.fist });
-    dust(world, spot.x - face * 34, spot.y, 12, 16);
-    if (world.sfx) world.sfx('whoosh', spot.x);
+  if (move === 'sand') {
+    const m = u.def.pool;
+    castPit(world, u, crowd(world, u.side, u, m.radius, m.range) || { x: t.x, y: t.y }, m);
+    u.pitCd = rand(m.cooldown[0], m.cooldown[1]);
+    return;
+  }
+  const m = u.def.moves.hand;
+  const o = victim(world, u, t, u.def.range);
+  if (!o) return;
+  const dir = o.x >= u.x ? 1 : -1;
+  world.gzHands.push({
+    o,
+    x: o.x,
+    y: o.y,
+    lift: 0,
+    age: 0,
+    dir, // (which way it throws them: away from him)
+    heavy: tooHeavy(o),
+    size: Math.max(1, Math.min(1.7, (o.def.radius || 6) / 7)),
+    held: false,
+    side: u.side,
+    owner: u,
+    spec: m,
+  });
+  dust(world, o.x, o.y, 10, 18);
+  if (world.sfx) world.sfx('whoosh', o.x);
+}
+
+// let go of them, however that comes about
+function letGo(h) {
+  if (!h.held) return;
+  h.held = false;
+  const o = h.o;
+  if (o.swept !== h) return;
+  o.swept = null;
+  o.lift = 0;
+  o.roll = 0;
+}
+
+function slam(world, h) {
+  const m = h.spec;
+  const o = h.o;
+  const thrown = h.held && o.swept === h;
+  letGo(h);
+  if (thrown || (h.heavy && !o.dead && Math.hypot(o.x - h.x, o.y - h.y) < 30)) {
+    o.dazed = Math.max(o.dazed || 0, m.dizzy);
+    world.hurt(o, (h.heavy ? m.heavy : m.damage) * rand(0.9, 1.1), o.x, o.y, 'magic', h.owner);
+  }
+  // whoever is right where it comes down is knocked aside
+  world.eachEnemyNear(h.side, h.x, h.y, m.splash + 12, (p) => {
+    if (p === o || p.dead || p.buried || p.swept || p.def.noKnock) return;
+    const dx = p.x - h.x;
+    const dy = p.y - h.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d > m.splash) return;
+    p.kx += (dx / d) * m.knock;
+    p.ky += (dy / d) * m.knock * 0.7;
+  });
+  dust(world, h.x, h.y, 22, 30);
+  spray(world, h.x, h.y + FEET - 4, 18, 150, 0.2);
+  if (world.sfx) {
+    world.sfx('smash', h.x);
+    world.sfx('slam', h.x);
   }
 }
 
+function stepHand(world, h, dt) {
+  const m = h.spec;
+  const o = h.o;
+  const was = h.age;
+  h.age += dt;
+  const age = h.age;
+  // until it has them it goes where they go
+  if (age < RISE && reachable(o)) {
+    h.x = o.x;
+    h.y = o.y;
+  }
+  if (was < RISE && age >= RISE && !h.heavy && reachable(o) && Math.hypot(o.x - h.x, o.y - h.y) < 24) {
+    interrupt(o);
+    o.mired = null;
+    o.sunk = 0;
+    o.swept = h;
+    h.held = true;
+    h.x = h.fromX = o.x;
+    h.y = o.y;
+    h.toX = Math.max(10, Math.min(world.w - 10, o.x + h.dir * m.toss));
+    spray(world, o.x, o.y + FEET - 3, 8, 70);
+  }
+  // (dead, or something else has taken them)
+  if (h.held && (o.dead || o.buried || o.swept !== h)) letGo(h);
+  if (h.heavy) {
+    if (age < LIFTED && !o.dead) {
+      h.x = o.x;
+      h.y = o.y;
+    }
+  } else if (age >= SHUT && age < LIFTED) {
+    h.lift = m.height * smooth(clamp((age - SHUT) / 0.45));
+  } else if (age >= LIFTED && age < DOWN) {
+    const q = (age - LIFTED) / (DOWN - LIFTED);
+    h.lift = m.height * (1 - q * q);
+    if (h.held) h.x = lerp(h.fromX, h.toX, q);
+  } else if (age >= DOWN) h.lift = 0;
+  if (h.held) {
+    const q = clamp((age - LIFTED) / (DOWN - LIFTED));
+    o.x = h.x;
+    o.y = h.y;
+    o.lift = h.lift;
+    o.roll = (age < LIFTED ? Math.sin(age * 9) * 0.12 * clamp((age - SHUT) / 0.3) : h.dir * q * 1.5);
+    o.kx = o.ky = 0;
+    o.moving = false;
+    o.dazed = Math.max(o.dazed || 0, 0.1); // (whatever they meant to do must wait)
+  }
+  if (was < DOWN && age >= DOWN) slam(world, h);
+  return age < GONE;
+}
+
 export function stepMoves(world, dt) {
-  for (const s of world.gzSpikes) {
-    const was = s.age;
-    s.age += dt;
-    if (was < 0 && s.age >= 0) {
-      dust(world, s.x, s.y - FEET, 4, 9);
-      spray(world, s.x, s.y - 6, 4, 70, 0.3);
-      const m = s.spec;
-      world.eachEnemyNear(s.side, s.x, s.y - FEET, m.radius + 8, (o) => {
-        if (o.dead || o.buried || s.hit.has(o) || Math.hypot(o.x - s.x, o.y + FEET - s.y) > m.radius) return;
-        s.hit.add(o);
-        if (!o.def.noKnock) o.ky -= m.toss;
-        world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'magic', s.owner);
-      });
-    }
-  }
-  world.gzSpikes = world.gzSpikes.filter((s) => s.age < 1);
-
-  for (const w of world.gzWaves) {
-    const m = w.spec;
-    w.age += dt;
-    w.x += w.nx * m.speed * dt;
-    w.y += w.ny * m.speed * dt;
-    world.eachEnemyNear(w.side, w.x, w.y - FEET, m.half + 24, (o) => {
-      if (o.dead || o.buried) return;
-      const ox = o.x - w.x;
-      const oy = o.y + FEET - w.y;
-      const along = ox * w.nx + oy * w.ny;
-      const across = -ox * w.ny + oy * w.nx;
-      if (along < -12 || along > 16 || Math.abs(across) > m.half + o.def.radius) return;
-      if (!o.def.noKnock) {
-        // carried along in it
-        o.kx = w.nx * m.speed * 1.25;
-        o.ky = w.ny * m.speed * 1.25;
-      }
-      if (w.hit.has(o)) return;
-      w.hit.add(o);
-      world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'magic', w.owner);
-    });
-    w.puff = (w.puff || 0) - dt;
-    if (w.puff <= 0) {
-      w.puff = 0.06;
-      dust(world, w.x - w.nx * 12, w.y - FEET - w.ny * 12, 2, m.half);
-    }
-  }
-  world.gzWaves = world.gzWaves.filter((w) => w.age < w.spec.life);
-
-  for (const f of world.gzFists) {
-    const was = f.age;
-    f.age += dt;
-    if (was < FALL && f.age >= FALL) {
-      const m = f.spec;
-      world.eachEnemyNear(f.side, f.x, f.y - FEET, m.radius + 12, (o) => {
-        if (o.dead || o.buried) return;
-        const ox = o.x - f.x;
-        const oy = o.y + FEET - f.y;
-        const d = Math.hypot(ox, oy) || 1;
-        if (d > m.radius + o.def.radius) return;
-        if (!o.def.noKnock) {
-          o.kx += (ox / d) * m.knock;
-          o.ky += (oy / d) * m.knock * 0.7;
-        }
-        world.hurt(o, m.damage * (1 - 0.35 * clamp(d / m.radius)), o.x, o.y, 'magic', f.owner);
-      });
-      dust(world, f.x, f.y - FEET, 24, m.radius);
-      spray(world, f.x, f.y - 6, 20, 170, 0.3);
-      if (world.sfx) {
-        world.sfx('smash', f.x);
-        world.sfx('slam', f.x);
-      }
-    }
-  }
-  world.gzFists = world.gzFists.filter((f) => f.age < CRUMBLE);
+  if (world.gzHands.length) world.gzHands = world.gzHands.filter((h) => stepHand(world, h, dt));
 
   for (const b of world.gzBits) {
     b.age += dt;
@@ -190,184 +186,220 @@ export function stepMoves(world, dt) {
 }
 
 // ---------------------------------------------------------------- drawing
-// they take their turn among the units, by where they stand
+// they take their turn among the units, by where they stand: the palm and arm behind whoever it holds, the fingers over
 export function pushMoves(world, list) {
-  for (const s of world.gzSpikes) if (s.age >= 0) list.push({ gz: 'spike', it: s, sk: s.y - FEET });
-  for (const w of world.gzWaves) {
-    for (let i = -2; i <= 2; i++) {
-      const across = (i / 2) * w.spec.half;
-      const back = (i * i) * 3; // (the ends trail a little)
-      const y = w.y + w.nx * across - w.ny * back;
-      list.push({ gz: 'hump', it: w, x: w.x - w.ny * across - w.nx * back, y, i, sk: y - FEET });
-    }
+  for (const h of world.gzHands) {
+    list.push({ gz: 'hand', it: h, sk: h.y - 0.6 });
+    list.push({ gz: 'grip', it: h, sk: h.y + 0.8 });
   }
-  for (const f of world.gzFists) list.push({ gz: 'fist', it: f, sk: f.y - FEET + 6 });
   for (const b of world.gzBits) list.push({ gz: 'bit', it: b, sk: b.y - FEET });
 }
 
-// one spike of sandstone: a tall one with two short beside it
-function drawSpike(g, s) {
-  const up = smooth(clamp(s.age / 0.09)) * (1 - smooth(clamp((s.age - 0.68) / 0.32)));
-  if (up <= 0.02) return;
-  const k = s.size;
-  g.translate(s.x, s.y);
-  g.fillStyle = 'rgba(150, 100, 60, 0.45)';
-  g.beginPath();
-  g.ellipse(0, 0, 11 * k, 3.6 * k, 0, 0, TAU);
-  g.fill();
-  for (const [x, wide, high, lean] of [[-6.5, 4, 11, -4], [6.5, 4.4, 14, 4.5], [0, 6, 27, 1]]) {
-    const h = high * k * up;
-    shape(g, SAND.body, LINE, () => {
-      g.moveTo((x - wide) * k, 0);
-      g.lineTo((x + lean) * k, -h);
-      g.lineTo((x + wide) * k, 0);
-      g.quadraticCurveTo(x * k, 2.4 * k, (x - wide) * k, 0);
-      g.closePath();
-    });
-    g.fillStyle = SAND.light;
-    g.beginPath();
-    g.moveTo((x - wide * 0.6) * k, -0.6);
-    g.lineTo((x + lean) * k, -h + 1);
-    g.lineTo((x - wide * 0.05) * k, -0.4);
-    g.closePath();
-    g.fill();
-  }
-}
+// The hand is painted once and stamped: soft-edged, lit from the upper left, with grain in it. S: art pixels to a world one
+const S = 6;
+const W = 56;
+const H = 64;
+const MID = [28, 34]; // the middle of the palm
+let art = null;
 
-// one hump of the wave, curling over the way it is going
-function drawHump(g, d) {
-  const w = d.it;
-  const life = w.spec.life;
-  const up = smooth(clamp(w.age / 0.18)) * (1 - smooth(clamp((w.age - (life - 0.3)) / 0.3)));
-  if (up <= 0.02) return;
-  const k = (1.05 - Math.abs(d.i) * 0.13) * (0.93 + 0.07 * Math.sin(w.age * 11 + d.i * 1.7));
-  g.translate(d.x, d.y);
-  g.scale((w.nx < 0 ? -1 : 1) * k, up * k);
-  shape(g, SAND.body, LINE, () => {
-    g.moveTo(-19, 1);
-    g.bezierCurveTo(-10, -4, -10, -23, 3, -23);
-    g.bezierCurveTo(13, -23, 18, -15, 15, -9);
-    g.bezierCurveTo(13.6, -14, 7.6, -15, 6, -11);
-    g.bezierCurveTo(4.6, -6.6, 9, -2, 14, 1);
-    g.quadraticCurveTo(-2, 4.6, -19, 1);
-    g.closePath();
-  });
+// a soft-edged shape: only the blurred shadow of the strokes lands on the canvas
+function soft(g, strokes) {
+  g.save();
   g.lineCap = 'round';
-  g.strokeStyle = SAND.light;
-  g.lineWidth = 2.6;
-  g.beginPath();
-  g.moveTo(-9, -8);
-  g.bezierCurveTo(-7, -18, 0, -21, 8, -19);
-  g.stroke();
-  g.strokeStyle = SAND.deep;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(-12, -1);
-  g.bezierCurveTo(-4, -4, -4, -13, 3, -16);
-  g.stroke();
-  // sand flung off the lip
-  for (let i = 0; i < 4; i++) {
-    const q = (w.age * 3 + i * 0.27 + d.i * 0.13) % 1;
-    g.fillStyle = i % 2 ? SAND.deep : SAND.light;
-    g.fillRect(12 + q * 13, -18 - Math.sin(q * Math.PI) * 9 + q * 10, 2.4 * (1 - q) + 0.8, 2.4 * (1 - q) + 0.8);
-  }
-}
-
-// the great fist and the arm of sand that holds it
-function drawFist(g, f) {
-  const age = f.age;
-  const top = [f.x, f.y - 72];
-  const down = [f.x, f.y - 13];
-  let px;
-  let py;
-  let turn; // (0: knuckles down)
-  if (age < RISE) {
-    const q = smooth(age / RISE);
-    px = lerp(f.bx, top[0], q);
-    py = lerp(f.by, top[1], q) - Math.sin(q * Math.PI) * 8;
-    turn = -f.face * (1 - q) * 1.1;
-  } else if (age < FALL) {
-    const q = ((age - RISE) / (FALL - RISE)) ** 2;
-    px = lerp(top[0], down[0], q);
-    py = lerp(top[1], down[1], q);
-    turn = 0;
-  } else {
-    const q = smooth(clamp((age - REST) / (CRUMBLE - REST)));
-    px = down[0];
-    py = lerp(down[1], f.y - 2, q) + (age < FALL + 0.12 ? (age - FALL) * 12 : 0);
-    turn = 0;
-  }
-  const gone = clamp((age - REST) / (CRUMBLE - REST));
-  const size = smooth(clamp(age / 0.3)) * (1 - gone * 0.55);
-  // its shadow, growing under it
-  g.fillStyle = `rgba(90, 55, 30, ${0.24 * clamp(age / RISE) * (1 - gone)})`;
-  g.beginPath();
-  g.ellipse(f.x, f.y, 24 * clamp(0.3 + age / FALL), 9 * clamp(0.3 + age / FALL), 0, 0, TAU);
-  g.fill();
-  if (age >= FALL && age < FALL + 0.4) {
-    // the shock of it across the ground
-    const q = (age - FALL) / 0.4;
-    for (const [col, wide] of [[SAND.deep, 6], [SAND.light, 2.6]]) {
-      g.strokeStyle = col;
-      g.globalAlpha = 1 - q;
-      g.lineWidth = wide * (1 - q * 0.6);
+  g.lineJoin = 'round';
+  g.shadowColor = `rgb(${SAND.body})`;
+  g.shadowBlur = 1.5 * S;
+  g.shadowOffsetX = 4000;
+  g.strokeStyle = '#000';
+  g.translate(-4000 + MID[0] * S, MID[1] * S);
+  g.scale(S, S);
+  for (let n = 0; n < 2; n++) {
+    for (const [wide, ...p] of strokes) {
+      g.lineWidth = wide;
       g.beginPath();
-      g.ellipse(f.x, f.y, 18 + q * 42, (18 + q * 42) * 0.36, 0, 0, TAU);
+      g.moveTo(p[0], p[1]);
+      if (p.length > 4) g.quadraticCurveTo(p[2], p[3], p[4], p[5]);
+      else g.lineTo(p[2], p[3]);
       g.stroke();
     }
-    g.globalAlpha = 1;
   }
-  g.globalAlpha = 1 - gone * gone;
-  // the arm, up out of the ground
+  g.restore();
+}
+
+function paintHand(strokes, creases) {
+  const c = document.createElement('canvas');
+  c.width = W * S;
+  c.height = H * S;
+  const g = c.getContext('2d');
+  soft(g, strokes);
+  // colour it, keeping to what is there
+  g.globalCompositeOperation = 'source-atop';
+  const gr = g.createLinearGradient(6 * S, 6 * S, 48 * S, 56 * S);
+  gr.addColorStop(0, `rgb(${SAND.pale})`);
+  gr.addColorStop(0.35, `rgb(${SAND.light})`);
+  gr.addColorStop(0.65, `rgb(${SAND.body})`);
+  gr.addColorStop(1, `rgb(${SAND.shade})`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, c.width, c.height);
+  g.translate(MID[0] * S, MID[1] * S);
+  g.scale(S, S);
   g.lineCap = 'round';
-  const cx = lerp(f.bx, px, 0.12);
-  const cy = Math.min(py, f.by) - 30 * (1 - gone);
-  for (const [col, wide] of [[OUT, 13.4], [SAND.body, 12.2], [SAND.light, 4]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide * size;
+  for (const [a, wide, ...p] of creases) {
+    g.strokeStyle = `rgba(${SAND.deep}, ${a})`;
+    g.lineWidth = wide;
     g.beginPath();
-    g.moveTo(f.bx, f.by - 2);
-    g.quadraticCurveTo(cx, cy, px, py - 8 * size);
+    g.moveTo(p[0], p[1]);
+    g.quadraticCurveTo(p[2], p[3], p[4], p[5]);
     g.stroke();
   }
-  shape(g, SAND.deep, LINE, () => g.ellipse(f.bx, f.by, 12, 4.2, 0, 0, TAU));
-  // the fist
-  g.translate(px, py);
+  for (let n = 0; n < 210; n++) {
+    g.fillStyle = TONES[Math.floor(hash(n + 3) * TONES.length)];
+    const r = 0.3 + hash(n + 9) * 0.45;
+    g.fillRect(-26 + hash(n + 1) * 52, -30 + hash(n + 2) * 52, r, r);
+  }
+  return c;
+}
+
+function handArt() {
+  if (art) return art;
+  // open: the wrist, the palm, four fingers up and the thumb out to the side
+  const fingers = [-8.2, -2.8, 2.8, 8.2].map((x, i) => [5, x, -2, x * 1.12, -13, x * 1.3, -20 - (i === 1 || i === 2 ? 3 : 0)]);
+  const open = paintHand(
+    [[15, 0, 8, 0, 18], [19, -1.5, 1, 1.5, 1], ...fingers, [6.4, -7, 5, -16, 3, -18, -8]],
+    [[0.55, 1.1, -5.6, -3, -6.2, -10, -7, -18], [0.55, 1.1, 0, -4, 0, -12, 0, -21], [0.55, 1.1, 5.6, -3, 6.2, -10, 7, -18], [0.5, 1.3, -8, -2, -3, 3, -5, 10], [0.35, 1.1, -7, -1, 2, -4, 9, -2]],
+  );
+  // shut: the fingers come round across the front and the thumb over to meet them
+  const grip = paintHand(
+    [
+      [4.2, 13, 3, 3, 0.6, -8, 3],
+      [4.4, 13.5, 7.6, 3, 5.8, -9.5, 8],
+      [4.2, 12.5, 12, 3, 11.4, -7, 12],
+      [5, -13, 9, -11, 1, -3, 5],
+    ],
+    [[0.55, 1, 12, 5.4, 3, 3.4, -8, 5.6], [0.55, 1, 12, 9.8, 3, 8.8, -8, 10]],
+  );
+  art = { open, grip };
+  return art;
+}
+
+// stamp one of them about (x, y)
+function stamp(g, img, x, y, size, turn, flipX, flipY = 1) {
+  g.save();
+  g.translate(x, y);
   g.rotate(turn);
-  g.scale(f.face * size, size);
-  shape(g, SAND.body, LINE, () => g.roundRect(-9, -20, 18, 9, 3)); // the wrist
-  shape(g, SAND.body, LINE, () => g.roundRect(-15, -14, 30, 20, 7));
-  for (let i = 0; i < 4; i++) shape(g, SAND.body, LINE, () => g.roundRect(-15 + i * 7.5, -1, 7.5, 13, 3.6));
-  shape(g, SAND.body, LINE, () => {
-    g.moveTo(11, -9);
-    g.quadraticCurveTo(21, -7, 19, 2);
-    g.quadraticCurveTo(17, 9, 10, 6);
-    g.quadraticCurveTo(14, 0, 6, -3);
+  g.scale(size * flipX, size * flipY);
+  g.drawImage(img, -MID[0], -MID[1], W, H);
+  g.restore();
+}
+
+// the arm of sand it is on, up out of the ground: a soft ribbon, wide at the foot, snaking
+function arm(g, x0, y0, x1, y1, bow, size, t) {
+  const mx = (x0 + x1) / 2 + bow;
+  const my = (y0 + y1) / 2;
+  const at = (q) => [(1 - q) ** 2 * x0 + 2 * (1 - q) * q * mx + q * q * x1, (1 - q) ** 2 * y0 + 2 * (1 - q) * q * my + q * q * y1];
+  for (const [rgb, swell, a] of [[SAND.body, 1.6, 0.3], [SAND.body, 1, 0.95], [SAND.light, 0.45, 0.9]]) {
+    const left = [];
+    const right = [];
+    for (let i = 0; i <= 14; i++) {
+      const q = i / 14;
+      const [px, py] = at(q);
+      const [ax, ay] = at(Math.min(1, q + 0.05));
+      const [bx, by] = at(Math.max(0, q - 0.05));
+      const d = Math.hypot(ax - bx, ay - by) || 1;
+      const nx = -(ay - by) / d;
+      const ny = (ax - bx) / d;
+      const off = Math.sin(t * 9 - q * 8) * 1.6 * Math.sin(q * Math.PI);
+      const half = lerp(9, 4.6, Math.sin(q * Math.PI * 0.75)) * size * swell;
+      left.push([px + nx * (off + half), py + ny * (off + half)]);
+      right.push([px + nx * (off - half), py + ny * (off - half)]);
+    }
+    g.beginPath();
+    [...left, ...right.reverse()].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.closePath();
-  });
-  g.strokeStyle = SAND.light;
-  g.lineWidth = 2.4;
-  g.beginPath();
-  g.moveTo(-10.4, -10);
-  g.lineTo(4, -10.4);
-  g.stroke();
-  g.fillStyle = SAND.dark;
-  for (const [x, y] of [[-8, -4], [3, -6], [9, -1], [-3, 2], [-11, 7], [4, 8]]) g.fillRect(x, y, 1.8, 1.8);
+    g.fillStyle = `rgba(${rgb}, ${a})`;
+    g.fill();
+  }
+  // grains running up it
+  for (let n = 0; n < 14; n++) {
+    const [px, py] = at(frac(hash(n + 40) + t * (0.5 + hash(n + 41) * 0.5)));
+    g.fillStyle = TONES[Math.floor(hash(n + 42) * TONES.length)];
+    g.fillRect(px + (hash(n + 43) - 0.5) * 16 * size, py, 1.3, 1.3);
+  }
+}
+
+function drawHand(g, h, front) {
+  const age = h.age;
+  const gone = clamp((age - DOWN - 0.15) / (GONE - DOWN - 0.15));
+  const up = smooth(clamp(age / RISE));
+  if (up <= 0.02 || gone >= 1) return;
+  const size = h.size * (0.5 + 0.5 * up) * (1 - gone * 0.35);
+  const pictures = handArt();
+  const floor = h.y + FEET;
+  const fade = 1 - gone * gone;
+  const face = h.dir;
+  if (h.heavy) {
+    if (front) return slamRing(g, h);
+    // over them, and down flat on top
+    const down = clamp((age - LIFTED) / (DOWN - LIFTED)) ** 2;
+    const high = lerp(h.spec.height * 1.25, 4, down) * up;
+    const x = h.x - face * 6 * (1 - down);
+    const y = h.y - high - 8 * h.size + gone * 8;
+    g.globalAlpha = fade;
+    cloud(g, h.x, floor, 26 * size, 9 * size, SAND.deep, 0.35);
+    arm(g, h.x - face * 34, floor + 3, x, y - 14 * size, -face * 16, size, age);
+    stamp(g, pictures.open, x, y, size * 1.15, 0, face, -1);
+    cloud(g, h.x - face * 34, floor + 2, 18, 7, SAND.body, 0.9);
+    g.globalAlpha = 1;
+    return;
+  }
+  // under them: coming up, then carrying, then swinging down
+  const shut = smooth(clamp((age - RISE) / (SHUT - RISE))) * (1 - smooth(clamp((age - DOWN + 0.07) / 0.18)));
+  const x = h.x;
+  const y = h.y + 4 - h.lift + (1 - up) * 14 + gone * 10;
+  const turn = age > LIFTED ? face * clamp((age - LIFTED) / (DOWN - LIFTED)) * 1.2 * (1 - gone) : Math.sin(age * 9) * 0.06;
+  g.globalAlpha = fade;
+  if (!front) {
+    cloud(g, x, floor, 24 * size, 8.5 * size, SAND.deep, 0.35);
+    arm(g, x - face * 8, floor + 3, x, y + 13 * size, -face * 10 * (1 - gone), size, age);
+    stamp(g, pictures.open, x, y - 1, size, turn, face);
+    cloud(g, x - face * 8, floor + 2, 18, 7, SAND.body, 0.9);
+  } else {
+    if (shut > 0.02) {
+      g.globalAlpha = fade * clamp(shut * 1.6);
+      stamp(g, pictures.grip, x + face * (1 - shut) * 9, y, size, turn, face);
+    }
+    g.globalAlpha = 1;
+    slamRing(g, h);
+  }
+  g.globalAlpha = 1;
+}
+
+// the shock of it across the ground
+function slamRing(g, h) {
+  const q = (h.age - DOWN) / 0.42;
+  if (q <= 0 || q >= 1) return;
+  const r = 16 + 40 * (1 - (1 - q) ** 2);
+  for (const [rgb, wide, a] of [[SAND.shade, 11, 0.4], [SAND.light, 5, 0.8], [SAND.pale, 2, 1]]) {
+    g.strokeStyle = `rgba(${rgb}, ${a * (1 - q)})`;
+    g.lineWidth = wide * (1 - q * 0.5);
+    g.beginPath();
+    g.ellipse(h.x, h.y + FEET, r, r * 0.36, 0, 0, TAU);
+    g.stroke();
+  }
 }
 
 export function drawMove(ctx, dpr, d) {
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineJoin = 'round';
-  if (d.gz === 'spike') drawSpike(ctx, d.it);
-  else if (d.gz === 'hump') drawHump(ctx, d);
-  else if (d.gz === 'fist') drawFist(ctx, d.it);
+  if (d.gz === 'hand') drawHand(ctx, d.it, false);
+  else if (d.gz === 'grip') drawHand(ctx, d.it, true);
   else {
     const b = d.it;
     ctx.globalAlpha = clamp((b.life - b.age) / 0.25);
     ctx.translate(b.x, b.y - b.h);
     ctx.rotate(b.rot);
-    shape(ctx, b.color, LINE, () => ctx.roundRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.8, 1));
+    shape(ctx, b.color, 0.56, () => ctx.roundRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.8, 1));
   }
   ctx.restore();
 }

@@ -2,10 +2,10 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=517';
-import { OUT } from './sprites.js?v=517';
-import { drawFunnel, castTornado, dust, spray, HIGH } from './genie.js?v=517';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=517';
+import { TAU, K, FEET } from './config.js?v=518';
+import { OUT } from './sprites.js?v=518';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND, TONES } from './genie.js?v=518';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=518';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -37,49 +37,35 @@ export function glint(g, x, y, r, fill) {
   g.fill();
 }
 
-// one of his orbs: a ball of gold light
-// one of his orbs: a ball of whirling sand, soft and grainy, with a ribbon of it winding round. spin turns it
+// one of his orbs: a ball of whirling sand, made as the Genie's sand is, soft all round with no hard edge anywhere.
+// spin turns it
 export function drawOrbBall(g, x, y, r, spin = 0) {
-  const halo = g.createRadialGradient(x, y, r * 0.5, x, y, r * 1.9);
-  halo.addColorStop(0, 'rgba(222, 166, 104, 0.6)');
-  halo.addColorStop(1, 'rgba(222, 166, 104, 0)');
-  g.fillStyle = halo;
-  g.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
+  const ball = (cx, cy, rad, stops) => {
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    for (const [at, rgb, a] of stops) gr.addColorStop(at, `rgba(${rgb}, ${a})`);
+    g.fillStyle = gr;
+    g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+  };
+  ball(x, y, r * 2, [[0, SAND.body, 0.55], [0.5, SAND.body, 0.4], [1, SAND.light, 0]]);
+  ball(x, y, r * 1.3, [[0, SAND.body, 1], [0.55, SAND.body, 1], [0.78, SAND.shade, 0.85], [1, SAND.shade, 0]]);
+  ball(x - r * 0.28, y - r * 0.32, r * 0.95, [[0, SAND.pale, 1], [0.45, SAND.light, 0.85], [1, SAND.light, 0]]);
+  // bands of it going round
+  g.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const a = spin + i * (TAU / 3);
+    g.strokeStyle = i === 1 ? `rgba(${SAND.pale}, 0.85)` : `rgba(${SAND.deep}, 0.5)`;
+    g.lineWidth = r * 0.2;
+    g.beginPath();
+    g.ellipse(x, y, r * (0.95 - i * 0.14), r * (0.42 + i * 0.08), -0.35 + i * 0.3, a, a + 1.9);
+    g.stroke();
+  }
+  // and grains about it, with a few trailing off behind
   const grain = (a, d, s, col) => {
     g.fillStyle = col;
     g.fillRect(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s);
   };
-  // the ball: no hard line round it, only the sand thinning out
-  const fill = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.08);
-  fill.addColorStop(0, '#fbe6bd');
-  fill.addColorStop(0.5, '#e3b175');
-  fill.addColorStop(0.86, '#bd8350');
-  fill.addColorStop(1, 'rgba(176, 120, 72, 0.55)');
-  g.fillStyle = fill;
-  g.beginPath();
-  g.arc(x, y, r * 1.08, 0, TAU);
-  g.fill();
-  // grains: speckled over it, and loose round the edge
-  for (let i = 0; i < 12; i++) grain(spin * 0.5 + i * 2.4, r * (0.2 + ((i * 0.37) % 0.75)), r * 0.17, i % 3 ? '#96592c' : '#fff0cf');
-  for (let i = 0; i < 16; i++) grain(spin + i * (TAU / 16), r * (1.05 + ((i * 0.29) % 0.28)), r * (0.14 + ((i * 0.41) % 0.14)), i % 2 ? '#b07848' : '#e8bd84');
-  // and trailing off behind
-  for (let i = 0; i < 5; i++) grain(spin - 0.7 - i * 0.5, r * (1.45 + 0.16 * i), r * (0.3 - i * 0.04), i % 2 ? '#b07848' : '#e8bd84');
-  // and the whirl of it: three curls of sand winding in to the middle
-  g.lineCap = 'round';
-  for (let i = 0; i < 3; i++) {
-    const a = spin + i * (TAU / 3);
-    for (const [col, wide] of [['#9c6234', 0.3], ['#fff0cf', 0.13]]) {
-      g.strokeStyle = col;
-      g.lineWidth = r * wide;
-      g.beginPath();
-      for (let j = 0; j <= 7; j++) {
-        const q = j / 7;
-        const t = a + q * 2.5;
-        g[j ? 'lineTo' : 'moveTo'](x + Math.cos(t) * r * (0.95 - q * 0.75), y + Math.sin(t) * r * (0.95 - q * 0.75));
-      }
-      g.stroke();
-    }
-  }
+  for (let i = 0; i < 16; i++) grain(spin * (i % 2 ? 1 : 0.7) + i * 2.4, r * (0.35 + ((i * 0.37) % 1.1)), r * (0.13 + ((i * 0.41) % 0.13)), TONES[i % TONES.length]);
+  for (let i = 0; i < 5; i++) grain(spin - 0.7 - i * 0.5, r * (1.5 + 0.17 * i), r * (0.3 - i * 0.04), TONES[(i + 1) % TONES.length]);
 }
 
 // ---------------------------------------------------------------- the lamp
@@ -461,6 +447,7 @@ export function stepGizard(world, u, dt) {
   const t = world.acquire(u, dt);
   const speed = d.speed * u.speedMul;
   u.cdT -= dt;
+  u.pitCd = (u.pitCd || 0) - dt;
   u.castT = Math.max(0, u.castT - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
   if (t) {

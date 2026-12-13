@@ -2,11 +2,11 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=517';
-import { WATER, WALL } from './terrain.js?v=517';
-import { drawLayer } from './sprites.js?v=517';
-import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=517';
-import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=517';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=518';
+import { WATER, WALL } from './terrain.js?v=518';
+import { drawLayer } from './sprites.js?v=518';
+import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=518';
+import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=518';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -87,7 +87,7 @@ function appear(world, quiet) {
 
 // the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
 export function summonSafe(world, quiet) {
-  if (!SAFE_ON || world.safeOff || world.money) return false;
+  if (!SAFE_ON || world.safeOff || world.money || secretFound('gizard')) return false; // (once he is yours it is gone for good)
   if (world.safe && world.safe.open) vanish(world, false); // (an opened one makes way for a fresh one)
   if (world.gzLamp && world.gzLamp.e !== null) return false;
   world.gzLamp = null;
@@ -299,7 +299,7 @@ export function stepSafe(world, dt) {
 
   const s = world.safe;
   if (!s) {
-    if (!SAFE_ON || world.safeOff || world.money || world.gzLamp || (MONEY_ON && secretFound('moneyman'))) return;
+    if (!SAFE_ON || world.safeOff || world.money || world.gzLamp || secretFound('gizard') || (MONEY_ON && secretFound('moneyman'))) return;
     world.safeWait -= dt;
     if (world.safeWait <= 0) appear(world);
     return;
