@@ -4,10 +4,10 @@
 //                still shoot them: all bunched up as they are, that is a gift to whoever else is fighting)
 //   it slams     down it comes, and them with it, hard; whoever stands close by is caught by the blow too
 // The very big are too heavy to be shifted: the orb only crushes at them.
-import { TAU, K, FEET } from './config.js?v=503';
-import { WALL, WATER } from './terrain.js?v=503';
-import { interrupt, tooHeavy } from './bubble.js?v=503';
-import { popLamp } from './genie.js?v=503';
+import { TAU, K, FEET } from './config.js?v=504';
+import { WALL, WATER } from './terrain.js?v=504';
+import { interrupt, tooHeavy } from './bubble.js?v=504';
+import { popLamp } from './genie.js?v=504';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -31,7 +31,7 @@ export function resetGravityFx(world) {
 const blocked = (world, x, y) => !!(world.terrain.at(x, y + FEET) & (WALL | WATER));
 
 // can the orb take hold of them at all just now (one up in a tower is behind its walls)
-const loose = (o) => !o.dead && !o.buried && !o.leap && !o.swept && !o.mired && !o.vined && !(o.slip > 0) && o.popT == null && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
+const loose = (o) => !o.dead && !o.buried && !o.soapShield && !o.leap && !o.swept && !o.mired && !o.vined && !(o.slip > 0) && o.popT == null && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
 
 // one just slammed is left alone a moment by the Gravity Wizard who did it, and a good while longer by every other one,
 // so that a crowd of them can't keep anybody off the ground for ever

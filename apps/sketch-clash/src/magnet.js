@@ -17,10 +17,10 @@
 //  He keeps hold of things: what he throws he hauls back, and he only lets go when he has finished with them.
 //  - Arrows, stars, bombs and rockets stop in mid-air and go back. (Bullets he cannot take hold of.)
 // Fire, magic and poison go straight past the metal.
-import { TAU, FEET, K } from './config.js?v=503';
-import { drawLayer } from './sprites.js?v=503';
-import { drawGatlingBarrels } from './art_units.js?v=503';
-import { interrupt } from './bubble.js?v=503';
+import { TAU, FEET, K } from './config.js?v=504';
+import { drawLayer } from './sprites.js?v=504';
+import { drawGatlingBarrels } from './art_units.js?v=504';
+import { interrupt } from './bubble.js?v=504';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -87,7 +87,7 @@ const weight = (list) => list.reduce((n, p) => n + p.mass, 0);
 const floating = (u) => u.bots.filter((g) => g.state === 'float');
 
 // ---------------------------------------------------------------- taking weapons
-const free = (o) => !o.dead && !o.buried && !o.leap && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
+const free = (o) => !o.dead && !o.buried && !o.soapShield && !o.leap && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
 const takeable = (o) => ARMS[o.species] !== undefined && free(o) && !o.taken && !(o.disarmProof > 0);
 
 function handOf(o) {

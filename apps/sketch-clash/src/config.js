@@ -721,6 +721,10 @@ export const BUBBLEWITCH = {
   // her pinball: a hard, shiny bubble that bounces from enemy to enemy, knocking each away and growing as it goes. On the
   // last bounce (or when there is nobody to go to, within `leap` of the last) it bursts over `blast`
   pin: { first: 0, cooldown: [3.4, 4.2], castTime: 0.75, speed: 135, r: 6.5, grow: 1.9, bounces: 5, leap: 150, damage: 40, knock: 250, blast: 44, burst: 65 },
+  // her shield: with an enemy within `near` (or hit while under `hurtBelow` of her health) she draws a soapy ring round
+  // herself and the film rises off it and closes over her. For `time` seconds, or until it has soaked up `soak`, nothing
+  // can hurt or grab her; she floats and drifts away. When it bursts it shoves off everyone within `blast`
+  shield: { first: 0, cooldown: [9, 11], time: 3.2, soak: 160, near: 58, hurtBelow: 0.5, form: 0.6, r: 18, float: 8, drift: 30, blast: 52, shove: 340 },
 };
 // The Magician (magician.js): a showman in teal with a feather in his hat. In a puff of smoke there are three of him,
 // and they run in and beat the enemy with their wands (only his hurts). Hurt badly enough, he leaves a double standing

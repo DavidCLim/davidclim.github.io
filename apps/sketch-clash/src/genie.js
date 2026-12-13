@@ -6,9 +6,9 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=503';
-import { WALL } from './terrain.js?v=503';
-import { interrupt, tooHeavy } from './bubble.js?v=503';
+import { TAU, K, FEET } from './config.js?v=504';
+import { WALL } from './terrain.js?v=504';
+import { interrupt, tooHeavy } from './bubble.js?v=504';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -288,7 +288,7 @@ function fling(world, w, h) {
   world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'magic', w.owner);
 }
 
-const free = (o) => !(o.perch && o.perch.state !== 'walk') && !o.lamped && o.popT == null;
+const free = (o) => !o.soapShield && !(o.perch && o.perch.state !== 'walk') && !o.lamped && o.popT == null;
 
 // false once it has blown itself out
 function whirl(world, w, dt) {

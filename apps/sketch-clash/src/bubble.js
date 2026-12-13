@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=503';
-import { WALL, WATER } from './terrain.js?v=503';
+import { TAU, FEET } from './config.js?v=504';
+import { WALL, WATER } from './terrain.js?v=504';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -18,7 +18,7 @@ const POP = 0.42; // how long the splash lasts
 export const tooHeavy = (o) => !!o.def.noKnock || o.def.hp >= HEAVY;
 
 // can a bubble take hold of them at all just now (one up in a tower is behind its walls)
-const loose = (o) => !o.dead && !o.buried && !o.leap && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
+const loose = (o) => !o.dead && !o.buried && !o.soapShield && !o.leap && !(o.slip > 0) && !(o.rise !== undefined && o.rise < 1) && !(o.perch && o.perch.state !== 'walk');
 const catchable = (o) => loose(o) && !tooHeavy(o) && !(o.bubbleProof > 0);
 // worth starting on: someone just down may be fair game again by the time her bubble reaches them
 const soon = (o, d) => loose(o) && !tooHeavy(o) && !(o.bubbleProof > d.castTime + 0.4);
@@ -31,6 +31,7 @@ export function resetBubbleFx(world) {
   world.catches = []; // bubbles with someone in them
   world.soapPops = []; // splashes
   world.pinballs = []; // her bouncing bubbles
+  world.soapPings = []; // bullets and arrows glancing off her shield
 }
 
 // where the ring of her wand is as she lets a bubble go
@@ -80,6 +81,9 @@ export function stepBubbleWitch(world, u, dt) {
   u.pinCd = (u.pinCd === undefined ? d.pin.first : u.pinCd) - dt;
   u.castT = Math.max(0, u.castT - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
+  if (u.soapShield) return floatAbout(u, t, dt);
+  u.shieldCd = (u.shieldCd === undefined ? d.shield.first : u.shieldCd) - dt;
+  if (u.shieldCd <= 0 && threatened(world, u)) return raise(world, u);
   if (t) {
     const dx = t.x - u.x;
     const dy = t.y - u.y;
@@ -468,8 +472,227 @@ function bounce(world, b, dt) {
   return true;
 }
 
+// ---------------------------------------------------------------- her shield
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const shieldAt = (u) => [u.x, u.y - 2 - (u.lift || 0)];
+
+function threatened(world, u) {
+  if (u.swept || u.mired || u.vined || u.sipped) return false;
+  const s = u.def.shield;
+  let close = false;
+  world.eachEnemyNear(u.side, u.x, u.y, s.near + 16, (o) => {
+    if (!o.dead && !o.buried && Math.hypot(o.x - u.x, o.y - u.y) < s.near) close = true;
+  });
+  return close || (u.hit > 0 && u.hp < u.def.hp * s.hurtBelow);
+}
+
+function raise(world, u) {
+  u.castT = 0;
+  u.castFire = false;
+  u.castFlash = 0;
+  u.shieldLand = 0;
+  u.soapShield = { age: 0, left: u.def.shield.soak, wob: 9, from: 0 };
+  u.burn = u.poison = u.slow = u.dazed = u.kx = u.ky = u.hit = u.flash = 0;
+  if (world.sfx) world.sfx('blow', u.x);
+}
+
+// inside it: once it has closed she drifts off, away from whoever is nearest
+function floatAbout(u, t, dt) {
+  const s = u.def.shield;
+  if (!t || u.soapShield.age < s.form) return;
+  const dx = u.x - t.x;
+  const dy = u.y - t.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  u.facing = dx > 0 ? -1 : 1;
+  if (dist < 150) {
+    u.x += (dx / dist) * s.drift * dt;
+    u.y += (dy / dist) * s.drift * dt;
+  }
+}
+
+function holdShield(world, u, dt) {
+  const s = u.def.shield;
+  const h = u.soapShield;
+  h.age += dt;
+  h.wob += dt;
+  u.burn = u.poison = u.slow = u.dazed = u.kx = u.ky = 0; // (the soap keeps all that off her)
+  const up = ease(clamp01((h.age - s.form * 0.85) / 0.35));
+  u.lift = up * (s.float + Math.sin(h.age * 3.2) * 1.2);
+  if (h.age >= s.time || h.left <= 0) popShield(world, u);
+}
+
+// something has struck it
+export function soapSoak(world, u, dmg, kind, src) {
+  if (kind === 'drown') return;
+  const h = u.soapShield;
+  h.left -= dmg;
+  if (kind === 'burn' || kind === 'poison') return;
+  const r = u.def.shield.r;
+  const [x, y] = shieldAt(u);
+  const a = src ? Math.atan2(src.y - 2 - y, src.x - x) : Math.random() * TAU;
+  if (kind === 'bullet' || kind === 'arrow') {
+    const off = a + (Math.random() < 0.5 ? -1 : 1) * rand(0.6, 1.2);
+    world.soapPings.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, a: off, arrow: kind === 'arrow', age: 0, life: 0.28 });
+  }
+  if (h.wob < 0.14) return; // (one wobble at a time)
+  h.wob = 0;
+  h.from = a;
+  if (world.sfx) world.sfx('clink', u.x);
+}
+
+function popShield(world, u) {
+  const s = u.def.shield;
+  const [x, y] = shieldAt(u);
+  u.soapShield = null;
+  u.shieldLand = 0.3;
+  u.shieldCd = rand(s.cooldown[0], s.cooldown[1]);
+  u.cdT = Math.max(u.cdT, 0.35);
+  splash(world, x, y, s.r);
+  world.eachEnemyNear(u.side, u.x, u.y, s.blast + 16, (o) => {
+    if (!loose(o)) return;
+    const dx = o.x - u.x;
+    const dy = o.y - u.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist <= s.blast + o.def.radius) knock(o, dx / dist, dy / dist, s.shove);
+  });
+}
+
+// the soapy ring she draws round her feet, and her shadow while she is up
+function drawShieldGround(ctx, u) {
+  const s = u.def.shield;
+  const h = u.soapShield;
+  const gy = u.y + FEET;
+  if (h.age > s.form) {
+    const k = 1 - 0.03 * (u.lift || 0);
+    ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(u.x, gy + 1, 9 * k, 2.8 * k, 0, 0, TAU);
+    ctx.fill();
+  }
+  const fade = 1 - clamp01((h.age - s.form) / 0.25);
+  const p = clamp01(h.age / (s.form * 0.6));
+  if (fade <= 0 || p <= 0) return;
+  const from = u.facing > 0 ? 0 : Math.PI;
+  const way = u.facing > 0 ? 1 : -1;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.lineCap = 'round';
+  for (const [colour, wide] of [['#5b86d8', 2.8], ['#a9d6ff', 1.7], ['#ffffff', 0.6]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    for (let i = 0; i <= 30; i++) {
+      const a = from + way * TAU * p * (i / 30);
+      const x = u.x + Math.cos(a) * s.r;
+      const y = gy + Math.sin(a) * s.r * 0.38;
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// the shield itself: the film climbs from the ring and closes over her head, and turns pinker the more it has taken
+function drawShield(ctx, u) {
+  const s = u.def.shield;
+  const h = u.soapShield;
+  const rise = clamp01((h.age - s.form * 0.5) / (s.form * 0.5));
+  if (rise <= 0) return;
+  const [x, y] = shieldAt(u);
+  const r = s.r;
+  const worn = clamp01(1 - h.left / s.soak);
+  const mix = (a, b) => Math.round(a + (b - a) * worn);
+  const upDown = Math.abs(Math.sin(h.from)) > 0.7 ? 1 : -1;
+  const squash = Math.sin(h.age * 5) * 0.025 + upDown * Math.cos(h.wob * 34) * 0.14 * Math.exp(-h.wob * 7);
+  const level = y + r * (1 - 2 * ease(rise));
+  const oval = () => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (1 + squash), r * (1 - squash), 0, 0, TAU);
+  };
+  ctx.save();
+  if (rise < 1) {
+    ctx.beginPath();
+    ctx.rect(x - r * 2, level, r * 4, y + r * 2 - level);
+    ctx.clip();
+  }
+  oval();
+  ctx.fillStyle = `rgba(${mix(160, 255)}, ${mix(208, 120)}, ${mix(255, 190)}, ${0.14 + 0.2 * worn})`;
+  ctx.fill();
+  drawSoap(ctx, x, y, r, squash, 1, 0.7);
+  oval();
+  ctx.strokeStyle = `rgba(${mix(92, 226)}, ${mix(138, 78)}, ${mix(212, 150)}, 0.9)`;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.restore();
+  if (rise < 1) {
+    // the bright lip of the film as it climbs
+    const w = Math.max(2, Math.sqrt(Math.max(0, r * r - (level - y) ** 2)));
+    for (const [colour, wide] of [['#5b86d8', 2.2], ['#ffffff', 0.9]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = wide;
+      ctx.beginPath();
+      ctx.ellipse(x, level, w, w * 0.28, 0, 0, TAU);
+      ctx.stroke();
+    }
+    return;
+  }
+  // a twinkle where it closes
+  const twinkle = 1 - (h.age - s.form) / 0.3;
+  if (twinkle > 0) {
+    const size = 7 * Math.sin(twinkle * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#5b86d8';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      const d = i % 2 ? size * 0.24 : size;
+      ctx.lineTo(x + Math.cos(a) * d, y - r + Math.sin(a) * d);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  // three little ones circling it, small and faint round the back
+  for (let i = 0; i < 3; i++) {
+    const a = h.age * 2.6 + (i * TAU) / 3;
+    const near = (Math.sin(a) + 1) / 2;
+    drawSoap(ctx, x + Math.cos(a) * (r + 4), y + Math.sin(a) * r * 0.32, 1.4 + 1.3 * near, 0, 0.45 + 0.55 * near, 0.45);
+  }
+}
+
+// a shot glancing off
+function drawPing(ctx, p) {
+  const q = p.age / p.life;
+  const cos = Math.cos(p.a);
+  const sin = Math.sin(p.a);
+  const d = 3 + q * 22;
+  ctx.save();
+  ctx.globalAlpha = 1 - q * q;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = p.arrow ? '#7a5634' : '#3a3f4a';
+  ctx.lineWidth = p.arrow ? 1.1 : 1.6;
+  ctx.beginPath();
+  ctx.moveTo(p.x + cos * d, p.y + sin * d);
+  ctx.lineTo(p.x + cos * (d + (p.arrow ? 8 : 4)), p.y + sin * (d + (p.arrow ? 8 : 4)));
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function stepBubbleFx(world, dt) {
-  for (const u of world.units) if (u.bubbleProof > 0) u.bubbleProof -= dt;
+  for (const u of world.units) {
+    if (u.bubbleProof > 0) u.bubbleProof -= dt;
+    if (u.soapShield) holdShield(world, u, dt);
+    else if (u.shieldLand > 0) {
+      u.shieldLand = Math.max(0, u.shieldLand - dt);
+      u.lift = u.def.shield.float * clamp01((u.shieldLand - 0.15) / 0.15) ** 0.6;
+    }
+  }
+  if (world.soapPings.length) {
+    for (const p of world.soapPings) p.age += dt;
+    world.soapPings = world.soapPings.filter((p) => p.age <= p.life);
+  }
   if (world.soap.length) {
     // (one that catches someone adds to `catches`, never to this list)
     world.soap = world.soap.filter((b) => drift(world, b, dt));
@@ -575,6 +798,7 @@ export function drawPinSoap(ctx, x, y, r, squash = 0) {
 
 // the shadows of the bubbles, on the ground under them
 export function drawBubbleGround(ctx, world) {
+  for (const u of world.units) if (u.soapShield) drawShieldGround(ctx, u);
   ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
   for (const c of world.catches) {
     const k = 1 - 0.28 * Math.min(1, c.lift / LIFT);
@@ -588,6 +812,8 @@ export function drawBubbleGround(ctx, world) {
 
 export function drawBubbleAir(ctx, world) {
   ctx.save();
+  for (const u of world.units) if (u.soapShield) drawShield(ctx, u);
+  for (const p of world.soapPings) drawPing(ctx, p);
   for (const b of world.soap) {
     const wob = Math.sin(b.age * 9 + b.seed);
     const grow = Math.min(1, 0.75 + b.age * 1.5);
@@ -612,25 +838,19 @@ export function drawBubbleAir(ctx, world) {
     const q = p.age / p.life;
     const out = ease(q);
     const fade = 1 - q;
-    // a thin ring flying outwards, and drops of water falling from it
-    ctx.strokeStyle = `rgba(150, 195, 250, ${0.85 * fade * fade})`;
-    ctx.lineWidth = 1.5 * fade + 0.2;
+    // just a thin ring opening out, and a few small drops
+    ctx.strokeStyle = `rgba(110, 160, 225, ${0.8 * fade})`;
+    ctx.lineWidth = 1.2 * fade + 0.2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * (1 + 0.34 * out), 0, TAU);
+    ctx.arc(p.x, p.y, p.r * (0.9 + 0.35 * out), 0, TAU);
     ctx.stroke();
-    ctx.fillStyle = `rgba(205, 234, 255, ${Math.min(1, fade * 1.6)})`;
-    ctx.strokeStyle = `rgba(84, 120, 188, ${0.75 * Math.min(1, fade * 1.6)})`;
-    ctx.lineWidth = 0.5;
-    const n = p.r > 20 ? 18 : 11;
-    for (let i = 0; i < n; i++) {
-      const a = p.seed + (i / n) * TAU;
-      const far = p.r * (1 + (0.3 + (i % 3) * 0.17) * out);
-      const x = p.x + Math.cos(a) * far;
-      const y = p.y + Math.sin(a) * far + 16 * q * q;
+    ctx.fillStyle = `rgba(110, 160, 225, ${0.8 * fade})`;
+    for (let i = 0; i < 5; i++) {
+      const a = p.seed + (i / 5) * TAU;
+      const far = p.r * (1.05 + 0.55 * out);
       ctx.beginPath();
-      ctx.arc(x, y, (i % 3 ? 1.05 : 1.6) * (1 - 0.5 * q), 0, TAU);
+      ctx.arc(p.x + Math.cos(a) * far, p.y + Math.sin(a) * far, 1.1 * fade + 0.2, 0, TAU);
       ctx.fill();
-      ctx.stroke();
     }
   }
   ctx.restore();

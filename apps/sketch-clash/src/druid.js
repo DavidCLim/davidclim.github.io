@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=503';
-import { WALL, WATER } from './terrain.js?v=503';
-import { interrupt, tooHeavy } from './bubble.js?v=503';
-import { popLamp } from './genie.js?v=503';
+import { TAU, K, FEET } from './config.js?v=504';
+import { WALL, WATER } from './terrain.js?v=504';
+import { interrupt, tooHeavy } from './bubble.js?v=504';
+import { popLamp } from './genie.js?v=504';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -98,7 +98,7 @@ function inReach(world, u, far) {
 function stirVines(world, u) {
   const m = u.def.vines;
   const taken = new Set(world.drRoots.map((r) => r.prey));
-  const prey = inReach(world, u, m.range).filter((o) => !taken.has(o) && !o.vined && !o.swept && !o.mired && !(o.drDry > world.clock) && o.popT == null).slice(0, m.most);
+  const prey = inReach(world, u, m.range).filter((o) => !taken.has(o) && !o.soapShield && !o.vined && !o.swept && !o.mired && !(o.drDry > world.clock) && o.popT == null).slice(0, m.most);
   for (const o of prey) world.drRoots.push({ prey: o, many: prey.length, x1: o.x, y1: o.y, age: 0, time: m.warn, seed: rand(0, TAU), side: u.side, owner: u, spec: m, crumb: 0 });
   if (prey.length && world.sfx) world.sfx('slam', prey[0].x);
   return prey.length;
@@ -111,7 +111,7 @@ function erupt(world, r) {
   scatter(world, x, y + FEET, 7, 65, EARTH, 'earth');
   scatter(world, x, y, 5, 55, LEAVES);
   // the one they came for, or else whoever has stepped onto the spot
-  const free = (o) => reachable(o) && soil(world, o.x, o.y) && !o.vined && !o.swept && !o.mired && o.popT == null && Math.hypot(o.x - x, o.y - y) <= m.reach + o.def.radius;
+  const free = (o) => reachable(o) && !o.soapShield && soil(world, o.x, o.y) && !o.vined && !o.swept && !o.mired && o.popT == null && Math.hypot(o.x - x, o.y - y) <= m.reach + o.def.radius;
   let got = free(r.prey) ? r.prey : null;
   if (!got) {
     world.eachEnemyNear(r.side, x, y, m.reach + 18, (o) => {

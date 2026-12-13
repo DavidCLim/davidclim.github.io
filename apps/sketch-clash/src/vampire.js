@@ -9,11 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=503';
-import { WALL, WATER } from './terrain.js?v=503';
-import { interrupt, tooHeavy } from './bubble.js?v=503';
-import { popLamp } from './genie.js?v=503';
-import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=503';
+import { TAU, K, FEET } from './config.js?v=504';
+import { WALL, WATER } from './terrain.js?v=504';
+import { interrupt, tooHeavy } from './bubble.js?v=504';
+import { popLamp } from './genie.js?v=504';
+import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=504';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -162,7 +162,7 @@ function winging(world, u, dt) {
 }
 
 // ---------------------------------------------------------------- the bite
-const free = (o) => prey(o) && !o.swept && !o.mired;
+const free = (o) => prey(o) && !o.soapShield && !o.swept && !o.mired;
 const biteable = (o, u) => free(o) && !o.latched && (!o.sipped || o.sipped === u);
 
 // hold the two of them in their places: he right at their back, feet on the ground and standing straight; they, if they
