@@ -5,10 +5,10 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=528';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=528';
-import { interrupt, tooHeavy } from './bubble.js?v=528';
-import { shape } from './gizard.js?v=528';
+import { TAU, FEET } from './config.js?v=529';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=529';
+import { interrupt, tooHeavy } from './bubble.js?v=529';
+import { shape } from './gizard.js?v=529';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -343,8 +343,7 @@ export function pushMoves(world, list) {
   for (const b of world.gzBits) list.push({ gz: 'bit', it: b, sk: b.y - FEET });
 }
 
-// The hand is drawn afresh each frame, so that its fingers really close: a soft edge of darker sand round each part
-// (no ink), lit from the upper left, on a plain straight arm
+// The hand is drawn afresh each frame, so that its fingers really close
 const tone = (rgb, a = 1) => `rgba(${rgb}, ${a})`;
 
 // a real hand's bones: where each finger starts and which way each joint of it points and how long it is, held open and
@@ -374,33 +373,24 @@ function joints(d, c, fan) {
   return pts;
 }
 
-// one finger, smooth: a soft edge of deeper sand round it, tapering a little to the tip, and one run of light along it
-function finger(g, pts, wide) {
+// The hand and its arm are one piece of sand: every part is laid down as a plain silhouette and then the whole is
+// coloured at once, so there is no edge or line anywhere inside it. These only lay the shapes down (more: how much
+// fatter than it is, for the soft fringe round the outside)
+
+// one finger, tapering a little to the tip
+function finger(g, pts, wide, more) {
   const n = pts.length - 1;
-  const thick = (i) => wide * (1 - (i / n) * 0.2);
-  const bone = (i, w, rgb, from = 0) => {
-    const [ax, ay] = pts[i];
-    const [bx, by] = pts[i + 1];
-    g.strokeStyle = tone(rgb);
-    g.lineWidth = w;
+  for (let i = 0; i < n; i++) {
+    g.lineWidth = wide * (1 - (i / n) * 0.2) + more;
     g.beginPath();
-    g.moveTo(lerp(ax, bx, from), lerp(ay, by, from));
-    g.lineTo(bx, by);
+    g.moveTo(...pts[i]);
+    g.lineTo(...pts[i + 1]);
     g.stroke();
-  };
-  // (the edge starts partway along the first bone, so that the finger grows out of the palm)
-  for (let i = 0; i < n; i++) bone(i, thick(i) + 0.9, SAND.shade, i ? 0 : 0.55);
-  for (let i = 0; i < n; i++) bone(i, thick(i) - 0.1, SAND.body);
-  g.strokeStyle = tone(SAND.light, 0.9);
-  g.lineWidth = wide * 0.34;
-  g.beginPath();
-  g.moveTo(lerp(pts[0][0], pts[1][0], 0.4) - 0.5, lerp(pts[0][1], pts[1][1], 0.4) - 0.6);
-  for (let i = 1; i <= n; i++) g.lineTo(pts[i][0] - 0.5, pts[i][1] - 0.6);
-  g.stroke();
+  }
 }
 
 // the palm and heel: narrow at the wrist, the fat of the thumb swelling out one side, broad across the knuckles
-function palmPath(g) {
+function palm(g, more) {
   g.beginPath();
   g.moveTo(-4.8, 14);
   g.bezierCurveTo(-5.4, 11, -10.8, 9.8, -9.6, 4.4);
@@ -409,88 +399,96 @@ function palmPath(g) {
   g.quadraticCurveTo(9.8, 3.6, 6.8, 8.8);
   g.quadraticCurveTo(5, 11.4, 4.8, 14);
   g.closePath();
-}
-function palm(g, face) {
-  palmPath(g);
-  // (the edge fades away towards the wrist, so that nothing is drawn between the hand and the arm)
-  const fading = (rgb, a) => {
-    const gr = g.createLinearGradient(0, 4, 0, 11);
-    gr.addColorStop(0, tone(rgb, a));
-    gr.addColorStop(1, tone(rgb, 0));
-    return gr;
-  };
-  g.strokeStyle = fading(SAND.body, 0.28);
-  g.lineWidth = 3.6;
-  g.stroke();
-  g.strokeStyle = fading(SAND.shade, 1);
-  g.lineWidth = 1.2;
-  g.stroke();
-  // shaded from side to side in the arm's own colours
-  const gr = g.createLinearGradient(-6 * face, 0, 6 * face, 0);
-  gr.addColorStop(0, tone(SAND.light));
-  gr.addColorStop(0.5, tone(SAND.body));
-  gr.addColorStop(1, tone(SAND.shade));
-  g.fillStyle = gr;
   g.fill();
-}
-
-// the hand about its palm. front: the part that comes round in front of whoever is in it
-function paintHand(g, curl, front, face) {
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  // (they close one after another, the thumb last)
-  const shut = (i) => (curl < 0 ? curl : clamp(curl * 1.3 - (i < 4 ? (3 - i) * 0.08 : 0.3)));
-  const all = [...FINGERS.map((d, i) => ({ d, c: shut(i), fan: (i - 1.4) * 0.45 })).reverse(), { d: THUMB, c: shut(4), fan: -1 }];
-  const here = all.filter((f) => (f.c > 0.42) === front).map((f) => ({ ...f, pts: joints(f.d, f.c, f.fan) }));
-  // a soft edge of loose sand about it all
-  for (const f of here) {
-    g.strokeStyle = tone(SAND.body, 0.28);
-    g.lineWidth = f.d.wide * 1.7;
-    g.beginPath();
-    f.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  if (more) {
+    g.lineWidth = more;
     g.stroke();
   }
-  if (!front) palm(g, face);
-  for (const f of here) finger(g, f.pts, f.d.wide);
+}
+
+// the hand about its palm. part: 'back' is what goes behind whoever is in it, 'front' the fingers that come round in
+// front of them, 'all' both
+function paintHand(g, curl, part, more) {
+  // (they close one after another, the thumb last)
+  const shut = (i) => (curl < 0 ? curl : clamp(curl * 1.3 - (i < 4 ? (3 - i) * 0.08 : 0.3)));
+  const all = [...FINGERS.map((d, i) => ({ d, c: shut(i), fan: (i - 1.4) * 0.45 })), { d: THUMB, c: shut(4), fan: -1 }];
+  if (part !== 'front') palm(g, more);
+  for (const f of all) {
+    if (part === 'all' || (f.c > 0.42) === (part === 'front')) finger(g, joints(f.d, f.c, f.fan), f.d.wide, more);
+  }
 }
 
 // the arm it is on: straight up out of the ground, thick at the foot and narrowing to the wrist
-function arm(g, x0, y0, x1, y1, size) {
+function arm(g, x0, y0, x1, y1, size, more) {
   const d = Math.hypot(x1 - x0, y1 - y0);
   if (d < 2) return;
   const nx = -(y1 - y0) / d;
   const ny = (x1 - x0) / d;
-  const shape = (foot, top) => {
-    g.beginPath();
-    g.moveTo(x0 + nx * foot, y0 + ny * foot);
-    g.quadraticCurveTo((x0 + x1) / 2 + nx * top, (y0 + y1) / 2 + ny * top, x1 + nx * top, y1 + ny * top);
-    g.lineTo(x1 - nx * top, y1 - ny * top);
-    g.quadraticCurveTo((x0 + x1) / 2 - nx * top, (y0 + y1) / 2 - ny * top, x0 - nx * foot, y0 - ny * foot);
-    g.closePath();
-  };
-  shape(11 * size, 6.6 * size);
-  g.fillStyle = tone(SAND.body, 0.28);
-  g.fill();
-  const mx = (x0 + x1) / 2;
-  const my = (y0 + y1) / 2;
-  const gr = g.createLinearGradient(mx - nx * 6 * size, my - ny * 6 * size, mx + nx * 6 * size, my + ny * 6 * size);
-  gr.addColorStop(0, tone(SAND.light));
-  gr.addColorStop(0.5, tone(SAND.body));
-  gr.addColorStop(1, tone(SAND.shade));
-  shape(8.2 * size, 4.6 * size);
-  g.fillStyle = gr;
+  const foot = 8.2 * size + more * size;
+  const top = 4.6 * size + (more * size) / 2;
+  g.beginPath();
+  g.moveTo(x0 + nx * foot, y0 + ny * foot);
+  g.quadraticCurveTo((x0 + x1) / 2 + nx * top, (y0 + y1) / 2 + ny * top, x1 + nx * top, y1 + ny * top);
+  g.lineTo(x1 - nx * top, y1 - ny * top);
+  g.quadraticCurveTo((x0 + x1) / 2 - nx * top, (y0 + y1) / 2 - ny * top, x0 - nx * foot, y0 - ny * foot);
+  g.closePath();
   g.fill();
 }
 
-// stamp the hand with its palm at (x, y)
-function hand(g, x, y, size, turn, face, curl, front) {
+// lay the hand down with its palm at (x, y)
+function hand(g, x, y, size, turn, face, curl, part, more) {
   g.save();
   g.translate(x, y);
   g.rotate(turn);
   g.scale(size * face, size);
-  paintHand(g, curl, front, face);
+  paintHand(g, curl, part, more);
   g.restore();
 }
+
+// Lay shapes down on a spare canvas, colour everything that is there in one go, and put the result on the field (which
+// also lets the whole of it fade as one). rect: the stretch of field it can cover. paint: lays the shapes down.
+// colour: a fill for them
+let spare = null;
+function oneSand(g, rect, alpha, paint, colour) {
+  if (alpha <= 0) return;
+  const m = g.getTransform();
+  const ox = Math.floor(rect.x * m.a + m.e);
+  const oy = Math.floor(rect.y * m.d + m.f);
+  const wide = Math.ceil(rect.w * m.a);
+  const high = Math.ceil(rect.h * m.d);
+  if (!spare) spare = document.createElement('canvas');
+  if (spare.width < wide || spare.height < high) {
+    spare.width = Math.max(spare.width, wide);
+    spare.height = Math.max(spare.height, high);
+  }
+  const c = spare.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, spare.width, spare.height);
+  c.setTransform(m.a, 0, 0, m.d, m.e - ox, m.f - oy);
+  c.fillStyle = c.strokeStyle = '#000';
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  paint(c);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = colour(c);
+  c.fillRect(rect.x, rect.y, rect.w, rect.h);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = alpha;
+  g.drawImage(spare, 0, 0, wide, high, ox, oy, wide, high);
+  g.restore();
+}
+const about = (h) => ({ x: h.x - 130, y: h.y + FEET - 180, w: 260, h: 210 });
+// lit from one side, about x
+const lit = (x, size) => (c) => {
+  const gr = c.createLinearGradient(x - 15 * size, 0, x + 15 * size, 0);
+  gr.addColorStop(0, tone(SAND.light));
+  gr.addColorStop(0.55, tone(SAND.body));
+  gr.addColorStop(1, tone(SAND.shade));
+  return gr;
+};
+const fringe = () => tone(SAND.body);
 
 // how shut it is: stretched wide as it comes up, snapping closed, and flung open as it lets go
 function curlAt(age) {
@@ -561,31 +559,24 @@ function drawHand(g, h, front) {
   }
   const big = size * (1 + 0.14 * pinch);
   const footX = h.heavy ? h.x - face * 34 : fling || h.held || age < DOWN ? h.fromX ?? h.x : h.x;
-  g.globalAlpha = fade;
-  if (!front || h.heavy) {
-    arm(g, footX, floor + 2, x - Math.sin(turn) * 9 * big, y + Math.cos(turn) * 9 * big, size);
-    cloud(g, footX, floor + 2, 19, 7, SAND.body, 0.95);
-  }
-  // streaks of sand behind it as it comes down
-  if (front && !fling && age > SLAM && age < DOWN + 0.05) {
-    for (const [off, long] of [[-13, 26], [0, 36], [13, 24]]) {
-      const gr = g.createLinearGradient(0, y - long - 8, 0, y - 6);
-      gr.addColorStop(0, tone(SAND.light, 0));
-      gr.addColorStop(1, tone(SAND.body, 0.8));
-      g.strokeStyle = gr;
-      g.lineWidth = 3;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(x + off * size - face * 5, y - long - 8);
-      g.lineTo(x + off * size, y - 8);
-      g.stroke();
-    }
-  }
+  // where the arm runs up into the palm
+  const wx = x - Math.sin(turn) * 9 * big;
+  const wy = y + Math.cos(turn) * 9 * big;
+  const whole = (c, part, more, withArm) => {
+    if (withArm) arm(c, footX, floor + 2, wx, wy, size, more);
+    hand(c, x, y, big, turn, face, curl, part, more);
+  };
+  const box = about(h);
+  const colour = lit(x, big);
   if (h.heavy) {
-    hand(g, x, y, big, turn, face, curl, false);
-    hand(g, x, y, big, turn, face, curl, true);
-  } else hand(g, x, y, big, turn, face, curl, front);
-  g.globalAlpha = 1;
+    oneSand(g, box, fade * 0.28, (c) => whole(c, 'all', 3.4, true), fringe);
+    oneSand(g, box, fade, (c) => whole(c, 'all', 0, true), colour);
+  } else if (!front) {
+    // (the fringe goes round all of it here, behind: none of it can lie across the hand itself)
+    oneSand(g, box, fade * 0.28, (c) => whole(c, 'all', 3.4, true), fringe);
+    oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour);
+  } else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour);
+  if (!front || h.heavy) cloud(g, footX, floor + 2, 19, 7, SAND.body, 0.95);
   if (front) slamRing(g, h);
 }
 
@@ -612,33 +603,24 @@ function drawSmack(g, h) {
     const wy = floor - high;
     const angle = lerp(0.1 - 0.55 * rear, 1.57, down);
     const size = h.size * (0.55 + 0.45 * up) * (1 - gone * 0.25);
-    g.globalAlpha = 1 - gone * gone;
-    const flat = lerp(1, 0.55, down);
-    arm(g, footX, floor + 2, wx + face * Math.sin(angle) * 4 * size, wy - Math.cos(angle) * 4 * size * flat, size);
-    cloud(g, footX, floor + 2, 26, 9, SAND.body, 0.95);
-    // streaks behind it as it comes over
-    if (age > REAR && age < SMASH + 0.05) {
-      g.lineCap = 'round';
-      for (const [r, wide] of [[30, 3.5], [44, 4.5], [56, 3]]) {
-        g.strokeStyle = tone(SAND.body, 0.6);
-        g.lineWidth = wide;
-        g.beginPath();
-        const a0 = -Math.PI / 2 + face * (angle - 0.75);
-        const a1 = -Math.PI / 2 + face * (angle - 0.2);
-        g.arc(wx, wy, r, Math.min(a0, a1), Math.max(a0, a1));
-        g.stroke();
-      }
-    }
     const curl = -0.12 - 0.18 * rear * (1 - down);
-    g.save();
-    g.translate(wx, wy);
-    g.scale(1, flat); // (lying flat on the ground)
-    g.rotate(face * angle);
-    g.scale(size * face, size);
-    g.translate(0, -13);
-    paintHand(g, curl, false, face);
-    g.restore();
-    g.globalAlpha = 1;
+    const flat = lerp(1, 0.55, down); // (lying flat on the ground)
+    const whole = (c, more) => {
+      arm(c, footX, floor + 2, wx + face * Math.sin(angle) * 4 * size, wy - Math.cos(angle) * 4 * size * flat, size, more);
+      c.save();
+      c.translate(wx, wy);
+      c.scale(1, flat);
+      c.rotate(face * angle);
+      c.scale(size * face, size);
+      c.translate(0, -13);
+      paintHand(c, curl, 'all', more);
+      c.restore();
+    };
+    const box = about(h);
+    const fade = 1 - gone * gone;
+    oneSand(g, box, fade * 0.28, (c) => whole(c, 3.4), fringe);
+    oneSand(g, box, fade, (c) => whole(c, 0), lit(wx + face * 20 * down, size));
+    cloud(g, footX, floor + 2, 26, 9, SAND.body, 0.95 * fade);
   }
   slamRing(g, h);
 }
