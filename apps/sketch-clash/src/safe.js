@@ -2,10 +2,10 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=513';
-import { WATER, WALL } from './terrain.js?v=513';
-import { drawLayer } from './sprites.js?v=513';
-import { stepKey, dropKey, drawKeyAndLamp } from './keysafe.js?v=513';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=514';
+import { WATER, WALL } from './terrain.js?v=514';
+import { drawLayer } from './sprites.js?v=514';
+import { stepKey, dropKey, drawKeyAndLamp } from './keysafe.js?v=514';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -62,7 +62,7 @@ function finish(world) {
 
 const wet = (world, s) => [-9, 0, 9].some((dx) => world.terrain.at(s.x + dx, s.by - 2) & WATER);
 
-function appear(world) {
+function appear(world, quiet) {
   const T = world.terrain;
   for (let tries = 0; tries < 30; tries++) {
     const x = rand(world.w * 0.16, world.w * 0.84);
@@ -71,21 +71,27 @@ function appear(world) {
     if (taken || world.props.some((p) => !p.dead && Math.hypot(p.x - x, p.y - by) < 46)) continue;
     // (it stands in for a unit as something to attack: x, y and def.radius are what an attack looks at)
     world.safe = { isSafe: true, dead: false, side: -1, x, by, y: by - FEET - 4, alt: 0, def: { radius: 30, sep: 20 }, age: 0, t: 0, heat: 0, cracked: false, wob: 0, knockT: 0, knock: rand(1, 2.5), clink: 0, hiss: 0, open: false, openT: 0, key: null };
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < (quiet ? 0 : 7); i++) {
       world.puffs.push({ x: x + rand(-14, 14), y: by - rand(0, 10), vx: rand(-18, 18), vy: rand(-8, -2), age: 0, life: rand(0.5, 0.9), size: rand(3, 6), dust: true });
     }
-    if (world.sfx) world.sfx('slam', x);
+    if (world.sfx && !quiet) world.sfx('slam', x);
     return;
   }
   world.safeWait = 20; // (no room for it just now)
 }
 
 // the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
-export function summonSafe(world) {
+export function summonSafe(world, quiet) {
   if (!SAFE_ON || world.safeOff || world.money) return false;
   if (world.safe && world.safe.open) vanish(world, false); // (an opened one makes way for a fresh one)
-  if (!world.safe) appear(world);
+  if (!world.safe) appear(world, quiet);
   return !!world.safe;
+}
+
+// at the start of a field (a fresh page, New battle) it is every now and then already standing there, with no entrance
+const AT_START = 1 / 3;
+export function safeAtStart(world) {
+  if (Math.random() < AT_START) summonSafe(world, true);
 }
 
 // who has a go at it, with nobody else in sight
