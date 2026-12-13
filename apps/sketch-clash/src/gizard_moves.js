@@ -3,10 +3,10 @@
 //   the hand:  a great hand of sand comes up out of the ground, takes hold of someone, lifts them high and throws them
 //              down. Whoever is too heavy to lift gets it brought down on top of them instead
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=523';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=523';
-import { interrupt, tooHeavy } from './bubble.js?v=523';
-import { shape } from './gizard.js?v=523';
+import { TAU, FEET } from './config.js?v=524';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=524';
+import { interrupt, tooHeavy } from './bubble.js?v=524';
+import { shape } from './gizard.js?v=524';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -206,56 +206,103 @@ export function pushMoves(world, list) {
 // (no ink), lit from the upper left, on a plain straight arm
 const tone = (rgb, a = 1) => `rgba(${rgb}, ${a})`;
 
-// one rounded limb along a curve: its soft edge, its body, and the light along the top of it
-function limb(g, pts, wide) {
-  const [x0, y0, cx, cy, x1, y1] = pts;
-  for (const [rgb, w, a, off] of [[SAND.body, wide * 1.55, 0.28, 0], [SAND.shade, wide + 1.1, 1, 0], [SAND.body, wide - 0.3, 1, -0.25], [SAND.light, wide * 0.42, 0.95, -0.85]]) {
-    g.strokeStyle = tone(rgb, a);
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(x0 + off, y0 + off);
-    g.quadraticCurveTo(cx + off, cy + off, x1 + off, y1 + off);
-    g.stroke();
+// a real hand's bones: where each finger starts and which way each joint of it points and how long it is, held open and
+// shut. Open it shows its palm, fingers up; shut, they come round from the side and across the front of whoever is in it
+const FINGERS = [ // first finger to little finger
+  { wide: 4.4, open: [-5.6, -3.6, -1.8, 6, -1.75, 4.6, -1.7, 3.8], shut: [6.6, -1, 0.05, 3.2, 3.08, 6.6, 3.17, 6] },
+  { wide: 4.6, open: [-1.6, -4.8, -1.62, 6.6, -1.58, 5.2, -1.55, 4], shut: [7.6, 2.9, 0.05, 3.4, 3.1, 7, 3.18, 6.4] },
+  { wide: 4.4, open: [2.5, -4.4, -1.42, 6.2, -1.37, 4.8, -1.33, 3.8], shut: [7.4, 6.8, 0.08, 3.2, 3.12, 6.6, 3.2, 6] },
+  { wide: 3.8, open: [6.2, -2.8, -1.17, 4.8, -1.1, 3.6, -1.05, 3.2], shut: [6.2, 10.4, 0.1, 2.8, 3.12, 5.4, 3.24, 4.8] },
+];
+const THUMB = { wide: 5.4, open: [-6.4, 6.4, -2.66, 5.6, -2.2, 4.8], shut: [-6.8, 7.8, -1.92, 8, -0.5, 6] };
+
+// its joints, shut this far (below 0: stretched wide, the fingers fanned further apart)
+function joints(d, c, fan) {
+  const shut = clamp(c);
+  const wide = Math.max(0, -c);
+  let x = lerp(d.open[0], d.shut[0], shut);
+  let y = lerp(d.open[1], d.shut[1], shut);
+  const pts = [[x, y]];
+  for (let i = 2; i < d.open.length; i += 2) {
+    const a = lerp(d.open[i], d.shut[i], shut) + fan * wide;
+    const len = lerp(d.open[i + 1], d.shut[i + 1], shut) * (1 + wide * 0.3);
+    x += Math.cos(a) * len;
+    y += Math.sin(a) * len;
+    pts.push([x, y]);
   }
+  return pts;
 }
 
-// the four fingers and the thumb: where each is rooted, and how its two halves lie open and shut (angle, length)
-const DIGITS = [
-  { base: [7, -3.5], wide: 4.6, open: [-1.3, 9, -1.55, 10], shut: [0.2, 6, -3.22, 17] },
-  { base: [8, 0.8], wide: 4.9, open: [-0.88, 9.5, -1.15, 10.5], shut: [0.16, 6, -3.18, 18] },
-  { base: [8, 5.2], wide: 4.8, open: [-0.48, 9, -0.75, 10], shut: [0.12, 6, -3.14, 18] },
-  { base: [6.5, 9.4], wide: 4.2, open: [-0.06, 8, -0.3, 9], shut: [0.06, 5.5, -3.1, 14] },
-  { base: [-7.5, 5], wide: 5.6, open: [-2.5, 8.5, -1.95, 8.5], shut: [-2.5, 7, -0.62, 9], thumb: true },
-];
+// one finger, smooth: a soft edge of deeper sand round it, tapering a little to the tip, and one run of light along it
+function finger(g, pts, wide) {
+  const n = pts.length - 1;
+  const thick = (i) => wide * (1 - (i / n) * 0.2);
+  const bone = (i, w, rgb, from = 0) => {
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[i + 1];
+    g.strokeStyle = tone(rgb);
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(lerp(ax, bx, from), lerp(ay, by, from));
+    g.lineTo(bx, by);
+    g.stroke();
+  };
+  // (the edge starts partway along the first bone, so that the finger grows out of the palm)
+  for (let i = 0; i < n; i++) bone(i, thick(i) + 0.9, SAND.shade, i ? 0 : 0.55);
+  for (let i = 0; i < n; i++) bone(i, thick(i) - 0.1, SAND.body);
+  g.strokeStyle = tone(SAND.light, 0.9);
+  g.lineWidth = wide * 0.34;
+  g.beginPath();
+  g.moveTo(lerp(pts[0][0], pts[1][0], 0.4) - 0.5, lerp(pts[0][1], pts[1][1], 0.4) - 0.6);
+  for (let i = 1; i <= n; i++) g.lineTo(pts[i][0] - 0.5, pts[i][1] - 0.6);
+  g.stroke();
+}
 
-// a finger as it is with the hand shut this far (0 open, 1 closed; a little under 0 is stretched wide)
-function digit(d, c) {
-  const at = (i) => lerp(d.open[i], d.shut[i], c);
-  const kx = d.base[0] + Math.cos(at(0)) * at(1);
-  const ky = d.base[1] + Math.sin(at(0)) * at(1);
-  return [d.base[0], d.base[1], kx, ky, kx + Math.cos(at(2)) * at(3), ky + Math.sin(at(2)) * at(3)];
+// the palm and heel: narrow at the wrist, the fat of the thumb swelling out one side, broad across the knuckles
+function palmPath(g) {
+  g.beginPath();
+  g.moveTo(-4.8, 14);
+  g.bezierCurveTo(-5.4, 11, -10.8, 9.8, -9.6, 4.4);
+  g.quadraticCurveTo(-8.8, -0.6, -7.6, -4);
+  g.quadraticCurveTo(0, -8.4, 8, -3.2);
+  g.quadraticCurveTo(9.8, 3.6, 6.8, 8.8);
+  g.quadraticCurveTo(5, 11.4, 4.8, 14);
+  g.closePath();
+}
+function palm(g) {
+  palmPath(g);
+  g.strokeStyle = tone(SAND.body, 0.28);
+  g.lineWidth = 3.6;
+  g.stroke();
+  g.strokeStyle = tone(SAND.shade);
+  g.lineWidth = 1.2;
+  g.stroke();
+  const gr = g.createLinearGradient(-7, -5, 7, 13);
+  gr.addColorStop(0, tone(SAND.light));
+  gr.addColorStop(0.55, tone(SAND.body));
+  gr.addColorStop(1, tone(SAND.shade));
+  g.fillStyle = gr;
+  g.fill();
 }
 
 // the hand about its palm. front: the part that comes round in front of whoever is in it
 function paintHand(g, curl, front) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  if (!front) {
-    // the heel of it, and the palm
-    limb(g, [0, 13, 0, 9, 0.5, 4], 13);
-    limb(g, [-3, 4, 1, 2.6, 4.5, 3], 14);
+  // (they close one after another, the thumb last)
+  const shut = (i) => (curl < 0 ? curl : clamp(curl * 1.3 - (i < 4 ? (3 - i) * 0.08 : 0.3)));
+  const all = [...FINGERS.map((d, i) => ({ d, c: shut(i), fan: (i - 1.4) * 0.45 })).reverse(), { d: THUMB, c: shut(4), fan: -1 }];
+  const here = all.filter((f) => (f.c > 0.42) === front).map((f) => ({ ...f, pts: joints(f.d, f.c, f.fan) }));
+  // a soft edge of loose sand about it all
+  for (const f of here) {
+    g.strokeStyle = tone(SAND.body, 0.28);
+    g.lineWidth = f.d.wide * 1.7;
+    g.beginPath();
+    f.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
   }
-  DIGITS.forEach((d, i) => {
-    // (they close one after another)
-    const c = curl < 0 ? curl : clamp(curl * 1.3 - (d.thumb ? 0.3 : i * 0.08));
-    if ((c > 0.42) === front) limb(g, digit(d, c), d.wide);
-  });
-  if (front) return;
-  // grain in the palm
-  for (let n = 0; n < 22; n++) {
-    g.fillStyle = TONES[Math.floor(hash(n + 3) * TONES.length)];
-    g.fillRect(-8 + hash(n + 1) * 16, -3 + hash(n + 2) * 16, 0.9, 0.9);
-  }
+  if (!front) palm(g);
+  for (const f of here) finger(g, f.pts, f.d.wide);
 }
 
 // the arm it is on: straight up out of the ground, thick at the foot and narrowing to the wrist
@@ -272,7 +319,7 @@ function arm(g, x0, y0, x1, y1, size) {
     g.quadraticCurveTo((x0 + x1) / 2 - nx * top, (y0 + y1) / 2 - ny * top, x0 - nx * foot, y0 - ny * foot);
     g.closePath();
   };
-  shape(11.5 * size, 8.2 * size);
+  shape(11 * size, 6.6 * size);
   g.fillStyle = tone(SAND.body, 0.28);
   g.fill();
   const mx = (x0 + x1) / 2;
@@ -281,7 +328,7 @@ function arm(g, x0, y0, x1, y1, size) {
   gr.addColorStop(0, tone(SAND.light));
   gr.addColorStop(0.5, tone(SAND.body));
   gr.addColorStop(1, tone(SAND.shade));
-  shape(8 * size, 5.4 * size);
+  shape(8.2 * size, 4.6 * size);
   g.fillStyle = gr;
   g.fill();
 }

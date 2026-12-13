@@ -2,18 +2,18 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=523';
-import { WATER, WALL } from './terrain.js?v=523';
-import { drawLayer } from './sprites.js?v=523';
-import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=523';
-import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=523';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=524';
+import { WATER, WALL } from './terrain.js?v=524';
+import { drawLayer } from './sprites.js?v=524';
+import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=524';
+import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=524';
 
 // seconds: before the first one, how long one stands there, and between one and the next
-const FIRST = [45, 90];
+const FIRST = [150, 300];
 const STAY = 90;
 const CRACKED_STAY = 90;
 const OPENED_STAY = 6; // once its lamp is out, how much longer an opened safe stands
-const GAP = [90, 180];
+const GAP = [360, 660];
 // fire: seconds of flame to glow fully, seconds to cool again, and how hot water has to find it to crack it
 const HEAT_UP = 1.6;
 const COOL = 25;
@@ -97,7 +97,7 @@ export function summonSafe(world, quiet) {
 
 // at the start of a field (a fresh page, New battle) it is every now and then already standing there, with no entrance.
 // Once the Gizard is yours it never turns up on its own again (the code still brings it)
-const AT_START = 1 / 3;
+const AT_START = 1 / 12;
 export function safeAtStart(world) {
   if (!secretFound('gizard') && Math.random() < AT_START) summonSafe(world, true);
 }

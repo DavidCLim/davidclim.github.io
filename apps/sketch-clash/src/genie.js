@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=523';
-import { WALL } from './terrain.js?v=523';
-import { strikePlaced } from './gizard.js?v=523';
-import { interrupt, tooHeavy } from './bubble.js?v=523';
+import { TAU, K, FEET } from './config.js?v=524';
+import { WALL } from './terrain.js?v=524';
+import { strikePlaced } from './gizard.js?v=524';
+import { interrupt, tooHeavy } from './bubble.js?v=524';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -552,15 +552,17 @@ function girth(q) {
 
 // A funnel of whirling sand, its foot at (x, y). `grown` 0..1; `t` turns it; `high` is how tall it is (the little one
 // in his hands leaves off some of the finer things)
-export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1) {
+// (from: it is coming out of a spout at (x, y), not standing on the ground: { bend(q): how far over it has curved at
+// height q, wide: how much it has filled out })
+export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1, from = null) {
   if (grown <= 0.04) return;
   const k = (high / HIGH) * grown;
   const fine = high > 20;
   // its middle and half width at height q: the stem snakes from side to side, the foot stays put
   const at = (q) => ({
-    cx: x + (Math.sin(t * 2.9 + q * 5.4) * 5.2 + Math.sin(t * 1.6 + q * 10) * 1.8) * q ** 0.8 * k,
+    cx: x + (Math.sin(t * 2.9 + q * 5.4) * 5.2 + Math.sin(t * 1.6 + q * 10) * 1.8) * q ** 0.8 * k + (from ? from.bend(q) : 0),
     cy: y - q * high * grown,
-    rx: girth(Math.min(1.04, q)) * k,
+    rx: girth(Math.min(1.04, q)) * k * (from ? from.wide * Math.min(1, 0.14 + q / 0.32) : 1), // (narrow where it leaves the spout)
   });
   ctx.save();
   ctx.lineCap = 'round';
@@ -583,7 +585,8 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1) {
     ctx.closePath();
   };
   const across = (a) => {
-    const gr = ctx.createLinearGradient(x - 26 * k, 0, x + 26 * k, 0);
+    const mid = x + (from ? from.bend(0.7) : 0);
+    const gr = ctx.createLinearGradient(mid - 26 * k, 0, mid + 26 * k, 0);
     gr.addColorStop(0, `rgba(${SAND.body}, ${a})`);
     gr.addColorStop(0.4, `rgba(${SAND.light}, ${a})`);
     gr.addColorStop(1, `rgba(${SAND.shade}, ${a})`);
@@ -621,7 +624,7 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1) {
   cloud(ctx, head.cx, head.cy - 0.5 * k, head.rx * 0.9, head.rx * 0.2, SAND.deep, 0.4);
 
   // a little dust where it meets the ground
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < (from ? 0 : 3); n++) {
     const a = n * 2.1 + t * 2.6;
     cloud(ctx, x + Math.cos(a) * 11 * k, y + Math.sin(a) * 3 * k - 2.5 * k, 11 * k, 5.6 * k, n % 2 ? SAND.light : SAND.body, 0.75);
   }

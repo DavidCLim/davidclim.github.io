@@ -2,11 +2,11 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=523';
-import { OUT } from './sprites.js?v=523';
-import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=523';
-import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=523';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=523';
+import { TAU, K, FEET } from './config.js?v=524';
+import { OUT } from './sprites.js?v=524';
+import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=524';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=524';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=524';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -58,14 +58,70 @@ export function drawOrbBall(g, x, y, r, spin = 0) {
 }
 
 // ---------------------------------------------------------------- the lamp
-// the Genie's own lamp, half as big again as his (LAMP: its size in the art this is drawn in). Origin: the middle of its
-// foot; the spout is in front
+// the Genie's lamp, half as big again as his and dressed up for a greater one: a violet band round the belly, set with
+// gems, a tornado engraved above it, a jewel for a knob, a collar on the spout and a curl on the handle (LAMP: its size
+// in the art this is drawn in). Origin: the middle of its foot; the spout is in front
 const LAMP = 1.7;
 const spout = () => [GENIE_SPOUT[0] * LAMP, GENIE_SPOUT[1] * LAMP]; // (asked when needed: art_eggs.js may still be loading)
+const gem = (g, x, y, r, fill) => {
+  shape(g, fill, 0.8, () => {
+    g.moveTo(x, y - r * 1.25);
+    g.lineTo(x + r, y);
+    g.lineTo(x, y + r * 1.25);
+    g.lineTo(x - r, y);
+    g.closePath();
+  });
+  g.fillStyle = 'rgba(255, 255, 255, 0.9)';
+  g.beginPath();
+  g.arc(x - r * 0.28, y - r * 0.4, r * 0.24, 0, TAU);
+  g.fill();
+};
 function drawLampShape(g) {
   g.save();
   g.scale(LAMP, LAMP);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // the curl rising off the handle (behind it)
+  for (const [col, wide] of [[OUT, 3.6], [GOLD, 2]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(-15.6, -9.6);
+    g.bezierCurveTo(-20.5, -13, -19.5, -18, -15.6, -17);
+    g.bezierCurveTo(-13.4, -16.2, -14.6, -13.2, -16.6, -14.4);
+    g.stroke();
+  }
   drawGenieLamp(g, 0.7);
+  // the band
+  shape(g, '#5b34a8', 0.9, () => {
+    g.moveTo(-11.2, -7);
+    g.quadraticCurveTo(-1, -4.4, 12.6, -8.2);
+    g.lineTo(11.4, -4.9);
+    g.quadraticCurveTo(0, -2.3, -9.8, -4.7);
+    g.closePath();
+  });
+  for (const [x, y] of [[-7.4, -5.3], [8.2, -5.7]]) gem(g, x, y, 1, '#4fd8ff');
+  gem(g, 0.4, -5, 2.5, '#ff5fae');
+  // a little tornado engraved on the bowl
+  g.strokeStyle = '#b8740c';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  for (const [x, y, w] of [[5.6, -10.6, 5.4], [6.2, -9.2, 3.6], [6.6, -8, 1.8]]) {
+    g.moveTo(x - w / 2, y);
+    g.quadraticCurveTo(x, y + 0.8, x + w / 2, y - 0.2);
+  }
+  g.stroke();
+  // the jewel on the lid
+  gem(g, 0, -18.2, 2.3, '#ff5fae');
+  // the collar on the spout
+  for (const [col, wide] of [[OUT, 3.8], ['#ffe27a', 2.2]]) {
+    g.strokeStyle = col;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(17.9, -14.6);
+    g.lineTo(22.5, -12.7);
+    g.stroke();
+  }
   g.restore();
 }
 
@@ -91,6 +147,30 @@ function lampAt(L) {
 }
 // where the tornado stands and he comes down
 const spot = (world, L) => ({ x: Math.max(14, Math.min(world.w - 14, L.x + L.dir * 46)), y: L.by });
+// how the lamp is held as it goes off, and where the mouth of its spout has got to
+function pose(L) {
+  const e = L.e;
+  const at = lampAt(L);
+  const shake = e === null ? 0 : Math.sin(e * 38) * 0.15 * clamp(e / 0.5) * (1 - clamp((e - 1.9) / 0.4));
+  const tip = e === null ? 0 : -0.5 * smooth(clamp((e - 0.45) / 0.3)) * (1 - smooth(clamp((e - 2.1) / 0.4)));
+  const size = at.size * (e === null ? 1 : 1 - smooth(clamp((e - 2.55) / 0.35)));
+  const c = Math.cos(tip + shake);
+  const n = Math.sin(tip + shake);
+  const [sx, sy] = spout();
+  return { at, shake, tip, size, x: at.x + L.dir * (sx * c - sy * n) * K * size, y: at.y + (sx * n + sy * c) * K * size };
+}
+// the great tornado on its way out of the spout: a thin jet of it first, then swelling, its top curving over to above
+// where he will come down. It never leaves the lamp. at(q): the middle of it at height q
+const tall = () => HIGH * 1.55; // (asked when needed, like spout)
+function twister(world, L) {
+  const m = pose(L);
+  const grown = smooth(clamp((L.e - 0.55) / 0.95));
+  const wide = lerp(0.45, 1, smooth(clamp((L.e - 0.9) / 0.7)));
+  const over = spot(world, L).x - m.x;
+  const bend = (q) => over * (1 - (1 - Math.min(1, q)) ** 2) * grown;
+  return { x: m.x, y: m.y, grown, wide, bend, at: (q) => ({ x: m.x + bend(q), y: m.y - q * tall() * grown }) };
+}
+
 
 const fair = (world) => world.gzLamp && world.gzLamp.e === null && world.gzLamp.t >= OUT_OF_SAFE;
 
@@ -253,17 +333,19 @@ function erupt(world, L, dt) {
   L.puff -= dt;
   if (L.puff <= 0) {
     L.puff = 0.07;
-    if (L.e < 0.7) spray(world, lamp.x + L.dir * 11, lamp.y - 7, 2, 55, 0.4);
+    const tw = twister(world, L);
+    if (L.e < 1.1) spray(world, tw.x, tw.y, 3, 70, 0.9);
     else if (L.e < 2.4) {
-      dust(world, s.x, s.y - FEET, 2, 34);
-      spray(world, s.x + rand(-26, 26), s.y - rand(4, 60), 2, 90, 0.25);
+      const p = tw.at(rand(0.2, 1));
+      spray(world, p.x + rand(-16, 16), p.y, 2, 90, 0.25);
     }
   }
-  if (at(0.7)) {
-    dust(world, s.x, s.y - FEET, 18, 30);
+  if (at(0.6)) {
+    const tw = twister(world, L);
+    spray(world, tw.x, tw.y, 16, 110, 1);
     if (world.sfx) {
-      world.sfx('whoosh', s.x);
-      world.sfx('slam', s.x);
+      world.sfx('whoosh', tw.x);
+      world.sfx('slam', tw.x);
     }
   }
   if (at(0.9)) sweepUp(world, L);
@@ -282,6 +364,9 @@ function erupt(world, L, dt) {
     u.y = s.y - FEET;
     u.kx = u.ky = 0;
     u.popT = 0;
+    // (he shows first inside the tornado, and drops out of it to where he stands)
+    const inside = twister(world, L).at(0.34);
+    u.gzOut = [inside.x - s.x, s.y - inside.y];
     u.facing = -L.dir;
     if (world.onGizard) world.onGizard(); // (he is yours now: see the Secrets tab)
   }
@@ -296,7 +381,6 @@ function erupt(world, L, dt) {
       o.kx += (dx / d) * 260;
       o.ky += (dy / d) * 180;
     }
-    dust(world, s.x, s.y - FEET, 26, 48);
     spray(world, s.x, s.y - 18, 22, 160, 0.3);
     spray(world, s.x, s.y - 60, 12, 130, 0.3);
     if (world.sfx) world.sfx('smash', s.x);
@@ -318,8 +402,8 @@ function erupt(world, L, dt) {
 // safe's does
 export function strikePlaced(world, u) {
   if (u.gzPop) return;
-  let dir = u.facing || 1;
-  if (u.x + dir * 46 < 30 || u.x + dir * 46 > world.w - 30) dir = -dir;
+  let dir = 1; // (the way it lies: it only turns about at the edge of the field)
+  if (u.x + 46 > world.w - 30) dir = -1;
   u.gzPop = { x: u.x, by: u.y + FEET, t: 10, e: 0, gone: false, born: false, dir, team: u.team, puff: 0, wiz: null, tower: null, swept: [], unit: u };
   u.burn = u.poison = 0;
   world.gzPops.push(u.gzPop);
@@ -499,17 +583,16 @@ export function drawStormOrbs(ctx, dpr, w, front) {
 // ---------------------------------------------------------------- the eruption, drawn
 // the great tornado, behind him
 export function drawEruptionBack(ctx, dpr, world, L) {
-  if (!L || L.e === null || L.e < 0.7) return;
-  const s = spot(world, L);
-  const grown = smooth(clamp((L.e - 0.7) / 0.65));
+  if (!L || L.e === null || L.e < 0.55) return;
+  const tw = twister(world, L);
   const gone = smooth(clamp((L.e - 2.3) / 0.7));
   if (gone >= 1) return;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1 - gone;
-  ctx.translate(s.x, s.y + 1);
+  ctx.translate(tw.x, tw.y);
   ctx.scale(1 + gone * 0.7, 1 - gone * 0.3);
-  drawFunnel(ctx, 0, 0, grown, L.e * 1.5, HIGH * 1.55, 1);
+  drawFunnel(ctx, 0, 0, tw.grown, L.e * 1.5, tall(), 1, tw);
   ctx.restore();
 }
 
@@ -564,6 +647,12 @@ export function drawRestingLamp(ctx, dpr, u, clock) {
   ctx.ellipse(u.x, u.y + FEET + 1, 28 * K, 6 * K, 0, 0, TAU);
   ctx.fill();
   paintLamp(ctx, dpr, u.x - 1, u.y + FEET, 1, 1, clock, 1, 0, 1, rattle * 0.14, true, true);
+  const twinkle = (clock % 2.4) / 0.5;
+  if (twinkle < 1) {
+    ctx.setTransform(dpr, 0, 0, dpr, (u.x - 1) * dpr, (u.y + FEET) * dpr);
+    ctx.scale(K, K);
+    glint(ctx, 0.7 * LAMP, -5.6 * LAMP, 7 * Math.sin(twinkle * Math.PI), '#fff6d8');
+  }
   ctx.restore();
 }
 
@@ -571,47 +660,9 @@ export function drawRestingLamp(ctx, dpr, u, clock) {
 export function drawLampAndEruption(ctx, dpr, world, drawSwept, L) {
   if (!L) return;
   const e = L.e;
-  const at = lampAt(L);
+  const { at, shake, tip, size } = pose(L);
   const s = spot(world, L);
-  const shake = e === null ? 0 : Math.sin(e * 38) * 0.15 * clamp(e / 0.5) * (1 - clamp((e - 1.9) / 0.4));
-  const tip = e === null ? 0 : -0.5 * smooth(clamp((e - 0.45) / 0.3)) * (1 - smooth(clamp((e - 2.1) / 0.4)));
-  const size = at.size * (e === null ? 1 : 1 - smooth(clamp((e - 2.55) / 0.35)));
   ctx.save();
-
-  if (e !== null && e > 0.6 && e < 2.3) {
-    // the spout's tip, tipped and all
-    const c = Math.cos(tip + shake);
-    const n = Math.sin(tip + shake);
-    const x0 = at.x + L.dir * (spout()[0] * c - spout()[1] * n) * K * size;
-    const y0 = at.y + (spout()[0] * n + spout()[1] * c) * K * size;
-    const x1 = s.x;
-    const y1 = s.y - 2;
-    const mx = (x0 + x1) / 2;
-    const my = Math.min(y0, y1) - 26;
-    const reach = smooth(clamp((e - 0.6) / 0.25));
-    const fade = 1 - clamp((e - 1.9) / 0.4);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // one ribbon, thin at the spout and wide where it meets the ground, its two edges snaking together
-    const px = (t) => (1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1;
-    const py = (t) => (1 - t) ** 2 * y0 + 2 * (1 - t) * t * my + t * t * y1;
-    for (const [rgb, wide, a] of [['190, 126, 78', 1, 0.75], ['240, 194, 134', 0.55, 0.95]]) {
-      const sides = [[], []];
-      for (let i = 0; i <= 20; i++) {
-        const q = (i / 20) * reach;
-        const dx = 2 * (1 - q) * (mx - x0) + 2 * q * (x1 - mx);
-        const dy = 2 * (1 - q) * (my - y0) + 2 * q * (y1 - my);
-        const d = Math.hypot(dx, dy) || 1;
-        const off = Math.sin(e * 14 - q * 13) * 2.4 * q;
-        const half = ((2.4 + q * 12) * wide) / 2;
-        for (const [k, side] of [[0, 1], [1, -1]]) sides[k].push([px(q) - (dy / d) * (off + half * side), py(q) + (dx / d) * (off + half * side)]);
-      }
-      ctx.beginPath();
-      [...sides[0], ...sides[1].reverse()].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fillStyle = `rgba(${rgb}, ${a * fade})`;
-      ctx.fill();
-    }
-  }
 
   // whatever it has swept up, inside it
   if (e !== null && drawSwept && L === world.gzLamp) for (const it of sweptNow(world)) drawSwept(it);
@@ -619,17 +670,19 @@ export function drawLampAndEruption(ctx, dpr, world, drawSwept, L) {
   if (e !== null && e > 0.9) {
     const grown = smooth(clamp((e - 0.9) / 0.6));
     const out = clamp((e - 2.35) / 0.6);
+    const tw = twister(world, L);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // streaks of sand going round in front of him, so that he is inside it
     ctx.lineCap = 'round';
     for (let i = 0; i < 5; i++) {
       const h = (i / 5 + e * 0.35) % 1;
-      const rx = (10 + 30 * h) * (1 + out);
+      const rx = (4 + 34 * h) * (1 + out) * tw.wide;
+      const mid = tw.at(h * 0.62);
       const from = (e * 7 + i * 1.7) % TAU;
       ctx.strokeStyle = `rgba(253, 226, 182, ${0.85 * grown * (1 - out) * Math.sin(h * Math.PI)})`;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.ellipse(s.x, s.y - 4 - h * 76, rx, rx * 0.22, 0, from, from + 2.2);
+      ctx.ellipse(mid.x, mid.y, rx, rx * 0.22, 0, from, from + 2.2);
       ctx.stroke();
     }
     // orbs winding up round it, flung wide as it bursts
@@ -638,8 +691,9 @@ export function drawLampAndEruption(ctx, dpr, world, drawSwept, L) {
       for (let i = 0; i < 8; i++) {
         const h = (i / 8 + e * 0.3) % 1;
         const a = e * 5.5 + (i / 8) * TAU;
-        const r = 14 + 34 * h + out * 80;
-        drawOrbBall(ctx, s.x + Math.cos(a) * r, s.y - 8 - h * 108 * grown + Math.sin(a) * r * 0.24, 4.4, e * 8 + i * 2);
+        const r = (5 + 44 * h) * tw.wide + out * 80;
+        const mid = tw.at(h * 0.86);
+        drawOrbBall(ctx, mid.x + Math.cos(a) * r, mid.y + Math.sin(a) * r * 0.24, 4.4, e * 8 + i * 2);
       }
       ctx.globalAlpha = 1;
     }

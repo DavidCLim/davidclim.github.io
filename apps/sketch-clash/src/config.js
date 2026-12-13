@@ -972,7 +972,7 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // The Gobling Gizard (gizard.js): half genie, half wizard, out of the lamp in the safe. He sends out a sand tornado like
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
-  kind: 'gizard', hp: 2800, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  kind: 'gizard', hp: 3900, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
   lamp: true, // (put down, he is in his lamp until something hits it)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 20, sight: 520, range: 340, holdDist: 225,
   cooldownMin: 1.2, cooldownMax: 1.5, castTime: 0.45, egg: true, size: 1.35, ring: 1.35,
