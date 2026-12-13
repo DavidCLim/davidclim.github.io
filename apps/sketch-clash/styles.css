@@ -1168,3 +1168,24 @@ canvas {
 .icon-btn:disabled { opacity: 0.38; cursor: default; }
 .icon-btn:disabled:hover { background: #ffffff; }
 @media (max-width: 680px) { .history { top: 128px; right: 10px; gap: 6px; } }
+
+/* Presets (the maps you saved), at the foot of the Map window */
+#map-choices .preset-save { grid-column: 1 / -1; }
+.preset { position: relative; display: grid; }
+.preset-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 2px solid #26232c;
+  border-radius: 15px;
+  background: #ffffff;
+  color: #26232c;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.preset-del:hover { background: #ffe3e3; }

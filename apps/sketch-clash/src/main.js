@@ -1,26 +1,27 @@
-import { BESTIARY } from './bestiary.js?v=510';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=510';
-import { buildCreatureArt } from './creatures.js?v=510';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=510';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=510';
-import { drawWellUnit } from './gravity.js?v=510';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=510';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=510';
-import { WaterLayer } from './water.js?v=510';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=510';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=510';
-import { makeHistory, forgetHistory } from './history.js?v=510';
-import { Sfx } from './sfx.js?v=510';
-import { World } from './world.js?v=510';
-import { TREE_BURN } from './fire.js?v=510';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=510';
-import { buildUnitArt, drawDrop } from './art_units.js?v=510';
-import { drawGibbonHatWorn } from './gibbon.js?v=510';
-import { drawGatorHatWorn } from './gator.js?v=510';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=510';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=510';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=510';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=510';
+import { BESTIARY } from './bestiary.js?v=511';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=511';
+import { buildCreatureArt } from './creatures.js?v=511';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=511';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=511';
+import { drawWellUnit } from './gravity.js?v=511';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=511';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=511';
+import { WaterLayer } from './water.js?v=511';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=511';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=511';
+import { makeHistory, forgetHistory } from './history.js?v=511';
+import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=511';
+import { Sfx } from './sfx.js?v=511';
+import { World } from './world.js?v=511';
+import { TREE_BURN } from './fire.js?v=511';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=511';
+import { buildUnitArt, drawDrop } from './art_units.js?v=511';
+import { drawGibbonHatWorn } from './gibbon.js?v=511';
+import { drawGatorHatWorn } from './gator.js?v=511';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=511';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=511';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=511';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=511';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -729,6 +730,7 @@ eraserBtn.addEventListener('click', () => {
 // Forest: the floor all grass, trees round the border, and a wobbly river running from the top right corner to the bottom left.
 // It is laid again whenever the field is cleared, so Clear and New battle give you the map's own starting field.
 let mapId = 'plain';
+let preset = null; // the saved map that is down, if one is (presets.js)
 const fctx = floorCanvas.getContext('2d');
 // the groups the maps are listed under, in order
 const MAP_GROUPS = [
@@ -1091,6 +1093,10 @@ function layTundra() {
 
 function layMap() {
   if (mp.role === 'joiner') return;
+  if (preset) {
+    layPreset(world, preset, W, H);
+    return;
+  }
   if (mapId === 'forest') {
     layRiver();
     layTrees();
@@ -1105,7 +1111,7 @@ function layMap() {
 
 // the window changed size: the map's own trees and river are laid out again to fit (units and whatever you drew stay)
 function relayMap() {
-  if (mapId === 'plain' || mp.role === 'joiner') return;
+  if ((mapId === 'plain' && !preset) || mp.role === 'joiner') return;
   const T = world.terrain;
   world.props = world.props.filter((p) => !p.scenery);
   T.strokes = T.strokes.filter((s) => !s.scenery);
@@ -1120,6 +1126,7 @@ const mapLead = $('map-lead');
 // (the host puts a map down and clears the field; a joiner can only ask for one, and the host says yes or no)
 function pickMap(id) {
   if (!MAPS.some((m) => m.id === id)) return;
+  preset = null;
   mapId = id;
   renderFloor();
   forgetHistory();
@@ -1143,11 +1150,11 @@ function buildMapChoices() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'mp-choice';
-      b.setAttribute('aria-pressed', String(m.id === mapId));
+      b.setAttribute('aria-pressed', String(m.id === mapId && (asking || !preset)));
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=510`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=511`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1163,6 +1170,104 @@ function buildMapChoices() {
       });
       mapChoices.append(b);
     }
+  }
+  if (!asking) addPresets();
+}
+
+// ---------- Presets: maps you save yourself ----------
+function pickPreset(p) {
+  preset = p;
+  mapId = MAPS.some((m) => m.id === p.map) ? p.map : 'plain';
+  renderFloor();
+  forgetHistory();
+  reset();
+}
+// a small picture of the field with its terrain and no units, for a preset's card
+function mapPicture() {
+  const pic = document.createElement('canvas');
+  pic.width = 320;
+  pic.height = Math.max(1, Math.round((320 * H) / W));
+  const g = pic.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, pic.width, pic.height);
+  const lay = (c) => g.drawImage(c, 0, 0, pic.width, pic.height);
+  if (!floorCanvas.hidden) lay(floorCanvas);
+  lay($('water'));
+  lay(groundCanvas);
+  const spare = document.createElement('canvas');
+  spare.width = stageCanvas.width;
+  spare.height = stageCanvas.height;
+  const was = ctx;
+  ctx = spare.getContext('2d');
+  for (const p of [...world.props].sort((a, b) => a.y - b.y)) {
+    if (p.dead) continue;
+    if (p.type !== 'mine') drawProp(p);
+    else {
+      const k = PROP_SCALE.mine;
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
+      drawLayer(ctx, terrainArt.mine);
+    }
+  }
+  ctx = was;
+  lay(spare);
+  return pic.toDataURL('image/jpeg', 0.75);
+}
+function addPresets() {
+  const list = readPresets();
+  const h = document.createElement('h3');
+  h.className = 'bz-tab map-group';
+  const name = document.createElement('span');
+  name.textContent = 'Presets';
+  const count = document.createElement('em');
+  count.textContent = `${list.length} saved`;
+  h.append(name, count);
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'mp-btn preset-save';
+  save.textContent = 'Save this map';
+  save.addEventListener('click', () => {
+    const all = readPresets();
+    all.push(takePreset(world, all, mapId, W, H, mapPicture()));
+    if (writePresets(all)) buildMapChoices();
+    else mapLead.textContent = "Couldn't save it: this browser has no room left. Delete a preset and try again.";
+  });
+  mapChoices.append(h, save);
+  for (const p of list) {
+    const card = document.createElement('div');
+    card.className = 'preset';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mp-choice';
+    b.setAttribute('aria-pressed', String(!!preset && preset.id === p.id));
+    const pic = document.createElement('span');
+    pic.className = 'mp-choice-icon';
+    const shot = document.createElement('img');
+    shot.src = String(p.thumb).startsWith('data:image/') ? p.thumb : '';
+    shot.alt = '';
+    pic.append(shot);
+    const t = document.createElement('b');
+    t.textContent = p.name;
+    b.append(pic, t);
+    b.addEventListener('click', () => {
+      mapPanel.hidden = true;
+      pickPreset(p);
+    });
+    // (deleting takes a second press, so that one slip doesn't lose a map)
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'preset-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `Delete ${p.name}`);
+    del.addEventListener('click', () => {
+      if (del.textContent === '×') {
+        del.textContent = 'Delete?';
+        return;
+      }
+      writePresets(readPresets().filter((x) => x.id !== p.id));
+      buildMapChoices();
+    });
+    card.append(b, del);
+    mapChoices.append(card);
   }
 }
 $('map-btn').addEventListener('click', () => {
@@ -3172,6 +3277,7 @@ initMultiplayer({
   noteMap(id) {
     if (id !== mapId && MAPS.some((m) => m.id === id)) {
       mapId = id; // (a joiner only remembers which map the host has)
+      preset = null;
       renderFloor();
     }
   },
