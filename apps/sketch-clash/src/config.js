@@ -980,6 +980,10 @@ export const GIZARD = {
   // (heavy: to one too big to lift, who gets it brought down on them), and who it knocks aside where it lands
   moves: {
     hand: { height: 58, toss: 30, damage: 260, heavy: 60, dizzy: 0.9, splash: 34, knock: 220 },
+    // the swat: all within radius are hurt, thrown outward and left dazed
+    smack: { radius: 44, damage: 170, heavy: 70, knock: 220, dizzy: 0.9 },
+    // the throw: what it does to the one thrown (land), and to those they hit
+    fling: { radius: 40, land: 230, damage: 130, knock: 300, dizzy: 1 },
   },
   // the quicksand (the words are the Genie's, see GENIE): a vast one, that smothers. smother: they go on sinking until
   // little more than their head shows (deep: how much further, over `over` seconds), and it hurts more the longer they

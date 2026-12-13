@@ -2,11 +2,13 @@
 //   quicksand: a vast pool of it, the Genie's kind many times over, under the thickest of them
 //   the hand:  a great hand of sand comes up out of the ground, takes hold of someone, lifts them high and throws them
 //              down. Whoever is too heavy to lift gets it brought down on top of them instead
+//   the swat:  the same hand, huge, rears up and comes down flat on a whole group
+//   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=526';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=526';
-import { interrupt, tooHeavy } from './bubble.js?v=526';
-import { shape } from './gizard.js?v=526';
+import { TAU, FEET } from './config.js?v=527';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=527';
+import { interrupt, tooHeavy } from './bubble.js?v=527';
+import { shape } from './gizard.js?v=527';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -23,6 +25,15 @@ const WIND = 1.0;
 const SLAM = 1.17;
 const DOWN = 1.34;
 const GONE = 2;
+// the swat: up, reared back, smashed down flat, left lying, gone
+const REAR = 0.8;
+const SMASH = 0.96;
+const LIE = 1.3;
+const CRUMBLE = 1.75;
+const BIG = 2.1; // (how much bigger the swatting hand is)
+// the throw: as the grab until it has reared back, then away they go, this long in the air
+const FLY = 0.55;
+const TOSSED = 1.9; // (when the hand that threw them has gone)
 
 export function resetGizardFx(world) {
   world.gzHands = [];
@@ -30,29 +41,34 @@ export function resetGizardFx(world) {
   world.gzPops = []; // (lamps put down on the field and now going off)
 }
 
-// which he will do next: quicksand whenever it is ready, and otherwise his tornado and the hand by turns
+// which he will do next: quicksand whenever it is ready, and otherwise his tornado, the swat, the grab and the throw
+// by turns
+const TURNS = ['storm', 'smack', 'hand', 'fling'];
 export function pickMove(world, u, dist) {
   if (u.pitCd <= 0 && dist <= u.def.pool.range && !world.gnPits.some((p) => p.owner === u)) return 'sand';
-  const storm = !world.gnTwisters.some((w) => w.owner === u && w.orbs);
-  return storm && u.gzLast !== 'storm' && dist >= 55 ? 'storm' : 'hand';
+  const storm = dist >= 55 && !world.gnTwisters.some((w) => w.owner === u && w.orbs);
+  let i = u.gzTurn || 0;
+  if (TURNS[i % TURNS.length] === 'storm' && !storm) i++;
+  u.gzTurn = (i + 1) % TURNS.length;
+  return TURNS[i % TURNS.length];
 }
 
 // can the hand get hold of them at all (one in quicksand can be plucked out of it)
 const reachable = (o) => !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !o.soapShield && !o.bubble && !o.vined && !o.sipped && !o.latched && !(o.perch && o.perch.state !== 'walk');
 
 // who it takes: the biggest of those in reach
-function victim(world, u, t, reach) {
+function victim(world, u, t, reach, light) {
   let best = null;
   let most = 0;
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
+    if (o.side === u.side || !reachable(o) || (light && tooHeavy(o)) || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
     const worth = o.hp + (world.gzHands.some((h) => h.o === o) ? -1e6 : 0);
     if (!best || worth > most) {
       most = worth;
       best = o;
     }
   }
-  return best || (reachable(t) ? t : null);
+  return best || (reachable(t) && !(light && tooHeavy(t)) ? t : null);
 }
 
 export function releaseMove(world, u, move, t) {
@@ -62,18 +78,30 @@ export function releaseMove(world, u, move, t) {
     u.pitCd = rand(m.cooldown[0], m.cooldown[1]);
     return;
   }
-  const m = u.def.moves.hand;
-  const o = victim(world, u, t, u.def.range);
+  const o = move === 'smack' ? null : victim(world, u, t, u.def.range, move === 'fling');
+  // (with nobody light enough to throw, he swats instead)
+  if (move === 'smack' || (move === 'fling' && !o)) {
+    const m = u.def.moves.smack;
+    const at = crowd(world, u.side, u, m.radius, u.def.range) || { x: t.x, y: t.y };
+    const dir = at.x >= u.x ? 1 : -1;
+    world.gzHands.push({ kind: 'smack', o: null, x: at.x, y: at.y, age: 0, dir, size: BIG, held: false, side: u.side, owner: u, spec: m });
+    u.gzLast = 'smack';
+    dust(world, at.x - dir * 52, at.y, 10, 18);
+    if (world.sfx) world.sfx('whoosh', at.x);
+    return;
+  }
   if (!o) return;
+  const m = move === 'fling' ? { ...u.def.moves.fling, height: u.def.moves.hand.height } : u.def.moves.hand;
   const dir = o.x >= u.x ? 1 : -1;
   world.gzHands.push({
+    kind: move,
     o,
     x: o.x,
     y: o.y,
     lift: 0,
     age: 0,
     dir, // (which way it throws them: away from him)
-    heavy: tooHeavy(o),
+    heavy: move !== 'fling' && tooHeavy(o),
     size: Math.max(1, Math.min(1.7, (o.def.radius || 6) / 7)),
     held: false,
     side: u.side,
@@ -122,14 +150,10 @@ function slam(world, h) {
   }
 }
 
-function stepHand(world, h, dt) {
-  const m = h.spec;
+// the hand coming up under them: until it has them it goes where they go, then it shuts on them
+function grab(world, h, was) {
   const o = h.o;
-  const was = h.age;
-  h.age += dt;
   const age = h.age;
-  if (was < 0.08 && age >= 0.08) spray(world, h.x, h.y + FEET - 3, 12, 110);
-  // until it has them it goes where they go
   if (age < RISE && reachable(o)) {
     h.x = o.x;
     h.y = o.y;
@@ -142,9 +166,122 @@ function stepHand(world, h, dt) {
     h.held = true;
     h.x = h.fromX = o.x;
     h.y = o.y;
-    h.toX = Math.max(10, Math.min(world.w - 10, o.x + h.dir * m.toss));
+    h.toX = Math.max(10, Math.min(world.w - 10, o.x + h.dir * (h.spec.toss || 0)));
     spray(world, o.x, o.y + FEET - 3, 8, 70);
   }
+}
+
+// everyone near (x, y) is hurt and knocked away from it. spare: the one who is dealt with on their own
+function crush(world, h, x, y, spare, knockOnly) {
+  const m = h.spec;
+  world.eachEnemyNear(h.side, x, y, m.radius + 16, (p) => {
+    if (p === spare || p.dead || p.buried || p.swept || p.popT != null) return;
+    const dx = p.x - x;
+    const dy = p.y - y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d > m.radius + (p.def.radius || 0) * 0.5) return;
+    if (!p.def.noKnock) {
+      p.kx += (dx / d) * m.knock;
+      p.ky += (dy / d) * m.knock * 0.7;
+    }
+    if (knockOnly) return;
+    p.dazed = Math.max(p.dazed || 0, m.dizzy);
+    world.hurt(p, (tooHeavy(p) && m.heavy ? m.heavy : m.damage) * rand(0.9, 1.1), p.x, p.y, 'magic', h.owner);
+  });
+}
+function impact(world, x, y) {
+  dust(world, x, y, 26, 36);
+  spray(world, x, y + FEET - 4, 24, 170, 0.2);
+  if (world.sfx) {
+    world.sfx('smash', x);
+    world.sfx('slam', x);
+  }
+}
+
+function stepSmack(world, h, dt) {
+  const was = h.age;
+  h.age += dt;
+  if (was < 0.08 && h.age >= 0.08) spray(world, h.x - h.dir * 52, h.y + FEET - 3, 14, 120);
+  if (was < SMASH && h.age >= SMASH) {
+    crush(world, h, h.x, h.y, null, false);
+    impact(world, h.x, h.y);
+  }
+  return h.age < CRUMBLE;
+}
+
+// the thickest of the others, far enough off to be worth throwing someone at
+function mark(world, h) {
+  const r = h.spec.radius;
+  let best = null;
+  let most = 0;
+  for (const p of world.units) {
+    if (p.side === h.side || p === h.o || p.dead || p.buried || p.swept) continue;
+    const far = Math.hypot(p.x - h.x, p.y - h.y);
+    if (far < 34 || far > 210) continue;
+    let n = 1;
+    world.eachEnemyNear(h.side, p.x, p.y, r, (q) => {
+      if (q !== h.o && !q.dead && !q.buried && Math.hypot(q.x - p.x, q.y - p.y) <= r) n++;
+    });
+    if (n > most) {
+      most = n;
+      best = p;
+    }
+  }
+  return best ? { x: best.x, y: best.y } : { x: Math.max(10, Math.min(world.w - 10, h.x + h.dir * 100)), y: h.y };
+}
+
+function stepFling(world, h, dt) {
+  const m = h.spec;
+  const o = h.o;
+  const was = h.age;
+  h.age += dt;
+  const age = h.age;
+  if (was < 0.08 && age >= 0.08) spray(world, h.x, h.y + FEET - 3, 12, 110);
+  if (!h.away) grab(world, h, was);
+  if (h.held && (o.dead || o.buried || o.swept !== h)) letGo(h);
+  if (age >= SHUT && age < SLAM) h.lift = m.height * smooth(clamp((age - SHUT) / (WIND - SHUT))) + 10 * smooth(clamp((age - WIND) / (SLAM - WIND)));
+  if (was < SLAM && age >= SLAM && h.held) {
+    // away they go
+    const at = mark(world, h);
+    h.away = { x: h.x + h.dir * 12, y: h.y, lift: h.lift, tx: at.x, ty: at.y };
+    spray(world, h.x, h.y - h.lift, 12, 110, 0.5);
+    if (world.sfx) world.sfx('whoosh', h.x);
+  }
+  if (h.held) {
+    const a = h.away;
+    const q = a ? clamp((age - SLAM) / FLY) : 0;
+    o.x = a ? lerp(a.x, a.tx, q) : h.x - h.dir * 7 * clamp((age - WIND) / (SLAM - WIND));
+    o.y = a ? lerp(a.y, a.ty, q) : h.y;
+    o.lift = a ? a.lift * (1 - q) + Math.sin(q * Math.PI) * 34 : h.lift;
+    o.roll = a ? h.dir * (q * TAU * 2 - 0.3) : Math.sin(age * 9) * 0.12 * clamp((age - SHUT) / 0.3) * clamp((WIND - age) / 0.1);
+    o.kx = o.ky = 0;
+    o.moving = false;
+    o.dazed = Math.max(o.dazed || 0, 0.1);
+    if (a && q >= 1) {
+      // and into them
+      letGo(h);
+      h.hit = { x: o.x, y: o.y, at: age };
+      o.dazed = Math.max(o.dazed || 0, m.dizzy);
+      world.hurt(o, m.land * rand(0.9, 1.1), o.x, o.y, 'magic', h.owner);
+      crush(world, h, h.hit.x, h.hit.y, o, false);
+      impact(world, h.hit.x, h.hit.y);
+    }
+  }
+  if (was < SHUT && age >= SHUT) {
+    spray(world, h.x, h.y + 2 - h.lift, 10, 75);
+    if (world.sfx) world.sfx('slam', h.x);
+  }
+  return age < TOSSED || (h.held && !!h.away) || (!!h.hit && age - h.hit.at < 0.45);
+}
+
+function stepHand(world, h, dt) {
+  const m = h.spec;
+  const o = h.o;
+  const was = h.age;
+  h.age += dt;
+  const age = h.age;
+  if (was < 0.08 && age >= 0.08) spray(world, h.x, h.y + FEET - 3, 12, 110);
+  grab(world, h, was);
   // (dead, or something else has taken them)
   if (h.held && (o.dead || o.buried || o.swept !== h)) letGo(h);
   if (h.heavy) {
@@ -178,7 +315,7 @@ function stepHand(world, h, dt) {
 }
 
 export function stepMoves(world, dt) {
-  if (world.gzHands.length) world.gzHands = world.gzHands.filter((h) => stepHand(world, h, dt));
+  if (world.gzHands.length) world.gzHands = world.gzHands.filter((h) => (h.kind === 'smack' ? stepSmack : h.kind === 'fling' ? stepFling : stepHand)(world, h, dt));
 
   for (const b of world.gzBits) {
     b.age += dt;
@@ -196,6 +333,10 @@ export function stepMoves(world, dt) {
 // they take their turn among the units, by where they stand: the palm and arm behind whoever it holds, the fingers over
 export function pushMoves(world, list) {
   for (const h of world.gzHands) {
+    if (h.kind === 'smack') {
+      list.push({ gz: 'smack', it: h, sk: h.y + 1.5 });
+      continue;
+    }
     list.push({ gz: 'hand', it: h, sk: h.y - 0.6 });
     list.push({ gz: 'grip', it: h, sk: h.y + 0.8 });
   }
@@ -356,8 +497,12 @@ const backOut = (q) => 1 + 2.4 * (q - 1) ** 3 + 1.4 * (q - 1) ** 2; // (past the
 
 function drawHand(g, h, front) {
   const age = h.age;
-  const gone = clamp((age - DOWN - 0.16) / (GONE - DOWN - 0.16));
-  if (gone >= 1) return;
+  const fling = h.kind === 'fling';
+  const gone = fling ? clamp((age - SLAM - 0.22) / 0.45) : clamp((age - DOWN - 0.16) / (GONE - DOWN - 0.16));
+  if (gone >= 1) {
+    if (front) slamRing(g, h); // (where the one it threw comes down)
+    return;
+  }
   const up = clamp((age - 0.05) / (RISE - 0.05));
   const floor = h.y + FEET;
   const fade = 1 - gone * gone;
@@ -397,18 +542,24 @@ function drawHand(g, h, front) {
   } else {
     const rest = h.y + 4 - h.lift;
     y = age < RISE ? lerp(floor + 12, rest, backOut(up)) : rest + gone * 14;
-    if (age > WIND && age < SLAM) turn = -face * 0.32 * smooth((age - WIND) / (SLAM - WIND));
+    if (fling && age >= SLAM) {
+      // it whips forward and opens to let them fly
+      const whip = smooth(clamp((age - SLAM) / 0.14));
+      x += face * 14 * whip;
+      turn = face * lerp(-0.32, 0.95, whip);
+      curl = 1 - 1.2 * smooth(clamp((age - SLAM) / 0.1));
+    } else if (age > WIND && age < SLAM) turn = -face * 0.32 * smooth((age - WIND) / (SLAM - WIND));
     else if (age >= SLAM) turn = face * lerp(-0.32, 0.95, smooth(clamp((age - SLAM) / (DOWN - SLAM)))) * (1 - gone);
   }
   const big = size * (1 + 0.14 * pinch);
-  const footX = h.heavy ? h.x - face * 34 : h.held || age < DOWN ? h.fromX ?? h.x : h.x;
+  const footX = h.heavy ? h.x - face * 34 : fling || h.held || age < DOWN ? h.fromX ?? h.x : h.x;
   g.globalAlpha = fade;
   if (!front || h.heavy) {
     arm(g, footX, floor + 2, x - Math.sin(turn) * 12 * big, y + Math.cos(turn) * 12 * big, size);
     cloud(g, footX, floor + 2, 19, 7, SAND.body, 0.95);
   }
   // streaks of sand behind it as it comes down
-  if (front && age > SLAM && age < DOWN + 0.05) {
+  if (front && !fling && age > SLAM && age < DOWN + 0.05) {
     for (const [off, long] of [[-13, 26], [0, 36], [13, 24]]) {
       const gr = g.createLinearGradient(0, y - long - 8, 0, y - 6);
       gr.addColorStop(0, tone(SAND.light, 0));
@@ -430,16 +581,73 @@ function drawHand(g, h, front) {
   if (front) slamRing(g, h);
 }
 
+// the swat: the same hand, far bigger. It rears up beside them on its arm, fingers spread, and comes over flat on top
+// of them, lying there a moment before it crumbles
+function drawSmack(g, h) {
+  const age = h.age;
+  const gone = clamp((age - LIE) / (CRUMBLE - LIE));
+  const face = h.dir;
+  const floor = h.y + FEET;
+  const up = clamp((age - 0.05) / (RISE - 0.05));
+  const down = clamp((age - REAR) / (SMASH - REAR)) ** 2.2;
+  const footX = h.x - face * 62;
+  if (gone < 1) {
+    cloud(g, footX, floor, 30, 10, SAND.deep, 0.42 * clamp(age / 0.08) * (1 - gone));
+    // its shadow, gathering where it is going to land
+    cloud(g, h.x, floor, 22 + 22 * clamp(age / REAR), 8 + 7 * clamp(age / REAR), SAND.shade, 0.4 * clamp(age / REAR) * (1 - down));
+  }
+  if (up > 0 && gone < 1) {
+    const rear = smooth(clamp((age - RISE) / (REAR - RISE)));
+    // where the wrist is: up out of the ground, on up and back, then over and down
+    const high = lerp(lerp(-14, 44, backOut(up)) + 22 * rear, 6, down) - gone * 8;
+    const wx = h.x - face * (36 + 8 * rear * (1 - down));
+    const wy = floor - high;
+    const angle = lerp(0.1 - 0.55 * rear, 1.57, down);
+    const size = h.size * (0.55 + 0.45 * up) * (1 - gone * 0.25);
+    g.globalAlpha = 1 - gone * gone;
+    arm(g, footX, floor + 2, wx, wy, size * 0.85);
+    cloud(g, footX, floor + 2, 26, 9, SAND.body, 0.95);
+    // streaks behind it as it comes over
+    if (age > REAR && age < SMASH + 0.05) {
+      g.lineCap = 'round';
+      for (const [r, wide] of [[30, 3.5], [44, 4.5], [56, 3]]) {
+        g.strokeStyle = tone(SAND.body, 0.6);
+        g.lineWidth = wide;
+        g.beginPath();
+        const a0 = -Math.PI / 2 + face * (angle - 0.75);
+        const a1 = -Math.PI / 2 + face * (angle - 0.2);
+        g.arc(wx, wy, r, Math.min(a0, a1), Math.max(a0, a1));
+        g.stroke();
+      }
+    }
+    const curl = -0.12 - 0.18 * rear * (1 - down);
+    g.save();
+    g.translate(wx, wy);
+    g.scale(1, lerp(1, 0.55, down)); // (lying flat on the ground)
+    g.rotate(face * angle);
+    g.scale(size * face, size);
+    g.translate(0, -13);
+    paintHand(g, curl, false);
+    g.restore();
+    g.globalAlpha = 1;
+  }
+  slamRing(g, h);
+}
+
 // the shock of it across the ground
 function slamRing(g, h) {
-  const q = (h.age - DOWN) / 0.42;
+  const fling = h.kind === 'fling';
+  if (fling && !h.hit) return;
+  const smack = h.kind === 'smack';
+  const at = fling ? h.hit : h;
+  const q = (h.age - (fling ? h.hit.at : smack ? SMASH : DOWN)) / 0.42;
   if (q <= 0 || q >= 1) return;
-  const r = 16 + 40 * (1 - (1 - q) ** 2);
+  const r = 16 + (smack || fling ? h.spec.radius + 8 : 40) * (1 - (1 - q) ** 2);
   for (const [rgb, wide, a] of [[SAND.shade, 11, 0.4], [SAND.light, 5, 0.8], [SAND.pale, 2, 1]]) {
     g.strokeStyle = `rgba(${rgb}, ${a * (1 - q)})`;
     g.lineWidth = wide * (1 - q * 0.5);
     g.beginPath();
-    g.ellipse(h.x, h.y + FEET, r, r * 0.36, 0, 0, TAU);
+    g.ellipse(at.x, at.y + FEET, r, r * 0.36, 0, 0, TAU);
     g.stroke();
   }
 }
@@ -450,6 +658,7 @@ export function drawMove(ctx, dpr, d) {
   ctx.lineJoin = 'round';
   if (d.gz === 'hand') drawHand(ctx, d.it, false);
   else if (d.gz === 'grip') drawHand(ctx, d.it, true);
+  else if (d.gz === 'smack') drawSmack(ctx, d.it);
   else {
     const b = d.it;
     ctx.globalAlpha = clamp((b.life - b.age) / 0.25);
