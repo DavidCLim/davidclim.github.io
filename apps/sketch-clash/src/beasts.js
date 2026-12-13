@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=541';
-import { WATER, ICE, WALL } from './terrain.js?v=541';
-import { igniteTree } from './fire.js?v=541';
-import { detour } from './detour.js?v=541';
-import { safeShot, safeBlast } from './safe.js?v=541';
-import { stepErrand } from './keysafe.js?v=541';
+import { TAU, FEET, GAIT } from './config.js?v=542';
+import { WATER, ICE, WALL } from './terrain.js?v=542';
+import { igniteTree } from './fire.js?v=542';
+import { detour } from './detour.js?v=542';
+import { safeShot, safeBlast } from './safe.js?v=542';
+import { stepErrand } from './keysafe.js?v=542';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -56,6 +56,7 @@ export function installBeasts(World) {
   const FLAT = -1.45;
 
   P.trip = function (u, vx, vy) {
+    if (u.def.unstoppable) return false;
     if (u.dead || u.buried || u.soapShield || u.slip > 0 || (u.rise !== undefined && u.rise < 1)) return false;
     u.slip = FLIP + DOWN + RISE;
     u.slipAge = 0;

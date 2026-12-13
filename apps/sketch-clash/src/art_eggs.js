@@ -1,8 +1,9 @@
-import { TAU, K } from './config.js?v=541';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=541';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=541';
-import { drawOrb } from './gravity.js?v=541';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=541';
+import { TAU, K } from './config.js?v=542';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=542';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=542';
+import { drawOrb } from './gravity.js?v=542';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost } from './art_snooze.js?v=542';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=542';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2486,6 +2487,11 @@ export const EGG_DROPS = {
       g.stroke();
     }
   },
+  snoozalot(g) {
+    g.scale(0.55, 0.55);
+    g.translate(2, 6);
+    drawSnoozeCap(g);
+  },
   gizard(g) {
     // his gold earring
     for (const [col, wide] of [[OUT, 4.6], ['#ffc531', 2.4]]) {
@@ -2544,6 +2550,7 @@ const GHOSTS = {
   magician: ['#e8f8f6', '#bfe2de', () => {}],
   genie: ['#fdeaf4', '#f0c0da', () => {}],
   gizard: ['#fdeaf4', '#f0c0da', () => {}],
+  snoozalot: ['#eef4ff', '#c9d9f4', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
   bard: ['#fff5e2', '#f2dcb2', () => {}],
@@ -2597,6 +2604,15 @@ export function buildEggArt() {
       bare: makeLayer(-44, -52, 40, 36, (g) => drawMagicianBody(g, false, GAZE3[0], true)),
       hat: makeLayer(-44, -56, 40, 12, (g) => drawTopHat(g, 0)),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
+    },
+    snoozalot: {
+      feet: feetSet('#8a5a3c'),
+      torso: makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], null)),
+      torsoAngry: makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'awake')),
+      torsoSide: GAZE3.map((gz) => makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, gz, null))),
+      awake: makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'awake')),
+      cap: makeLayer(-34, -22, 20, 18, drawSnoozeCap),
+      post: makeLayer(-10, -52, 10, 20, drawBedpost),
     },
     gizard: {
       // (room above for his ponytails)
@@ -2712,3 +2728,4 @@ export function buildEggArt() {
   art.magicdouble = art.magician; // (the whole point: you can't tell them apart)
   return art;
 }
+export { drawSnoozeCap as drawSnoozeCapWorn };

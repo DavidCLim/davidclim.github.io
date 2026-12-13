@@ -1,0 +1,288 @@
+// Sir Snoozalot: how he fights once he is yours (stepSnooze), and how he is found (the quest below).
+//
+// The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
+// and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
+// out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
+import { TAU, FEET, SPECIES, secretFound } from './config.js?v=542';
+import { WATER, WALL } from './terrain.js?v=542';
+import { drawSnores } from './art_snooze.js?v=542';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+// ---------------------------------------------------------------- fighting
+// He walks up, hauls the bedpost back and brings it round: all in front of him are flattened. Nothing stuns him, trips him
+// or shoves him (world.js sees to that, from def.unstoppable)
+export function stepSnooze(world, u, dt) {
+  const d = u.def;
+  const t = world.acquire(u, dt);
+  u.swingCd = Math.max(0, (u.swingCd || 0) - dt);
+  if (u.swing > 0) {
+    const before = u.swing;
+    u.swing += dt;
+    u.pose = 1;
+    // he lurches after them as the post goes up
+    if (before < d.windup && t) {
+      const dx = t.x - u.x;
+      const dy = t.y - u.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist > 22) {
+        const step = Math.min(dist - 22, d.lurch * u.speedMul * dt);
+        u.x += (dx / dist) * step;
+        u.y += (dy / dist) * step;
+      }
+    }
+    if (before < d.windup && u.swing >= d.windup) strike(world, u);
+    if (u.swing >= d.windup + d.recover) u.swing = 0;
+    return;
+  }
+  if (t) {
+    const dx = t.x - u.x;
+    const dy = t.y - u.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
+    if (dist - t.def.radius <= d.reach) {
+      if (u.swingCd <= 0) {
+        u.swing = 0.0001;
+        u.swingCd = d.windup + d.recover + rand(d.cooldownMin, d.cooldownMax);
+      }
+    } else {
+      const speed = d.speed * u.speedMul;
+      u.x += (dx / dist) * speed * dt;
+      u.y += (dy / dist) * speed * dt;
+      u.moving = true;
+    }
+  } else world.marchStep(u, dt, d.speed * u.speedMul * 0.85);
+  world.readyUp(u, dt);
+}
+
+function strike(world, u) {
+  const d = u.def;
+  const t = u.target;
+  let dx = u.facing;
+  let dy = 0;
+  if (t && !t.dead) {
+    const dist = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    dx = (t.x - u.x) / dist;
+    dy = (t.y - u.y) / dist;
+  }
+  const x = u.x + dx * d.ahead;
+  const y = u.y + dy * d.ahead;
+  // the light ones go flat on their backs; the rest are hurt and shoved
+  const flat = [];
+  world.eachEnemyNear(u.side, x, y, d.blow + 24, (o) => {
+    if (Math.hypot(o.x - x, o.y - y) <= d.blow + o.def.radius && !o.def.noKnock && o.def.hp <= 300) flat.push(o);
+  });
+  world.jugBlow(u, x, y, d.blow, d.damage, d.knock);
+  world.hitProps(x, y, d.blow, d.damage);
+  for (const o of flat) if (!o.dead) world.trip(o, (o.x - u.x) * 3, (o.y - u.y) * 3);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU;
+    world.puffs.push({ x: x + Math.cos(a) * 8, y: y + FEET + Math.sin(a) * 3, vx: Math.cos(a) * 52, vy: Math.sin(a) * 16 - 3, age: 0, life: 0.5 + Math.random() * 0.25, size: 2 + Math.random() * 1.4, dust: true });
+  }
+  if (world.sfx) world.sfx('slam', x);
+}
+
+// ---------------------------------------------------------------- finding him
+const IDLE = 180; // seconds of not touching anything
+const DOZE = 2.5; // the Soldier asleep before anyone comes
+const CROSS = 34; // about how long he takes to walk the field
+const BUMP = 12; // how close his feet must come to a thing to walk into it
+const NEAR = 28; // rubbing this close to him wakes him
+
+export function makeDream() {
+  return { phase: 'wait', idle: 0, t: 0, clock: 0, walker: null, hazards: [], sleeper: null };
+}
+
+// somebody touched something: the three minutes start again
+export function dreamStir(dream) {
+  if (dream.phase === 'wait' || dream.phase === 'doze') {
+    dream.phase = 'wait';
+    dream.idle = 0;
+  }
+}
+
+const hazardThere = (world, h) => {
+  if (h.type === 'pond') return !!(world.terrain.at(h.x, h.y) & WATER);
+  return world.props.some((p) => !p.dead && p.type === h.type && Math.hypot(p.x - h.x, p.y - h.y) < 6);
+};
+
+// takes back whatever is still lying in his way
+function tidyUp(world, dream) {
+  for (const h of dream.hazards) {
+    if (h.type !== 'pond') world.props = world.props.filter((p) => !(p.type === h.type && Math.hypot(p.x - h.x, p.y - h.y) < 6));
+    else {
+      const T = world.terrain;
+      const i = T.strokes.indexOf(h.stroke);
+      if (i >= 0) {
+        T.strokes.splice(i, 1);
+        T.restamp();
+        T.version++;
+      }
+    }
+  }
+  dream.hazards = [];
+}
+
+// the field is being cleared or changed under him: he is simply gone
+export function dreamEnd(world, dream) {
+  tidyUp(world, dream);
+  dream.phase = 'wait';
+  dream.idle = 0;
+  dream.walker = null;
+  dream.sleeper = null;
+}
+
+function puff(world, x, y, n, white) {
+  for (let i = 0; i < n; i++) {
+    world.puffs.push({ x: x + rand(-9, 9), y: y - rand(0, 9), vx: rand(-18, 18), vy: rand(-16, -3), age: 0, life: rand(0.4, 0.8), size: rand(3, 6), [white ? 'white' : 'dust']: true });
+  }
+}
+
+function walkerFor(world, sleeper) {
+  const def = SPECIES.snoozalot.def;
+  // from the side further from the Soldier, along whichever of two lanes keeps clear of them
+  const dir = sleeper.x < world.w / 2 ? -1 : 1;
+  const top = world.h * 0.4;
+  const low = world.h * 0.64;
+  const y = Math.abs(sleeper.y - top) > Math.abs(sleeper.y - low) ? top : low;
+  return { id: -77, species: 'snoozalot', def, x: dir > 0 ? -26 : world.w + 26, y, facing: dir, dir, hp: def.hp, pose: 0, gaze: 1, hit: 0, burn: 0, atk: 0, anim: 0, breath: 0, moving: true, speed: clamp((world.w + 52) / CROSS, 13, 34) };
+}
+
+function place(world, dream) {
+  const w = dream.walker;
+  // less and less warning the further he gets
+  const done = clamp((w.dir > 0 ? w.x : world.w - w.x) / world.w, 0, 1);
+  const lead = NEAR + w.speed * (3.4 - 2 * done + (dream.laid ? 0 : 2));
+  const x = w.x + w.dir * lead;
+  const y = w.y + FEET;
+  if (x < 24 || x > world.w - 24) return false;
+  if (world.terrain.at(x, y) & (WATER | WALL)) return false;
+  const pick = ['barrel', 'mine', 'pond'];
+  let type = pick[(Math.random() * 3) | 0];
+  if (type === dream.last) type = pick[(pick.indexOf(type) + 1) % 3];
+  dream.last = type;
+  if (type === 'pond') {
+    const stroke = world.terrain.oval('water', x, y, 15, 10);
+    dream.hazards.push({ type, x, y, stroke });
+  } else {
+    if (!world.addProp(type, x, y)) return false;
+    dream.hazards.push({ type, x, y });
+  }
+  dream.laid = (dream.laid || 0) + 1;
+  puff(world, x, y, 6, true);
+  if (world.sfx) world.sfx('pop', x);
+  return true;
+}
+
+function wake(world, dream, say) {
+  const w = dream.walker;
+  dream.phase = 'woken';
+  dream.t = 0;
+  w.awake = true;
+  w.moving = false;
+  tidyUp(world, dream);
+  puff(world, w.x, w.y + FEET, 8);
+  say('He woke up!', ' Sir Snoozalot has stomped back to bed');
+}
+
+// the eraser, r across from its middle, has touched down at (x, y)
+export function dreamRub(world, dream, x, y, r, say) {
+  const w = dream.walker;
+  if (dream.phase !== 'walk' || !w) return;
+  if (Math.hypot(x - w.x, y - w.y) < NEAR - 7 + r) wake(world, dream, say); // (the edge of a bigger brush counts too)
+}
+
+// every frame. `open`: whether the quest may run at all. say(bold, rest) puts up a note; win() hands him over
+export function stepDream(world, dream, dt, open, say, win) {
+  dream.clock += dt;
+  if (!open) {
+    if (dream.phase !== 'wait') dreamEnd(world, dream);
+    dream.idle = 0;
+    return;
+  }
+  if (dream.phase === 'wait' || dream.phase === 'doze') {
+    let only = null;
+    let many = 0;
+    for (const u of world.units) {
+      if (u.dead) continue;
+      many++;
+      only = u;
+    }
+    if (many !== 1 || only.species !== 'soldier' || secretFound('snoozalot')) {
+      dream.phase = 'wait';
+      dream.idle = 0;
+      return;
+    }
+    dream.sleeper = only;
+    if (dream.phase === 'wait') {
+      dream.idle += dt;
+      if (dream.idle >= IDLE) {
+        dream.phase = 'doze';
+        dream.t = 0;
+      }
+    } else {
+      dream.t += dt;
+      if (dream.t >= DOZE) {
+        dream.phase = 'walk';
+        dream.t = 0;
+        dream.next = 2.5;
+        dream.laid = 0;
+        dream.walker = walkerFor(world, only);
+        say('Shh!', ' Someone is sleepwalking. Don’t let him bump into anything');
+      }
+    }
+    return;
+  }
+  const w = dream.walker;
+  dream.t += dt;
+  w.breath += dt;
+  if (dream.phase === 'walk') {
+    w.x += w.dir * w.speed * dt;
+    w.anim += dt * 4.2;
+    dream.next -= dt;
+    if (dream.next <= 0) dream.next = place(world, dream) ? rand(3.2, 4.2) : 0.4;
+    // (his feet are a little ahead of his middle)
+    const bumped = dream.hazards.find((h) => Math.abs(h.x - (w.x + w.dir * 5)) < BUMP && hazardThere(world, h));
+    if (bumped) {
+      if (world.sfx) world.sfx(bumped.type === 'mine' ? 'boom' : bumped.type === 'barrel' ? 'knock' : 'pop', w.x);
+      puff(world, bumped.x, bumped.y, 12, bumped.type === 'pond');
+      wake(world, dream, say);
+    } else if (w.dir > 0 ? w.x > world.w + 24 : w.x < -24) {
+      dreamEnd(world, dream);
+      win();
+    }
+  } else {
+    // awake: a moment of outrage, then off he stamps the way he came
+    if (dream.t > 1.4) {
+      w.moving = true;
+      w.facing = -w.dir;
+      w.x -= w.dir * w.speed * 2.6 * dt;
+      w.anim += dt * 11;
+      if (w.x < -30 || w.x > world.w + 30) dreamEnd(world, dream);
+    }
+  }
+}
+
+// the Z's over the dozing Soldier and over him, and his start when he wakes
+export function drawDreamMarks(ctx, dpr, dream) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = dream.sleeper;
+  if ((dream.phase === 'doze' || dream.phase === 'walk') && s && !s.dead) drawSnores(ctx, s.x, s.y - 4, dream.clock);
+  const w = dream.walker;
+  if (!w) return;
+  if (dream.phase === 'walk') drawSnores(ctx, w.x + (w.facing > 0 ? 2 : -2), w.y - 12, dream.clock + 0.5);
+  else if (dream.t < 1.4) {
+    // "!"
+    const y = w.y - 27 - Math.sin(Math.min(1, dream.t / 0.25) * Math.PI) * 5;
+    ctx.fillStyle = '#e2453c';
+    ctx.strokeStyle = '#17141a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(w.x - 1.6, y - 8, 3.2, 8, 1.4);
+    ctx.moveTo(w.x + 1.9, y + 3);
+    ctx.arc(w.x, y + 3, 1.9, 0, TAU);
+    ctx.stroke();
+    ctx.fill();
+  }
+}

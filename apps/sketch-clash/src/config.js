@@ -998,6 +998,17 @@ export const GIZARD = {
   storm: { speed: 85, steer: 3, life: 5.5, tall: 2.1, wide: 2.1, suck: 130, draw: 95, horde: 90, pull: 52, most: 20, hold: 2.4, spin: 9.5, every: 0.4, tick: 22, damage: 130, fling: 430, dizzy: 0.8, again: 2, heavy: 34, orbs: 9, reach: 200, strike: 34, beat: 1.1, shove: 150 },
 };
 
+// Sir Snoozalot (snooze.js): the sleepwalking knight of the nightcap. He fights in his sleep with a bedpost: slow to get
+// there, and then everyone in front of him is flat. Nothing stuns, trips or shoves him.
+export const SNOOZALOT = {
+  kind: 'snooze', hp: 3800, armor: 0.7,
+  unstoppable: true, noKnock: true,
+  radius: 14 * UNIT, sep: 22 * UNIT, speed: 40, sight: 520, reach: 60, lurch: 100, size: 1.45, ring: 1.4,
+  windup: 0.42, recover: 0.34, cooldownMin: 0.6, cooldownMax: 0.9,
+  damage: 120, blow: 38, ahead: 20, knock: 240,
+  pivot: { x: 4 * K, y: 12 * K },
+};
+
 export const SPECIES = {
   soldier: { id: 'soldier', label: 'Soldier', def: SOLDIER },
   flamethrower: { id: 'flamethrower', label: 'Flamethrower', def: FLAMETHROWER },
@@ -1032,6 +1043,7 @@ export const SPECIES = {
   magician: { id: 'magician', label: 'Magician', def: MAGICIAN },
   genie: { id: 'genie', label: 'Genie', def: GENIE },
   gizard: { id: 'gizard', label: 'Gobling Gizard', def: GIZARD },
+  snoozalot: { id: 'snoozalot', label: 'Sir Snoozalot', def: SNOOZALOT },
   druid: { id: 'druid', label: 'Druid', def: DRUID },
   gravity: { id: 'gravity', label: 'Gravity Wizard', def: GRAVITY },
   bard: { id: 'bard', label: 'Bard', def: BARD },
@@ -1075,6 +1087,7 @@ export const SALT_CODE = 'salty-sea-9';
 const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   gizard: { key: 'sketch-clash-gizard', code: null, param: null, found: false }, // (won by letting him out of the lamp)
+  snoozalot: { key: 'sketch-clash-snooze', code: null, param: null, found: false }, // (won by getting him across the field asleep)
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
   moneyman: { key: 'sketch-clash-moneyman', code: null, param: null, found: false }, // (won only by opening his safe)
 };
@@ -1174,4 +1187,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];
