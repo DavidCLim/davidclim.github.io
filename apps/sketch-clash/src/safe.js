@@ -2,9 +2,9 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=479';
-import { WATER, WALL } from './terrain.js?v=479';
-import { drawLayer } from './sprites.js?v=479';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=480';
+import { WATER, WALL } from './terrain.js?v=480';
+import { drawLayer } from './sprites.js?v=480';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -339,141 +339,96 @@ function part(g, x, y, w, h, r, fill, lw = 1.8) {
   g.stroke();
 }
 
-// the door on its own, centred on (0, 0): shut on the safe, or flying off it
-function drawDoor(g) {
-  const gr = g.createLinearGradient(0, -36, 0, 36);
-  gr.addColorStop(0, '#a9b1c3');
-  gr.addColorStop(1, '#6e7587');
-  part(g, -35, -36, 70, 72, 9, gr);
-  for (const [x, y] of [[-28, -29], [28, -29], [-28, 29], [28, 29]]) {
-    g.beginPath();
-    g.arc(x, y, 2.6, 0, TAU);
-    g.fillStyle = '#d5d9e4';
-    g.fill();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.2;
-    g.stroke();
-  }
-  // a brass plate
-  part(g, -11, -30, 22, 15, 4, '#e8b844', 1.5);
-  g.fillStyle = '#5a3c08';
-  g.font = 'bold 13px sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('$', 0, -22);
-  // the dial
+// the door on its own, centred on (0, 0): shut on the safe, or flying off it (thick: seen on its own, it has a side)
+function drawDoor(g, thick) {
+  if (thick) part(g, -23, -35, 56, 60, 5, '#5b6172');
+  part(g, -28, -30, 56, 60, 5, '#a3abbd');
+  // one dial and one handle
   g.beginPath();
-  g.arc(-12, 4, 15, 0, TAU);
+  g.arc(-7, 0, 11, 0, TAU);
   g.fillStyle = '#eceef4';
   g.fill();
   g.strokeStyle = INK;
   g.lineWidth = 1.8;
   g.stroke();
-  g.lineWidth = 1.5;
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU;
-    g.beginPath();
-    g.moveTo(-12 + Math.cos(a) * 9.5, 4 + Math.sin(a) * 9.5);
-    g.lineTo(-12 + Math.cos(a) * 12.5, 4 + Math.sin(a) * 12.5);
-    g.stroke();
-  }
   g.beginPath();
-  g.arc(-12, 4, 5, 0, TAU);
-  g.fillStyle = '#545a6b';
-  g.fill();
+  g.moveTo(-7, 0);
+  g.lineTo(-7, -7);
+  g.lineWidth = 2.4;
   g.stroke();
-  // the wheel handle
-  g.strokeStyle = INK;
-  g.lineWidth = 6;
-  const spokes = [0, 1, 2].map((i) => (i / 3) * TAU - Math.PI / 2);
-  for (const a of spokes) {
-    g.beginPath();
-    g.moveTo(19, 4);
-    g.lineTo(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12);
-    g.stroke();
-  }
-  g.strokeStyle = '#e8b844';
-  g.lineWidth = 3;
-  for (const a of spokes) {
-    g.beginPath();
-    g.moveTo(19, 4);
-    g.lineTo(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12);
-    g.stroke();
-  }
-  for (const a of spokes) {
-    g.beginPath();
-    g.arc(19 + Math.cos(a) * 12, 4 + Math.sin(a) * 12, 3.4, 0, TAU);
-    g.fillStyle = '#e8b844';
-    g.fill();
-    g.strokeStyle = INK;
-    g.lineWidth = 1.5;
-    g.stroke();
-  }
   g.beginPath();
-  g.arc(19, 4, 4.4, 0, TAU);
-  g.fillStyle = '#ffd968';
+  g.arc(-7, 0, 2.6, 0, TAU);
+  g.fillStyle = INK;
   g.fill();
-  g.stroke();
+  part(g, 12, -12, 8, 24, 4, '#e8b844', 1.8);
 }
 
-// the safe in art units, standing on (0, 0)
+function face(g, points, fill) {
+  g.beginPath();
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = INK;
+  g.lineWidth = 1.8;
+  g.stroke();
+}
+// the outline of the whole box, seen a little from above and from one side
+const OUTLINE = [[-46, -10], [-46, -86], [-28, -102], [46, -102], [46, -26], [28, -10]];
+
+// the safe in art units, standing on (0, 0): a front, a top and a side
 function drawBox(g, heat, cracked, isOpen) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.fillStyle = 'rgba(0, 0, 0, 0.24)';
   g.beginPath();
-  g.ellipse(0, -2, 56, 12, 0, 0, TAU);
+  g.ellipse(4, -6, 54, 12, 0, 0, TAU);
   g.fill();
-  for (const x of [-34, 34]) part(g, x - 10, -13, 20, 13, 3, '#3a3e4a');
-  const gr = g.createLinearGradient(0, -106, 0, -8);
-  gr.addColorStop(0, '#8b93a6');
-  gr.addColorStop(1, '#4f5566');
-  part(g, -46, -106, 92, 98, 13, gr);
-  g.fillStyle = 'rgba(255, 255, 255, 0.2)';
-  box(g, -38, -102, 76, 5, 2.5);
-  g.fill();
+  for (const [x, y] of [[-42, -12], [12, -12], [34, -25]]) part(g, x, y, 11, 11, 2.5, '#3a3e4a');
+  face(g, [[-46, -86], [-28, -102], [46, -102], [28, -86]], '#bac1d0');
+  face(g, [[28, -86], [46, -102], [46, -26], [28, -10]], '#5b6172');
+  face(g, [[-46, -86], [28, -86], [28, -10], [-46, -10]], '#8d95a8');
+  g.save();
+  g.translate(-9, -48);
   if (isOpen) {
-    part(g, -35, -93, 70, 72, 9, '#1b1821');
-    for (const [x, y] of [[-20, -26], [-8, -25], [6, -26], [19, -25], [-13, -31], [1, -31], [13, -31]]) {
+    part(g, -28, -30, 56, 60, 5, '#1b1821');
+    for (const [x, y] of [[-16, 23], [-3, 24], [10, 23], [-9, 18], [4, 18], [18, 24]]) {
       g.beginPath();
-      g.ellipse(x, y, 8, 4, 0, 0, TAU);
+      g.ellipse(x, y, 7.5, 3.8, 0, 0, TAU);
       g.fillStyle = '#ffcf3a';
       g.fill();
       g.strokeStyle = INK;
       g.lineWidth = 1.5;
       g.stroke();
     }
-  } else {
-    g.save();
-    g.translate(0, -57);
-    drawDoor(g);
-    g.restore();
-  }
-  // the hinges
-  for (const y of [-83, -45]) part(g, -42, y, 10, 15, 2.5, '#3a3e4a', 1.5);
+  } else drawDoor(g);
+  for (const y of [-22, 10]) part(g, -32, y, 7, 13, 2, '#3a3e4a', 1.5);
+  g.restore();
   // glowing
   if (heat > 0.01) {
     g.save();
     g.globalAlpha *= heat * 0.62;
-    box(g, -46, -106, 92, 98, 13);
+    g.beginPath();
+    OUTLINE.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
     g.fillStyle = '#ff4a14';
     g.fill();
     g.restore();
     g.save();
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha *= heat * 0.5;
-    const glow = g.createRadialGradient(0, -57, 8, 0, -57, 76);
+    const glow = g.createRadialGradient(0, -56, 8, 0, -56, 76);
     glow.addColorStop(0, 'rgba(255, 150, 40, 0.6)');
     glow.addColorStop(1, 'rgba(255, 60, 10, 0)');
     g.fillStyle = glow;
-    g.fillRect(-80, -135, 160, 156);
+    g.fillRect(-80, -134, 160, 156);
     g.restore();
   }
   if (cracked && !isOpen) {
     g.strokeStyle = INK;
     g.lineWidth = 2.6;
     g.beginPath();
-    for (const line of [[[-35, -80], [-22, -73], [-24, -62], [-12, -57]], [[35, -36], [23, -40], [19, -29], [8, -26], [6, -20]], [[14, -92], [9, -80], [17, -73], [13, -65]], [[-22, -73], [-13, -82]]]) {
+    for (const line of [[[-46, -70], [-34, -64], [-36, -53], [-24, -48]], [[28, -38], [17, -41], [13, -29], [2, -24], [0, -13]], [[6, -86], [2, -75], [11, -68], [7, -60]], [[41, -97], [35, -78], [42, -68], [38, -56]]]) {
       line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     }
     g.stroke();
@@ -524,7 +479,7 @@ export function drawSafeLoot(ctx, dpr, world) {
     ctx.rotate(d.rot);
     ctx.scale(K, K);
     if (d.z === 0) ctx.scale(1, 0.55);
-    drawDoor(ctx);
+    drawDoor(ctx, true);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = INK;

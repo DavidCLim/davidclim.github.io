@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=479';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=479';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=479';
-import { drawOrb } from './gravity.js?v=479';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=479';
+import { TAU, K } from './config.js?v=480';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=480';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=480';
+import { drawOrb } from './gravity.js?v=480';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=480';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2011,7 +2011,7 @@ export function drawVampHairWorn(g) {
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
-// Mr Moneyman: a gold egg in a navy suit, a gold tie, round gold spectacles and a bowler hat (the hat is its own layer, so
+// Mr Moneyman: a gold egg in a navy suit, a gold tie, a white mustache, one monocle and a really tall top hat (its own layer, so
 // that he can raise it), with a sack of money in his fist
 function drawMoneyBody(g, look) {
   eggBody(g, '#ffdc66', '#d99c1e');
@@ -2071,60 +2071,77 @@ function drawMoneyBody(g, look) {
   g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
   g.stroke();
   drawSniperEyes(g, [-1.5, 14.2], look, false);
-  // round gold spectacles
-  for (const [w, c] of [[2.9, OUT], [1.3, '#ffc93a']]) {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    for (const x of [-1.5, 14.2]) {
-      g.beginPath();
-      g.arc(x, -4.8, 7.1, 0, TAU);
-      g.stroke();
-    }
-    g.beginPath();
-    g.moveTo(5.6, -5.4);
-    g.quadraticCurveTo(6.35, -7, 7.1, -5.4);
-    g.stroke();
-  }
-  // a pleased little smile
+  // a big white mustache
+  g.fillStyle = '#f7f7f2';
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
   g.beginPath();
-  g.arc(7, 2.2, 4.2, Math.PI * 0.22, Math.PI * 0.78);
+  g.moveTo(-3.4, 6.2);
+  g.quadraticCurveTo(-3, 0.4, 3.4, 1.2);
+  g.quadraticCurveTo(6.2, 1.6, 7, 2.2);
+  g.quadraticCurveTo(7.8, 1.6, 10.6, 1.2);
+  g.quadraticCurveTo(17, 0.4, 17.4, 6.2);
+  g.quadraticCurveTo(14, 4.4, 10.4, 5.4);
+  g.quadraticCurveTo(7, 6.2, 3.6, 5.4);
+  g.quadraticCurveTo(0, 4.4, -3.4, 6.2);
+  g.closePath();
+  g.fill();
   g.stroke();
+  // one gold monocle, on its cord
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(20.4, -1.2);
+  g.quadraticCurveTo(23.2, 9, 15.4, 13.4);
+  g.stroke();
+  for (const [w, c] of [[3, OUT], [1.4, '#ffc93a']]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(14.2, -4.8, 7.2, 0, TAU);
+    g.stroke();
+  }
 }
 
-// Origin: the middle of the brim
-function drawBowler(g) {
+// Origin: the middle of the brim. A really tall top hat with a gold band
+function drawTallHat(g) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.strokeStyle = OUT;
   g.lineWidth = 1.7;
   g.fillStyle = '#2b2836';
   g.beginPath();
-  g.moveTo(-14, 0);
-  g.bezierCurveTo(-15, -20, 15, -20, 14, 0);
+  g.ellipse(0, 0.6, 19, 3.8, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-11.4, 0);
+  g.lineTo(-13, -34);
+  g.lineTo(13, -34);
+  g.lineTo(11.4, 0);
+  g.quadraticCurveTo(0, 2.6, -11.4, 0);
   g.closePath();
   g.fill();
   g.stroke();
   g.fillStyle = '#ffc93a';
   g.beginPath();
-  g.moveTo(-14, -5.4);
-  g.quadraticCurveTo(0, -3.4, 14, -5.4);
-  g.lineTo(14, -0.8);
-  g.quadraticCurveTo(0, 1.2, -14, -0.8);
+  g.moveTo(-11.8, -8);
+  g.quadraticCurveTo(0, -5.6, 11.8, -8);
+  g.lineTo(11.5, -2);
+  g.quadraticCurveTo(0, 0.4, -11.5, -2);
   g.closePath();
   g.fill();
   g.stroke();
-  g.fillStyle = '#2b2836';
+  g.fillStyle = '#4a455e';
   g.beginPath();
-  g.ellipse(0, 0.6, 21, 3.6, 0, 0, TAU);
+  g.ellipse(0, -34, 13, 3, 0, 0, TAU);
   g.fill();
   g.stroke();
-  g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  g.lineWidth = 1.3;
+  g.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+  g.lineWidth = 2;
   g.beginPath();
-  g.moveTo(-9.6, -8);
-  g.quadraticCurveTo(-7.6, -13, -2.6, -14);
+  g.moveTo(-8.4, -27);
+  g.lineTo(-7.6, -13);
   g.stroke();
 }
 
@@ -2163,10 +2180,10 @@ function drawMoneySack(g) {
 
 export const EGG_DROPS = {
   moneyman(g) {
-    // his bowler
-    g.scale(0.6, 0.6);
-    g.translate(0, 6);
-    drawBowler(g);
+    // his top hat
+    g.scale(0.5, 0.5);
+    g.translate(0, 15);
+    drawTallHat(g);
   },
   saltbeard: saltDrop,
   deckhand: deckDrop,
@@ -2384,7 +2401,7 @@ export function buildEggArt() {
       torso: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
       torsoAngry: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
       torsoSide: [1, 0, -1].map((look) => makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, look))),
-      hat: makeLayer(-24, -20, 24, 8, drawBowler),
+      hat: makeLayer(-22, -40, 22, 8, drawTallHat),
       sack: makeLayer(-16, -8, 16, 24, drawMoneySack),
     },
     druid: {
