@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=530';
-import { WALL } from './terrain.js?v=530';
-import { strikePlaced } from './gizard.js?v=530';
-import { interrupt, tooHeavy } from './bubble.js?v=530';
+import { TAU, K, FEET } from './config.js?v=531';
+import { WALL } from './terrain.js?v=531';
+import { strikePlaced } from './gizard.js?v=531';
+import { interrupt, tooHeavy } from './bubble.js?v=531';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -696,7 +696,7 @@ const FLAT = 0.58; // how squashed the pit looks, seen from where we are
 const pitGrown = (p) => Math.min(1, ease(Math.min(1, p.age / (0.35 * Math.max(1, p.spec.radius / 50)))), Math.max(0, (p.spec.life - p.age) / 0.45));
 
 // a pit of radius `r` about (cx, y), as it is `age` seconds on, turned `turn`, at strength `grown`
-function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
+export function paintPit(ctx, cx, y, r, turn, age, grown, detail) {
   const p = { turn, age };
   const big = Math.max(1, r / 42); // (the Gizard's great pool: more arms, broader, and grain to match)
   const arms = big > 1.6 ? 4 : 2;

@@ -5,10 +5,10 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=530';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=530';
-import { interrupt, tooHeavy } from './bubble.js?v=530';
-import { shape } from './gizard.js?v=530';
+import { TAU, FEET } from './config.js?v=531';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=531';
+import { interrupt, tooHeavy } from './bubble.js?v=531';
+import { shape } from './gizard.js?v=531';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -462,11 +462,12 @@ function sandTiles() {
     if (!edge) {
       for (let n = 0; n < 26; n++) {
         const r = 7 + hash(n + 400) * 11;
-        around(hash(n + 401) * TILE, hash(n + 402) * TILE, (x, y) => cloud(g, x, y, r, r * 0.7, n % 2 ? SAND.pale : SAND.deep, n % 2 ? 0.75 : 0.45));
+        around(hash(n + 401) * TILE, hash(n + 402) * TILE, (x, y) => cloud(g, x, y, r, r * 0.7, n % 2 ? SAND.pale : SAND.deep, n % 2 ? 0.6 : 0.3));
       }
     }
-    for (let n = 0; n < (edge ? 420 : 250); n++) {
-      const side = 1.4 + hash(n + 500) ** 2 * 2.4;
+    g.globalAlpha = edge ? 1 : 0.55; // (the grain within is only faint)
+    for (let n = 0; n < (edge ? 230 : 70); n++) {
+      const side = 1.2 + hash(n + 500) ** 2 * 1.8;
       g.fillStyle = TONES[Math.floor(hash(n + 501) * TONES.length)];
       around(hash(n + 502) * TILE, hash(n + 503) * TILE, (x, y) => g.fillRect(x, y, side, side));
     }
@@ -483,7 +484,7 @@ const grit = (edge, x, y) => (c) => {
 
 // grains forever spilling off it and falling to the ground
 function spill(g, x, y, floor, wide, age, alpha) {
-  for (let n = 0; n < 26; n++) {
+  for (let n = 0; n < 10; n++) {
     const q = frac(hash(n + 600) + age * (0.7 + hash(n + 601) * 0.8));
     const r = 0.45 + hash(n + 602) * 0.75;
     g.globalAlpha = alpha * Math.min(1, q * 5) * (1 - q * q);
@@ -562,6 +563,23 @@ function curlAt(age) {
 
 const backOut = (q) => 1 + 2.4 * (q - 1) ** 3 + 1.4 * (q - 1) ** 2; // (past the mark and back)
 
+// where the arm comes up out of the ground
+function footOf(h) {
+  if (h.kind === 'smack') return h.x - h.dir * 50;
+  if (h.heavy) return h.x - h.dir * 34;
+  return h.kind === 'fling' || h.held || h.age < DOWN ? h.fromX ?? h.x : h.x;
+}
+
+// under the units: a small pool of the quicksand round the foot of each arm, gone when the arm is
+export function drawArmPools(g, world) {
+  if (!world.gzHands) return;
+  for (const h of world.gzHands) {
+    const [from, till] = h.kind === 'smack' ? [LIE, CRUMBLE] : h.kind === 'fling' ? [SLAM + 0.22, SLAM + 0.67] : [DOWN + 0.16, GONE];
+    const grown = smooth(clamp(h.age / 0.2)) * (1 - clamp((h.age - from) / (till - from)));
+    if (grown > 0.02) paintPit(g, footOf(h), h.y + FEET + 1, 16 * h.size * (0.55 + 0.45 * grown), 0, h.age, grown, 0.8);
+  }
+}
+
 function drawHand(g, h, front) {
   const age = h.age;
   const fling = h.kind === 'fling';
@@ -619,7 +637,7 @@ function drawHand(g, h, front) {
     else if (age >= SLAM) turn = face * lerp(-0.32, 0.95, smooth(clamp((age - SLAM) / (DOWN - SLAM)))) * (1 - gone);
   }
   const big = size * (1 + 0.14 * pinch);
-  const footX = h.heavy ? h.x - face * 34 : fling || h.held || age < DOWN ? h.fromX ?? h.x : h.x;
+  const footX = footOf(h);
   // where the arm runs up into the palm
   const wx = x - Math.sin(turn) * 9 * big;
   const wy = y + Math.cos(turn) * 9 * big;
@@ -633,7 +651,7 @@ function drawHand(g, h, front) {
   // behind all of it: a soft haze, and a ragged edge of loose grains
   const behind = () => {
     for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, 'all', more, true), fringe);
-    oneSand(g, box, fade, (c) => whole(c, 'all', 3.6, true), grit(true, x, y - age * 12));
+    oneSand(g, box, fade, (c) => whole(c, 'all', 2, true), grit(true, x, y - age * 12));
   };
   if (h.heavy) {
     behind();
@@ -659,7 +677,7 @@ function drawSmack(g, h) {
   const floor = h.y + FEET;
   const up = clamp((age - 0.05) / (RISE - 0.05));
   const down = clamp((age - REAR) / (SMASH - REAR)) ** 2.2;
-  const footX = h.x - face * 50;
+  const footX = footOf(h);
   if (gone < 1) {
     cloud(g, footX, floor, 30, 10, SAND.deep, 0.42 * clamp(age / 0.08) * (1 - gone));
     // its shadow, gathering where it is going to land
@@ -690,7 +708,7 @@ function drawSmack(g, h) {
     const fade = 1 - gone * gone;
     const mid = wx + face * 20 * down;
     for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, more), fringe);
-    oneSand(g, box, fade, (c) => whole(c, 3.6), grit(true, wx, wy - age * 12));
+    oneSand(g, box, fade, (c) => whole(c, 2), grit(true, wx, wy - age * 12));
     oneSand(g, box, fade, (c) => whole(c, 0), lit(mid, size), grit(false, wx, wy - age * 7));
     spill(g, mid, wy, floor + 2, 30 * size, age, fade * (1 - down));
     cloud(g, footX, floor + 2, 28, 10, SAND.body, 0.95 * fade);
