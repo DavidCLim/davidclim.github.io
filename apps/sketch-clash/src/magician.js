@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=488';
-import { WALL, WATER } from './terrain.js?v=488';
+import { TAU, K, FEET } from './config.js?v=489';
+import { WALL, WATER } from './terrain.js?v=489';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -115,13 +115,13 @@ function hide(world, u) {
   u.target = null;
   u.form = null;
   u.fleeT = 0;
+  u.fleeAng = null;
   u.hideCd = rand(m.cooldown[0], m.cooldown[1]);
   if (world.sfx) world.sfx('pop', u.x);
 }
 
-// the way that gets him furthest from trouble, or none if there is no trouble near
+// the way that takes him furthest from trouble, holding to the way he is already going when it is all one
 function wayOut(world, u) {
-  if (safety(world, u.side, u.x, u.y) > 170) return null;
   let best = null;
   let score = -Infinity;
   for (let i = 0; i < 12; i++) {
@@ -130,7 +130,7 @@ function wayOut(world, u) {
     const y = u.y + Math.sin(a) * 50;
     if (x < 14 || x > world.w - 14 || y < 24 || y > world.h - 24) continue;
     if (blocked(world, x, y) || blocked(world, (x + u.x) / 2, (y + u.y) / 2)) continue;
-    const s = Math.min(safety(world, u.side, x, y), 220) + (a === u.fleeAng ? 6 : 0);
+    const s = Math.min(safety(world, u.side, x, y), 220) + (u.fleeAng == null ? 0 : Math.cos(a - u.fleeAng) * 14);
     if (s > score) {
       score = s;
       best = a;
@@ -288,11 +288,13 @@ export function drawUnseen(ctx, dpr, u) {
   ctx.lineWidth = 2.4 * K;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.setLineDash([1.2, 1.6]);
+  ctx.setLineDash([1.6, 1.4]);
+  ctx.lineDashOffset = -((performance.now() / 1000) * 7) % 3; // (the dots crawl round him)
   const bob = u.moving ? -Math.abs(Math.sin((u.anim * Math.PI) / 2)) * 1.5 : 0;
+  const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) * 4 : 0;
   for (const x of [-8, 9]) {
     ctx.beginPath();
-    ctx.ellipse(x * K, 25 * K, 7 * K, 4 * K, 0, 0, TAU);
+    ctx.ellipse((x + (x < 0 ? step : -step)) * K, 25 * K, 7 * K, 4 * K, 0, 0, TAU);
     ctx.stroke();
   }
   ctx.translate(0, bob);
@@ -318,6 +320,7 @@ export function drawUnseen(ctx, dpr, u) {
   ctx.lineTo(31 * K, -23 * K);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
 }
 
 export function drawMagicianAir(ctx, world) {

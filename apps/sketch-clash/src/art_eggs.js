@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=488';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=488';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=488';
-import { drawOrb } from './gravity.js?v=488';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=488';
+import { TAU, K } from './config.js?v=489';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=489';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=489';
+import { drawOrb } from './gravity.js?v=489';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=489';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2013,7 +2013,7 @@ export function drawVampHairWorn(g) {
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 // Mr Moneyman: the same egg as the rest, only bigger. A gold egg with white whiskers, brows and mustache, one
 // monocle, a navy coat with gold trim and a red tie. On him a tall
-// top hat (its own layer, so that he can raise it).
+// top hat (its own layer, so that he can raise it), and in front his staff with a golden cup on it.
 function puffs(g, spots, r, fill) {
   // a soft shape made of rounds, with one line round the lot of it
   g.strokeStyle = OUT;
@@ -2138,6 +2138,64 @@ function drawMoneyBody(g, look) {
     g.arc(14.2, -4.8, 7.2, 0, TAU);
     g.stroke();
   }
+}
+
+// His staff: a gold rod with a great golden cup on top. Origin: where he holds it
+function drawMoneyStaff(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = '#e0a82e';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.roundRect(-1.7, -25, 3.4, 45, 1.5);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#ffe48a';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-0.3, -22);
+  g.lineTo(-0.3, 16);
+  g.stroke();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  // the foot and the stem of the cup
+  g.fillStyle = '#ffc93a';
+  g.beginPath();
+  g.moveTo(-5.6, -23.4);
+  g.quadraticCurveTo(-1.6, -25.4, -1.8, -29);
+  g.lineTo(1.8, -29);
+  g.quadraticCurveTo(1.6, -25.4, 5.6, -23.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // the bowl
+  g.beginPath();
+  g.moveTo(-9.6, -43);
+  g.quadraticCurveTo(-9.2, -28.6, 0, -28.6);
+  g.quadraticCurveTo(9.2, -28.6, 9.6, -43);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#e2a42a';
+  g.beginPath();
+  g.moveTo(3.4, -41);
+  g.lineTo(8.6, -42);
+  g.quadraticCurveTo(7.8, -31.4, 2, -29.8);
+  g.quadraticCurveTo(4.6, -34, 3.4, -41);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.ellipse(0, -43, 9.6, 2.9, 0, 0, TAU);
+  g.fillStyle = '#b97c12';
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#fff2b8';
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(-6.4, -39);
+  g.quadraticCurveTo(-6, -34, -3.4, -31.8);
+  g.stroke();
 }
 
 // Origin: the middle of the brim. A tall top hat, broad enough to suit him, with a gold band and a gold coin on it
@@ -2420,6 +2478,7 @@ export function buildEggArt() {
       torsoAngry: makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, 1)),
       torsoSide: [1, 0, -1].map((look) => makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, look))),
       hat: makeLayer(-27, -35, 27, 8, drawTallHat),
+      staff: makeLayer(-12, -48, 12, 22, drawMoneyStaff),
     },
     druid: {
       feet: feetSet('#2c170a'),

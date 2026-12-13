@@ -646,7 +646,11 @@ export const DECKHAND = {
 export const MONEYMAN = {
   kind: 'rifle', hp: 4000, radius: 7.6, sep: 11, size: 1.45, ring: 1.45, speed: 26, sight: 400, range: 270, holdDist: 170, kite: 70,
   burst: 3, burstGap: 0.09, cooldownMin: 0.8, cooldownMax: 1.2, damage: 60, bulletSpeed: 430, spread: 0.07, coin: true,
-  pivot: { x: 13 * K, y: 9 * K }, muzzleLen: 8 * K,
+  pivot: { x: 36 * K, y: -40 * K }, muzzleLen: 4 * K, // (the coins fly out of the cup on his staff)
+  // the shower of gold. wind: seconds with the staff up first; time: how long it pours; tick: seconds between hurts
+  rain: { first: 2, cooldown: [6, 7.5], range: 300, radius: 44, wind: 0.6, time: 1.6, tick: 0.2, damage: 26 },
+  // the slam. near: how close an enemy must be; radius: how far it throws them
+  slam: { cooldown: 4.5, near: 46, radius: 58, wind: 0.35, damage: 170, knock: 260 },
 };
 
 // The Bard (bard.js): a musician with a magic lute. His chords roll out as waves of sound that knock enemies back, and
@@ -729,7 +733,7 @@ export const MAGICIAN = {
   // the doubles. first / cooldown: seconds before the first lot and between; spread: how far apart they appear
   trick: { first: 0, cooldown: [7, 8.5], castTime: 0.4, spread: 30, doubles: 2, life: 6 },
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
-  hide: { after: 65, cooldown: [6.5, 8], time: 2.2, speed: 90 },
+  hide: { after: 65, cooldown: [7, 8.5], time: 3.4, speed: 105 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {

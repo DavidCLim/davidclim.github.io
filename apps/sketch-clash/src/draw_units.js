@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=488';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=488';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=488';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=488';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=488';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=488';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=488';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=488';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=488';
-import { kingPose, drawKingAura } from './king.js?v=488';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=488';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=488';
-import { drawMagicianAir, drawUnseen } from './magician.js?v=488';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=488';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=488';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=488';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=488';
-import { drawMalfAir, limpPose } from './malf.js?v=488';
-import { drawShieldAir } from './shield.js?v=488';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=488';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=488';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=488';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=488';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=488';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=488';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=488';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=489';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=489';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=489';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=489';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=489';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=489';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=489';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=489';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=489';
+import { kingPose, drawKingAura } from './king.js?v=489';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=489';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=489';
+import { drawMagicianAir, drawUnseen } from './magician.js?v=489';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=489';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=489';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=489';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=489';
+import { drawMalfAir, limpPose } from './malf.js?v=489';
+import { drawShieldAir } from './shield.js?v=489';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=489';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=489';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=489';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=489';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=489';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=489';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=489';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2138,7 +2138,7 @@ function drawCavalry(ctx, dpr, sprites, u) {
   drawLayer(ctx, A.lance);
 }
 
-// Mr Moneyman: the egg, and his top hat (which he can raise)
+// Mr Moneyman: the egg, his top hat (which he can raise) and his staff
 function drawMoneyman(ctx, dpr, sprites, u) {
   const A = sprites.moneyman;
   eggBase(ctx, dpr, sprites, A, u);
@@ -2148,6 +2148,13 @@ function drawMoneyman(ctx, dpr, sprites, u) {
   ctx.rotate(-0.05 - tip * 0.3);
   drawLayer(ctx, A.hat);
   ctx.restore();
+  if (u.tilt || u.disarmed > 0) return;
+  // his staff: tapping along as he walks, up high for a trick, driven down for the slam
+  const raise = u.raise || 0;
+  const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) : 0;
+  ctx.translate((26 - 5 * Math.max(0, raise)) * K, (9 - Math.abs(step) * 2.2 - 15 * raise) * K);
+  ctx.rotate(0.1 - 0.22 * raise + step * 0.08);
+  drawLayer(ctx, A.staff);
 }
 
 // The cowboy: the sniper's look with a flintlock held low at his side, raised to
@@ -3643,10 +3650,15 @@ const ICONS = {
     drawLayer(g, S.katana);
   }],
   // (a wider, taller picture than the rest, as King Dracula's is: his girth and his hat)
-  moneyman: [103, 51.5, 53, (g, S) => {
+  moneyman: [103, 50, 53, (g, S) => {
+    g.save();
     g.translate(1 * K, -18 * K);
     g.rotate(-0.05);
     drawLayer(g, S.hat);
+    g.restore();
+    g.translate(26 * K, 9 * K);
+    g.rotate(0.1);
+    drawLayer(g, S.staff);
   }],
   zombie: [84, 33, 39, () => {}],
   saltbeard: [...MAGIC_ICON, (g, S) => {
