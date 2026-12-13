@@ -1,31 +1,31 @@
-import { BESTIARY } from './bestiary.js?v=540';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=540';
-import { buildCreatureArt } from './creatures.js?v=540';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=540';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=540';
-import { drawWellUnit } from './gravity.js?v=540';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=540';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=540';
-import { WaterLayer } from './water.js?v=540';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=540';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=540';
-import { makeHistory, forgetHistory } from './history.js?v=540';
-import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=540';
-import { Sfx } from './sfx.js?v=540';
-import { World } from './world.js?v=540';
-import { TREE_BURN } from './fire.js?v=540';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=540';
-import { buildUnitArt, drawDrop } from './art_units.js?v=540';
-import { drawGibbonHatWorn } from './gibbon.js?v=540';
-import { drawGatorHatWorn } from './gator.js?v=540';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=540';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=540';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=540';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=540';
-import { liftShots } from './lift.js?v=540';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=540';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=540';
-import { safeUnder } from './keysafe.js?v=540';
+import { BESTIARY } from './bestiary.js?v=541';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=541';
+import { buildCreatureArt } from './creatures.js?v=541';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=541';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=541';
+import { drawWellUnit } from './gravity.js?v=541';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=541';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=541';
+import { WaterLayer } from './water.js?v=541';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=541';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=541';
+import { makeHistory, forgetHistory } from './history.js?v=541';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=541';
+import { Sfx } from './sfx.js?v=541';
+import { World } from './world.js?v=541';
+import { TREE_BURN } from './fire.js?v=541';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=541';
+import { buildUnitArt, drawDrop } from './art_units.js?v=541';
+import { drawGibbonHatWorn } from './gibbon.js?v=541';
+import { drawGatorHatWorn } from './gator.js?v=541';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=541';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=541';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=541';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=541';
+import { liftShots } from './lift.js?v=541';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=541';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=541';
+import { safeUnder } from './keysafe.js?v=541';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1164,7 +1164,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=540`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=541`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1244,6 +1244,7 @@ function addPresets() {
     } else mapLead.textContent = "Couldn't save it: this browser has no room left. Delete a preset and try again.";
   });
   mapChoices.append(h, save);
+  addPasteRow();
   for (const p of list) {
     const card = document.createElement('div');
     card.className = 'mp-choice preset';
@@ -1256,7 +1257,7 @@ function addPresets() {
     const pic = document.createElement('span');
     pic.className = 'mp-choice-icon';
     const shot = document.createElement('img');
-    shot.src = String(p.thumb).startsWith('data:image/') ? p.thumb : '';
+    if (String(p.thumb).startsWith('data:image/')) shot.src = p.thumb;
     shot.alt = '';
     pic.append(shot);
     b.append(pic);
@@ -1310,10 +1311,109 @@ function addPresets() {
       writePresets(readPresets().filter((x) => x.id !== p.id));
       buildMapChoices();
     });
-    card.append(b, title, del);
+    card.append(b, title, shareButton(p), del);
     mapChoices.append(card);
   }
 }
+// ---------- taking a saved map to another browser or device ----------
+// (there is no server: the link carries the whole map, and opening or pasting it saves and lays it there)
+const linkFor = async (p) => `${location.origin}${location.pathname}#map=${await packPreset(p)}`;
+// puts a map from a link among the presets and lays it down. False if it isn't a map link
+async function addSharedMap(text) {
+  const got = await unpackPreset(text);
+  if (!got || mp.role === 'joiner') return false;
+  const all = readPresets();
+  let mine = all.find((x) => sameMap(x, got));
+  if (!mine) {
+    mine = { id: Date.now(), ...got, thumb: '' };
+    if (/^Preset \d+$/.test(mine.name) && all.some((x) => x.name === mine.name)) {
+      mine.name = `Preset ${1 + all.reduce((top, x) => Math.max(top, Number(/^Preset (\d+)$/.exec(x.name)?.[1]) || 0), 0)}`;
+    }
+    all.push(mine);
+    writePresets(all); // (if there is no room it is still laid down, just not kept)
+  }
+  mapPanel.hidden = true;
+  pickPreset(mine);
+  // its picture, once it has been drawn
+  if (!mine.thumb) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (preset !== mine) return;
+      const now = readPresets();
+      const kept = now.find((x) => x.id === mine.id);
+      mine.thumb = mapPicture();
+      if (kept) {
+        kept.thumb = mine.thumb;
+        writePresets(now);
+      }
+    }));
+  }
+  return true;
+}
+function addPasteRow() {
+  const row = document.createElement('form');
+  row.className = 'preset-paste';
+  const box = document.createElement('input');
+  box.type = 'text';
+  box.className = 'preset-link';
+  box.placeholder = 'Paste a map link';
+  box.autocomplete = 'off';
+  box.spellcheck = false;
+  box.setAttribute('aria-label', 'Map link');
+  box.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // (pasting is not the game's shortcuts)
+    if (e.key === 'Escape') mapPanel.hidden = true;
+  });
+  const go = document.createElement('button');
+  go.type = 'submit';
+  go.className = 'mp-btn';
+  go.textContent = 'Add';
+  const status = document.createElement('p');
+  status.className = 'mp-status preset-status';
+  status.setAttribute('role', 'status');
+  row.append(box, go, status);
+  row.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!box.value.trim()) return;
+    if (!(await addSharedMap(box.value))) status.textContent = "That isn't a map link.";
+  });
+  mapChoices.append(row);
+}
+// the button on a saved map that copies its link
+function shareButton(p) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'preset-share';
+  b.textContent = 'Copy link';
+  let link = '';
+  linkFor(p).then((l) => (link = l)); // (made ahead, so that copying happens on the press itself)
+  b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link || (await linkFor(p)));
+      b.textContent = 'Copied!';
+      setTimeout(() => (b.textContent = 'Copy link'), 1600);
+    } catch {
+      // no clipboard here: the link is shown to be copied by hand
+      const box = mapChoices.querySelector('.preset-link');
+      box.value = link;
+      box.scrollIntoView({ block: 'nearest' });
+      box.select();
+      mapChoices.querySelector('.preset-status').textContent = 'Copy the link in the box.';
+    }
+  });
+  return b;
+}
+// a map link opened in this browser
+async function openMapLink() {
+  if (!location.hash.startsWith('#map=')) return;
+  const text = location.hash;
+  window.history.replaceState(null, '', location.pathname + location.search); // (so that a refresh doesn't lay it again)
+  if (await addSharedMap(text)) return;
+  buildMapChoices();
+  mapPanel.hidden = false;
+  mapChoices.querySelector('.preset-status').textContent = "That map link didn't work. Check that all of it was copied.";
+  mapChoices.querySelector('.preset-status').scrollIntoView({ block: 'nearest' });
+}
+window.addEventListener('hashchange', openMapLink);
 $('map-btn').addEventListener('click', () => {
   mapPanel.hidden = !mapPanel.hidden;
   if (!mapPanel.hidden) {
@@ -3448,3 +3548,4 @@ initMultiplayer({
 
 resize();
 requestAnimationFrame(frame);
+openMapLink(); // (the page may have been opened from a map link)
