@@ -5,10 +5,10 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=527';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=527';
-import { interrupt, tooHeavy } from './bubble.js?v=527';
-import { shape } from './gizard.js?v=527';
+import { TAU, FEET } from './config.js?v=528';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=528';
+import { interrupt, tooHeavy } from './bubble.js?v=528';
+import { shape } from './gizard.js?v=528';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -30,7 +30,7 @@ const REAR = 0.8;
 const SMASH = 0.96;
 const LIE = 1.3;
 const CRUMBLE = 1.75;
-const BIG = 2.1; // (how much bigger the swatting hand is)
+const SIZE = 1.6; // (the hand is this size whatever it is doing: grabbing, swatting or throwing)
 // the throw: as the grab until it has reared back, then away they go, this long in the air
 const FLY = 0.55;
 const TOSSED = 1.9; // (when the hand that threw them has gone)
@@ -84,7 +84,7 @@ export function releaseMove(world, u, move, t) {
     const m = u.def.moves.smack;
     const at = crowd(world, u.side, u, m.radius, u.def.range) || { x: t.x, y: t.y };
     const dir = at.x >= u.x ? 1 : -1;
-    world.gzHands.push({ kind: 'smack', o: null, x: at.x, y: at.y, age: 0, dir, size: BIG, held: false, side: u.side, owner: u, spec: m });
+    world.gzHands.push({ kind: 'smack', o: null, x: at.x, y: at.y, age: 0, dir, size: SIZE, held: false, side: u.side, owner: u, spec: m });
     u.gzLast = 'smack';
     dust(world, at.x - dir * 52, at.y, 10, 18);
     if (world.sfx) world.sfx('whoosh', at.x);
@@ -102,7 +102,7 @@ export function releaseMove(world, u, move, t) {
     age: 0,
     dir, // (which way it throws them: away from him)
     heavy: move !== 'fling' && tooHeavy(o),
-    size: Math.max(1, Math.min(1.7, (o.def.radius || 6) / 7)),
+    size: SIZE,
     held: false,
     side: u.side,
     owner: u,
@@ -410,24 +410,32 @@ function palmPath(g) {
   g.quadraticCurveTo(5, 11.4, 4.8, 14);
   g.closePath();
 }
-function palm(g) {
+function palm(g, face) {
   palmPath(g);
-  g.strokeStyle = tone(SAND.body, 0.28);
+  // (the edge fades away towards the wrist, so that nothing is drawn between the hand and the arm)
+  const fading = (rgb, a) => {
+    const gr = g.createLinearGradient(0, 4, 0, 11);
+    gr.addColorStop(0, tone(rgb, a));
+    gr.addColorStop(1, tone(rgb, 0));
+    return gr;
+  };
+  g.strokeStyle = fading(SAND.body, 0.28);
   g.lineWidth = 3.6;
   g.stroke();
-  g.strokeStyle = tone(SAND.shade);
+  g.strokeStyle = fading(SAND.shade, 1);
   g.lineWidth = 1.2;
   g.stroke();
-  const gr = g.createLinearGradient(-7, -5, 7, 13);
+  // shaded from side to side in the arm's own colours
+  const gr = g.createLinearGradient(-6 * face, 0, 6 * face, 0);
   gr.addColorStop(0, tone(SAND.light));
-  gr.addColorStop(0.55, tone(SAND.body));
+  gr.addColorStop(0.5, tone(SAND.body));
   gr.addColorStop(1, tone(SAND.shade));
   g.fillStyle = gr;
   g.fill();
 }
 
 // the hand about its palm. front: the part that comes round in front of whoever is in it
-function paintHand(g, curl, front) {
+function paintHand(g, curl, front, face) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
   // (they close one after another, the thumb last)
@@ -442,7 +450,7 @@ function paintHand(g, curl, front) {
     f.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
   }
-  if (!front) palm(g);
+  if (!front) palm(g, face);
   for (const f of here) finger(g, f.pts, f.d.wide);
 }
 
@@ -465,7 +473,7 @@ function arm(g, x0, y0, x1, y1, size) {
   g.fill();
   const mx = (x0 + x1) / 2;
   const my = (y0 + y1) / 2;
-  const gr = g.createLinearGradient(mx - 6 * size, my, mx + 6 * size, my);
+  const gr = g.createLinearGradient(mx - nx * 6 * size, my - ny * 6 * size, mx + nx * 6 * size, my + ny * 6 * size);
   gr.addColorStop(0, tone(SAND.light));
   gr.addColorStop(0.5, tone(SAND.body));
   gr.addColorStop(1, tone(SAND.shade));
@@ -480,7 +488,7 @@ function hand(g, x, y, size, turn, face, curl, front) {
   g.translate(x, y);
   g.rotate(turn);
   g.scale(size * face, size);
-  paintHand(g, curl, front);
+  paintHand(g, curl, front, face);
   g.restore();
 }
 
@@ -540,7 +548,7 @@ function drawHand(g, h, front) {
     turn = face * lerp(-0.3, 0.45, down);
     curl = smooth(clamp((age - 0.3) / 0.3)); // (and a fist it stays)
   } else {
-    const rest = h.y + 4 - h.lift;
+    const rest = h.y + 7.5 * h.size - h.lift;
     y = age < RISE ? lerp(floor + 12, rest, backOut(up)) : rest + gone * 14;
     if (fling && age >= SLAM) {
       // it whips forward and opens to let them fly
@@ -555,7 +563,7 @@ function drawHand(g, h, front) {
   const footX = h.heavy ? h.x - face * 34 : fling || h.held || age < DOWN ? h.fromX ?? h.x : h.x;
   g.globalAlpha = fade;
   if (!front || h.heavy) {
-    arm(g, footX, floor + 2, x - Math.sin(turn) * 12 * big, y + Math.cos(turn) * 12 * big, size);
+    arm(g, footX, floor + 2, x - Math.sin(turn) * 9 * big, y + Math.cos(turn) * 9 * big, size);
     cloud(g, footX, floor + 2, 19, 7, SAND.body, 0.95);
   }
   // streaks of sand behind it as it comes down
@@ -590,7 +598,7 @@ function drawSmack(g, h) {
   const floor = h.y + FEET;
   const up = clamp((age - 0.05) / (RISE - 0.05));
   const down = clamp((age - REAR) / (SMASH - REAR)) ** 2.2;
-  const footX = h.x - face * 62;
+  const footX = h.x - face * 50;
   if (gone < 1) {
     cloud(g, footX, floor, 30, 10, SAND.deep, 0.42 * clamp(age / 0.08) * (1 - gone));
     // its shadow, gathering where it is going to land
@@ -600,12 +608,13 @@ function drawSmack(g, h) {
     const rear = smooth(clamp((age - RISE) / (REAR - RISE)));
     // where the wrist is: up out of the ground, on up and back, then over and down
     const high = lerp(lerp(-14, 44, backOut(up)) + 22 * rear, 6, down) - gone * 8;
-    const wx = h.x - face * (36 + 8 * rear * (1 - down));
+    const wx = h.x - face * (27 + 8 * rear * (1 - down));
     const wy = floor - high;
     const angle = lerp(0.1 - 0.55 * rear, 1.57, down);
     const size = h.size * (0.55 + 0.45 * up) * (1 - gone * 0.25);
     g.globalAlpha = 1 - gone * gone;
-    arm(g, footX, floor + 2, wx, wy, size * 0.85);
+    const flat = lerp(1, 0.55, down);
+    arm(g, footX, floor + 2, wx + face * Math.sin(angle) * 4 * size, wy - Math.cos(angle) * 4 * size * flat, size);
     cloud(g, footX, floor + 2, 26, 9, SAND.body, 0.95);
     // streaks behind it as it comes over
     if (age > REAR && age < SMASH + 0.05) {
@@ -623,11 +632,11 @@ function drawSmack(g, h) {
     const curl = -0.12 - 0.18 * rear * (1 - down);
     g.save();
     g.translate(wx, wy);
-    g.scale(1, lerp(1, 0.55, down)); // (lying flat on the ground)
+    g.scale(1, flat); // (lying flat on the ground)
     g.rotate(face * angle);
     g.scale(size * face, size);
     g.translate(0, -13);
-    paintHand(g, curl, false);
+    paintHand(g, curl, false, face);
     g.restore();
     g.globalAlpha = 1;
   }
