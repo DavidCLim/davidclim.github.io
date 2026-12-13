@@ -5,12 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=536';
-import { WALL, WATER } from './terrain.js?v=536';
-import { airLift } from './lift.js?v=536';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=536';
-import { interrupt, tooHeavy } from './bubble.js?v=536';
-import { shape } from './gizard.js?v=536';
+import { TAU, FEET } from './config.js?v=537';
+import { WALL, WATER } from './terrain.js?v=537';
+import { airLift } from './lift.js?v=537';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=537';
+import { interrupt, tooHeavy } from './bubble.js?v=537';
+import { shape } from './gizard.js?v=537';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -490,6 +490,34 @@ function arm(g, x0, y0, x1, y1, size, more) {
   g.fill();
 }
 
+// the fingers round the one it holds: three come across their front from one side, bowed to go round a round body, and
+// the thumb comes up from the other, with them showing in between. (shut: how far round they have got, 0 to 1)
+function wrap(g, o, turn, face, shut, swell) {
+  const s = clamp((o.def.radius || 5.5) / 5.5, 0.9, 1.5) * swell;
+  g.save();
+  g.translate(o.x, o.y - (o.lift || 0));
+  g.rotate(turn);
+  g.scale(s * face, s);
+  for (let i = (o.def.radius || 5.5) < 5 ? 1 : 0; i < 3; i++) { // (the little ones need only two, or they are lost in it)
+    const t = clamp(shut * 1.3 - (2 - i) * 0.15); // (one after another)
+    if (t <= 0) continue;
+    const y = 0.7 + i * 4.6 + ((o.def.radius || 5.5) < 5 ? 2.2 : 0); // (and set lower: they sit low)
+    const pts = [];
+    for (let n = 0; n <= 8; n++) {
+      const q = (n / 8) * t;
+      const p = 1 - q;
+      pts.push([p * p * 11 + 2 * p * q * 0.5 + q * q * (-11 + i * 0.6), p * p * (y - 1) + 2 * p * q * (y + 3.2) + q * q * (y - 1.2)]);
+    }
+    finger(g, pts, 3.3, 0);
+    g.beginPath(); // (the knuckle)
+    g.arc(11, y - 1, 2.2, 0, TAU);
+    g.fill();
+  }
+  const up = clamp(shut * 1.3 - 0.3);
+  if (up > 0) finger(g, [[-3, 16], [-3 - 5.5 * up, 16 - 2.5 * up], [-8.5 * up - 3 * (1 - up), 16 - 3.6 * up]], 4, 0);
+  g.restore();
+}
+
 // lay the hand down with its palm at (x, y)
 function hand(g, x, y, size, turn, face, curl, part, more) {
   g.save();
@@ -681,7 +709,7 @@ function drawHand(g, h, front) {
     turn = face * lerp(-0.3, 0.45, down);
     curl = smooth(clamp((age - 0.3) / 0.3)); // (and a fist it stays)
   } else {
-    const rest = h.y + 7.5 * h.size - h.lift;
+    const rest = h.y + 3.6 * h.size - h.lift; // (high enough to have them in the palm, not on top of it)
     y = age < RISE ? lerp(floor + 12, rest, backOut(up)) : rest + gone * 14;
     if (fling && age >= SLAM) {
       // it whips forward and opens to let them fly
@@ -699,8 +727,9 @@ function drawHand(g, h, front) {
   const wy = y + Math.cos(turn) * 9 * big;
   const whole = (c, part, more, withArm) => {
     if (withArm) arm(c, footX, floor + 2, wx, wy, size, more);
-    hand(c, x, y, big, turn, face, curl, part, more);
+    hand(c, x, y, big, turn, face * slim, curl, part, more);
   };
+  const slim = h.held ? 1 - 0.42 * clamp((curl - 0.3) / 0.7) : 1; // (the palm draws in behind them, so the fingers stand out)
   const box = about(x, y, 34 * big, footX, floor);
   const colour = lit(x, big);
   const sandy = grit(false, x, y - age * 7); // (its grain creeping up through it)
@@ -715,7 +744,8 @@ function drawHand(g, h, front) {
   } else if (!front) {
     behind();
     oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour, sandy);
-  } else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour, sandy);
+  } else if (h.held) oneSand(g, box, fade, (c) => wrap(c, h.o, turn, face, clamp((curl - 0.3) / 0.7), 1 + 0.1 * pinch), colour, sandy);
+  else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour, sandy);
   if (front) spill(g, x, y + 4 * big, floor + 2, 22 * big, age, fade);
   if (!front || h.heavy) {
     cloud(g, footX, floor + 2, 22, 8, SAND.body, 0.95);
