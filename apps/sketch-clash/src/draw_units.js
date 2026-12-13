@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=482';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=482';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=482';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=482';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=482';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=482';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=482';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=482';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=482';
-import { kingPose, drawKingAura } from './king.js?v=482';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=482';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=482';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=482';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=482';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=482';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=482';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=482';
-import { drawMalfAir, limpPose } from './malf.js?v=482';
-import { drawShieldAir } from './shield.js?v=482';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=482';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=482';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=482';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=482';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=482';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=482';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=482';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=483';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=483';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=483';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=483';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=483';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=483';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=483';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=483';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=483';
+import { kingPose, drawKingAura } from './king.js?v=483';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=483';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=483';
+import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=483';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=483';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=483';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=483';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=483';
+import { drawMalfAir, limpPose } from './malf.js?v=483';
+import { drawShieldAir } from './shield.js?v=483';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=483';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=483';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=483';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=483';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=483';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=483';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=483';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2138,8 +2138,8 @@ function drawCavalry(ctx, dpr, sprites, u) {
   drawLayer(ctx, A.lance);
 }
 
-// Mr Moneyman: a cape behind him, his top hat (which he can raise), his cane, which taps along with
-// his steps, and his sack of money, which he swings as he flicks a coin
+// Mr Moneyman: a cape behind him, his top hat (which he can raise),
+// and his sack of money, which he swings as he flicks a coin
 const MONEY_CAPE = { cloth: '#7a1e36', lining: '#ffc93a', hem: '#ffd966', spot: null, stars: false };
 function drawMoneyman(ctx, dpr, sprites, u) {
   const A = sprites.moneyman;
@@ -2156,12 +2156,6 @@ function drawMoneyman(ctx, dpr, sprites, u) {
   drawLayer(ctx, A.hat);
   ctx.restore();
   if (dead || u.disarmed > 0) return;
-  const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) : 0;
-  ctx.save();
-  ctx.translate(-37 * K, (8 - Math.abs(step) * 2.2) * K);
-  ctx.rotate(-0.14 + step * 0.1);
-  drawLayer(ctx, A.cane);
-  ctx.restore();
   const toss = u.recoil || 0;
   ctx.translate((29 + toss * 3) * K, (13 - toss * 3) * K);
   ctx.rotate(-toss * 0.5);
@@ -3698,17 +3692,12 @@ const ICONS = {
     g.rotate(-0.8);
     drawLayer(g, S.katana);
   }],
-  // (a wider, taller picture than the rest, as King Dracula's is: his cane and his hat)
-  moneyman: [102, 53, 53, (g, S) => {
+  // (a wider, taller picture than the rest, as King Dracula's is: his girth and his hat)
+  moneyman: [102, 50, 53, (g, S) => {
     g.save();
     g.translate(1 * K, -18 * K);
     g.rotate(-0.05);
     drawLayer(g, S.hat);
-    g.restore();
-    g.save();
-    g.translate(-37 * K, 8 * K);
-    g.rotate(-0.14);
-    drawLayer(g, S.cane);
     g.restore();
     g.translate(29 * K, 13 * K);
     g.scale(0.82, 0.82);

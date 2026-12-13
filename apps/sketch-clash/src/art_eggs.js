@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=482';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=482';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=482';
-import { drawOrb } from './gravity.js?v=482';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=482';
+import { TAU, K } from './config.js?v=483';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=483';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=483';
+import { drawOrb } from './gravity.js?v=483';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=483';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2013,7 +2013,7 @@ export function drawVampHairWorn(g) {
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
 // Mr Moneyman: built the way King Dracula is, big and round. A gold egg with white whiskers, brows and mustache, one
 // monocle, a high collar, a navy coat with gold trim, a ruby pin and a watch chain. Behind him a wine
-// red cape; on him a tall top hat (its own layer, so that he can raise it); a sack of money in one fist and a cane in the other.
+// red cape; on him a tall top hat (its own layer, so that he can raise it); a sack of money in his fist.
 function puffs(g, spots, r, fill) {
   // a soft shape made of rounds, with one line round the lot of it
   g.strokeStyle = OUT;
@@ -2246,56 +2246,6 @@ function drawTallHat(g) {
   g.strokeStyle = '#c8901a';
   g.lineWidth = 1.1;
   g.stroke();
-}
-
-// The cane: a gold rod to lean on, with a great emerald held on top of it. Origin: his grip
-function drawMoneyCane(g) {
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  g.fillStyle = '#e0a82e';
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.roundRect(-1.6, -22, 3.2, 42, 1.4);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = '#ffe48a';
-  g.lineWidth = 0.9;
-  g.beginPath();
-  g.moveTo(-0.3, -19);
-  g.lineTo(-0.3, 16);
-  g.stroke();
-  g.fillStyle = '#ffc94a';
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.arc(0, -6, 2.8, 0, TAU);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(-5.4, -24.6);
-  g.quadraticCurveTo(0, -19, 5.4, -24.6);
-  g.lineTo(3, -19.4);
-  g.lineTo(-3, -19.4);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(0, -38);
-  g.lineTo(6.4, -31);
-  g.lineTo(0, -23);
-  g.lineTo(-6.4, -31);
-  g.closePath();
-  g.fillStyle = '#35c46a';
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#9af0b8';
-  g.beginPath();
-  g.moveTo(0, -35.6);
-  g.lineTo(-4, -31);
-  g.lineTo(0, -30);
-  g.closePath();
-  g.fill();
 }
 
 // Origin: where his fist has it, by the neck
@@ -2557,7 +2507,6 @@ export function buildEggArt() {
       torsoSide: [1, 0, -1].map((look) => makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, look))),
       hat: makeLayer(-27, -35, 27, 8, drawTallHat),
       sack: makeLayer(-16, -8, 16, 24, drawMoneySack),
-      cane: makeLayer(-9, -40, 9, 23, drawMoneyCane),
     },
     druid: {
       feet: feetSet('#2c170a'),

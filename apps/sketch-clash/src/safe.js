@@ -2,9 +2,9 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=482';
-import { WATER, WALL } from './terrain.js?v=482';
-import { drawLayer } from './sprites.js?v=482';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=483';
+import { WATER, WALL } from './terrain.js?v=483';
+import { drawLayer } from './sprites.js?v=483';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -55,7 +55,7 @@ function finish(world) {
   const m = world.money;
   world.money = null;
   if (m.friend) m.friend.shake = 0;
-  if (world.onSafeDone) world.onSafeDone();
+  if (world.onSafeDone) world.onSafeDone(m.fresh);
 }
 
 const wet = (world, s) => [-9, 0, 9].some((dx) => world.terrain.at(s.x + dx, s.by - 2) & WATER);
@@ -76,6 +76,13 @@ function appear(world) {
     return;
   }
   world.safeWait = 20; // (no room for it just now)
+}
+
+// the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
+export function summonSafe(world) {
+  if (world.safeOff || world.money) return false;
+  if (!world.safe) appear(world);
+  return !!world.safe;
 }
 
 // who has a go at it, with nobody else in sight
@@ -137,6 +144,7 @@ function open(world) {
   const s = world.safe;
   s.dead = true;
   world.safe = null;
+  const fresh = !secretFound('moneyman');
   unlockSecret('moneyman');
   if (world.onSafeOpen) world.onSafeOpen();
   if (world.sfx) world.sfx('smash', s.x);
@@ -146,7 +154,7 @@ function open(world) {
     const sp = rand(15, 115);
     world.coins.push({ x: s.x + rand(-6, 6), y: s.by + rand(-4, 4), z: rand(10, 22), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(90, 260), spin: Math.random() * 6, age: 0 });
   }
-  world.money = { phase: 'climb', t: 0, sx: s.x, sy: s.by, shell: 0, x: s.x, y: s.by - FEET, facing: 1, anim: 0, moving: false, friend: null };
+  world.money = { fresh, phase: 'climb', t: 0, sx: s.x, sy: s.by, shell: 0, x: s.x, y: s.by - FEET, facing: 1, anim: 0, moving: false, friend: null };
 }
 
 // someone to shake hands with: the nearest on his feet
