@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=489';
-import { WALL, WATER } from './terrain.js?v=489';
+import { TAU, K, FEET } from './config.js?v=490';
+import { WALL, WATER } from './terrain.js?v=490';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -281,48 +281,6 @@ export function stepMagicianFx(world, dt) {
 }
 
 // ---------------------------------------------------------------- drawing
-// What the player sees of him while nobody else can: a dotted line round him, his feet, his hat and his wand
-export function drawUnseen(ctx, dpr, u) {
-  ctx.setTransform(u.facing * dpr, 0, 0, dpr, u.x * dpr, u.y * dpr);
-  ctx.strokeStyle = 'rgba(28, 26, 34, 0.85)';
-  ctx.lineWidth = 2.4 * K;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.setLineDash([1.6, 1.4]);
-  ctx.lineDashOffset = -((performance.now() / 1000) * 7) % 3; // (the dots crawl round him)
-  const bob = u.moving ? -Math.abs(Math.sin((u.anim * Math.PI) / 2)) * 1.5 : 0;
-  const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) * 4 : 0;
-  for (const x of [-8, 9]) {
-    ctx.beginPath();
-    ctx.ellipse((x + (x < 0 ? step : -step)) * K, 25 * K, 7 * K, 4 * K, 0, 0, TAU);
-    ctx.stroke();
-  }
-  ctx.translate(0, bob);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 20.7 * K, 23 * K, 0, 0, TAU);
-  ctx.stroke();
-  // his hat
-  ctx.save();
-  ctx.translate(0, -19 * K);
-  ctx.rotate(-0.13);
-  ctx.beginPath();
-  ctx.moveTo(-19 * K, 0);
-  ctx.lineTo(-12 * K, 0);
-  ctx.lineTo(-13 * K, -20 * K);
-  ctx.lineTo(13 * K, -20 * K);
-  ctx.lineTo(12 * K, 0);
-  ctx.lineTo(19 * K, 0);
-  ctx.stroke();
-  ctx.restore();
-  // and his wand
-  ctx.beginPath();
-  ctx.moveTo(19 * K, 10 * K);
-  ctx.lineTo(31 * K, -23 * K);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.lineDashOffset = 0;
-}
-
 export function drawMagicianAir(ctx, world) {
   if (!world.mgSparks || !world.mgSparks.length) return;
   ctx.save();
