@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=505';
-import { WALL, WATER } from './terrain.js?v=505';
+import { TAU, K, FEET } from './config.js?v=506';
+import { WALL, WATER } from './terrain.js?v=506';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -12,13 +12,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const POP_TWIRL = 0.34;
 // how long the wand stays up, on him and on each new double, once the casting is done
 export const FLOURISH = 0.4;
-// how long the double takes to draw the planted wand out of the ground
-export const UNPLANT = 0.3;
+// how long he and the double take to come apart, as he vanishes
+export const SPLIT = 0.4;
 
 export function resetMagicianFx(world) {
   world.mgSparks = []; // little gold stars
   world.mgPops = []; // doubles on their way out
-  world.mgPlants = []; // the magic that springs up where he plants his wand
 }
 
 function smoke(world, x, y, n = 9, size = 1) {
@@ -116,8 +115,8 @@ function hide(world, u) {
   const k = double(world, u, u.x, u.y, m.time + 1.5);
   // whoever was after him is after the double now
   for (const o of world.units) if (o.side !== u.side && o.target === u) o.target = k;
-  k.flourish = u.flourish = u.unplant = 0;
-  k.unplant = UNPLANT;
+  k.flourish = u.flourish = 0;
+  k.split = SPLIT;
   u.decoy = k;
   u.unseen = m.time;
   u.buried = true; // (nothing can see him, aim at him or hurt him)
@@ -132,7 +131,10 @@ function hide(world, u) {
   u.fleeT = 0;
   u.fleeAng = null;
   u.hideCd = rand(m.cooldown[0], m.cooldown[1]);
-  smoke(world, u.x, u.y + 2, 12, 1.1); // and up goes the smoke
+  // the real one comes away on the side he means to run to
+  u.fleeAng = wayOut(world, u);
+  u.fleeT = u.fleeAng === null ? 0 : 0.35;
+  k.splitTo = u.fleeAng !== null && Math.cos(u.fleeAng) < 0 ? -1 : 1;
   if (world.sfx) world.sfx('pop', u.x);
 }
 
@@ -260,8 +262,11 @@ function act(world, u, dt) {
   u.cdT -= dt;
   u.castT = Math.max(0, u.castT - dt);
   u.flourish = Math.max(0, (u.flourish || 0) - dt);
-  u.unplant = Math.max(0, (u.unplant || 0) - dt);
-  if (u.unplant > 0) return; // (still drawing his wand out of the ground)
+  if (u.split > 0) {
+    u.split = Math.max(0, u.split - dt);
+    if (u.split === 0) smoke(world, u.x, u.y + 2, 7, 0.8); // (a puff as the double settles)
+    return;
+  }
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
   if (t) {
     const dx = t.x - u.x;
@@ -324,11 +329,6 @@ export function stepMagician(world, u, dt) {
   if (u.castFire && u.spell === 'vanish') {
     u.castT -= dt;
     u.pose = 1;
-    // the point strikes the ground
-    if (!u.planted && u.castT <= d.hide.wave * 0.32) {
-      u.planted = true;
-      world.mgPlants.push({ x: u.x, y: u.y, face: u.facing, age: 0, life: 0.65 });
-    }
     if (u.castT <= 0) hide(world, u);
     return;
   }
@@ -336,8 +336,8 @@ export function stepMagician(world, u, dt) {
     u.spell = 'vanish';
     u.castT = d.hide.wave;
     u.castFire = true;
-    u.castFlash = u.flourish = u.unplant = 0;
-    u.planted = false;
+    u.castFlash = u.flourish = 0;
+    u.warp = null;
     u.wardUntil = world.clock + d.hide.wave + 0.05; // (nothing can touch him as he does it)
     u.burn = u.poison = 0;
     u.kx = u.ky = 0;
@@ -357,8 +357,6 @@ export function stepDouble(world, u, dt) {
 }
 
 export function stepMagicianFx(world, dt) {
-  for (const e of world.mgPlants) e.age += dt;
-  if (world.mgPlants.some((e) => e.age >= e.life)) world.mgPlants = world.mgPlants.filter((e) => e.age < e.life);
   for (const p of world.mgPops) {
     p.age += dt;
     if (!p.poofed && p.age >= POP_TWIRL) {
@@ -392,49 +390,9 @@ function star(ctx, x, y, points, out, inner, turn) {
 }
 
 export function drawMagicianAir(ctx, world) {
-  if (!world.mgSparks || (!world.mgSparks.length && !world.mgPlants.length)) return;
+  if (!world.mgSparks || !world.mgSparks.length) return;
   ctx.save();
   ctx.lineJoin = 'round';
-  // where the wand went in: a shaft of light that covers the swap and thins to nothing, and motes going up out of it
-  for (const e of world.mgPlants) {
-    const ground = e.y + FEET + 1;
-    const t = (e.age - 0.05) / 0.28;
-    if (t > 0 && t < 1) {
-      const half = 11.5 * Math.sin(Math.PI * t) ** 0.6;
-      const high = 24 + 12 * t;
-      ctx.globalAlpha = 0.92;
-      ctx.beginPath();
-      ctx.moveTo(e.x - half, ground);
-      ctx.lineTo(e.x - half * 0.8, ground - high);
-      ctx.quadraticCurveTo(e.x, ground - high - half * 1.3, e.x + half * 0.8, ground - high);
-      ctx.lineTo(e.x + half, ground);
-      ctx.quadraticCurveTo(e.x, ground + half * 0.4, e.x - half, ground);
-      ctx.fillStyle = '#fff3bd';
-      ctx.fill();
-      ctx.strokeStyle = '#ffc23a';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    const q = (e.age - 0.14) / (e.life - 0.14);
-    if (q <= 0 || q >= 1) continue;
-    ctx.globalAlpha = 1 - q * q;
-    for (let i = 0; i < 6; i++) {
-      const x = e.x + ((i * 7) % 6 - 2.5) * 4.2;
-      const y = ground - 6 - (16 + (i % 3) * 8) * (1 - (1 - q) ** 2) - (i % 2) * 4;
-      const r = (2 - (i % 3) * 0.35) * (1 - q * 0.5);
-      ctx.beginPath();
-      ctx.moveTo(x, y - r * 1.5);
-      ctx.lineTo(x + r, y);
-      ctx.lineTo(x, y + r * 1.5);
-      ctx.lineTo(x - r, y);
-      ctx.closePath();
-      ctx.fillStyle = '#ffd447';
-      ctx.fill();
-      ctx.strokeStyle = '#a86b00';
-      ctx.lineWidth = 0.4;
-      ctx.stroke();
-    }
-  }
   for (const s of world.mgSparks) {
     ctx.globalAlpha = 1 - (s.age / s.life) ** 2;
     star(ctx, s.x, s.y, 4, s.r * 1.2, s.r * 0.38, s.turn);
@@ -442,36 +400,6 @@ export function drawMagicianAir(ctx, world) {
     ctx.fill();
     ctx.strokeStyle = '#a86b00';
     ctx.lineWidth = 0.45;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// under the units: a ring of magic turning round his feet, and another running out from the point of the wand
-export function drawMagicianGround(ctx, world) {
-  if (!world.mgPlants || !world.mgPlants.length) return;
-  ctx.save();
-  for (const e of world.mgPlants) {
-    const q = e.age / e.life;
-    const ground = e.y + FEET + 0.5;
-    const open = 1 - (1 - Math.min(1, e.age / 0.14)) ** 3;
-    ctx.globalAlpha = q < 0.55 ? 1 : (1 - q) / 0.45;
-    for (const [r, colour, wide, dash, turn] of [[17, '#e8930c', 1.6, [], 0], [13.5, '#ffc23a', 1.2, [5, 3.5], 26], [9.5, '#ffe45c', 1, [2, 3], -20]]) {
-      ctx.setLineDash(dash);
-      ctx.lineDashOffset = -e.age * turn;
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = wide;
-      ctx.beginPath();
-      ctx.ellipse(e.x, ground, r * open, r * open * 0.4, 0, 0, TAU);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    const out = 1 - (1 - q) ** 3;
-    ctx.globalAlpha = 1 - q;
-    ctx.strokeStyle = '#ffc23a';
-    ctx.lineWidth = 2.2 * (1 - q) + 0.4;
-    ctx.beginPath();
-    ctx.ellipse(e.x + e.face * 23 * K, ground, 3 + 27 * out, (3 + 27 * out) * 0.4, 0, 0, TAU);
     ctx.stroke();
   }
   ctx.restore();
