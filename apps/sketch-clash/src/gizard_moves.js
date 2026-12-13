@@ -5,10 +5,11 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=533';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=533';
-import { interrupt, tooHeavy } from './bubble.js?v=533';
-import { shape } from './gizard.js?v=533';
+import { TAU, FEET } from './config.js?v=534';
+import { WALL, WATER } from './terrain.js?v=534';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=534';
+import { interrupt, tooHeavy } from './bubble.js?v=534';
+import { shape } from './gizard.js?v=534';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -315,6 +316,7 @@ function stepHand(world, h, dt) {
 }
 
 export function stepMoves(world, dt) {
+  stepMelts(world, dt);
   if (world.gzHands.length) world.gzHands = world.gzHands.filter((h) => (h.kind === 'smack' ? stepSmack : h.kind === 'fling' ? stepFling : stepHand)(world, h, dt));
 
   for (const b of world.gzBits) {
@@ -572,6 +574,7 @@ function footOf(h) {
 
 // under the units: a small pool of the quicksand round the foot of each arm, gone when the arm is
 export function drawArmPools(g, world) {
+  drawMeltPools(g, world);
   if (!world.gzHands) return;
   for (const h of world.gzHands) {
     const [from, till] = h.kind === 'smack' ? [LIE, CRUMBLE] : h.kind === 'fling' ? [SLAM + 0.22, SLAM + 0.67] : [DOWN + 0.16, GONE];
@@ -750,4 +753,170 @@ export function drawMove(ctx, dpr, d) {
     shape(ctx, b.color, 0.56, () => ctx.roundRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.8, 1));
   }
   ctx.restore();
+}
+
+// ---------------------------------------------------------------- the sand melt
+// His way out: hurt, or with someone right on top of him, he slumps into a pool of quicksand and is gone, and forms up
+// again out of another beside an enemy. While he is sand nothing can see him, aim at him or hurt him
+const wet = (world, x, y) => !!(world.terrain.at(x, y + FEET) & (WALL | WATER));
+const meltable = (o, u) => o.side !== u.side && !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !(o.perch && o.perch.state !== 'walk');
+
+// whom to come up beside: the one he is fighting if they are some way off, else the nearest who is (so that he comes out
+// of a crowd round him), else simply the farthest there is
+function meltAt(world, u) {
+  const far = (o) => Math.hypot(o.x - u.x, o.y - u.y);
+  const t = u.target;
+  if (t && meltable(t, u) && far(t) > u.def.melt.away) return t;
+  let near = null;
+  let last = null;
+  for (const o of world.units) {
+    if (!meltable(o, u)) continue;
+    if (far(o) > u.def.melt.away && (!near || far(o) < far(near))) near = o;
+    if (!last || far(o) > far(last)) last = o;
+  }
+  return near || last;
+}
+
+// the ground next to them, on the side he comes from if it will have him
+function beside(world, u, t) {
+  const r = 30 + t.def.radius;
+  const from = Math.atan2(u.y - t.y, u.x - t.x);
+  for (let i = 0; i < 12; i++) {
+    const a = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (TAU / 12);
+    const x = t.x + Math.cos(a) * r;
+    const y = t.y + Math.sin(a) * r * 0.7;
+    if (x > 16 && x < world.w - 16 && y > 28 && y < world.h - 20 && !wet(world, x, y)) return { x, y };
+  }
+  return { x: u.x, y: u.y };
+}
+
+// is it time: if so he starts to go, and whatever he was about is dropped
+export function maybeMelt(world, u, dt) {
+  const m = u.def.melt;
+  if (u.meltCd === undefined) {
+    u.meltCd = m.first;
+    u.meltHp = u.hp;
+    u.sore = 0;
+  }
+  u.meltCd -= dt;
+  u.sore = u.sore * Math.max(0, 1 - dt * 0.6) + Math.max(0, u.meltHp - u.hp); // (what he has lost of late)
+  u.meltHp = u.hp;
+  if (u.meltCd > 0) return false;
+  let crowded = false;
+  world.eachEnemyNear(u.side, u.x, u.y, m.near, (o) => {
+    if (meltable(o, u) && Math.hypot(o.x - u.x, o.y - u.y) < m.near) crowded = true;
+  });
+  if (!crowded && u.sore < m.sore) return false;
+  const toward = meltAt(world, u);
+  if (!toward) return false;
+  u.melt = { age: 0, fromX: u.x, fromY: u.y, toward, moved: false };
+  u.buried = true;
+  u.castFire = false;
+  u.castT = u.castFlash = 0;
+  u.burn = u.poison = u.slow = 0;
+  u.hit = u.flash = 0;
+  u.kx = u.ky = 0;
+  u.moving = false;
+  u.target = null;
+  for (const o of world.units) if (o.target === u) o.target = null;
+  dust(world, u.x, u.y, 10, 18);
+  if (world.sfx) world.sfx('whoosh', u.x);
+  return true;
+}
+
+function stepMelts(world, dt) {
+  for (const u of world.units) {
+    if (!u.melt) continue;
+    const m = u.def.melt;
+    u.melt.age += dt;
+    u.kx = u.ky = 0;
+    if (!u.melt.moved && u.melt.age >= m.sink) {
+      const t = meltable(u.melt.toward, u) ? u.melt.toward : meltAt(world, u);
+      if (t) {
+        const at = beside(world, u, t);
+        u.x = at.x;
+        u.y = at.y;
+        u.facing = t.x >= u.x ? 1 : -1;
+      }
+      u.melt.moved = true;
+    }
+    if (u.melt.age >= m.sink + m.gap + m.rise) {
+      u.melt = null;
+      u.buried = false;
+      u.cdT = 0.2;
+      u.retargetT = 0;
+      u.meltCd = rand(m.cooldown[0], m.cooldown[1]);
+      u.meltHp = u.hp;
+      u.sore = 0;
+      dust(world, u.x, u.y, 12, 20);
+      if (world.sfx) world.sfx('slam', u.x);
+    }
+  }
+}
+
+// the pool he goes down into, and the one he comes up out of
+function drawMeltPools(g, world) {
+  for (const u of world.units) {
+    if (!u.melt) continue;
+    const m = u.def.melt;
+    const { age, fromX, fromY, moved } = u.melt;
+    const pool = (x, y, grown) => {
+      if (grown > 0.02) paintPit(g, x, y + FEET + 1, 30 * (0.55 + 0.45 * grown), 0, age, grown, 1);
+    };
+    pool(fromX, fromY, smooth(clamp(age / 0.2)) * (1 - clamp((age - m.sink) / m.gap)));
+    const end = m.sink + m.gap + m.rise;
+    if (moved) pool(u.x, u.y, smooth(clamp((age - m.sink) / 0.25)) * (1 - clamp((age - m.sink - m.gap - m.rise * 0.4) / (end - m.sink - m.gap - m.rise * 0.4))));
+  }
+}
+
+// him, part of the way to sand (or back): painted on a canvas of his own, turned to sand there, then slumped down
+let meltPad = null;
+export function drawMelt(g, dpr, sprites, u, drawUnit) {
+  const m = u.def.melt;
+  const age = u.melt.age;
+  if (age >= m.sink && age < m.sink + m.gap) return; // (all sand: there is only the pool)
+  const q = age < m.sink ? smooth(clamp(age / m.sink)) : 1 - smooth(clamp((age - m.sink - m.gap) / m.rise));
+  const floor = u.y + FEET;
+  const W = 150;
+  const H = 130;
+  const fx = 75;
+  const fy = 105;
+  if (!meltPad) meltPad = document.createElement('canvas');
+  if (meltPad.width !== Math.ceil(W * dpr) || meltPad.height !== Math.ceil(H * dpr)) {
+    meltPad.width = Math.ceil(W * dpr);
+    meltPad.height = Math.ceil(H * dpr);
+  }
+  const c = meltPad.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, meltPad.width, meltPad.height);
+  c.save();
+  drawUnit(c, dpr, sprites, { ...u, x: fx, y: fy - FEET, buried: false, melt: null, moving: false, tilt: 0, roll: 0 });
+  c.restore();
+  const sandy = clamp(q * 2.2);
+  if (sandy > 0) {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = sandy;
+    c.fillStyle = tone(SAND.body);
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = grit(false, 0, 0)(c);
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+  g.save();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.translate(u.x, floor);
+  g.scale(1 + 0.55 * q, 1 - 0.93 * q);
+  g.globalAlpha = 1 - clamp((q - 0.85) / 0.15);
+  g.drawImage(meltPad, -fx, -fy, W, H);
+  g.restore();
+  // the heap of him, and grains running off
+  g.save();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const gone = 1 - clamp((q - 0.9) / 0.1);
+  cloud(g, u.x, floor + 1, 9 + 11 * q, 3 + 3 * q, SAND.body, 0.95 * q * gone);
+  cloud(g, u.x, floor - 1, 6 + 8 * q, 2 + 2.5 * q, SAND.light, 0.9 * q * gone);
+  spill(g, u.x, floor - 24 * (1 - q), floor, 22, age, Math.sin(q * Math.PI));
+  g.restore();
 }

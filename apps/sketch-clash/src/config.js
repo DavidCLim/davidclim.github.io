@@ -976,6 +976,9 @@ export const GIZARD = {
   lamp: true, // (put down, he is in his lamp until something hits it)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 20, sight: 520, range: 340, holdDist: 225,
   cooldownMin: 1.2, cooldownMax: 1.5, castTime: 0.45, egg: true, size: 1.35, ring: 1.35,
+  // the sand melt: how soon he may first use it and how long between, what he must have lost of late or how close an
+  // enemy must be to set it off, how far off he looks to come up, and the seconds going down, unseen and forming up
+  melt: { first: 2, cooldown: [9, 11], sore: 150, near: 42, away: 90, sink: 0.55, gap: 0.4, rise: 0.6 },
   // his other powers (gizard_moves.js). The hand: how high it lifts someone and how far it throws them, what that does
   // (heavy: to one too big to lift, who gets it brought down on them), and who it knocks aside where it lands
   moves: {
