@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=487';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=487';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=487';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=487';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=487';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=487';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=487';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=487';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=487';
-import { kingPose, drawKingAura } from './king.js?v=487';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=487';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=487';
-import { drawMagicianAir, drawRabbit, HAT_AT } from './magician.js?v=487';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=487';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=487';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=487';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=487';
-import { drawMalfAir, limpPose } from './malf.js?v=487';
-import { drawShieldAir } from './shield.js?v=487';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=487';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=487';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=487';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=487';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=487';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=487';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=487';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=488';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=488';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=488';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=488';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=488';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=488';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=488';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=488';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=488';
+import { kingPose, drawKingAura } from './king.js?v=488';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=488';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=488';
+import { drawMagicianAir, drawUnseen } from './magician.js?v=488';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=488';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=488';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=488';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=488';
+import { drawMalfAir, limpPose } from './malf.js?v=488';
+import { drawShieldAir } from './shield.js?v=488';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=488';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=488';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=488';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=488';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=488';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=488';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=488';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2472,68 +2472,31 @@ function drawBubbleWitch(ctx, dpr, sprites, u) {
 
 const MAGICIAN_CAPE = { cloth: '#14293f', lining: '#e23d1c', hem: '#ff8a1c', spot: null, stars: false };
 
-// The Magician (and his doubles, who look just the same). For the hat trick he lifts off his hat, flips it over and
-// holds it out beside him, taps it with his wand, and each rabbit shows its ears over the brim before it springs out
-// (the hat bobbing as it goes); then the hat flips back onto his head. For the vanishing act he only whirls his cape out
-// and raises the wand
-const HAT_UP = 0.34; // seconds to get the hat off and over
-const HAT_BACK = 0.24; // and to put it back
-
+// The Magician and his doubles. For the trick he whirls his cape out and raises the wand; to strike he draws the wand
+// back over his head and brings it down in front of him. Unseen, he is only a dotted outline
 function drawMagician(ctx, dpr, sprites, u) {
   const A = sprites.magician;
   const dead = !!u.tilt;
+  if (u.unseen > 0 && !dead) {
+    drawUnseen(ctx, dpr, u);
+    return;
+  }
   const casting = !dead && u.castT > 0 && !!u.castFire;
   const trick = casting && u.spell === 'trick';
-  const rabbits = casting && u.spell === 'rabbits';
+  const swing = casting && u.spell === 'wand';
   const len = trick ? u.def.trick.castTime : u.def.castTime || 0.35;
   const p = casting ? clamp01(1 - u.castT / len) : 0;
-  const since = p * len;
   const flash = dead ? 0 : (u.castFlash || 0) / 0.24;
-  // (his cape's sway goes with the spot when he swaps places with a double)
   const clock = performance.now() / 1000 + (u.sway === undefined ? (u.id || 0) * 0.53 : u.sway);
   const moving = u.moving && !dead;
-  // how far the hat is from his head to his side, 0..1, eased
-  const raw = rabbits ? Math.min(clamp01(since / HAT_UP), clamp01((len - since) / HAT_BACK)) : 0;
-  const off = raw * raw * (3 - 2 * raw);
-  const look = off > 0.01 ? { ...A, torso: A.bare, torsoSide: [A.bare, A.bare, A.bare] } : A;
-  eggBase(ctx, dpr, sprites, look, u, () => {
+  eggBase(ctx, dpr, sprites, A, u, () => {
     const sweep = trick ? 0.3 + 0.9 * p : moving ? 0.75 + Math.sin(u.anim * Math.PI) * 0.12 : dead ? 0 : 0.12 + Math.sin(clock * 1.9) * 0.12;
     drawWizardCape(ctx, sweep, dead ? 0 : Math.sin(clock * (trick ? 15 : moving ? 11 : 2.7)), MAGICIAN_CAPE);
   });
-  if (off > 0.01) {
-    const outs = u.def.double ? [] : u.def.rabbits.out;
-    // it gives a bob as each one leaves it
-    let bob = 0;
-    for (const at of outs) if (since >= at && since < at + 0.13) bob = Math.sin(((since - at) / 0.13) * Math.PI);
-    const hx = HAT_AT.x * off;
-    const hy = -13.1 * K * (1 - off) + HAT_AT.y * off - Math.sin(off * Math.PI) * 6 + bob * 1.4;
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(off * Math.PI);
-    ctx.scale(1 + bob * 0.07, 1 - bob * 0.09);
-    ctx.translate(0, 13.1 * K);
-    drawLayer(ctx, A.hat);
-    ctx.restore();
-    // the next one's head and ears rising out of it
-    const next = outs.find((at) => at > since && at - since < 0.15);
-    if (next !== undefined && off > 0.97) {
-      const up = 1 - (next - since) / 0.15;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(hx - 14, hy - 30, 28, 30.4); // (only what is over the brim shows)
-      ctx.clip();
-      drawRabbit(ctx, hx - 4.9, hy + 17.2 - 8.6 * up, 1, 0, 0, 1.3);
-      ctx.restore();
-    }
-  }
-  // his wand: at his side; swung over to tap the hat and stir it while he works it
-  const lean = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : 0.35 + (u.spell === 'trick' ? flash * 0.9 : 0);
-  const reach = rabbits ? clamp01((since - 0.18) / 0.2) * clamp01((len - since) / HAT_BACK) : 0;
-  const tap = reach * (since < 0.5 ? Math.sin(clamp01((since - 0.34) / 0.16) * Math.PI) * 0.3 : Math.sin(since * 22) * 0.13);
-  // (once they start coming he holds it up out of their way)
-  const lifted = rabbits ? clamp01((since - 0.44) / 0.08) : 0;
-  ctx.translate(lerp(19 * K, 5.5 - 2.5 * lifted, reach), lerp(10 * K, -10 - 4.5 * lifted, reach));
-  ctx.rotate(lerp(lean, 2.28 + tap, reach));
+  const back = swing ? p * p * (3 - 2 * p) : 0;
+  const lean = trick ? 0.2 - 0.55 * Math.sin(p * Math.PI * 0.5) : swing ? 0.35 - 0.75 * back : 0.35 + flash * 1.35;
+  ctx.translate((19 - 1 * back + (swing ? 0 : flash * 6)) * K, (10 - 8 * back + (swing ? 0 : flash * 3)) * K);
+  ctx.rotate(lean);
   drawLayer(ctx, A.wand);
 }
 

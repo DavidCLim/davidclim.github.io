@@ -644,7 +644,7 @@ export const DECKHAND = {
 
 // Mr Moneyman: a secret (see SECRETS_TAB), let out of a safe (safe.js). He flicks gold coins, three at a time.
 export const MONEYMAN = {
-  kind: 'rifle', hp: 4500, radius: 7.6, sep: 11, size: 1.45, ring: 1.45, speed: 26, sight: 400, range: 270, holdDist: 170, kite: 70,
+  kind: 'rifle', hp: 4000, radius: 7.6, sep: 11, size: 1.45, ring: 1.45, speed: 26, sight: 400, range: 270, holdDist: 170, kite: 70,
   burst: 3, burstGap: 0.09, cooldownMin: 0.8, cooldownMax: 1.2, damage: 60, bulletSpeed: 430, spread: 0.07, coin: true,
   pivot: { x: 13 * K, y: 9 * K }, muzzleLen: 8 * K,
 };
@@ -715,33 +715,29 @@ export const BUBBLEWITCH = {
   // now and then a huge one, sent where `least` or more stand within `radius` of each other; it takes up to `most`
   big: { first: 4.5, cooldown: [9, 11], castTime: 1.15, speed: 100, radius: 30, least: 3, most: 5, hold: 1.9, damage: 80 },
 };
-// The Magician (magician.js): a showman in teal with a feather in his hat. He pulls rabbits out of the hat, which
-// stampede into the biggest crowd of enemies, and his vanishing act makes three of him to draw the enemy's fire, with
-// nothing to show which is real.
+// The Magician (magician.js): a showman in teal with a feather in his hat. In a puff of smoke there are three of him,
+// and they run in and beat the enemy with their wands (only his hurts). Hurt badly enough, he leaves a double standing
+// in his place and slips away unseen.
+// the wand. reach: how near he must get (on top of the other's own size); rush: how fast he runs in; windup: seconds to
+// draw it back; every: seconds between swings; knock: how hard it shoves
+const MAGIC_WAND = { reach: 13, rush: 108, windup: 0.26, every: 0.3, damage: 34, knock: 55 };
 export const MAGICIAN = {
-  kind: 'magician', hp: 140, ...BODY, speed: 36, sight: 400, range: 250, holdDist: 165,
-  cooldownMin: 3, cooldownMax: 3.8, castTime: 1.35, egg: true,
+  kind: 'magician', hp: 230, ...BODY, speed: 40, sight: 400, range: 330,
+  castTime: 0.26, egg: true,
   noMarks: true, // (no scratches show on him or his doubles: they would give him away)
-  // the hat trick. out: seconds into it that each rabbit comes out; leap: seconds from hat to ground; speed, hops
-  // (bounds a second), steer (radians a second); life: seconds before it goes; bumps: how many knocks it gives, each
-  // doing `damage`; wide: how near it must get; horde: how close together enemies count as one crowd
-  rabbits: { out: [0.5, 0.64, 0.78, 0.92, 1.06], leap: 0.38, speed: 122, hops: 3.2, steer: 6.5, life: 3.4, bumps: 3, damage: 10, knock: 110, wide: 4, horde: 46 },
-  // swapping places with a double. cooldown: seconds between swaps; idle: how long before he swaps just to confuse them;
-  // close: an enemy this near counts as being on top of him; better: how much safer a double must be to flee to it;
-  // range: how far off the double may be
-  swap: { cooldown: [1.4, 2.2], idle: [2.2, 3.4], close: 70, better: 10, range: 190 },
-  // the vanishing act. first / cooldown: seconds before his first and between them; close: he does it at once if
-  // anyone gets this near (and it is ready); hop: how far off he can get; retreat: how much of that way back the middle
-  // of the three is; spread: how far each stands from that middle; doubles: how many he makes; life: how long they last
-  trick: { first: 1.4, cooldown: [7.5, 9], castTime: 0.4, close: 55, hop: 85, retreat: 1, spread: 40, doubles: 2, life: 5.5 },
+  wand: MAGIC_WAND,
+  // the doubles. first / cooldown: seconds before the first lot and between; spread: how far apart they appear
+  trick: { first: 0, cooldown: [7, 8.5], castTime: 0.4, spread: 30, doubles: 2, life: 6 },
+  // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
+  hide: { after: 65, cooldown: [6.5, 8], time: 2.2, speed: 90 },
 };
-// one of his doubles: looks just like him, but harmless until it bursts (damage to those within radius)
+// one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {
-  kind: 'double', hp: 90, ...BODY, speed: 34, sight: 400, holdDist: 70, castTime: 1.35, egg: true, noDrop: true,
+  kind: 'double', hp: 100, ...BODY, speed: 40, sight: 400, castTime: 0.26, egg: true, noDrop: true,
   double: true, // not counted as a unit of anybody's army
   noMarks: true,
   faction: 'magician', // in free-for-all it is on the Magician's side
-  pop: { radius: 30, damage: 26 },
+  wand: MAGIC_WAND,
 };
 // The Genie (genie.js): put down, he is only his lamp until something damages it. Then he is out, and fights with sand:
 // tornadoes that fling people about, quicksand that holds them, and a ring of sand that guards him.
