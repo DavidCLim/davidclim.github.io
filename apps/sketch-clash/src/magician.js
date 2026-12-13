@@ -2,14 +2,16 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=490';
-import { WALL, WATER } from './terrain.js?v=490';
+import { TAU, K, FEET } from './config.js?v=491';
+import { WALL, WATER } from './terrain.js?v=491';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function resetMagicianFx(world) {
   world.mgSparks = []; // little gold stars
+  world.mgSlashes = []; // the sweep of each wand
+  world.mgBursts = []; // the flash where one lands
 }
 
 function smoke(world, x, y, n = 9, size = 1) {
@@ -104,6 +106,7 @@ function hide(world, u) {
   smoke(world, u.x, u.y, 14, 1.25);
   // whoever was after him is after the double now
   for (const o of world.units) if (o.side !== u.side && o.target === u) o.target = k;
+  u.decoy = k;
   u.unseen = m.time;
   u.buried = true; // (nothing can see him, aim at him or hurt him)
   u.castFire = false;
@@ -139,31 +142,41 @@ function wayOut(world, u) {
   return best;
 }
 
-function flee(world, u, dt) {
-  u.unseen -= dt;
-  u.fleeT -= dt;
-  if (u.fleeT <= 0) {
-    u.fleeT = 0.35;
-    u.fleeAng = wayOut(world, u);
-  }
-  if (u.fleeAng !== null) {
-    const v = u.def.hide.speed * u.speedMul * dt;
-    const x = clamp(u.x + Math.cos(u.fleeAng) * v, 8, world.w - 8);
-    const y = clamp(u.y + Math.sin(u.fleeAng) * v, 14, world.h - 14);
-    if (blocked(world, x, y)) u.fleeT = 0;
-    else {
-      u.x = x;
-      u.y = y;
-      u.moving = true;
-      if (Math.abs(Math.cos(u.fleeAng)) > 0.25) u.facing = Math.cos(u.fleeAng) > 0 ? 1 : -1;
-      u.anim += dt * 10;
+// one step along `ang` at his running pace, if the ground there will have him
+function step(world, u, ang, dt) {
+  const v = u.def.hide.speed * u.speedMul * dt;
+  const x = clamp(u.x + Math.cos(ang) * v, 8, world.w - 8);
+  const y = clamp(u.y + Math.sin(ang) * v, 14, world.h - 14);
+  if (blocked(world, x, y)) return false;
+  u.x = x;
+  u.y = y;
+  u.moving = true;
+  if (Math.abs(Math.cos(ang)) > 0.25) u.facing = Math.cos(ang) > 0 ? 1 : -1;
+  u.anim += dt * 10;
+  return true;
+}
+
+// the clone he left in his place, or failing that the nearest of his others
+function homeFor(world, u) {
+  if (u.decoy && !u.decoy.dead) return u.decoy;
+  let best = null;
+  let bd = Infinity;
+  for (const o of world.units) {
+    if (!o.def.double || o.owner !== u || o.dead) continue;
+    const d = Math.hypot(o.x - u.x, o.y - u.y);
+    if (d < bd) {
+      bd = d;
+      best = o;
     }
   }
-  u.pose = 1;
-  if (u.unseen > 0) return;
-  // and there he is again
+  return best;
+}
+
+// there he is again
+function show(world, u) {
   u.unseen = 0;
   u.buried = false;
+  u.decoy = null;
   u.lastHp = u.hp;
   u.taken = 0;
   u.retargetT = 0;
@@ -171,7 +184,60 @@ function flee(world, u, dt) {
   smoke(world, u.x, u.y, 7, 0.8);
 }
 
+function flee(world, u, dt) {
+  u.pose = 1;
+  const home = homeFor(world, u);
+  const clear = u.def.hide.clear;
+  const won = safety(world, u.side, u.x, u.y) > clear && (!home || safety(world, u.side, home.x, home.y) > clear);
+  if (won) {
+    // nobody left to hide from: back he runs to his clone, and the two are one again
+    if (!home) {
+      show(world, u);
+      return;
+    }
+    home.waiting = true;
+    home.left = Math.max(home.left, 3);
+    const dx = home.x - u.x;
+    const dy = home.y - u.y;
+    if (Math.hypot(dx, dy) > 7) {
+      const to = Math.atan2(dy, dx);
+      [0, 0.7, -0.7, 1.4, -1.4].some((bend) => step(world, u, to + bend, dt));
+      return;
+    }
+    u.x = home.x;
+    u.y = home.y;
+    popDouble(world, home);
+    stars(world, u.x, u.y - 6, 10, 70);
+    show(world, u);
+    return;
+  }
+  if (home) home.waiting = false;
+  u.unseen -= dt;
+  u.fleeT -= dt;
+  if (u.fleeT <= 0) {
+    u.fleeT = 0.35;
+    u.fleeAng = wayOut(world, u);
+  }
+  if (u.fleeAng !== null && !step(world, u, u.fleeAng, dt)) u.fleeT = 0;
+  if (u.unseen <= 0) show(world, u);
+}
+
 // ---------------------------------------------------------------- the man himself
+// what a swing looks like, the same for him and for his doubles (so the blows give nothing away)
+function swish(world, u, t) {
+  u.swings = (u.swings || 0) + 1;
+  world.mgSlashes.push({ who: u, face: u.facing, up: u.swings % 2 === 0, age: 0, life: 0.26 });
+  if (!t || t.dead || t.buried) return;
+  const dx = t.x - u.x;
+  const dy = t.y - u.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  if (dist > u.def.wand.reach + t.def.radius + 14) return;
+  const x = t.x - (dx / dist) * t.def.radius * 0.6;
+  const y = t.y - 4;
+  world.mgBursts.push({ x, y, turn: rand(0, TAU), age: 0, life: 0.2 });
+  stars(world, x, y, 9, 75);
+}
+
 // the wand comes down on whoever is in front of him
 function strike(world, u, t) {
   const m = u.def.wand;
@@ -180,7 +246,6 @@ function strike(world, u, t) {
   const dy = t.y - u.y;
   const dist = Math.hypot(dx, dy) || 1;
   if (dist > m.reach + t.def.radius + 14) return;
-  stars(world, t.x - (dx / dist) * t.def.radius * 0.6, t.y - 4, 6, 55);
   if (!t.def.noKnock && !t.isSafe) {
     t.kx += (dx / dist) * m.knock;
     t.ky += (dy / dist) * m.knock * 0.7;
@@ -234,10 +299,11 @@ function act(world, u, dt) {
     } else {
       u.castFlash = 0.24;
       u.cdT = d.wand.every;
+      swish(world, u, t);
       if (!d.double) strike(world, u, t);
     }
   }
-  if (!t && !u.castFire) world.marchStep(u, dt, d.speed * u.speedMul * 0.85);
+  if (!t && !u.castFire && !u.waiting) world.marchStep(u, dt, d.speed * u.speedMul * 0.85); // (one waited for stays put)
   if (u.moving) u.anim += dt * 10;
   u.pose = u.target || u.moving || u.castFire ? Math.min(1, u.pose + dt * 6) : Math.max(0, u.pose - dt * 5);
 }
@@ -278,23 +344,83 @@ export function stepMagicianFx(world, dt) {
     s.turn += dt * 6;
   }
   if (world.mgSparks.some((s) => s.age >= s.life)) world.mgSparks = world.mgSparks.filter((s) => s.age < s.life);
+  for (const list of [world.mgSlashes, world.mgBursts]) for (const e of list) e.age += dt;
+  if (world.mgSlashes.some((e) => e.age >= e.life)) world.mgSlashes = world.mgSlashes.filter((e) => e.age < e.life);
+  if (world.mgBursts.some((e) => e.age >= e.life)) world.mgBursts = world.mgBursts.filter((e) => e.age < e.life);
 }
 
 // ---------------------------------------------------------------- drawing
-export function drawMagicianAir(ctx, world) {
-  if (!world.mgSparks || !world.mgSparks.length) return;
-  ctx.save();
-  ctx.lineJoin = 'round';
-  for (const s of world.mgSparks) {
-    ctx.globalAlpha = 1 - (s.age / s.life) ** 2;
+// the sweep of a wand: a flaming crescent in front of him, thick at its leading edge, its tail catching up as it goes
+function drawSlash(ctx, s) {
+  const o = s.who;
+  const q = s.age / s.life;
+  const from = s.up ? 1.3 : -2.2;
+  const to = s.up ? -2 : 1.3;
+  const tip = from + (to - from) * Math.min(1, q / 0.45);
+  const tail = from + (to - from) * Math.max(0, (q - 0.3) / 0.7);
+  const crescent = (radius, thick, fill, line) => {
     ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = s.turn + (i / 8) * TAU;
-      const r = s.r * (i % 2 ? 0.38 : 1.2);
-      if (i) ctx.lineTo(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r);
-      else ctx.moveTo(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r);
+    for (let i = 0; i <= 12; i++) {
+      const a = tail + ((tip - tail) * i) / 12;
+      if (i) ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      else ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    }
+    for (let i = 12; i >= 0; i--) {
+      const a = tail + ((tip - tail) * i) / 12;
+      const r = radius - (thick * i) / 12;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (!line) return;
+    ctx.strokeStyle = '#8a3a0a';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.translate(o.x, o.y - 1);
+  ctx.scale(s.face, 1);
+  ctx.globalAlpha = q > 0.55 ? Math.max(0, 1 - (q - 0.55) / 0.45) : 1;
+  crescent(17, 8, '#ff8a2a', true);
+  crescent(16, 5, '#ffd447');
+  crescent(15.2, 2.4, '#fff6c4');
+  ctx.restore();
+}
+
+function star(ctx, x, y, points, out, inner, turn) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = turn + (i / (points * 2)) * TAU;
+    const r = i % 2 ? inner : out;
+    if (i) ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    else ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+
+export function drawMagicianAir(ctx, world) {
+  if (!world.mgSparks || (!world.mgSparks.length && !world.mgSlashes.length && !world.mgBursts.length)) return;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (const s of world.mgSlashes) drawSlash(ctx, s);
+  // where a blow lands: a spiky flash that swells and is gone
+  for (const b of world.mgBursts) {
+    const q = b.age / b.life;
+    ctx.globalAlpha = 1 - q * q;
+    star(ctx, b.x, b.y, 8, 5 + 7 * q, 2.4 + 2 * q, b.turn);
+    ctx.fillStyle = '#ffd447';
+    ctx.fill();
+    ctx.strokeStyle = '#8a3a0a';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    star(ctx, b.x, b.y, 8, 3 + 3.5 * q, 1.4 + q, b.turn);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  for (const s of world.mgSparks) {
+    ctx.globalAlpha = 1 - (s.age / s.life) ** 2;
+    star(ctx, s.x, s.y, 4, s.r * 1.2, s.r * 0.38, s.turn);
     ctx.fillStyle = '#ffd447';
     ctx.fill();
     ctx.strokeStyle = '#a86b00';

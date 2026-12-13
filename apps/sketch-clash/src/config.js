@@ -733,7 +733,8 @@ export const MAGICIAN = {
   // the doubles. first / cooldown: seconds before the first lot and between; spread: how far apart they appear
   trick: { first: 0, cooldown: [7, 8.5], castTime: 0.4, spread: 30, doubles: 2, life: 6 },
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
-  hide: { after: 65, cooldown: [7, 8.5], time: 3.4, speed: 105 },
+  // (clear: with no enemy this near, the fight is won and he runs back to his clone)
+  hide: { after: 80, cooldown: [7, 8.5], time: 3.4, speed: 105, clear: 240 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {
