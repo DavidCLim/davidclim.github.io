@@ -2,9 +2,9 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=491';
-import { WATER, WALL } from './terrain.js?v=491';
-import { drawLayer } from './sprites.js?v=491';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON } from './config.js?v=492';
+import { WATER, WALL } from './terrain.js?v=492';
+import { drawLayer } from './sprites.js?v=492';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -80,7 +80,7 @@ function appear(world) {
 
 // the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
 export function summonSafe(world) {
-  if (world.safeOff || world.money) return false;
+  if (!MONEY_ON || world.safeOff || world.money) return false;
   if (!world.safe) appear(world);
   return !!world.safe;
 }
@@ -275,7 +275,7 @@ export function stepSafe(world, dt) {
 
   const s = world.safe;
   if (!s) {
-    if (world.safeOff || world.money || secretFound('moneyman')) return;
+    if (!MONEY_ON || world.safeOff || world.money || secretFound('moneyman')) return;
     world.safeWait -= dt;
     if (world.safeWait <= 0) appear(world);
     return;

@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=491';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=491';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=491';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=491';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=491';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=491';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=491';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=491';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=491';
-import { kingPose, drawKingAura } from './king.js?v=491';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=491';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=491';
-import { drawMagicianAir } from './magician.js?v=491';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=491';
-import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=491';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=491';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=491';
-import { drawMalfAir, limpPose } from './malf.js?v=491';
-import { drawShieldAir } from './shield.js?v=491';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=491';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=491';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=491';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=491';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=491';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=491';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=491';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=492';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=492';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=492';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=492';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=492';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=492';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=492';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=492';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=492';
+import { kingPose, drawKingAura } from './king.js?v=492';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=492';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=492';
+import { drawMagicianAir, POP_TWIRL } from './magician.js?v=492';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=492';
+import { drawSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=492';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=492';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=492';
+import { drawMalfAir, limpPose } from './malf.js?v=492';
+import { drawShieldAir } from './shield.js?v=492';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=492';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=492';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=492';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=492';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=492';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=492';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=492';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2591,6 +2591,93 @@ function drawUnseenMagician(ctx, dpr, sprites, u) {
   ctx.restore();
 }
 
+// A double going: it spins like a tossed coin, thinner and thinner, up and into nothing, with two ribbons of magic winding
+// round it; then a hand of playing cards bursts out of the spot and flutters to the ground
+function drawRibbon(ctx, p, q, phase, colour) {
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const h = (i / 24) * Math.min(1, q * 1.5);
+    const x = p.x + Math.sin(h * Math.PI * 3.4 + phase + q * 7) * 13 * (1 - 0.55 * h);
+    const y = p.y + 8 - 34 * h;
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  }
+  ctx.strokeStyle = '#2a1840';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+}
+
+function drawCard(ctx, x, y, turn, flip, i) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(flip, 1);
+  ctx.beginPath();
+  ctx.rect(-3.5, -5, 7, 10);
+  ctx.fillStyle = flip > 0 ? '#ffffff' : '#7b4bc4';
+  ctx.fill();
+  ctx.strokeStyle = '#2a1840';
+  ctx.lineWidth = 1.5 * K;
+  ctx.stroke();
+  if (flip > 0) {
+    ctx.beginPath();
+    ctx.moveTo(0, -2.8);
+    ctx.lineTo(2.1, 0);
+    ctx.lineTo(0, 2.8);
+    ctx.lineTo(-2.1, 0);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 ? '#1f1c24' : '#d8323c';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMagicianPops(ctx, dpr, sprites, world) {
+  if (!world.mgPops || !world.mgPops.length) return;
+  for (const p of world.mgPops) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (p.age < POP_TWIRL) {
+      const q = p.age / POP_TWIRL;
+      if (!p.still) {
+        // his picture, taken once, as he was
+        const k = p.who;
+        p.still = { ...k, x: p.x, y: p.y, dead: false, buried: false, unseen: 0, moving: false, castT: 0, castFlash: 0, hit: 0, flash: 0, tilt: 0 };
+        const pad = magicianPad(p.still);
+        pad.ox = Math.round((p.x - GHOST.half) * GHOST.scale);
+        pad.oy = Math.round((p.y - GHOST.up) * GHOST.scale);
+        drawMagicianSeen(pad.g, GHOST.scale, sprites, p.still);
+      }
+      const pad = magicianPad(p.still);
+      const s = GHOST.scale;
+      ctx.save();
+      ctx.translate(p.x, p.y - 6 - 16 * q * q);
+      ctx.scale(Math.cos(q * q * Math.PI * 5) * (1 - q * q), (1 + 0.35 * q) * (1 - q * q * q));
+      ctx.drawImage(pad.canvas, pad.ox / s - p.x, pad.oy / s - (p.y - 6), pad.canvas.width / s, pad.canvas.height / s);
+      ctx.restore();
+      drawRibbon(ctx, p, q, p.turn, '#b77cf0');
+      drawRibbon(ctx, p, q, p.turn + Math.PI, '#ffd447');
+    } else {
+      const t = p.age - POP_TWIRL;
+      const q = t / (p.life - POP_TWIRL);
+      const out = 1 - (1 - q) * (1 - q);
+      ctx.globalAlpha = q > 0.65 ? (1 - q) / 0.35 : 1;
+      for (let i = 0; i < 6; i++) {
+        const a = p.turn + (i / 6) * TAU;
+        const x = p.x + Math.cos(a) * 24 * out;
+        const y = p.y - 9 + Math.sin(a) * 11 * out - Math.sin(q * Math.PI) * 9 + 17 * q * q;
+        drawCard(ctx, x, y, a + t * (i % 2 ? 7 : -7), Math.cos(t * 13 + i * 1.3), i);
+      }
+    }
+    ctx.restore();
+  }
+}
+
 // The Magician and his doubles. For the trick he whirls his cape out and raises the wand; to strike he draws the wand
 // back over his head and brings it down in front of him
 function drawMagician(ctx, dpr, sprites, u) {
@@ -2621,23 +2708,6 @@ function drawMagicianSeen(ctx, dpr, sprites, u) {
   ctx.translate((19 - 1 * back + (swing ? 0 : flash * 6)) * K, (10 - 8 * back + (swing ? 0 : flash * 3)) * K);
   ctx.rotate(lean);
   drawLayer(ctx, A.wand);
-  if (swing) {
-    // a spark gathering at its tip
-    const r = (1.2 + 3 * p) * 1.1;
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = p * 3 + (i / 8) * TAU;
-      const at = i % 2 ? r * 0.34 : r;
-      if (i) ctx.lineTo(Math.cos(a) * at, -31 * K + Math.sin(a) * at);
-      else ctx.moveTo(Math.cos(a) * at, -31 * K + Math.sin(a) * at);
-    }
-    ctx.closePath();
-    ctx.fillStyle = '#fff2a8';
-    ctx.fill();
-    ctx.strokeStyle = '#d9780f';
-    ctx.lineWidth = 0.5;
-    ctx.stroke();
-  }
   u.y = ground;
 }
 
@@ -3428,6 +3498,7 @@ export function drawFx(ctx, dpr, sprites, world) {
   // small pale-yellow dots, swell into orange smudges, and end up charred brown
   drawFlames(ctx, world, false);
   drawRockets(ctx, world);
+  drawMagicianPops(ctx, dpr, sprites, world);
 
   // bombs in the air: a round black bomb with a glint and a yellow fuse spark, looking bigger at the top of its arc,
   // with a small grey shadow sliding along the ground below

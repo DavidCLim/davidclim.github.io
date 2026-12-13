@@ -1020,11 +1020,10 @@ export const TABS = [
   { id: 'army', label: 'Army', items: ['soldier', 'flamethrower', 'sniper', 'grenadier', 'archer', 'cowboy', 'ninja'] },
   { id: 'robots', label: 'Robots', items: ['trooper', 'shieldtrooper', 'volttrooper', 'jettrooper', 'malftrooper', 'gatlingtrooper', 'mechazord'] }, // the Juggernaut's, Drill Trooper's and Magnet Trooper's code is kept, but they aren't in the palette (add 'drilltrooper' or 'magnettrooper' here to bring one back)
   { id: 'magic', label: 'Magic', items: ['mage', 'gibbondore', 'bubblewitch', 'magician', 'genie', 'vampire', 'druid'] }, // The Gandalligator's, Gravity Wizard's and Bard's code is kept, but they aren't in the palette: add 'gandalligator', 'gravity' or 'bard' here to bring one back
-  { id: 'beasts', label: 'Beasts', items: [], locked: true }, // greyed out while empty. The Chimera's code is kept: to bring him back, make this items: ['chimera'] without `locked`
   { id: 'terrain', label: 'Terrain', items: ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 'tower'] },
 ];
-// The secrets: each is won, or given by a code or a link, and kept by this browser. While none has been found the Beasts tab
-// (empty, and greyed out) is there; when one is, it gives way to this one, with whoever has been found in it.
+// The secrets: each is won, or given by a code or a link, and kept by this browser. While none has been found there is no tab
+// for them; when one is, this one appears between Magic and Terrain, with whoever has been found in it.
 // King Dracula: win a team battle against a MechaZaur with a Vampire still standing (having started with three).
 // Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
 // still standing.
@@ -1042,10 +1041,12 @@ const SECRET = {
 // Captain Saltbeard is switched off (his code, art and attacks are all kept, in saltbeard.js and art_salt.js): set this to
 // true to bring him back as a secret.
 export const SALT_ON = false;
-const SECRET_IDS = Object.keys(SECRET).filter((id) => id !== 'saltbeard' || SALT_ON);
+// Mr Moneyman and his safe are switched off the same way (kept in money.js, safe.js and the art): true brings them back
+export const MONEY_ON = false;
+const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON));
 function showSecrets() {
   SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);
-  if (SECRETS_TAB.items.length) TABS[3] = SECRETS_TAB;
+  if (SECRETS_TAB.items.length && !TABS.includes(SECRETS_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, SECRETS_TAB);
 }
 function keepSecret(id) {
   const key = SECRET[id].key;
@@ -1131,4 +1132,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', 'moneyman', ...TABS[3].items.filter((id) => !['kingdracula', 'saltbeard', 'moneyman'].includes(id)), 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'kingdracula', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];

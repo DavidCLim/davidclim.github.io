@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=491';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON } from './config.js?v=491';
-import { buildCreatureArt } from './creatures.js?v=491';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=491';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=491';
-import { drawWellUnit } from './gravity.js?v=491';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=491';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=491';
-import { WaterLayer } from './water.js?v=491';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=491';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=491';
-import { Sfx } from './sfx.js?v=491';
-import { World } from './world.js?v=491';
-import { TREE_BURN } from './fire.js?v=491';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=491';
-import { buildUnitArt, drawDrop } from './art_units.js?v=491';
-import { drawGibbonHatWorn } from './gibbon.js?v=491';
-import { drawGatorHatWorn } from './gator.js?v=491';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=491';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=491';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=491';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=491';
+import { BESTIARY } from './bestiary.js?v=492';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=492';
+import { buildCreatureArt } from './creatures.js?v=492';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=492';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=492';
+import { drawWellUnit } from './gravity.js?v=492';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=492';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=492';
+import { WaterLayer } from './water.js?v=492';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=492';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=492';
+import { Sfx } from './sfx.js?v=492';
+import { World } from './world.js?v=492';
+import { TREE_BURN } from './fire.js?v=492';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=492';
+import { buildUnitArt, drawDrop } from './art_units.js?v=492';
+import { drawGibbonHatWorn } from './gibbon.js?v=492';
+import { drawGatorHatWorn } from './gator.js?v=492';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=492';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=492';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=492';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=492';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1176,7 +1176,7 @@ function submitCode() {
   const code = codeInput.value.trim().toLowerCase();
   if (!code) return;
   // "safe" brings the safe (safe.js)
-  if (code === 'safe') {
+  if (code === 'safe' && MONEY_ON) {
     if (summonSafe(world)) codePanel.hidden = true;
     else {
       codeStatus.style.color = '';
@@ -1310,7 +1310,7 @@ const SECRET_CARDS_ALL = [
   // (Mr Moneyman is not listed at all until his safe has been opened: meeting it is the only clue)
   { id: 'moneyman', hidden: 'money', name: 'Mr Moneyman', unlisted: true, found: () => secretFound('moneyman') },
 ];
-const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => c.id !== 'saltbeard' || SALT_ON);
+const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => (c.id !== 'saltbeard' || SALT_ON) && (c.id !== 'moneyman' || MONEY_ON));
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 // how the list can be put in order: by type (the groups the toolbar has), A to Z, or by a number (a second tap on the same one turns it round)
@@ -1910,15 +1910,17 @@ function checkSalt(winner) {
   }
   if (wet >= 3) openSecret('saltbeard');
 }
-// he is let in: the Secrets tab replaces Beasts, and a note says so
+// he is let in: the Secrets tab appears, and a note says so
 function openSecret(id) {
   keepNewSecret(id);
   announceSecret(id);
 }
 function keepNewSecret(id) {
+  const open = TABS[tabIndex]; // (the new tab may push this one along)
   unlockSecret(id);
+  tabIndex = TABS.indexOf(open);
   buildTabs();
-  if (tabIndex === 3) buildUnits();
+  if (open.id === 'secrets') buildUnits();
   beastPics = null; // (so the Bestiary draws him in colour next time)
 }
 function announceSecret(id) {
