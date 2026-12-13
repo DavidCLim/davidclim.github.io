@@ -1051,6 +1051,8 @@ const SECRET = {
 export const SALT_ON = false;
 // Mr Moneyman and his safe are switched off the same way (kept in money.js, safe.js and the art): true brings them back
 export const MONEY_ON = false;
+// the safe itself, which a Wizard unlocks with a key from a wizard tower (safe.js, keysafe.js)
+export const SAFE_ON = true;
 const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON));
 function showSecrets() {
   SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);

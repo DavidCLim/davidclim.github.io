@@ -1,27 +1,28 @@
-import { BESTIARY } from './bestiary.js?v=512';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=512';
-import { buildCreatureArt } from './creatures.js?v=512';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=512';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=512';
-import { drawWellUnit } from './gravity.js?v=512';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=512';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=512';
-import { WaterLayer } from './water.js?v=512';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=512';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=512';
-import { makeHistory, forgetHistory } from './history.js?v=512';
-import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=512';
-import { Sfx } from './sfx.js?v=512';
-import { World } from './world.js?v=512';
-import { TREE_BURN } from './fire.js?v=512';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=512';
-import { buildUnitArt, drawDrop } from './art_units.js?v=512';
-import { drawGibbonHatWorn } from './gibbon.js?v=512';
-import { drawGatorHatWorn } from './gator.js?v=512';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=512';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=512';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=512';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=512';
+import { BESTIARY } from './bestiary.js?v=513';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=513';
+import { buildCreatureArt } from './creatures.js?v=513';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=513';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=513';
+import { drawWellUnit } from './gravity.js?v=513';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=513';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=513';
+import { WaterLayer } from './water.js?v=513';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=513';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=513';
+import { makeHistory, forgetHistory } from './history.js?v=513';
+import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=513';
+import { Sfx } from './sfx.js?v=513';
+import { World } from './world.js?v=513';
+import { TREE_BURN } from './fire.js?v=513';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=513';
+import { buildUnitArt, drawDrop } from './art_units.js?v=513';
+import { drawGibbonHatWorn } from './gibbon.js?v=513';
+import { drawGatorHatWorn } from './gator.js?v=513';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=513';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=513';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=513';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=513';
+import { safeUnder } from './keysafe.js?v=513';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -506,6 +507,11 @@ function paintSegment(x0, y0, x1, y1) {
 
 stageCanvas.addEventListener('pointerdown', (e) => {
   setPointer(e);
+  // (pressing the shut safe gets its hint, and puts nothing down)
+  if (!erasing && safeUnder(world, ptr.x, ptr.y)) {
+    $('safe-panel').hidden = false;
+    return;
+  }
   ptr.inside = true;
   ptr.down = true;
   mpPress(true);
@@ -1154,7 +1160,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=512`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=513`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1349,6 +1355,18 @@ $('settings').addEventListener('click', () => {
     mapPanel.hidden = true;
   }
 });
+
+// the safe's hint
+const safePanel = $('safe-panel');
+$('safe-close').addEventListener('click', () => {
+  safePanel.hidden = true;
+});
+safePanel.addEventListener('pointerdown', (e) => {
+  if (e.target === safePanel) safePanel.hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') safePanel.hidden = true;
+});
 // Enter code: a box for secret codes (so far one: the one that lets King Dracula in)
 const codePanel = $('code-panel');
 const codeInput = $('code-input');
@@ -1366,7 +1384,7 @@ function submitCode() {
   const code = codeInput.value.trim().toLowerCase();
   if (!code) return;
   // "safe" brings the safe (safe.js)
-  if (code === 'safe' && MONEY_ON) {
+  if (code === 'safe' && SAFE_ON) {
     if (summonSafe(world)) codePanel.hidden = true;
     else {
       codeStatus.style.color = '';

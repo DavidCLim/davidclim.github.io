@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=512">
+    <link rel="stylesheet" href="styles.css?v=513">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -122,6 +122,17 @@
       </div>
     </div>
 
+    <div class="settings" id="safe-panel" hidden>
+      <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="safe-hint-title">
+        <div class="mp-head">
+          <h2 class="mp-title" id="safe-hint-title">Hint</h2>
+          <button type="button" class="mp-round" id="safe-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <p class="mp-lead">Only one wizard holds the key to the safe.</p>
+        <p class="mp-lead">Those who stand above the rest find what others miss.</p>
+      </div>
+    </div>
+
     <div class="settings" id="code-panel" hidden>
       <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="code-title">
         <div class="mp-head">
@@ -157,6 +168,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=512"></script>
+    <script type="module" src="src/main.js?v=513"></script>
   </body>
 </html>

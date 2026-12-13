@@ -2,9 +2,10 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON } from './config.js?v=512';
-import { WATER, WALL } from './terrain.js?v=512';
-import { drawLayer } from './sprites.js?v=512';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=513';
+import { WATER, WALL } from './terrain.js?v=513';
+import { drawLayer } from './sprites.js?v=513';
+import { stepKey, dropKey, drawKeyAndLamp } from './keysafe.js?v=513';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -34,6 +35,7 @@ export function initSafe(world) {
 function vanish(world, puff) {
   const s = world.safe;
   if (!s) return;
+  dropKey(world);
   s.dead = true;
   world.safe = null;
   world.safeWait = rand(...GAP);
@@ -68,7 +70,7 @@ function appear(world) {
     const taken = [-16, 0, 16].some((dx) => [-24, -8, 4].some((dy) => T.at(x + dx, by + dy) & (WATER | WALL)));
     if (taken || world.props.some((p) => !p.dead && Math.hypot(p.x - x, p.y - by) < 46)) continue;
     // (it stands in for a unit as something to attack: x, y and def.radius are what an attack looks at)
-    world.safe = { isSafe: true, dead: false, side: -1, x, by, y: by - FEET - 4, alt: 0, def: { radius: 30, sep: 20 }, age: 0, t: 0, heat: 0, cracked: false, wob: 0, knockT: 0, knock: rand(1, 2.5), clink: 0, hiss: 0 };
+    world.safe = { isSafe: true, dead: false, side: -1, x, by, y: by - FEET - 4, alt: 0, def: { radius: 30, sep: 20 }, age: 0, t: 0, heat: 0, cracked: false, wob: 0, knockT: 0, knock: rand(1, 2.5), clink: 0, hiss: 0, open: false, openT: 0, key: null };
     for (let i = 0; i < 7; i++) {
       world.puffs.push({ x: x + rand(-14, 14), y: by - rand(0, 10), vx: rand(-18, 18), vy: rand(-8, -2), age: 0, life: rand(0.5, 0.9), size: rand(3, 6), dust: true });
     }
@@ -80,7 +82,8 @@ function appear(world) {
 
 // the "safe" code: it stands there now, whether or not he has been found. False if it can't just now.
 export function summonSafe(world) {
-  if (!MONEY_ON || world.safeOff || world.money) return false;
+  if (!SAFE_ON || world.safeOff || world.money) return false;
+  if (world.safe && world.safe.open) vanish(world, false); // (an opened one makes way for a fresh one)
   if (!world.safe) appear(world);
   return !!world.safe;
 }
@@ -88,7 +91,7 @@ export function summonSafe(world) {
 // who has a go at it, with nobody else in sight
 export function safeTarget(world, u) {
   const s = world.safe;
-  if (!s || !CURIOUS.has(u.def.kind) || u.def.mega || u.def.bigFire) return null;
+  if (!s || s.open || !CURIOUS.has(u.def.kind) || u.def.mega || u.def.bigFire) return null;
   return Math.hypot(s.x - u.x, s.y - u.y) < NOTICE ? s : null;
 }
 
@@ -118,7 +121,7 @@ export function safeShot(world, x, y) {
 // a flamethrower's jet from m at angle ang: does it lick the safe?
 export function safeFlame(world, m, ang, range, cone, dt) {
   const s = world.safe;
-  if (!s) return;
+  if (!s || !MONEY_ON) return; // (only the key opens it)
   const dx = s.x - m.x;
   const dy = s.by - 15 - m.y;
   const dist = Math.hypot(dx, dy);
@@ -275,7 +278,7 @@ export function stepSafe(world, dt) {
 
   const s = world.safe;
   if (!s) {
-    if (!MONEY_ON || world.safeOff || world.money || secretFound('moneyman')) return;
+    if (!SAFE_ON || world.safeOff || world.money || (MONEY_ON && secretFound('moneyman'))) return;
     world.safeWait -= dt;
     if (world.safeWait <= 0) appear(world);
     return;
@@ -290,7 +293,8 @@ export function stepSafe(world, dt) {
   s.clink = Math.max(0, s.clink - dt);
   s.knockT = Math.max(0, s.knockT - dt);
   // somebody in there
-  s.knock -= dt;
+  if (s.open) s.openT += dt;
+  else s.knock -= dt;
   if (s.knock <= 0) {
     s.knock = rand(3.5, 7);
     s.knockT = 0.6;
@@ -328,7 +332,9 @@ export function stepSafe(world, dt) {
     u.x = s.x + nx * 18;
     u.y = s.by - 5 + ny * 11 - FEET;
   }
-  if (s.age > STAY && s.heat < 0.1) vanish(world, true);
+  stepKey(world);
+  // (left shut it goes away again; once opened, or with its key on the way, it stays)
+  if (s.age > STAY && s.heat < 0.1 && !s.key && !s.open) vanish(world, true);
 }
 
 // ---------------------------------------------------------------- drawing
@@ -385,7 +391,7 @@ function face(g, points, fill) {
 const OUTLINE = [[-46, -10], [-46, -86], [-28, -102], [46, -102], [46, -26], [28, -10]];
 
 // the safe in art units, standing on (0, 0): a front, a top and a side
-function drawBox(g, heat, cracked, isOpen) {
+function drawBox(g, heat, cracked, isOpen, swing) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.fillStyle = 'rgba(0, 0, 0, 0.24)';
@@ -398,20 +404,42 @@ function drawBox(g, heat, cracked, isOpen) {
   face(g, [[-46, -86], [28, -86], [28, -10], [-46, -10]], '#8d95a8');
   g.save();
   g.translate(-9, -48);
-  if (isOpen) {
-    part(g, -28, -30, 56, 60, 5, '#1b1821');
-    for (const [x, y] of [[-16, 23], [-3, 24], [10, 23], [-9, 18], [4, 18], [18, 24]]) {
-      g.beginPath();
-      g.ellipse(x, y, 7.5, 3.8, 0, 0, TAU);
-      g.fillStyle = '#ffcf3a';
-      g.fill();
-      g.strokeStyle = INK;
-      g.lineWidth = 1.5;
-      g.stroke();
-    }
-  } else drawDoor(g);
-  for (const y of [-22, 10]) part(g, -32, y, 7, 13, 2, '#3a3e4a', 1.5);
-  g.restore();
+  if (swing !== undefined) {
+    part(g, -28, -30, 56, 60, 5, '#2a2333');
+    const glow = g.createRadialGradient(0, 6, 2, 0, 6, 36);
+    glow.addColorStop(0, 'rgba(255, 224, 130, 0.95)');
+    glow.addColorStop(1, 'rgba(255, 170, 60, 0)');
+    g.fillStyle = glow;
+    g.fillRect(-26, -28, 52, 56);
+    part(g, -28, 19, 56, 6, 1, '#5b6172', 1.5); // the shelf
+    for (const y of [-22, 10]) part(g, -32, y, 7, 13, 2, '#3a3e4a', 1.5);
+    const e = swing * swing * (3 - 2 * swing);
+    const wide = 1 - 1.42 * e; // (past edge-on we see the back of it)
+    if (wide >= 0.02) {
+      g.save();
+      g.translate(-28, 0);
+      g.scale(wide, 1);
+      g.translate(28, 0);
+      drawDoor(g);
+      g.restore();
+    } else if (wide < -0.02) part(g, -28 + wide * 56, -30, -wide * 56, 60, 4, '#7a8194');
+    g.restore();
+  } else {
+    if (isOpen) {
+      part(g, -28, -30, 56, 60, 5, '#1b1821');
+      for (const [x, y] of [[-16, 23], [-3, 24], [10, 23], [-9, 18], [4, 18], [18, 24]]) {
+        g.beginPath();
+        g.ellipse(x, y, 7.5, 3.8, 0, 0, TAU);
+        g.fillStyle = '#ffcf3a';
+        g.fill();
+        g.strokeStyle = INK;
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
+    } else drawDoor(g);
+    for (const y of [-22, 10]) part(g, -32, y, 7, 13, 2, '#3a3e4a', 1.5);
+    g.restore();
+  }
   // glowing
   if (heat > 0.01) {
     g.save();
@@ -459,7 +487,7 @@ export function drawSafe(ctx, dpr, world) {
   if (!s) ctx.globalAlpha = Math.min(1, (6 - m.shell) / 1.2);
   if (s && s.wob > 0) ctx.rotate(Math.sin(s.t * 32) * 0.2 * s.wob);
   ctx.scale(K, K);
-  drawBox(ctx, s ? s.heat : 0, s ? s.cracked : false, !s);
+  drawBox(ctx, s ? s.heat : 0, s ? s.cracked : false, !s, s && s.open ? Math.min(1, s.openT / 0.55) : undefined);
   // the knocking, heard from outside
   if (s && s.knockT > 0) {
     ctx.strokeStyle = INK;
@@ -479,6 +507,7 @@ export function drawSafe(ctx, dpr, world) {
 
 // the coins and the door
 export function drawSafeLoot(ctx, dpr, world) {
+  drawKeyAndLamp(ctx, dpr, world);
   ctx.save();
   const d = world.safeDoor;
   if (d) {

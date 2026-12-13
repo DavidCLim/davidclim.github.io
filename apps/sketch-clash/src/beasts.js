@@ -1,8 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=512';
-import { WATER, ICE, WALL } from './terrain.js?v=512';
-import { igniteTree } from './fire.js?v=512';
-import { detour } from './detour.js?v=512';
-import { safeShot, safeBlast } from './safe.js?v=512';
+import { TAU, FEET, GAIT } from './config.js?v=513';
+import { WATER, ICE, WALL } from './terrain.js?v=513';
+import { igniteTree } from './fire.js?v=513';
+import { detour } from './detour.js?v=513';
+import { safeShot, safeBlast } from './safe.js?v=513';
+import { stepErrand } from './keysafe.js?v=513';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -642,6 +643,10 @@ export function installBeasts(World) {
   };
 
   P.stepMage = function (u, dt) {
+    if (u.errand) {
+      stepErrand(this, u, dt);
+      return;
+    }
     const d = u.def;
     let t = this.acquire(u, dt);
     const speed = d.speed * u.speedMul;
