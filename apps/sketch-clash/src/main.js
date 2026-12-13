@@ -1,30 +1,30 @@
-import { BESTIARY } from './bestiary.js?v=519';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=519';
-import { buildCreatureArt } from './creatures.js?v=519';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=519';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=519';
-import { drawWellUnit } from './gravity.js?v=519';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=519';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=519';
-import { WaterLayer } from './water.js?v=519';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=519';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=519';
-import { makeHistory, forgetHistory } from './history.js?v=519';
-import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=519';
-import { Sfx } from './sfx.js?v=519';
-import { World } from './world.js?v=519';
-import { TREE_BURN } from './fire.js?v=519';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=519';
-import { buildUnitArt, drawDrop } from './art_units.js?v=519';
-import { drawGibbonHatWorn } from './gibbon.js?v=519';
-import { drawGatorHatWorn } from './gator.js?v=519';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=519';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=519';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=519';
-import { pushMoves, drawMove } from './gizard_moves.js?v=519';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=519';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=519';
-import { safeUnder } from './keysafe.js?v=519';
+import { BESTIARY } from './bestiary.js?v=520';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=520';
+import { buildCreatureArt } from './creatures.js?v=520';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=520';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=520';
+import { drawWellUnit } from './gravity.js?v=520';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=520';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=520';
+import { WaterLayer } from './water.js?v=520';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=520';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=520';
+import { makeHistory, forgetHistory } from './history.js?v=520';
+import { readPresets, writePresets, takePreset, layPreset } from './presets.js?v=520';
+import { Sfx } from './sfx.js?v=520';
+import { World } from './world.js?v=520';
+import { TREE_BURN } from './fire.js?v=520';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=520';
+import { buildUnitArt, drawDrop } from './art_units.js?v=520';
+import { drawGibbonHatWorn } from './gibbon.js?v=520';
+import { drawGatorHatWorn } from './gator.js?v=520';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=520';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=520';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=520';
+import { pushMoves, drawMove } from './gizard_moves.js?v=520';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=520';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=520';
+import { safeUnder } from './keysafe.js?v=520';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1163,7 +1163,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=519`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=520`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -2672,8 +2672,8 @@ function drawBurningTree(p, k, crown, t) {
     const s = 1 - eased(gone) * 0.7; // the crown shrinks away towards the top as it burns
     ctx.save();
     ctx.beginPath();
-    ctx.rect(-80 * K, -150 * K, 160 * K, 106 * K); // (the crown only: the trunk under it is not tinted or shrunk)
-    if (gone === 0) ctx.rect(-80 * K, -44 * K, 160 * K, 60 * K);
+    ctx.rect(-80 * K, -150 * K, 160 * K, 112 * K); // (the crown only: the trunk under it is not tinted or shrunk)
+    if (gone === 0) ctx.rect(-80 * K, -38 * K, 160 * K, 54 * K);
     ctx.clip();
     if (gone > 0) {
       ctx.translate(-8 * K, -100 * K);
@@ -2712,8 +2712,12 @@ function drawBurningTree(p, k, crown, t) {
 }
 
 function drawProp(p) {
-  const k = PROP_SCALE[p.type] * (p.size || 1); // (a map's trees come in slightly different sizes)
-  ctx.setTransform(dpr * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
+  // (as in the original, a tree is as often as not the other way round, and they are not all quite one size: both go by
+  // where it stands, so that it always looks the same)
+  const leafy = p.type === 'tree' && !p.pine && !p.bare && !p.mangrove;
+  const own = leafy ? Math.abs(Math.sin(p.x * 12.99 + p.y * 78.23) * 43758.5) % 1 : 0;
+  const k = PROP_SCALE[p.type] * (p.size || (leafy ? 0.92 + 0.14 * ((own * 7) % 1) : 1)); // (a map's trees have their own sizes)
+  ctx.setTransform((own > 0.5 ? -dpr : dpr) * k, 0, 0, dpr * k, p.x * dpr, p.y * dpr);
   if (p.type === 'tree' || p.type === 'tower' || p.type === 'rock') {
     const crown = p.pine ? 'pine' : p.bare ? 'deadtree' : p.mangrove ? 'mangrove' : p.type;
     if (p.fire !== undefined) drawBurningTree(p, k, crown, performance.now() / 1000);

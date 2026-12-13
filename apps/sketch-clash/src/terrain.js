@@ -1,6 +1,6 @@
-import { TAU, K } from './config.js?v=519';
-import { makeLayer, drawLayer, OUT } from './sprites.js?v=519';
-import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=519';
+import { TAU, K } from './config.js?v=520';
+import { makeLayer, drawLayer, OUT } from './sprites.js?v=520';
+import { vgrad, fs, ell, circ, blob, poly, stick, rrect } from './art_kit.js?v=520';
 
 // ------------------------------------------------------------------ the painted terrain
 // Wall, water and ice are brush strokes: each is a polyline with a width. A coarse mask
@@ -789,93 +789,146 @@ function drawBarrel(g, glow) {
   g.fill();
 }
 
-// A tree: a bumpy cloud of leaves with a lighter lump on top, on a slim trunk that flares at the foot.
+// A tree, as the original's: a broad rounded crown in three greens (darker underneath, clumps of lighter leaves on top,
+// a pale spot, flecks of leaf and a knot-hole with a twig in it) on a short tapered trunk that puts out a root either
+// side, with blades of grass round its foot. Half of them are drawn the other way round (drawProp in main.js)
 function drawTree(g) {
-  shadowEll(g, 30, 7, 1);
+  shadowEll(g, 41, 10.5, -3);
+  shadowEll(g, 27, 7, -3);
+  // grass either side of the foot, behind it
+  g.lineCap = 'round';
+  g.strokeStyle = '#6fa05a';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (const [x, y, tx, ty] of [[-9, -1, -13.5, -11], [-10, -1, -16, -6], [9, -1, 14.5, -12], [10, 0, 13, -7]]) {
+    g.moveTo(x, y);
+    g.lineTo(tx, ty);
+  }
+  g.stroke();
+
   const trunk = () => {
     g.beginPath();
-    g.moveTo(-13, 2);
-    g.quadraticCurveTo(-6, -1, -6, -15);
-    g.lineTo(-5.4, -56);
-    g.lineTo(5.4, -56);
-    g.lineTo(6, -15);
-    g.quadraticCurveTo(6, -1, 13, 2);
-    g.quadraticCurveTo(6, 1, 3, 4);
-    g.quadraticCurveTo(0, 1, -3, 4);
-    g.quadraticCurveTo(-7, 1, -13, 2);
+    g.moveTo(-5.6, -58);
+    g.lineTo(-7.6, -12);
+    g.quadraticCurveTo(-9, -8, -17.6, -4);
+    g.quadraticCurveTo(-19, -1.4, -15.6, -1.4);
+    g.lineTo(-8.6, -2.6);
+    g.bezierCurveTo(-8, 6.4, 6.6, 6.4, 7.6, -2.6);
+    g.lineTo(14.4, -1.2);
+    g.quadraticCurveTo(17.6, -1.6, 15.6, -4.6);
+    g.quadraticCurveTo(8.4, -9, 7.8, -13);
+    g.lineTo(6.6, -58);
     g.closePath();
   };
   trunk();
-  g.fillStyle = '#5c3b22';
+  g.fillStyle = '#593e28';
   g.fill();
   g.save();
   trunk();
   g.clip();
-  g.fillStyle = '#82562f';
-  g.fillRect(-3.4, -56, 3.8, 56);
+  g.fillStyle = '#734f33';
+  g.fillRect(-7, -58, 6.4, 66);
+  g.strokeStyle = '#96785c';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(-4.4, -36);
+  g.lineTo(-5.4, -6);
+  g.stroke();
+  g.strokeStyle = '#4c3422';
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.moveTo(1.4, -34);
+  g.quadraticCurveTo(0, -16, 0.4, 2);
+  g.stroke();
+  // in the shade of the crown
+  g.fillStyle = '#392719';
+  g.beginPath();
+  g.moveTo(-10, -60);
+  g.lineTo(10, -60);
+  g.lineTo(10, -33);
+  g.quadraticCurveTo(2, -28.5, -10, -29);
+  g.closePath();
+  g.fill();
   g.restore();
-  ink(g, 2.2);
+  ink(g, 1.55);
   trunk();
   g.stroke();
 
-  const puffs = (list, grow) => {
+  // the crown's edge: each bump as [where it bulges to, where it ends]
+  const crown = () => {
     g.beginPath();
-    for (const [x, y, r] of list) {
-      g.moveTo(x + r + grow, y);
-      g.arc(x, y, r + grow, 0, TAU);
-    }
+    g.moveTo(-20, -113);
+    for (const [cx, cy, x, y] of [[-17.5, -123, -9, -118.5], [2, -129, 14, -121], [25, -124.5, 27, -112], [39, -110, 37, -98], [49, -97, 45.5, -86],
+      [53.5, -77, 47.5, -69], [53, -57, 37, -57.5], [33, -48, 19, -53.5], [15, -40, 4, -44], [-4, -34, -13, -43.5], [-22, -40, -28, -47], [-39, -45.5, -38, -55],
+      [-50.5, -58, -43, -70], [-50, -81, -37, -85], [-41, -96, -30, -98], [-32, -112, -20, -113]]) g.quadraticCurveTo(cx, cy, x, y);
+    g.closePath();
   };
-  const outer = [[0, -90, 22], [-19, -83, 17], [20, -83, 16], [-25, -69, 13], [26, -70, 12], [-8, -66, 17], [12, -65, 16], [8, -101, 12], [-12, -99, 12],
-    [-30, -78, 8.5], [-28, -93, 7.5], [-18, -105, 7.5], [-2, -110, 9], [18, -104, 8], [29, -92, 7.5], [33, -77, 7], [27, -59, 8], [-24, -58, 8], [3, -54, 9], [-10, -53, 7.5], [16, -53, 7]];
+  crown();
+  g.fillStyle = '#4a803e';
+  g.fill();
   g.save();
-  g.translate(0, -52);
-  g.scale(1, 0.93);
-  g.translate(0, 52);
-  // outline first, then fill over it, so only the rim of the whole cloud shows
-  puffs(outer, 1.8);
-  g.fillStyle = '#1c2218';
+  crown();
+  g.clip();
+  // darker underneath, with a wavy top to it
+  g.fillStyle = '#3c6932';
+  g.beginPath();
+  g.moveTo(-56, -65);
+  g.quadraticCurveTo(-35, -78, -18, -68);
+  g.quadraticCurveTo(-2, -76, 15, -68);
+  g.quadraticCurveTo(35, -79, 56, -64);
+  g.lineTo(56, -30);
+  g.lineTo(-56, -30);
+  g.closePath();
   g.fill();
-  puffs(outer, 0);
-  g.fillStyle = '#41702f';
+  // the clumps of lighter leaves
+  g.fillStyle = '#76a863';
+  g.beginPath();
+  for (const [x, y, r] of [[-24, -82, 11.4], [-10, -106, 10.6], [1, -104, 12], [8, -93, 14], [22, -89, 11.4], [28, -81, 8.4], [-11, -91, 13], [1, -85, 8.6], [-25, -75.5, 8.8], [-6, -82, 6.4], [6, -81, 6]]) {
+    g.moveTo(x + r, y);
+    g.arc(x, y, r, 0, TAU);
+  }
   g.fill();
-  const inner = [[0, -92, 19], [-17, -86, 13], [17, -86, 12], [-6, -76, 14], [12, -76, 13], [6, -100, 11], [-10, -98, 11]];
-  puffs(inner, 0);
-  g.fillStyle = '#649551';
-  g.fill();
-  // little scallops that pick out the clumps
-  g.strokeStyle = '#3a6632';
-  g.lineWidth = 1.7;
-  g.lineCap = 'round';
-  for (const [x, y, r, a, b] of [[-17, -79, 8, 0.15, 0.85], [-5, -68, 9, 0.1, 0.85], [12, -69, 8, 0.12, 0.9], [22, -81, 7, 0.1, 0.75], [-24, -62, 7, 0.2, 0.8], [3, -55, 8, 0.15, 0.8], [23, -59, 6, 0.15, 0.8], [-12, -52, 6, 0.2, 0.75]]) {
+  // the shade under each clump
+  g.strokeStyle = '#345a2b';
+  g.lineWidth = 3;
+  for (const [x, y, r] of [[-10.5, -103, 8.8], [19, -99.5, 9.2], [27, -80, 9.2], [2.5, -76, 10.2], [-25, -72, 10.2]]) {
     g.beginPath();
-    g.arc(x, y, r, Math.PI * a, Math.PI * b);
+    g.arc(x, y, r, Math.PI * 0.16, Math.PI * 0.84);
     g.stroke();
   }
-  g.fillStyle = '#9cc88e';
+  // flecks of leaf: pale on the light, dark on the rest
+  g.lineWidth = 1.2;
+  for (const [col, list] of [
+    ['#98be90', [[-18, -97], [-4, -112], [7, -99], [15, -104], [-13, -84], [-2, -95], [12, -84], [20, -93], [-27, -86], [27, -86], [-22, -76], [-8, -101], [4, -110], [17, -79], [-30, -79], [9, -90]]],
+    ['#345a2b', [[24, -116], [34, -102], [30, -108], [-32, -100], [-38, -78], [42, -80], [38, -90], [-40, -64], [-28, -57], [-10, -55], [8, -52], [30, -61], [41, -68], [-18, -62], [22, -57], [-35, -90]]],
+  ]) {
+    g.strokeStyle = col;
+    g.beginPath();
+    for (const [x, y] of list) {
+      g.moveTo(x - 1.2, y + 0.7);
+      g.lineTo(x + 1.2, y - 0.7);
+    }
+    g.stroke();
+  }
+  // the knot-hole
+  g.fillStyle = '#223a1b';
   g.beginPath();
-  g.arc(10, -100, 5.5, 0, TAU);
+  g.ellipse(18, -66, 8, 3.9, 0.3, 0, TAU);
   g.fill();
+  g.strokeStyle = '#5c3f28';
+  g.lineWidth = 2.4;
   g.beginPath();
-  g.arc(-14, -92, 2.2, 0, TAU);
-  g.fill();
-  g.strokeStyle = '#5a3a22';
-  g.lineWidth = 2.2;
-  g.beginPath();
-  g.moveTo(-23, -66);
-  g.lineTo(-15, -62);
-  g.moveTo(-18.4, -63.6);
-  g.lineTo(-18, -68.4);
+  g.moveTo(13, -64);
+  g.lineTo(23, -68);
   g.stroke();
-  g.restore();
-  // toes of root at the foot
-  ink(g, 1.6);
+  // the pale spot where the light catches
+  g.fillStyle = '#98be90';
   g.beginPath();
-  g.moveTo(-10, 0);
-  g.lineTo(-17, 1.5);
-  g.moveTo(-14, 0.8);
-  g.lineTo(-16, -3);
-  g.moveTo(10, 0);
-  g.lineTo(17, 1);
+  g.arc(-9, -107, 5.2, 0, TAU);
+  g.fill();
+  g.restore();
+  ink(g, 1.6);
+  crown();
   g.stroke();
 }
 
@@ -1395,7 +1448,7 @@ export function buildTerrainArt() {
     mineLit: makeLayer(-34, -26, 40, 22, (g) => drawMine(g, true)),
     barrel: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, false)),
     barrelHot: makeLayer(-30, -62, 36, 10, (g) => drawBarrel(g, true)),
-    tree: makeLayer(-48, -128, 48, 10, drawTree),
+    tree: makeLayer(-56, -132, 56, 12, drawTree),
     deadtree: makeLayer(-48, -128, 48, 10, drawDeadTree),
     mangrove: makeLayer(-48, -128, 48, 10, drawMangrove),
     chartree: makeLayer(-48, -128, 48, 10, drawCharTree),
@@ -1524,7 +1577,7 @@ const ICON_DRAW = {
     drawBarrel(g, false);
   },
   tree: (g) => {
-    g.scale(0.42, 0.42);
+    g.scale(0.4, 0.4);
     drawTree(g);
   },
   tower: (g) => {
