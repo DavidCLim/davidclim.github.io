@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=543';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=544';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -76,19 +76,21 @@ export const FEET_POSES = [
   [[-4.3, 24.8], [12, 21.8]],
 ];
 
-export function drawFeet(g, pose, big, color) {
-  g.save();
-  g.translate(1, 28);
-  g.scale(1, 0.27);
-  const sr = big ? 31 : 27;
-  const gr = g.createRadialGradient(0, 0, 2, 0, 0, sr);
-  gr.addColorStop(0, big ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.32)');
-  gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(0, 0, sr, 0, TAU);
-  g.fill();
-  g.restore();
+export function drawFeet(g, pose, big, color, shadow = true) {
+  if (shadow) {
+    g.save();
+    g.translate(1, 28);
+    g.scale(1, 0.27);
+    const sr = big ? 31 : 27;
+    const gr = g.createRadialGradient(0, 0, 2, 0, 0, sr);
+    gr.addColorStop(0, big ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.32)');
+    gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, sr, 0, TAU);
+    g.fill();
+    g.restore();
+  }
 
   g.fillStyle = color || '#25232e';
   g.strokeStyle = OUT;
@@ -209,6 +211,23 @@ function drawSoldierTorso(g, front, gaze) {
   g.fill();
   g.stroke();
 
+  if (!gaze) {
+    // fast asleep (snooze.js): eyes shut in contented curves, and a little round snore
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.9;
+    g.lineCap = 'round';
+    for (const ex of [-8.2, 8.2]) {
+      g.beginPath();
+      g.arc(ex, -5.6, 4.2, Math.PI * 0.12, Math.PI * 0.88);
+      g.stroke();
+    }
+    g.fillStyle = '#5a2430';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.ellipse(0, 4.6, 2.4, 2.8, 0, 0, TAU);
+    g.fill();
+    g.stroke();
+  } else {
   // eyes like the rest of the army's (art_units.js `bigEyes`): white discs in a thin dark ring, with big plain
   // pupils sitting low and to the right
   for (const ex of front ? [-8.2, 8.2] : [-2.6, 11.4]) {
@@ -233,6 +252,7 @@ function drawSoldierTorso(g, front, gaze) {
   if (front) g.arc(0, 2.4, 3.6, Math.PI * 0.18, Math.PI * 0.82);
   else g.arc(6, 2.2, 3.6, Math.PI * 0.18, Math.PI * 0.82);
   g.stroke();
+  }
 
   g.fillStyle = '#2e4358';
   g.strokeStyle = OUT;
@@ -707,6 +727,8 @@ export function buildSprites() {
       torso: makeLayer(-26, -27, 27, 23, (g) => drawSoldierTorso(g, false, GAZES[0])),
       // standing around he faces sideways too, eyes wandering upward
       torsoSide: GAZES.map((gz) => makeLayer(-26, -27, 27, 23, (g) => drawSoldierTorso(g, false, gz))),
+      torsoAsleep: makeLayer(-26, -27, 27, 23, (g) => drawSoldierTorso(g, true, null)),
+      bareFeet: makeLayer(-30, 16, 32, 37, (g) => drawFeet(g, FEET_POSES[0], false, undefined, false)),
       rifle: makeLayer(-9, -11, 51, 11, (g) => drawSoldierRifle(g, false)),
       rifleFire: makeLayer(-9, -11, 51, 11, (g) => drawSoldierRifle(g, true)),
       ghost: makeLayer(-18, -24, 18, 28, (g) => drawGhost(g, false)),

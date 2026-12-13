@@ -3,9 +3,9 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, FEET, SPECIES, secretFound } from './config.js?v=543';
-import { WATER, WALL } from './terrain.js?v=543';
-import { drawSnores } from './art_snooze.js?v=543';
+import { TAU, FEET, SPECIES, secretFound } from './config.js?v=544';
+import { WATER, WALL } from './terrain.js?v=544';
+import { drawSnores } from './art_snooze.js?v=544';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -208,7 +208,7 @@ export function dreamRub(world, dream, x, y, r, say) {
 }
 
 // every frame. `open`: whether the quest may run at all. say(bold, rest) puts up a note; win() hands him over
-export function stepDream(world, dream, dt, open, say, win) {
+function stepQuest(world, dream, dt, open, say, win) {
   dream.clock += dt;
   if (!open) {
     if (dream.phase !== 'wait') dreamEnd(world, dream);
@@ -280,11 +280,38 @@ export function stepDream(world, dream, dt, open, say, win) {
   }
 }
 
+// The Soldier's nap: down while the sleepwalker is about, up again after, or the moment anything hurts them
+function stepNap(dream, dt) {
+  const asleep = dream.phase === 'doze' || dream.phase === 'walk';
+  let s = dream.napper;
+  if (asleep && dream.sleeper !== s) {
+    if (s) s.nap = s.getUp = 0;
+    s = dream.napper = dream.sleeper;
+    s.nap = 0.0001;
+    s.napHp = s.hp;
+    s.getUp = 0;
+  }
+  if (!s) return;
+  if (s.nap > 0) {
+    if (asleep && s.hp >= s.napHp) s.nap += dt;
+    else {
+      s.getUp = s.nap > 1.1 ? 1 : 0; // (if not yet over, there is nothing to get up from)
+      s.nap = 0;
+    }
+  } else if (s.getUp > 0) s.getUp = Math.max(0, s.getUp - dt * 2.5);
+  if (!asleep && !s.nap && !s.getUp) dream.napper = null;
+}
+
+export function stepDream(world, dream, dt, open, say, win) {
+  stepQuest(world, dream, dt, open, say, win);
+  stepNap(dream, dt);
+}
+
 // the Z's over the dozing Soldier and over him, and his start when he wakes
 export function drawDreamMarks(ctx, dpr, dream) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const s = dream.sleeper;
-  if ((dream.phase === 'doze' || dream.phase === 'walk') && s && !s.dead) drawSnores(ctx, s.x, s.y - 4, dream.clock);
+  if (s && !s.dead && s.nap > 1.2) drawSnores(ctx, s.x - s.facing * 13, s.y + 2, dream.clock);
   const w = dream.walker;
   if (!w) return;
   if (dream.phase === 'walk') drawSnores(ctx, w.x + (w.facing > 0 ? 2 : -2), w.y - 12, dream.clock + 0.5);
