@@ -1,5 +1,5 @@
-import { TAU } from './config.js?v=525';
-import { bigEyes } from './art_units.js?v=525';
+import { TAU } from './config.js?v=526';
+import { bigEyes } from './art_units.js?v=526';
 
 // Captain Saltbeard, a ghost pirate, and his deckhands: green ghost eggs. He wears a big pirate tricorn and a great
 // beard. Kept simple, all in see-through ghost green. Drawn side-on like every other egg.

@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=525';
-import { WALL } from './terrain.js?v=525';
-import { strikePlaced } from './gizard.js?v=525';
-import { interrupt, tooHeavy } from './bubble.js?v=525';
+import { TAU, K, FEET } from './config.js?v=526';
+import { WALL } from './terrain.js?v=526';
+import { strikePlaced } from './gizard.js?v=526';
+import { interrupt, tooHeavy } from './bubble.js?v=526';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -413,6 +413,8 @@ function whirl(world, w, dt) {
 function release(world, o, pit) {
   if (o.mired !== pit) return;
   o.mired = null;
+  o.choke = 0;
+  if (pit.spec.smother) o.roll = 0;
   o.gnDry = world.clock + pit.spec.again; // (a breather, so that one pit can't hand them straight on to the next)
 }
 
@@ -451,12 +453,17 @@ function churn(world, p, dt) {
     o.moving = false;
     o.kx = o.ky = 0;
     // sinking, and coming back up as it dries out
-    o.sunk = Math.min(1, h.t / 0.55, Math.max(0, (m.life - p.age) / 0.3));
+    const air = m.smother;
+    const down = Math.min(1, h.t / 0.55) + (air ? air.deep * clamp((h.t - 0.55) / air.over, 0, 1) : 0);
+    o.sunk = down * clamp((m.life - p.age) / (air ? 0.6 : 0.3), 0, 1);
+    // (how short of breath they are, 0 to 1; and they struggle, more weakly as it goes)
+    o.choke = air ? clamp(h.t / (air.over + 0.55), 0, 1) * clamp((m.life - p.age) / 0.6, 0, 1) : 0;
+    if (air) o.roll = Math.sin(h.t * (7 - 4 * o.choke)) * 0.2 * (1 - 0.6 * o.choke);
   }
   p.tick -= dt;
   if (!ending && p.tick <= 0) {
     p.tick = m.every;
-    for (const [o] of p.held) world.hurt(o, m.damage * rand(0.9, 1.1), o.x, o.y, 'poison', p.owner); // (no white flash)
+    for (const [o, h] of p.held) world.hurt(o, m.damage * (1 + (m.smother ? m.smother.ramp * h.t : 0)) * rand(0.9, 1.1), o.x, o.y, 'poison', p.owner); // (no white flash)
     // (it scours the ones too heavy for it, too)
     world.eachEnemyNear(p.side, p.x, p.y, m.radius + 16, (o) => {
       if (o.lamped) popLamp(world, o);

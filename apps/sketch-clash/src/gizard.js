@@ -2,11 +2,11 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=525';
-import { OUT } from './sprites.js?v=525';
-import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=525';
-import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=525';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=525';
+import { TAU, K, FEET } from './config.js?v=526';
+import { OUT } from './sprites.js?v=526';
+import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=526';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=526';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=526';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -364,11 +364,18 @@ function erupt(world, L, dt) {
     u.y = s.y - FEET;
     u.kx = u.ky = 0;
     u.popT = 0;
-    // (he shows first inside the tornado, and drops out of it to where he stands)
-    const inside = twister(world, L).at(0.34);
-    u.gzOut = [inside.x - s.x, s.y - inside.y];
+    // (he shows first on top of the tornado, and comes down from it to where he stands as it bursts)
+    L.kid = u;
     u.facing = -L.dir;
     if (world.onGizard) world.onGizard(); // (he is yours now: see the Secrets tab)
+  }
+  // riding its head, wherever that has got to (but never off the top of the field)
+  if (L.kid && L.e < 2.3) {
+    const tw = twister(world, L);
+    const top = tw.at(1);
+    const t = L.e * 1.5;
+    const sway = (Math.sin(t * 2.9 + 5.4) * 5.2 + Math.sin(t * 1.6 + 10) * 1.8) * 1.55 * tw.grown;
+    L.kid.gzOut = [top.x + sway - s.x, Math.min(s.y - top.y, s.y - 34)];
   }
   if (at(2.45)) {
     // it blows apart, throwing back whoever stands close
