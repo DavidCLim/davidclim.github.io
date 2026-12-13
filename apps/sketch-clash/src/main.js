@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=497';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=497';
-import { buildCreatureArt } from './creatures.js?v=497';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=497';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=497';
-import { drawWellUnit } from './gravity.js?v=497';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=497';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=497';
-import { WaterLayer } from './water.js?v=497';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=497';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=497';
-import { Sfx } from './sfx.js?v=497';
-import { World } from './world.js?v=497';
-import { TREE_BURN } from './fire.js?v=497';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=497';
-import { buildUnitArt, drawDrop } from './art_units.js?v=497';
-import { drawGibbonHatWorn } from './gibbon.js?v=497';
-import { drawGatorHatWorn } from './gator.js?v=497';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=497';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=497';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=497';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=497';
+import { BESTIARY } from './bestiary.js?v=498';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=498';
+import { buildCreatureArt } from './creatures.js?v=498';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=498';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=498';
+import { drawWellUnit } from './gravity.js?v=498';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=498';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=498';
+import { WaterLayer } from './water.js?v=498';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=498';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=498';
+import { Sfx } from './sfx.js?v=498';
+import { World } from './world.js?v=498';
+import { TREE_BURN } from './fire.js?v=498';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=498';
+import { buildUnitArt, drawDrop } from './art_units.js?v=498';
+import { drawGibbonHatWorn } from './gibbon.js?v=498';
+import { drawGatorHatWorn } from './gator.js?v=498';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=498';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=498';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=498';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=498';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -689,28 +689,24 @@ const MAPS = [
     group: 'natural',
     label: 'Plain',
     sub: 'The empty white field.',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="4"/></svg>',
   },
   {
     id: 'forest',
     group: 'natural',
     label: 'Forest',
     sub: 'Grass, trees all round and a river across.',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c-5 0-8 3.3-8 7.2-3 .7-5 3.2-5 6.2 0 3.6 2.9 6.1 6.2 6.1H31c3.3 0 6-2.5 6-6 0-3-2-5.5-5-6.2C32 7.3 29 4 24 4z"/><path d="M24 23.5V35M24 29l-4-3M24 31l4-3"/><path d="M5 43c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
   {
     id: 'swamp',
     group: 'natural',
     label: 'Swamp',
     sub: 'Murky ground, green water, trees and mangroves.',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 31V15M30 29V18M23 33V22"/><ellipse cx="16" cy="11" rx="2.8" ry="5"/><ellipse cx="30" cy="14" rx="2.8" ry="4.6"/><ellipse cx="23" cy="19" rx="2.6" ry="4"/><path d="M5 38c4-3 7-3 11 0s7 3 11 0 7-3 11 0 4 1.5 5 1"/></svg>',
   },
   {
     id: 'tundra',
     group: 'natural',
     label: 'Tundra',
     sub: 'Snow, scattered pines, ice patches and ponds.',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v36M8.4 15l31.2 18M8.4 33l31.2-18"/><path d="M19 9l5 4 5-4M19 39l5-4 5 4"/></svg>',
   },
 ];
 
@@ -1098,7 +1094,10 @@ function buildMapChoices() {
       b.setAttribute('aria-pressed', String(m.id === mapId));
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
-      pic.innerHTML = m.icon;
+      const shot = document.createElement('img');
+      shot.src = `maps/${m.id}.jpg?v=498`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.alt = '';
+      pic.append(shot);
       const t = document.createElement('b');
       t.textContent = m.label;
       const s = document.createElement('small');

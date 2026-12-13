@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=497';
-import { WALL, WATER } from './terrain.js?v=497';
+import { TAU, K, FEET } from './config.js?v=498';
+import { WALL, WATER } from './terrain.js?v=498';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -132,6 +132,7 @@ function hide(world, u) {
   u.fleeT = 0;
   u.fleeAng = null;
   u.hideCd = rand(m.cooldown[0], m.cooldown[1]);
+  smoke(world, u.x, u.y + 2, 12, 1.1); // and up goes the smoke
   if (world.sfx) world.sfx('pop', u.x);
 }
 

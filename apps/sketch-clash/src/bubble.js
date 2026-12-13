@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=497';
-import { WALL, WATER } from './terrain.js?v=497';
+import { TAU, FEET } from './config.js?v=498';
+import { WALL, WATER } from './terrain.js?v=498';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
