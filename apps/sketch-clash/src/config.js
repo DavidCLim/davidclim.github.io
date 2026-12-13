@@ -602,6 +602,7 @@ export const VAMPIRE = {
 export const KINGDRACULA = {
   ...VAMPIRE,
   hp: 3900, radius: 7.6, sep: 11, speed: 56, holdDist: 60, size: 1.45, ring: 1.45,
+  rite: { kind: 'sun', life: 3.9, ghost: 2.2 }, // (how he dies: royal.js)
   bats: { ...VAMPIRE.bats, cooldown: [2.6, 3.2], speed: 270, range: 380 },
   carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [6, 7], range: 260, reach: 200, bats: 16, damage: 90, splash: 38, crush: 60, knock: 240, daze: 0.6 },
   bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 55, heal: 0.24, cooldown: [1.5, 1.8] }, // (tuned in a simulation: he beats one MechaZaur about seven times in eight)
@@ -973,6 +974,7 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
   kind: 'gizard', hp: 3900, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  rite: { kind: 'tomb', life: 3.8, ghost: 2.9 }, // (how he dies: royal.js)
   lamp: true, // (put down, he is in his lamp until something hits it)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 20, sight: 520, range: 340, holdDist: 225,
   cooldownMin: 1.2, cooldownMax: 1.5, castTime: 0.45, egg: true, size: 1.35, ring: 1.35,
