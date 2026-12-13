@@ -5,10 +5,10 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=529';
-import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=529';
-import { interrupt, tooHeavy } from './bubble.js?v=529';
-import { shape } from './gizard.js?v=529';
+import { TAU, FEET } from './config.js?v=530';
+import { dust, spray, crowd, castPit, cloud, SAND, TONES } from './genie.js?v=530';
+import { interrupt, tooHeavy } from './bubble.js?v=530';
+import { shape } from './gizard.js?v=530';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -445,17 +445,69 @@ function hand(g, x, y, size, turn, face, curl, part, more) {
   g.restore();
 }
 
+// the quicksand's make-up, as two tiles to fill shapes with: soft blotches of darker and paler sand thick with grains
+// (for the body of it), and grains alone (for its ragged edge). Painted once; TILE pixels square, two to a field unit
+const TILE = 96;
+let tiles = null;
+function sandTiles() {
+  if (tiles) return tiles;
+  tiles = [false, true].map((edge) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = TILE;
+    const g = c.getContext('2d');
+    // (everything is painted again a tile's width off each side, so that it repeats without a join)
+    const around = (x, y, paint) => {
+      for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]) paint(x + dx, y + dy);
+    };
+    if (!edge) {
+      for (let n = 0; n < 26; n++) {
+        const r = 7 + hash(n + 400) * 11;
+        around(hash(n + 401) * TILE, hash(n + 402) * TILE, (x, y) => cloud(g, x, y, r, r * 0.7, n % 2 ? SAND.pale : SAND.deep, n % 2 ? 0.75 : 0.45));
+      }
+    }
+    for (let n = 0; n < (edge ? 420 : 250); n++) {
+      const side = 1.4 + hash(n + 500) ** 2 * 2.4;
+      g.fillStyle = TONES[Math.floor(hash(n + 501) * TONES.length)];
+      around(hash(n + 502) * TILE, hash(n + 503) * TILE, (x, y) => g.fillRect(x, y, side, side));
+    }
+    return c;
+  });
+  return tiles;
+}
+// one of those tiles as a fill, lying at (x, y)
+const grit = (edge, x, y) => (c) => {
+  const p = c.createPattern(sandTiles()[edge ? 1 : 0], 'repeat');
+  p.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, x, y]));
+  return p;
+};
+
+// grains forever spilling off it and falling to the ground
+function spill(g, x, y, floor, wide, age, alpha) {
+  for (let n = 0; n < 26; n++) {
+    const q = frac(hash(n + 600) + age * (0.7 + hash(n + 601) * 0.8));
+    const r = 0.45 + hash(n + 602) * 0.75;
+    g.globalAlpha = alpha * Math.min(1, q * 5) * (1 - q * q);
+    g.fillStyle = TONES[n % TONES.length];
+    g.fillRect(x + (hash(n + 603) - 0.5) * wide - r + Math.sin(q * 5 + n) * 1.5, lerp(y, floor, q * q) - r, r * 2, r * 2);
+  }
+  g.globalAlpha = 1;
+}
+
 // Lay shapes down on a spare canvas, colour everything that is there in one go, and put the result on the field (which
 // also lets the whole of it fade as one). rect: the stretch of field it can cover. paint: lays the shapes down.
 // colour: a fill for them
 let spare = null;
-function oneSand(g, rect, alpha, paint, colour) {
+function oneSand(g, rect, alpha, paint, colour, over) {
   if (alpha <= 0) return;
   const m = g.getTransform();
-  const ox = Math.floor(rect.x * m.a + m.e);
-  const oy = Math.floor(rect.y * m.d + m.f);
-  const wide = Math.ceil(rect.w * m.a);
-  const high = Math.ceil(rect.h * m.d);
+  // (sand is soft: it need not be painted as finely as the screen, which saves a lot of work)
+  const fine = Math.min(1, 2 / m.a);
+  const a = m.a * fine;
+  const d = m.d * fine;
+  const ox = Math.floor(rect.x * a + m.e * fine);
+  const oy = Math.floor(rect.y * d + m.f * fine);
+  const wide = Math.ceil(rect.w * a);
+  const high = Math.ceil(rect.h * d);
   if (!spare) spare = document.createElement('canvas');
   if (spare.width < wide || spare.height < high) {
     spare.width = Math.max(spare.width, wide);
@@ -464,22 +516,31 @@ function oneSand(g, rect, alpha, paint, colour) {
   const c = spare.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-over';
-  c.clearRect(0, 0, spare.width, spare.height);
-  c.setTransform(m.a, 0, 0, m.d, m.e - ox, m.f - oy);
+  c.clearRect(0, 0, wide + 2, high + 2);
+  c.setTransform(a, 0, 0, d, m.e * fine - ox, m.f * fine - oy);
   c.fillStyle = c.strokeStyle = '#000';
   c.lineCap = 'round';
   c.lineJoin = 'round';
   paint(c);
-  c.globalCompositeOperation = 'source-in';
+  c.globalCompositeOperation = 'source-in'; // (only where the shapes are, and only as much as the fill there)
   c.fillStyle = colour(c);
   c.fillRect(rect.x, rect.y, rect.w, rect.h);
+  if (over) {
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = over(c);
+    c.fillRect(rect.x, rect.y, rect.w, rect.h);
+  }
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = alpha;
-  g.drawImage(spare, 0, 0, wide, high, ox, oy, wide, high);
+  g.drawImage(spare, 0, 0, wide, high, ox / fine, oy / fine, wide / fine, high / fine);
   g.restore();
 }
-const about = (h) => ({ x: h.x - 130, y: h.y + FEET - 180, w: 260, h: 210 });
+const about = (x, y, reach, footX, floor) => {
+  const left = Math.min(x - reach, footX - reach * 0.6);
+  const top = Math.min(y - reach, floor - 20);
+  return { x: left, y: top, w: Math.max(x + reach, footX + reach * 0.6) - left, h: Math.max(y + reach, floor + 16) - top };
+};
 // lit from one side, about x
 const lit = (x, size) => (c) => {
   const gr = c.createLinearGradient(x - 15 * size, 0, x + 15 * size, 0);
@@ -566,17 +627,26 @@ function drawHand(g, h, front) {
     if (withArm) arm(c, footX, floor + 2, wx, wy, size, more);
     hand(c, x, y, big, turn, face, curl, part, more);
   };
-  const box = about(h);
+  const box = about(x, y, 34 * big, footX, floor);
   const colour = lit(x, big);
+  const sandy = grit(false, x, y - age * 7); // (its grain creeping up through it)
+  // behind all of it: a soft haze, and a ragged edge of loose grains
+  const behind = () => {
+    for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, 'all', more, true), fringe);
+    oneSand(g, box, fade, (c) => whole(c, 'all', 3.6, true), grit(true, x, y - age * 12));
+  };
   if (h.heavy) {
-    oneSand(g, box, fade * 0.28, (c) => whole(c, 'all', 3.4, true), fringe);
-    oneSand(g, box, fade, (c) => whole(c, 'all', 0, true), colour);
+    behind();
+    oneSand(g, box, fade, (c) => whole(c, 'all', 0, true), colour, sandy);
   } else if (!front) {
-    // (the fringe goes round all of it here, behind: none of it can lie across the hand itself)
-    oneSand(g, box, fade * 0.28, (c) => whole(c, 'all', 3.4, true), fringe);
-    oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour);
-  } else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour);
-  if (!front || h.heavy) cloud(g, footX, floor + 2, 19, 7, SAND.body, 0.95);
+    behind();
+    oneSand(g, box, fade, (c) => whole(c, 'back', 0, true), colour, sandy);
+  } else oneSand(g, box, fade, (c) => whole(c, 'front', 0, false), colour, sandy);
+  if (front) spill(g, x, y + 4 * big, floor + 2, 22 * big, age, fade);
+  if (!front || h.heavy) {
+    cloud(g, footX, floor + 2, 22, 8, SAND.body, 0.95);
+    cloud(g, footX, floor + 1, 14, 5, SAND.light, 0.9);
+  }
   if (front) slamRing(g, h);
 }
 
@@ -616,11 +686,15 @@ function drawSmack(g, h) {
       paintHand(c, curl, 'all', more);
       c.restore();
     };
-    const box = about(h);
+    const box = about(wx, wy, 48 * size, footX, floor);
     const fade = 1 - gone * gone;
-    oneSand(g, box, fade * 0.28, (c) => whole(c, 3.4), fringe);
-    oneSand(g, box, fade, (c) => whole(c, 0), lit(wx + face * 20 * down, size));
-    cloud(g, footX, floor + 2, 26, 9, SAND.body, 0.95 * fade);
+    const mid = wx + face * 20 * down;
+    for (const [more, a] of [[8, 0.07], [4.5, 0.12]]) oneSand(g, box, fade * a, (c) => whole(c, more), fringe);
+    oneSand(g, box, fade, (c) => whole(c, 3.6), grit(true, wx, wy - age * 12));
+    oneSand(g, box, fade, (c) => whole(c, 0), lit(mid, size), grit(false, wx, wy - age * 7));
+    spill(g, mid, wy, floor + 2, 30 * size, age, fade * (1 - down));
+    cloud(g, footX, floor + 2, 28, 10, SAND.body, 0.95 * fade);
+    cloud(g, footX, floor + 1, 18, 6, SAND.light, 0.9 * fade);
   }
   slamRing(g, h);
 }
