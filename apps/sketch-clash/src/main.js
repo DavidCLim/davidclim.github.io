@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=504';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=504';
-import { buildCreatureArt } from './creatures.js?v=504';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=504';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=504';
-import { drawWellUnit } from './gravity.js?v=504';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=504';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=504';
-import { WaterLayer } from './water.js?v=504';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=504';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=504';
-import { Sfx } from './sfx.js?v=504';
-import { World } from './world.js?v=504';
-import { TREE_BURN } from './fire.js?v=504';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=504';
-import { buildUnitArt, drawDrop } from './art_units.js?v=504';
-import { drawGibbonHatWorn } from './gibbon.js?v=504';
-import { drawGatorHatWorn } from './gator.js?v=504';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=504';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=504';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=504';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=504';
+import { BESTIARY } from './bestiary.js?v=505';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=505';
+import { buildCreatureArt } from './creatures.js?v=505';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=505';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=505';
+import { drawWellUnit } from './gravity.js?v=505';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=505';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=505';
+import { WaterLayer } from './water.js?v=505';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=505';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=505';
+import { Sfx } from './sfx.js?v=505';
+import { World } from './world.js?v=505';
+import { TREE_BURN } from './fire.js?v=505';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=505';
+import { buildUnitArt, drawDrop } from './art_units.js?v=505';
+import { drawGibbonHatWorn } from './gibbon.js?v=505';
+import { drawGatorHatWorn } from './gator.js?v=505';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=505';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=505';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=505';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=505';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1095,7 +1095,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=504`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=505`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -2521,7 +2521,7 @@ function drawStanding(p, k, layer) {
 // the unit itself, as it is standing, sunk, tripped, afloat or slipping in at a door
 function drawUnitBody(u) {
   const inside = u.perch && u.perch.state !== 'walk';
-  if (u.bubble || u.soapShield || u.shieldLand > 0 || u.swept || (u.dancing && !u.mired && !(u.slip > 0) && !inside)) drawAfloat(u);
+  if (u.bubble || u.swept || (u.dancing && !u.mired && !(u.slip > 0) && !inside)) drawAfloat(u);
   else if (u.mired && !inside && !(u.slip > 0)) drawSunk(u);
   else if (!inside && u.slip > 0) drawTripped(u);
   else if (!inside) {
@@ -2671,7 +2671,7 @@ function render() {
 
   // ripples where units wade, mines and peels flat on the ground
   for (const u of world.units) {
-    if (!u.inWater || u.def.flying || u.alt > 0.5 || u.dead || u.bubble || u.soapShield) continue;
+    if (!u.inWater || u.def.flying || u.alt > 0.5 || u.dead || u.bubble) continue;
     const w = 5 + (u.def.radius || 6) * 0.5 + Math.sin(u.breath * 5) * 1.2;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
     ctx.lineWidth = 0.9;

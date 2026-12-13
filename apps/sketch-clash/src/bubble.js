@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=504';
-import { WALL, WATER } from './terrain.js?v=504';
+import { TAU, FEET } from './config.js?v=505';
+import { WALL, WATER } from './terrain.js?v=505';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -81,7 +81,7 @@ export function stepBubbleWitch(world, u, dt) {
   u.pinCd = (u.pinCd === undefined ? d.pin.first : u.pinCd) - dt;
   u.castT = Math.max(0, u.castT - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
-  if (u.soapShield) return floatAbout(u, t, dt);
+  if (u.soapShield) return standFast(u, t);
   u.shieldCd = (u.shieldCd === undefined ? d.shield.first : u.shieldCd) - dt;
   if (u.shieldCd <= 0 && threatened(world, u)) return raise(world, u);
   if (t) {
@@ -474,7 +474,7 @@ function bounce(world, b, dt) {
 
 // ---------------------------------------------------------------- her shield
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const shieldAt = (u) => [u.x, u.y - 2 - (u.lift || 0)];
+const shieldAt = (u) => [u.x, u.y - 4];
 
 function threatened(world, u) {
   if (u.swept || u.mired || u.vined || u.sipped) return false;
@@ -490,24 +490,14 @@ function raise(world, u) {
   u.castT = 0;
   u.castFire = false;
   u.castFlash = 0;
-  u.shieldLand = 0;
   u.soapShield = { age: 0, left: u.def.shield.soak, wob: 9, from: 0 };
   u.burn = u.poison = u.slow = u.dazed = u.kx = u.ky = u.hit = u.flash = 0;
   if (world.sfx) world.sfx('blow', u.x);
 }
 
-// inside it: once it has closed she drifts off, away from whoever is nearest
-function floatAbout(u, t, dt) {
-  const s = u.def.shield;
-  if (!t || u.soapShield.age < s.form) return;
-  const dx = u.x - t.x;
-  const dy = u.y - t.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  u.facing = dx > 0 ? -1 : 1;
-  if (dist < 150) {
-    u.x += (dx / dist) * s.drift * dt;
-    u.y += (dy / dist) * s.drift * dt;
-  }
+// inside it she stands where she is, keeping an eye on whoever is nearest
+function standFast(u, t) {
+  if (t && u.soapShield.age >= u.def.shield.form && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
 }
 
 function holdShield(world, u, dt) {
@@ -516,8 +506,6 @@ function holdShield(world, u, dt) {
   h.age += dt;
   h.wob += dt;
   u.burn = u.poison = u.slow = u.dazed = u.kx = u.ky = 0; // (the soap keeps all that off her)
-  const up = ease(clamp01((h.age - s.form * 0.85) / 0.35));
-  u.lift = up * (s.float + Math.sin(h.age * 3.2) * 1.2);
   if (h.age >= s.time || h.left <= 0) popShield(world, u);
 }
 
@@ -544,7 +532,6 @@ function popShield(world, u) {
   const s = u.def.shield;
   const [x, y] = shieldAt(u);
   u.soapShield = null;
-  u.shieldLand = 0.3;
   u.shieldCd = rand(s.cooldown[0], s.cooldown[1]);
   u.cdT = Math.max(u.cdT, 0.35);
   splash(world, x, y, s.r);
@@ -557,18 +544,11 @@ function popShield(world, u) {
   });
 }
 
-// the soapy ring she draws round her feet, and her shadow while she is up
+// the soapy ring she draws round her feet
 function drawShieldGround(ctx, u) {
   const s = u.def.shield;
   const h = u.soapShield;
   const gy = u.y + FEET;
-  if (h.age > s.form) {
-    const k = 1 - 0.03 * (u.lift || 0);
-    ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
-    ctx.beginPath();
-    ctx.ellipse(u.x, gy + 1, 9 * k, 2.8 * k, 0, 0, TAU);
-    ctx.fill();
-  }
   const fade = 1 - clamp01((h.age - s.form) / 0.25);
   const p = clamp01(h.age / (s.form * 0.6));
   if (fade <= 0 || p <= 0) return;
@@ -684,10 +664,6 @@ export function stepBubbleFx(world, dt) {
   for (const u of world.units) {
     if (u.bubbleProof > 0) u.bubbleProof -= dt;
     if (u.soapShield) holdShield(world, u, dt);
-    else if (u.shieldLand > 0) {
-      u.shieldLand = Math.max(0, u.shieldLand - dt);
-      u.lift = u.def.shield.float * clamp01((u.shieldLand - 0.15) / 0.15) ** 0.6;
-    }
   }
   if (world.soapPings.length) {
     for (const p of world.soapPings) p.age += dt;
