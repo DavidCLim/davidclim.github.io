@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=502';
-import { WALL, WATER } from './terrain.js?v=502';
+import { TAU, FEET } from './config.js?v=503';
+import { WALL, WATER } from './terrain.js?v=503';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -556,6 +556,23 @@ export function drawSoap(ctx, x, y, r, squash = 0, alpha = 1, line = 0.7) {
   ctx.globalAlpha = was;
 }
 
+// her pinball: a bubble like the rest, with a blush of her violet in it so that it can be told apart
+export function drawPinSoap(ctx, x, y, r, squash = 0) {
+  if (r <= 0.3) return;
+  const oval = () => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (1 + squash), r * (1 - squash), 0, 0, TAU);
+  };
+  oval();
+  ctx.fillStyle = 'rgba(190, 120, 250, 0.26)';
+  ctx.fill();
+  drawSoap(ctx, x, y, r, squash, 1, 0.5);
+  oval();
+  ctx.strokeStyle = 'rgba(132, 74, 190, 0.85)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+}
+
 // the shadows of the bubbles, on the ground under them
 export function drawBubbleGround(ctx, world) {
   ctx.fillStyle = 'rgba(30, 40, 70, 0.16)';
@@ -589,7 +606,7 @@ export function drawBubbleAir(ctx, world) {
   // the pinball: a bubble like her others, only it squashes and springs back each time it comes off somebody
   for (const b of world.pinballs) {
     const squash = Math.sin(b.age * 9) * 0.05 + Math.cos(b.since * 24) * 0.2 * Math.exp(-b.since * 8);
-    drawSoap(ctx, b.x, b.y, b.r, squash);
+    drawPinSoap(ctx, b.x, b.y, b.r, squash);
   }
   for (const p of world.soapPops) {
     const q = p.age / p.life;
