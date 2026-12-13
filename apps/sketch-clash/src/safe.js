@@ -2,9 +2,9 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=480';
-import { WATER, WALL } from './terrain.js?v=480';
-import { drawLayer } from './sprites.js?v=480';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES } from './config.js?v=481';
+import { WATER, WALL } from './terrain.js?v=481';
+import { drawLayer } from './sprites.js?v=481';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [45, 90];
@@ -197,11 +197,11 @@ function stepMoney(world, dt) {
       return;
     }
     const side = m.x < f.x ? -1 : 1;
-    const dx = f.x + side * 15 - m.x;
+    const dx = f.x + side * 21 - m.x;
     const dy = f.y - m.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 2 || m.t > 6) {
-      if (dist < 24) {
+      if (dist < 30) {
         next(m, 'shake');
         m.facing = f.x > m.x ? 1 : -1;
       } else next(m, 'tip');
@@ -213,7 +213,7 @@ function stepMoney(world, dt) {
     if (Math.abs(dx) > 1) m.facing = dx > 0 ? 1 : -1;
     m.moving = true;
     m.anim += dt * 7.3;
-    if (dist < 34) f.shake = 0.2; // (he holds still to be greeted)
+    if (dist < 40) f.shake = 0.2; // (he holds still to be greeted)
   } else if (m.phase === 'shake') {
     const f = m.friend;
     if (!f || f.dead) {
@@ -501,7 +501,7 @@ export function moneyUnit(world) {
   const m = world.money;
   if (!m) return null;
   return {
-    mrMoney: true, species: 'moneyman', def: SPECIES.moneyman.def, x: m.x, y: m.y, sk: m.y, facing: m.facing, anim: m.anim, moving: m.moving,
+    mrMoney: true, species: 'moneyman', def: { ...SPECIES.moneyman.def, size: SPECIES.moneyman.def.size * (m.phase === 'climb' ? 0.55 + 0.45 * Math.min(1, m.t / 0.9) : 1) }, x: m.x, y: m.y, sk: m.y, facing: m.facing, anim: m.anim, moving: m.moving,
     pose: 0, gaze: 1, breath: m.shell, hp: SPECIES.moneyman.def.hp, hit: 0, flash: 0, burn: 0, atk: 0, recoil: 0,
     tip: m.phase === 'tip' ? Math.sin(Math.min(1, m.t / 1.1) * Math.PI) : 0,
   };

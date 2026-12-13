@@ -1,26 +1,26 @@
-import { BESTIARY } from './bestiary.js?v=480';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON } from './config.js?v=480';
-import { buildCreatureArt } from './creatures.js?v=480';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=480';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=480';
-import { drawWellUnit } from './gravity.js?v=480';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=480';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=480';
-import { WaterLayer } from './water.js?v=480';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=480';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=480';
-import { Sfx } from './sfx.js?v=480';
-import { World } from './world.js?v=480';
-import { TREE_BURN } from './fire.js?v=480';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=480';
-import { buildUnitArt, drawDrop } from './art_units.js?v=480';
-import { drawGibbonHatWorn } from './gibbon.js?v=480';
-import { drawGatorHatWorn } from './gator.js?v=480';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=480';
-import { drawRabbitUnit } from './magician.js?v=480';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=480';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=480';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit } from './safe.js?v=480';
+import { BESTIARY } from './bestiary.js?v=481';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON } from './config.js?v=481';
+import { buildCreatureArt } from './creatures.js?v=481';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=481';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=481';
+import { drawWellUnit } from './gravity.js?v=481';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=481';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=481';
+import { WaterLayer } from './water.js?v=481';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=481';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=481';
+import { Sfx } from './sfx.js?v=481';
+import { World } from './world.js?v=481';
+import { TREE_BURN } from './fire.js?v=481';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=481';
+import { buildUnitArt, drawDrop } from './art_units.js?v=481';
+import { drawGibbonHatWorn } from './gibbon.js?v=481';
+import { drawGatorHatWorn } from './gator.js?v=481';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=481';
+import { drawRabbitUnit } from './magician.js?v=481';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=481';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=481';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit } from './safe.js?v=481';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -290,6 +290,7 @@ const LATTICE = {
   bard: [18, 15, true],
   vampire: [18, 15, true],
   kingdracula: [34, 28, true],
+  moneyman: [34, 28, true],
   saltbeard: [34, 28, true],
   genie: [18, 15, true],
   gibbondore: [34, 28, true],
@@ -2548,7 +2549,7 @@ const HALO_BOXES = {
   soldier: { half: 32, up: 30, down: 32 },
   vampire: { half: 38, up: 56, down: 37 },
   kingdracula: { half: 62, up: 90, down: 52 },
-  moneyman: { half: 32, up: 36, down: 29 },
+  moneyman: { half: 62, up: 90, down: 52 },
   saltbeard: { half: 52, up: 76, down: 50 },
   deckhand: { half: 36, up: 50, down: 34 },
 };

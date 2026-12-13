@@ -644,7 +644,7 @@ export const DECKHAND = {
 
 // Mr Moneyman: a secret (see SECRETS_TAB), let out of a safe (safe.js). He flicks gold coins, three at a time.
 export const MONEYMAN = {
-  kind: 'rifle', hp: 600, ...BODY, speed: 44, sight: 400, range: 270, holdDist: 170, kite: 70,
+  kind: 'rifle', hp: 620, radius: 7.6, sep: 11, size: 1.45, ring: 1.45, speed: 44, sight: 400, range: 270, holdDist: 170, kite: 70,
   burst: 3, burstGap: 0.09, cooldownMin: 0.8, cooldownMax: 1.2, damage: 22, bulletSpeed: 430, spread: 0.07, coin: true,
   pivot: { x: 13 * K, y: 9 * K }, muzzleLen: 8 * K,
 };

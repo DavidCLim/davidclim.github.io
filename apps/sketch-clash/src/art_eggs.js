@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=480';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=480';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=480';
-import { drawOrb } from './gravity.js?v=480';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=480';
+import { TAU, K } from './config.js?v=481';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=481';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=481';
+import { drawOrb } from './gravity.js?v=481';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=481';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2011,79 +2011,169 @@ export function drawVampHairWorn(g) {
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
-// Mr Moneyman: a gold egg in a navy suit, a gold tie, a white mustache, one monocle and a really tall top hat (its own layer, so
-// that he can raise it), with a sack of money in his fist
+// Mr Moneyman: built the way King Dracula is, big and round. A gold egg with white whiskers, brows and mustache, one
+// monocle, a high collar, a navy coat with gold trim, a ruby pin and a watch chain. Behind him a fan of banknotes and a wine
+// red cape; on him a tall top hat (its own layer, so that he can raise it); a sack of money in one fist and a cane in the other.
+function puffs(g, spots, r, fill) {
+  // a soft shape made of rounds, with one line round the lot of it
+  g.strokeStyle = OUT;
+  g.lineWidth = 3.4;
+  for (const [x, y] of spots) {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.stroke();
+  }
+  g.fillStyle = fill;
+  for (const [x, y] of spots) {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+  }
+}
+
 function drawMoneyBody(g, look) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // a high pointed collar behind him, navy outside and gold within
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 10, 13);
+    g.quadraticCurveTo(side * 22.4, 7, side * 31.5, -15);
+    g.quadraticCurveTo(side * 33, 8, side * 20.4, 20);
+    g.closePath();
+    g.fillStyle = '#232c4a';
+    g.fill();
+    g.strokeStyle = OUT;
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(side * 15, 10.5);
+    g.quadraticCurveTo(side * 23.8, 4.4, side * 29.4, -8.6);
+    g.quadraticCurveTo(side * 30, 7, side * 20.4, 16);
+    g.closePath();
+    g.fillStyle = '#ffc93a';
+    g.fill();
+  }
   eggBody(g, '#ffdc66', '#d99c1e');
   g.fillStyle = '#ffeea8';
   g.beginPath();
-  g.ellipse(-10.7, -5.4, 2.6, 2.3, 0, 0, TAU);
+  g.ellipse(-10.7, -11, 2.8, 2.5, 0, 0, TAU);
   g.fill();
   g.save();
   g.beginPath();
-  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
+  // the coat
   g.fillStyle = '#232c4a';
   g.beginPath();
-  g.moveTo(-24, 7);
-  g.quadraticCurveTo(0, 12, 24, 7);
-  g.lineTo(24, 26);
-  g.lineTo(-24, 26);
+  g.moveTo(-26, 8.6);
+  g.quadraticCurveTo(4, 12.6, 26, 8.6);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
   g.closePath();
   g.fill();
   g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.3;
   g.stroke();
-  // pinstripes
   g.strokeStyle = '#46558a';
   g.lineWidth = 0.9;
-  for (const x of [-15, -9, -3, 17]) {
+  for (const x of [-15, -10, -5, 18]) {
     g.beginPath();
-    g.moveTo(x, 11);
+    g.moveTo(x, 12);
     g.lineTo(x * 0.92, 25);
     g.stroke();
   }
-  // the shirt front, and the tie
-  g.fillStyle = '#fbfbf6';
+  // the shirt front, the tie and the gold edges of his lapels
+  g.fillStyle = '#fbfaf5';
   g.strokeStyle = OUT;
-  g.lineWidth = 1.4;
+  g.lineWidth = 1.3;
   g.beginPath();
-  g.moveTo(-2, 9.6);
-  g.lineTo(6.5, 22);
-  g.lineTo(15, 9.4);
+  g.moveTo(-2.4, 10.4);
+  g.quadraticCurveTo(5, 12, 12.6, 10.4);
+  g.lineTo(5, 23);
   g.closePath();
   g.fill();
   g.stroke();
-  g.fillStyle = '#ffcb2e';
+  g.fillStyle = '#c3203c';
   g.beginPath();
-  g.moveTo(4.4, 10.2);
-  g.lineTo(8.6, 10.2);
-  g.lineTo(9.8, 17.6);
-  g.lineTo(6.5, 20.6);
-  g.lineTo(3.2, 17.6);
+  g.moveTo(3, 11.4);
+  g.lineTo(7, 11.4);
+  g.lineTo(8.2, 18);
+  g.lineTo(5, 21.4);
+  g.lineTo(1.8, 18);
   g.closePath();
   g.fill();
   g.stroke();
+  g.strokeStyle = '#ffc93a';
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(-4.4, 11);
+  g.lineTo(3.6, 24);
+  g.moveTo(14.6, 11);
+  g.lineTo(6.4, 24);
+  g.stroke();
+  // gold buttons, and the watch chain slung across
+  g.strokeStyle = OUT;
+  g.lineWidth = 1;
+  g.fillStyle = '#ffc93a';
+  for (const [x, y] of [[-9, 14.6], [-9.6, 19.4]]) {
+    g.beginPath();
+    g.arc(x, y, 1.7, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+  for (const [w, c] of [[2.6, OUT], [1.2, '#ffd966']]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(-8, 15);
+    g.quadraticCurveTo(-3, 22.4, 2.4, 17.6);
+    g.stroke();
+  }
   g.restore();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.8;
+  // the ruby pin at his throat
   g.beginPath();
-  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.arc(5, 11.6, 3, 0, TAU);
+  g.fillStyle = '#ff3f5e';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 3;
   g.stroke();
+  g.strokeStyle = '#ffc94a';
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.arc(4, 10.6, 0.8, 0, TAU);
+  g.fill();
+  // white whiskers puffed out at each side
+  for (const side of [-1, 1]) puffs(g, [[side * 19.6, -7], [side * 22, -2], [side * 19.8, 2.6]], 3.6, '#f7f7f2');
   drawSniperEyes(g, [-1.5, 14.2], look, false);
-  // a big white mustache
+  // bushy white brows
+  for (const [x, side] of [[-1.5, -1], [14.2, 1]]) {
+    for (const [w, c] of [[4.4, OUT], [2.2, '#f7f7f2']]) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x - side * 3.6, -11);
+      g.quadraticCurveTo(x + side * 1.4, -14.6, x + side * 6, -12.2);
+      g.stroke();
+    }
+  }
+  // a great white mustache, curled at the ends
   g.fillStyle = '#f7f7f2';
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(-3.4, 6.2);
-  g.quadraticCurveTo(-3, 0.4, 3.4, 1.2);
-  g.quadraticCurveTo(6.2, 1.6, 7, 2.2);
-  g.quadraticCurveTo(7.8, 1.6, 10.6, 1.2);
-  g.quadraticCurveTo(17, 0.4, 17.4, 6.2);
-  g.quadraticCurveTo(14, 4.4, 10.4, 5.4);
-  g.quadraticCurveTo(7, 6.2, 3.6, 5.4);
-  g.quadraticCurveTo(0, 4.4, -3.4, 6.2);
+  g.moveTo(-6.6, 3.2);
+  g.quadraticCurveTo(-6, 8.6, -0.6, 7.4);
+  g.quadraticCurveTo(3, 7.4, 6.4, 5);
+  g.quadraticCurveTo(9.8, 7.4, 13.4, 7.4);
+  g.quadraticCurveTo(18.8, 8.6, 19.4, 3.2);
+  g.quadraticCurveTo(17.4, 5.4, 15.4, 3.6);
+  g.quadraticCurveTo(10.4, -0.6, 6.4, 2.2);
+  g.quadraticCurveTo(2.4, -0.6, -2.6, 3.6);
+  g.quadraticCurveTo(-4.6, 5.4, -6.6, 3.2);
   g.closePath();
   g.fill();
   g.stroke();
@@ -2092,9 +2182,9 @@ function drawMoneyBody(g, look) {
   g.lineWidth = 1.2;
   g.beginPath();
   g.moveTo(20.4, -1.2);
-  g.quadraticCurveTo(23.2, 9, 15.4, 13.4);
+  g.quadraticCurveTo(23.6, 9, 14, 14.4);
   g.stroke();
-  for (const [w, c] of [[3, OUT], [1.4, '#ffc93a']]) {
+  for (const [w, c] of [[3.2, OUT], [1.6, '#ffc93a']]) {
     g.strokeStyle = c;
     g.lineWidth = w;
     g.beginPath();
@@ -2103,7 +2193,46 @@ function drawMoneyBody(g, look) {
   }
 }
 
-// Origin: the middle of the brim. A really tall top hat with a gold band
+// The fan of banknotes behind him, standing out where King Dracula has his wings
+function drawMoneyFan(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    for (const deg of [24, -2, -29, -56]) {
+      g.save();
+      g.translate(side * 9, 1);
+      g.scale(side, 1);
+      g.rotate((deg * Math.PI) / 180);
+      g.beginPath();
+      g.roundRect(4, -8.4, 32, 16.8, 2.4);
+      g.fillStyle = '#86cc80';
+      g.fill();
+      g.strokeStyle = OUT;
+      g.lineWidth = 1.7;
+      g.stroke();
+      g.beginPath();
+      g.roundRect(6.8, -5.8, 26.4, 11.6, 1.6);
+      g.strokeStyle = '#3f8f4a';
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.beginPath();
+      g.arc(25, 0, 4.4, 0, TAU);
+      g.fillStyle = '#d6f2c8';
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(26.6, -2);
+      g.bezierCurveTo(22.4, -4, 22.4, 0, 25, 0);
+      g.bezierCurveTo(27.6, 0, 27.6, 4, 23.4, 2);
+      g.moveTo(25, -3.8);
+      g.lineTo(25, 3.8);
+      g.stroke();
+      g.restore();
+    }
+  }
+}
+
+// Origin: the middle of the brim. A tall top hat, broad enough to suit him, with a gold band and a gold coin on it
 function drawTallHat(g) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -2111,38 +2240,101 @@ function drawTallHat(g) {
   g.lineWidth = 1.7;
   g.fillStyle = '#2b2836';
   g.beginPath();
-  g.ellipse(0, 0.6, 19, 3.8, 0, 0, TAU);
+  g.ellipse(0, 0.6, 24, 4.8, 0, 0, TAU);
   g.fill();
   g.stroke();
   g.beginPath();
-  g.moveTo(-11.4, 0);
-  g.lineTo(-13, -34);
-  g.lineTo(13, -34);
-  g.lineTo(11.4, 0);
-  g.quadraticCurveTo(0, 2.6, -11.4, 0);
+  g.moveTo(-13.6, 0);
+  g.quadraticCurveTo(-12.4, -15, -16, -29);
+  g.lineTo(16, -29);
+  g.quadraticCurveTo(12.4, -15, 13.6, 0);
+  g.quadraticCurveTo(0, 3.2, -13.6, 0);
   g.closePath();
   g.fill();
   g.stroke();
   g.fillStyle = '#ffc93a';
   g.beginPath();
-  g.moveTo(-11.8, -8);
-  g.quadraticCurveTo(0, -5.6, 11.8, -8);
-  g.lineTo(11.5, -2);
-  g.quadraticCurveTo(0, 0.4, -11.5, -2);
+  g.moveTo(-13.4, -9.4);
+  g.quadraticCurveTo(0, -6.4, 13.4, -9.4);
+  g.lineTo(13.6, -2);
+  g.quadraticCurveTo(0, 1, -13.6, -2);
   g.closePath();
   g.fill();
   g.stroke();
   g.fillStyle = '#4a455e';
   g.beginPath();
-  g.ellipse(0, -34, 13, 3, 0, 0, TAU);
+  g.ellipse(0, -29, 16, 3.6, 0, 0, TAU);
   g.fill();
   g.stroke();
   g.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-  g.lineWidth = 2;
+  g.lineWidth = 2.2;
   g.beginPath();
-  g.moveTo(-8.4, -27);
-  g.lineTo(-7.6, -13);
+  g.moveTo(-10, -22);
+  g.quadraticCurveTo(-8.6, -17, -9, -13);
   g.stroke();
+  // the coin on the band
+  g.beginPath();
+  g.arc(5.6, -5, 5.2, 0, TAU);
+  g.fillStyle = '#ffe07a';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.beginPath();
+  g.arc(5.6, -5, 2.8, 0, TAU);
+  g.strokeStyle = '#c8901a';
+  g.lineWidth = 1.1;
+  g.stroke();
+}
+
+// The cane: a gold rod to lean on, with a great emerald held on top of it. Origin: his grip
+function drawMoneyCane(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.fillStyle = '#e0a82e';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.roundRect(-1.6, -22, 3.2, 42, 1.4);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#ffe48a';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-0.3, -19);
+  g.lineTo(-0.3, 16);
+  g.stroke();
+  g.fillStyle = '#ffc94a';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(0, -6, 2.8, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-5.4, -24.6);
+  g.quadraticCurveTo(0, -19, 5.4, -24.6);
+  g.lineTo(3, -19.4);
+  g.lineTo(-3, -19.4);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(0, -38);
+  g.lineTo(6.4, -31);
+  g.lineTo(0, -23);
+  g.lineTo(-6.4, -31);
+  g.closePath();
+  g.fillStyle = '#35c46a';
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#9af0b8';
+  g.beginPath();
+  g.moveTo(0, -35.6);
+  g.lineTo(-4, -31);
+  g.lineTo(0, -30);
+  g.closePath();
+  g.fill();
 }
 
 // Origin: where his fist has it, by the neck
@@ -2181,8 +2373,8 @@ function drawMoneySack(g) {
 export const EGG_DROPS = {
   moneyman(g) {
     // his top hat
-    g.scale(0.5, 0.5);
-    g.translate(0, 15);
+    g.scale(0.45, 0.45);
+    g.translate(0, 13);
     drawTallHat(g);
   },
   saltbeard: saltDrop,
@@ -2398,11 +2590,14 @@ export function buildEggArt() {
     },
     moneyman: {
       feet: feetSet('#1a2038'),
-      torso: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
-      torsoAngry: makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, 1)),
-      torsoSide: [1, 0, -1].map((look) => makeLayer(-36, -34, 36, 28, (g) => drawMoneyBody(g, look))),
-      hat: makeLayer(-22, -40, 22, 8, drawTallHat),
+      // (room to the sides for his collar and whiskers)
+      torso: makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, 1)),
+      torsoAngry: makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, 1)),
+      torsoSide: [1, 0, -1].map((look) => makeLayer(-42, -34, 42, 32, (g) => drawMoneyBody(g, look))),
+      fan: makeLayer(-50, -44, 50, 30, drawMoneyFan),
+      hat: makeLayer(-27, -35, 27, 8, drawTallHat),
       sack: makeLayer(-16, -8, 16, 24, drawMoneySack),
+      cane: makeLayer(-9, -40, 9, 23, drawMoneyCane),
     },
     druid: {
       feet: feetSet('#2c170a'),
