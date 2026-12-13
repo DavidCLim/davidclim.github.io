@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=522';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=522';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=522';
-import { drawOrb } from './gravity.js?v=522';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=522';
+import { TAU, K } from './config.js?v=523';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=523';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=523';
+import { drawOrb } from './gravity.js?v=523';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=523';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -1179,11 +1179,11 @@ export function drawGizardTailsWorn(g) {
 
 // his lamp. Origin: the middle of its foot. The spout curls up in front, and its tip is at GENIE_SPOUT
 export const GENIE_SPOUT = [20, -13];
-function drawGenieLamp(g) {
+export function drawGenieLamp(g, lw = 1) { // (lw: thins the outline, for one drawn large)
   g.lineJoin = 'round';
   g.lineCap = 'round';
   // the handle behind
-  for (const [col, wide] of [[OUT, 5.4], [GENIE.gold, 2.8]]) {
+  for (const [col, wide] of [[OUT, 2.8 + 2.6 * lw], [GENIE.gold, 2.8]]) {
     g.strokeStyle = col;
     g.lineWidth = wide;
     g.beginPath();
@@ -1192,7 +1192,7 @@ function drawGenieLamp(g) {
     g.stroke();
   }
   g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.5 * lw;
   g.fillStyle = GENIE.goldDark;
   g.beginPath();
   g.moveTo(-5.6, 0);

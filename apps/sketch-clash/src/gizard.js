@@ -2,10 +2,11 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=522';
-import { OUT } from './sprites.js?v=522';
-import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=522';
-import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=522';
+import { TAU, K, FEET } from './config.js?v=523';
+import { OUT } from './sprites.js?v=523';
+import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=523';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=523';
+import { pickMove, releaseMove, stepMoves } from './gizard_moves.js?v=523';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -57,101 +58,15 @@ export function drawOrbBall(g, x, y, r, spin = 0) {
 }
 
 // ---------------------------------------------------------------- the lamp
-// a violet and gold one, a good size bigger than the Genie's. Origin: the middle of its foot; the spout is in front
+// the Genie's own lamp, half as big again as his (LAMP: its size in the art this is drawn in). Origin: the middle of its
+// foot; the spout is in front
+const LAMP = 1.7;
+const spout = () => [GENIE_SPOUT[0] * LAMP, GENIE_SPOUT[1] * LAMP]; // (asked when needed: art_eggs.js may still be loading)
 function drawLampShape(g) {
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  // the curled handle behind
-  for (const [col, wide] of [[OUT, 6.6], [GOLD, 3.4]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    g.beginPath();
-    g.moveTo(-17, -23);
-    g.bezierCurveTo(-32, -34, -40, -10, -19, -12);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(-27, -26.5);
-    g.bezierCurveTo(-34, -34, -24, -39, -22, -32);
-    g.stroke();
-  }
-  // a stepped foot
-  shape(g, GOLD_DARK, 1.8, () => {
-    g.moveTo(-13, 0);
-    g.lineTo(-9, -4.6);
-    g.lineTo(9, -4.6);
-    g.lineTo(13, 0);
-    g.closePath();
-  });
-  shape(g, GOLD, 1.8, () => {
-    g.moveTo(-6, -4.6);
-    g.lineTo(-3.6, -9);
-    g.lineTo(3.6, -9);
-    g.lineTo(6, -4.6);
-    g.closePath();
-  });
-  // the bowl, drawn up into the spout
-  shape(g, '#6d3fc4', 1.8, () => {
-    g.moveTo(-20, -18);
-    g.bezierCurveTo(-20, -30, -8, -31, 1, -30.6);
-    g.quadraticCurveTo(14, -30, 20, -23);
-    g.quadraticCurveTo(28, -22, 29, -34);
-    g.lineTo(38, -32);
-    g.quadraticCurveTo(35, -11, 16, -11);
-    g.quadraticCurveTo(9, -7.6, 0, -8);
-    g.bezierCurveTo(-13, -8, -20, -12, -20, -18);
-    g.closePath();
-  });
-  // a gold band round it
-  for (const [col, wide] of [[OUT, 6.6], [GOLD, 3.6]]) {
-    g.strokeStyle = col;
-    g.lineWidth = wide;
-    g.beginPath();
-    g.moveTo(-18.4, -17);
-    g.quadraticCurveTo(0, -12.6, 18.4, -18.6);
-    g.stroke();
-  }
-  // a big stone in the middle of it and a small one either side
-  shape(g, '#6ff0ff', 1.5, () => {
-    g.moveTo(0, -23);
-    g.lineTo(6.4, -15.6);
-    g.lineTo(0, -9.4);
-    g.lineTo(-6.4, -15.6);
-    g.closePath();
-  });
-  for (const [x, y] of [[-12, -16], [12, -17]]) shape(g, '#ff5c8a', 1.5, () => g.arc(x, y, 2.4, 0, TAU));
-  g.fillStyle = '#ffffff';
-  g.beginPath();
-  g.ellipse(-1.8, -17.6, 1.5, 2.6, 0.7, 0, TAU);
-  g.fill();
-  // the collar on the spout
-  shape(g, GOLD, 1.5, () => {
-    g.moveTo(27.4, -34.6);
-    g.lineTo(39.6, -32);
-    g.lineTo(38.4, -28);
-    g.lineTo(27.8, -30.4);
-    g.closePath();
-  });
-  // the neck, the domed lid and its star
-  shape(g, GOLD, 1.5, () => g.roundRect(-10, -33.6, 20, 4.2, 2));
-  shape(g, '#9a6cf0', 1.8, () => {
-    g.moveTo(-8.4, -33.6);
-    g.bezierCurveTo(-13, -41, -3, -42, 0, -48);
-    g.bezierCurveTo(3, -42, 13, -41, 8.4, -33.6);
-    g.closePath();
-  });
-  shape(g, GOLD, 1.5, () => g.arc(0, -49, 2.6, 0, TAU));
-  glint(g, 0, -57, 6.4, '#fff3a8');
-  // shine
-  g.strokeStyle = 'rgba(214, 190, 255, 0.95)';
-  g.lineWidth = 1.9;
-  g.beginPath();
-  g.moveTo(-15, -22);
-  g.quadraticCurveTo(-11, -27, -3, -27.4);
-  g.stroke();
-  g.beginPath();
-  g.moveTo(-5.4, -36);
-  g.quadraticCurveTo(-5.6, -39, -2.4, -41.4);
-  g.stroke();
+  g.save();
+  g.scale(LAMP, LAMP);
+  drawGenieLamp(g, 0.7);
+  g.restore();
 }
 
 const OUT_OF_SAFE = 2; // seconds from the door opening until it can be hit
@@ -166,10 +81,10 @@ export function releaseLamp(world, s, wiz, tower) {
 function lampAt(L) {
   const up = smooth(clamp((L.t - 0.6) / 1.3));
   const down = smooth(clamp((L.t - 5) / 1.6));
-  const bob = Math.sin(L.t * 1.8) * 1.6 * up * (L.e === null ? 1 : 0);
+  const bob = Math.sin(L.t * 1.8) * 1.6 * up * (1 - down) * (L.e === null ? 1 : 0);
   return {
     x: lerp(L.x - 3, L.x - 1, up),
-    y: lerp(lerp(L.by - 7, L.by - 40, up), L.by - 8, down) + bob,
+    y: lerp(lerp(L.by - 7, L.by - 40, up), L.by - 1, down) + bob, // (and down onto the ground, as the Genie's stands)
     size: lerp(0.5, 1, up),
     up,
   };
@@ -211,7 +126,7 @@ export function lampAtPoint(world, x, y) {
   if (!fair(world)) return false;
   const L = world.gzLamp;
   const at = lampAt(L);
-  return Math.abs(x - at.x) <= 13 && y >= at.y - 18 && y <= L.by + 2;
+  return Math.abs(x - at.x) <= 13 && y >= at.y - 14 && y <= L.by + 2;
 }
 export function lampBlast(world, x, y, r) {
   if (!fair(world)) return;
@@ -338,7 +253,7 @@ function erupt(world, L, dt) {
   L.puff -= dt;
   if (L.puff <= 0) {
     L.puff = 0.07;
-    if (L.e < 0.7) spray(world, lamp.x + L.dir * 12, lamp.y - 11, 2, 55, 0.4);
+    if (L.e < 0.7) spray(world, lamp.x + L.dir * 11, lamp.y - 7, 2, 55, 0.4);
     else if (L.e < 2.4) {
       dust(world, s.x, s.y - FEET, 2, 34);
       spray(world, s.x + rand(-26, 26), s.y - rand(4, 60), 2, 90, 0.25);
@@ -388,8 +303,8 @@ function erupt(world, L, dt) {
   }
   if (at(2.9) && !L.gone) {
     L.gone = true;
-    puffs(world, lamp.x, lamp.y - 9, 10);
-    spray(world, lamp.x, lamp.y - 9, 16, 80, 0.8);
+    puffs(world, lamp.x, lamp.y - 6, 10);
+    spray(world, lamp.x, lamp.y - 6, 16, 80, 0.8);
     if (world.sfx) world.sfx('pop', lamp.x);
   }
   if (L.e > 3.4) {
@@ -600,23 +515,24 @@ export function drawEruptionBack(ctx, dpr, world, L) {
 
 // the lamp with its glow, the glints circling it and (while nothing is happening) smoke curling from the spout.
 // (x, y): its foot. show: how much it is there. fired: going off. up: risen. tilt: shaking and tipped
-function paintLamp(ctx, dpr, x, y, size, dir, t, show, fired, up, tilt, quiet) {
+function paintLamp(ctx, dpr, x, y, size, dir, t, show, fired, up, tilt, quiet, plain = false) { // (plain: no glow or glints)
   ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
   ctx.globalAlpha = show;
   ctx.scale(K * size * dir, K * size);
-  const r = 56 + Math.sin(t * 2.1) * 4 + fired * 24;
-  const glow = ctx.createRadialGradient(2, -26, 6, 2, -26, r);
-  glow.addColorStop(0, `rgba(255, 214, 90, ${0.75 + 0.2 * fired})`);
-  glow.addColorStop(0.55, 'rgba(176, 130, 255, 0.34)');
-  glow.addColorStop(1, 'rgba(150, 100, 255, 0)');
+  const r = 40 + Math.sin(t * 2.1) * 3 + fired * 30;
+  const glow = ctx.createRadialGradient(2, -16, 4, 2, -16, r);
+  glow.addColorStop(0, `rgba(255, 214, 90, ${0.5 + 0.4 * fired})`);
+  glow.addColorStop(0.55, `rgba(255, 196, 80, ${0.18 + 0.2 * fired})`);
+  glow.addColorStop(1, 'rgba(255, 190, 70, 0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(2 - r, -26 - r, r * 2, r * 2);
+  if (!plain) ctx.fillRect(2 - r, -16 - r, r * 2, r * 2);
   // glints circling it, passing behind and then in front
   const circle = (front) => {
+    if (plain) return;
     for (let i = 0; i < 4; i++) {
       const a = t * 0.9 + (i / 4) * TAU;
       if (Math.sin(a) >= 0 !== front) continue;
-      glint(ctx, 3 + Math.cos(a) * 50, -23 + Math.sin(a) * 17, (front ? 6.4 : 4.4) * up, i % 2 ? '#c9a2ff' : '#ffe46b');
+      glint(ctx, 2 + Math.cos(a) * 46, -16 + Math.sin(a) * 14, (front ? 5.4 : 3.8) * up, i % 2 ? '#fff3c0' : '#ffd23f');
     }
   };
   circle(false);
@@ -626,21 +542,28 @@ function paintLamp(ctx, dpr, x, y, size, dir, t, show, fired, up, tilt, quiet) {
   ctx.restore();
   circle(true);
   if (!quiet) return;
-  // a violet smoke curling up from the spout
+  // a wisp of pink smoke curling up from the spout, as from the Genie's
   for (let i = 0; i < 7; i++) {
     const q = (t * 0.4 + i / 7) % 1;
     ctx.globalAlpha = show * up * 0.7 * Math.sin(q * Math.PI);
-    ctx.fillStyle = '#b996ff';
+    ctx.fillStyle = '#f4aad0';
     ctx.beginPath();
-    ctx.arc(37 + Math.sin(q * 6.5) * 7, -36 - q * 34, 1.6 + q * 4.6, 0, TAU);
+    ctx.arc(spout()[0] + 4 + Math.sin(q * 6.5) * 6, spout()[1] - 4 - q * 30, 1.4 + q * 3.6, 0, TAU);
     ctx.fill();
   }
 }
 
-// one put down on the field, waiting: just off the ground, bobbing
+// one put down on the field, waiting: standing on the ground, and like the Genie's giving a little rattle every few seconds
 export function drawRestingLamp(ctx, dpr, u, clock) {
+  const beat = (clock % 3.4) / 3.4;
+  const rattle = beat < 0.16 ? Math.sin((beat / 0.16) * Math.PI * 4) * Math.sin((beat / 0.16) * Math.PI) : 0;
   ctx.save();
-  paintLamp(ctx, dpr, u.x - 1, u.y + FEET - 8 + Math.sin(clock * 1.8) * 1.6, 1, 1, clock, 1, 0, 1, 0, true);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = 'rgba(40, 42, 54, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(u.x, u.y + FEET + 1, 28 * K, 6 * K, 0, 0, TAU);
+  ctx.fill();
+  paintLamp(ctx, dpr, u.x - 1, u.y + FEET, 1, 1, clock, 1, 0, 1, rattle * 0.14, true, true);
   ctx.restore();
 }
 
@@ -659,8 +582,8 @@ export function drawLampAndEruption(ctx, dpr, world, drawSwept, L) {
     // the spout's tip, tipped and all
     const c = Math.cos(tip + shake);
     const n = Math.sin(tip + shake);
-    const x0 = at.x + L.dir * (39 * c + 31 * n) * K * size;
-    const y0 = at.y + (39 * n - 31 * c) * K * size;
+    const x0 = at.x + L.dir * (spout()[0] * c - spout()[1] * n) * K * size;
+    const y0 = at.y + (spout()[0] * n + spout()[1] * c) * K * size;
     const x1 = s.x;
     const y1 = s.y - 2;
     const mx = (x0 + x1) / 2;
