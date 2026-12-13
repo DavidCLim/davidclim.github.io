@@ -4,7 +4,7 @@
 export const BESTIARY = {
   soldier: { text: 'A plain rifleman. Fires one accurate shot at a time, and steps back to keep his distance when enemies get close.', damage: '34 a shot' },
   flamethrower: { text: 'Sprays a short cone of fire that sets enemies alight and keeps burning them. Deadly up close, helpless from far away.', damage: '30 a second, plus burning' },
-  sniper: { text: 'Drops to the ground to line up a long, slow shot that pierces through two enemies. Up close he fires from the hip instead.', damage: '50 a shot, pierces 2' },
+  sniper: { text: 'Stands still to line up a long, slow shot that pierces through two enemies. Up close he fires from the hip instead.', damage: '50 a shot, pierces 2' },
   grenadier: { text: 'Lobs grenades that explode in a wide blast, hurting everything bunched together. Cannot hit anyone right in front of him.', damage: '52 in a blast' },
   archer: { text: 'Draws his bow and shoots from a long way off, staying well back from the fight.', damage: '45 an arrow' },
   cowboy: { text: 'Slow on his feet and tougher than a Soldier, and his rifle hits a lot harder.', damage: '58 a shot' },
@@ -19,7 +19,7 @@ export const BESTIARY = {
   mage: { text: 'Hurls magic orbs that burst on impact, and calls lightning that leaps from enemy to enemy, setting each one alight. He can climb into a Wizard Tower to fight from on high.', damage: '45 a burst, 28 a lightning jump' },
   gibbondore: { text: 'A gibbon wizard in heavy armour. He charges straight in, crosses the gap in one great leap, throws stars from his staff on the way, and slams the ground to send everyone flying. Seems to remind me of someone... hmm...', damage: 'Slam and stars', range: 'Melee' },
   bubblewitch: { text: 'Shuts enemies in bubbles, floats them up and lets them drop, which hits hard. Now and then she sends a huge bubble over a whole crowd.', damage: '80 from a big bubble' },
-  magician: { text: 'Makes two copies of himself in a puff of smoke and runs in to beat you with his wand. Hurt, he leaves a copy in his place and slips away unseen, shown only to you by a dotted outline.', damage: '34 a wand hit' },
+  magician: { text: 'A master of staying alive. He fills the field with copies of himself, and when he is hurt he waves his wand, vanishes in smoke and runs off unseen, leaving one more behind (only you can see him, by a dotted outline). Very hard to pin down, but his wand does not hit hard.', damage: '18 a wand hit' },
   genie: { text: 'Put down, he is only his lamp until something damages it. Then he is out, and fights with sand: tornadoes that fling people about, quicksand that holds them, and a ring of sand that guards him.', damage: 'Sand magic' },
   vampire: { text: 'Bursts into bats to dodge harm and to drop in right behind an enemy, then bites to draw out their life and heal himself.', damage: 'Bite that heals him', range: 'Melee' },
   saltbeard: { text: 'A ghost pirate captain, much bigger and stronger. His cutlass sweeps everyone in front of him, he drags the strongest enemy in with his anchor, fires a broadside at crowds, and calls up deckhands. Quicker and healthier standing in water. Just a little stronger than MechaZaur.', damage: 'Cutlass, anchor and broadside', range: 'Melee' },

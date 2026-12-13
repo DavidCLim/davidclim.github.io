@@ -724,21 +724,22 @@ export const BUBBLEWITCH = {
 // in his place and slips away unseen.
 // the wand. reach: how near he must get (on top of the other's own size); rush: how fast he runs in; windup: seconds to
 // draw it back; every: seconds between swings; knock: how hard it shoves
-const MAGIC_WAND = { reach: 13, rush: 108, windup: 0.26, every: 0.3, damage: 34, knock: 55 };
+const MAGIC_WAND = { reach: 13, rush: 108, windup: 0.26, every: 0.55, damage: 18, knock: 30 };
 export const MAGICIAN = {
-  kind: 'magician', hp: 230, ...BODY, speed: 40, sight: 400, range: 330,
+  kind: 'magician', hp: 420, ...BODY, speed: 40, sight: 400, range: 330,
   castTime: 0.26, egg: true,
   noMarks: true, // (no scratches show on him or his doubles: they would give him away)
   wand: MAGIC_WAND,
   // the doubles. first / cooldown: seconds before the first lot and between; spread: how far apart they appear
-  trick: { first: 0, cooldown: [7, 8.5], castTime: 0.55, spread: 30, doubles: 2, life: 6 },
+  trick: { first: 0, cooldown: [3.4, 4.4], castTime: 0.55, spread: 34, doubles: 3, most: 6, life: 10 },
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
   // (clear: with no enemy this near, the fight is won and he runs back to his clone)
-  hide: { after: 80, cooldown: [7, 8.5], time: 3.4, speed: 105, clear: 240 },
+  // (wave: the wand-waving before he is gone)
+  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.5, time: 3.4, speed: 112, clear: 240 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {
-  kind: 'double', hp: 100, ...BODY, speed: 40, sight: 400, castTime: 0.26, egg: true, noDrop: true,
+  kind: 'double', hp: 130, ...BODY, speed: 40, sight: 400, castTime: 0.26, egg: true, noDrop: true,
   double: true, // not counted as a unit of anybody's army
   noMarks: true,
   faction: 'magician', // in free-for-all it is on the Magician's side

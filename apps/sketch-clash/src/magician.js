@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=493';
-import { WALL, WATER } from './terrain.js?v=493';
+import { TAU, K, FEET } from './config.js?v=494';
+import { WALL, WATER } from './terrain.js?v=494';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -68,8 +68,9 @@ function double(world, u, x, y, life) {
 // Three where there was one, each in its own puff of smoke, and which of them is the real one is anybody's guess
 function summon(world, u) {
   const m = u.def.trick;
-  // his last lot of doubles go as the new ones come
-  for (const o of world.units) if (o.def.double && o.owner === u && !o.dead) popDouble(world, o);
+  // the ones he already has stay on, but no more than `most` of them: the oldest go to make room
+  const mine = world.units.filter((o) => o.def.double && o.owner === u && !o.dead).sort((a, b) => a.left - b.left);
+  for (const o of mine.slice(0, Math.max(0, mine.length + m.doubles - m.most))) popDouble(world, o);
   if (u.sway === undefined) u.sway = (u.id || 0) * 0.53;
   const first = rand(0, TAU);
   const spots = [];
@@ -113,6 +114,7 @@ function hide(world, u) {
   smoke(world, u.x, u.y, 14, 1.25);
   // whoever was after him is after the double now
   for (const o of world.units) if (o.side !== u.side && o.target === u) o.target = k;
+  u.flourish = 0;
   u.decoy = k;
   u.unseen = m.time;
   u.buried = true; // (nothing can see him, aim at him or hurt him)
@@ -311,8 +313,22 @@ export function stepMagician(world, u, dt) {
   // how much he has been hurt since he last got away
   if (u.lastHp !== undefined && u.hp < u.lastHp) u.taken = (u.taken || 0) + u.lastHp - u.hp;
   u.lastHp = u.hp;
+  // he is in the middle of waving himself away
+  if (u.castFire && u.spell === 'vanish') {
+    u.castT -= dt;
+    u.pose = 1;
+    if (u.castT <= 0) hide(world, u);
+    return;
+  }
   if (u.taken >= d.hide.after && u.hideCd <= 0 && atEase(u)) {
-    hide(world, u);
+    u.spell = 'vanish';
+    u.castT = d.hide.wave;
+    u.castFire = true;
+    u.castFlash = u.flourish = 0;
+    u.wardUntil = world.clock + d.hide.wave + 0.05; // (nothing can touch him as he does it)
+    u.burn = u.poison = 0;
+    u.kx = u.ky = 0;
+    if (world.sfx) world.sfx('magic', u.x);
     return;
   }
   act(world, u, dt);
