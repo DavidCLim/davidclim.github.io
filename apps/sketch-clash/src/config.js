@@ -735,7 +735,7 @@ export const MAGICIAN = {
   // the vanishing act. after: how much hurt sets it off; cooldown: seconds between; time: how long he stays unseen
   // (clear: with no enemy this near, the fight is won and he runs back to his clone)
   // (wave: the wand-waving before he is gone)
-  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.5, time: 3.4, speed: 112, clear: 240 },
+  hide: { after: 55, cooldown: [3.5, 4.5], wave: 0.8, time: 3.4, speed: 112, clear: 240 },
 };
 // one of his doubles: looks just like him and does all he does, but its wand does no harm
 export const MAGICDOUBLE = {

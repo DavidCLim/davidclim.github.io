@@ -2,8 +2,8 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=494';
-import { WALL, WATER } from './terrain.js?v=494';
+import { TAU, K, FEET } from './config.js?v=495';
+import { WALL, WATER } from './terrain.js?v=495';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -16,6 +16,7 @@ export const FLOURISH = 0.4;
 export function resetMagicianFx(world) {
   world.mgSparks = []; // little gold stars
   world.mgPops = []; // doubles on their way out
+  world.mgVeils = []; // his cape falling away from the one left behind
 }
 
 function smoke(world, x, y, n = 9, size = 1) {
@@ -111,7 +112,10 @@ function hide(world, u) {
   const m = u.def.hide;
   if (u.sway === undefined) u.sway = (u.id || 0) * 0.53;
   const k = double(world, u, u.x, u.y, m.time + 1.5);
-  smoke(world, u.x, u.y, 14, 1.25);
+  // the curtain drops, and there stands the double: a little smoke at its feet, and stars
+  world.mgVeils.push({ x: u.x, y: u.y, age: 0, life: 0.34, spin: 17 });
+  smoke(world, u.x, u.y + 4, 8, 0.85);
+  stars(world, u.x, u.y - 12, 9, 85);
   // whoever was after him is after the double now
   for (const o of world.units) if (o.side !== u.side && o.target === u) o.target = k;
   u.flourish = 0;
@@ -344,6 +348,8 @@ export function stepDouble(world, u, dt) {
 }
 
 export function stepMagicianFx(world, dt) {
+  for (const v of world.mgVeils) v.age += dt;
+  if (world.mgVeils.some((v) => v.age >= v.life)) world.mgVeils = world.mgVeils.filter((v) => v.age < v.life);
   for (const p of world.mgPops) {
     p.age += dt;
     if (!p.poofed && p.age >= POP_TWIRL) {
