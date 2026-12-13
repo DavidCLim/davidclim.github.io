@@ -442,7 +442,7 @@ export const ARCHER = {
   range: 270, // they walk up to about 375 screen px from the target before drawing, as in the original
   minRange: 70 * R,
   holdDist: 233,
-  drawTime: 1.8,
+  drawTime: 1.1,
   cooldownMin: 0.25,
   cooldownMax: 0.6,
   damage: 45, // eight arrows kill a Roman in the original

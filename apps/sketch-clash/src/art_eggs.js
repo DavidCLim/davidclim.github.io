@@ -1,8 +1,8 @@
-import { TAU, K } from './config.js?v=485';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=485';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=485';
-import { drawOrb } from './gravity.js?v=485';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=485';
+import { TAU, K } from './config.js?v=486';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=486';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=486';
+import { drawOrb } from './gravity.js?v=486';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=486';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2011,8 +2011,8 @@ export function drawVampHairWorn(g) {
 }
 
 // What the Wizard, the Bubble Witch and the Magician drop, and the ghosts they all leave behind.
-// Mr Moneyman: built the way King Dracula is, big and round. A gold egg with white whiskers, brows and mustache, one
-// monocle, a high collar, a navy coat with gold trim and a red tie. On him a tall
+// Mr Moneyman: the same egg as the rest, only bigger. A gold egg with white whiskers, brows and mustache, one
+// monocle, a navy coat with gold trim and a red tie. On him a tall
 // top hat (its own layer, so that he can raise it).
 function puffs(g, spots, r, fill) {
   // a soft shape made of rounds, with one line round the lot of it
@@ -2034,42 +2034,22 @@ function puffs(g, spots, r, fill) {
 function drawMoneyBody(g, look) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // a high pointed collar behind him, navy outside and gold within
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(side * 15, 13);
-    g.quadraticCurveTo(side * 29, 7, side * 37.5, -15);
-    g.quadraticCurveTo(side * 39, 8, side * 26, 20);
-    g.closePath();
-    g.fillStyle = '#232c4a';
-    g.fill();
-    g.strokeStyle = OUT;
-    g.lineWidth = 1.6;
-    g.stroke();
-    g.beginPath();
-    g.moveTo(side * 21, 10.5);
-    g.quadraticCurveTo(side * 30, 4.4, side * 35.4, -8.6);
-    g.quadraticCurveTo(side * 36, 7, side * 26, 16);
-    g.closePath();
-    g.fillStyle = '#ffc93a';
-    g.fill();
-  }
-  eggBody(g, '#ffdc66', '#d99c1e', 28, 24);
+  eggBody(g, '#ffdc66', '#d99c1e');
   g.fillStyle = '#ffeea8';
   g.beginPath();
-  g.ellipse(-15, -11, 3.2, 2.8, 0, 0, TAU);
+  g.ellipse(-10.7, -11, 2.8, 2.5, 0, 0, TAU);
   g.fill();
   g.save();
   g.beginPath();
-  g.ellipse(0, 0, 27.4, 23.5, 0, 0, TAU);
+  g.ellipse(0, 0, 20.2, 22.5, 0, 0, TAU);
   g.clip();
   // the coat
   g.fillStyle = '#232c4a';
   g.beginPath();
-  g.moveTo(-32, 8.6);
-  g.quadraticCurveTo(4, 12.6, 32, 8.6);
-  g.lineTo(32, 28);
-  g.lineTo(-32, 28);
+  g.moveTo(-26, 8.6);
+  g.quadraticCurveTo(4, 12.6, 26, 8.6);
+  g.lineTo(26, 28);
+  g.lineTo(-26, 28);
   g.closePath();
   g.fill();
   g.strokeStyle = OUT;
@@ -2077,7 +2057,7 @@ function drawMoneyBody(g, look) {
   g.stroke();
   g.strokeStyle = '#46558a';
   g.lineWidth = 0.9;
-  for (const x of [-21, -15, -9, 19, 24]) {
+  for (const x of [-15, -10, -5, 18]) {
     g.beginPath();
     g.moveTo(x, 12);
     g.lineTo(x * 0.92, 25);
@@ -2114,7 +2094,7 @@ function drawMoneyBody(g, look) {
   g.stroke();
   g.restore();
   // white whiskers puffed out at each side
-  for (const side of [-1, 1]) puffs(g, [[side * 26.6, -7], [side * 29, -2], [side * 26.8, 2.6]], 3.6, '#f7f7f2');
+  for (const side of [-1, 1]) puffs(g, [[side * 19.6, -7], [side * 22, -2], [side * 19.8, 2.6]], 3.6, '#f7f7f2');
   drawSniperEyes(g, [-1.5, 14.2], look, false);
   // bushy white brows
   for (const [x, side] of [[-1.5, -1], [14.2, 1]]) {
