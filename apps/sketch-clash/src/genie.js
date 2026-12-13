@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=538';
-import { WALL } from './terrain.js?v=538';
-import { strikePlaced } from './gizard.js?v=538';
-import { interrupt, tooHeavy } from './bubble.js?v=538';
+import { TAU, K, FEET } from './config.js?v=539';
+import { WALL } from './terrain.js?v=539';
+import { strikePlaced } from './gizard.js?v=539';
+import { interrupt, tooHeavy } from './bubble.js?v=539';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -574,6 +574,21 @@ function girth(q) {
   return 3.4 + 22 * s ** 1.75 + (q > 0.84 ? 6 * ((q - 0.84) / 0.16) ** 2 : 0);
 }
 
+// the grain of the funnel's skin, painted once: a tile of fine specks, dark and pale
+let speckled = null;
+function speckle() {
+  if (speckled) return speckled;
+  speckled = document.createElement('canvas');
+  speckled.width = speckled.height = 96;
+  const g = speckled.getContext('2d');
+  for (let n = 0; n < 420; n++) {
+    const side = 1.2 + hash(n + 900) ** 2 * 2;
+    g.fillStyle = `rgb(${[SAND.deep, SAND.shade, SAND.pale, SAND.deep][n % 4]})`;
+    g.fillRect(Math.floor(hash(n + 901) * 94), Math.floor(hash(n + 902) * 94), side, side);
+  }
+  return speckled;
+}
+
 // A funnel of whirling sand, its foot at (x, y). `grown` 0..1; `t` turns it; `high` is how tall it is (the little one
 // in his hands leaves off some of the finer things)
 // (from: it is coming out of a spout at (x, y), not standing on the ground: { bend(q): how far over it has curved at
@@ -612,7 +627,8 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1, from = 
     const mid = x + (from ? from.bend(0.7) : 0);
     const gr = ctx.createLinearGradient(mid - 26 * k, 0, mid + 26 * k, 0);
     gr.addColorStop(0, `rgba(${SAND.body}, ${a})`);
-    gr.addColorStop(0.4, `rgba(${SAND.light}, ${a})`);
+    gr.addColorStop(0.3, `rgba(${SAND.light}, ${a})`);
+    gr.addColorStop(0.65, `rgba(${SAND.body}, ${a})`);
     gr.addColorStop(1, `rgba(${SAND.shade}, ${a})`);
     return gr;
   };
@@ -622,6 +638,13 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1, from = 
   shape(1);
   ctx.fillStyle = across(0.9);
   ctx.fill();
+  // grain all through it, streaming round and up
+  const grainy = ctx.createPattern(speckle(), 'repeat');
+  grainy.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, x + ((t * 34) % 48), y - ((t * 22) % 48)]));
+  ctx.fillStyle = grainy;
+  ctx.globalAlpha *= 0.5;
+  ctx.fill();
+  ctx.globalAlpha *= 2;
 
   // a few broad bands going round it, climbing as it spins, light and dark by turns
   const bands = fine ? 9 : 4;
@@ -653,9 +676,27 @@ export function drawFunnel(ctx, x, y, grown, t, high = HIGH, detail = 1, from = 
     cloud(ctx, x + Math.cos(a) * 11 * k, y + Math.sin(a) * 3 * k - 2.5 * k, 11 * k, 5.6 * k, n % 2 ? SAND.light : SAND.body, 0.75);
   }
 
-  // and a few grains flung round it
+  // the sand it is made of: grain all over its near side, racing round and climbing
+  const skin = bags();
+  const specks = fine ? Math.round(110 * detail * Math.max(1, high / HIGH)) : 24;
+  for (let n = 0; n < specks; n++) {
+    const q = frac(hash(n + 40.3) + t * (0.12 + hash(n + 41) * 0.14));
+    const a = hash(n + 42.7) * TAU + t * (5.5 + hash(n + 43) * 2);
+    if (Math.sin(a) < 0) continue; // (round the back)
+    const l = at(q);
+    grain(skin, Math.floor(hash(n + 44.5) * 4), l.cx + Math.cos(a) * l.rx * 0.96, l.cy + Math.sin(a) * l.rx * 0.22, (0.4 + hash(n + 45.1) ** 2 * 0.75) * k);
+  }
+  pour(ctx, skin, 0.9);
+  // loose sand torn off its sides
+  for (let n = 0; n < (fine ? 7 : 3); n++) {
+    const q = frac(n / 7 + t * 0.22);
+    const l = at(q);
+    cloud(ctx, l.cx + (n % 2 ? 1 : -1) * l.rx * 1.05, l.cy, (4 + 4 * q) * k, 2.6 * k, n % 3 ? SAND.body : SAND.shade, 0.6 * Math.sin(Math.PI * q));
+  }
+
+  // and grains flung round it
   const body = bags();
-  const grains = fine ? Math.round(26 * detail) : 8;
+  const grains = fine ? Math.round(44 * detail) : 12;
   for (let n = 0; n < grains; n++) {
     const q = frac(hash(n + 0.3) + t * (0.1 + hash(n) * 0.18));
     const l = at(q);

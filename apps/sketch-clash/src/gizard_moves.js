@@ -5,12 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=538';
-import { WALL, WATER } from './terrain.js?v=538';
-import { airLift } from './lift.js?v=538';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=538';
-import { interrupt, tooHeavy } from './bubble.js?v=538';
-import { shape } from './gizard.js?v=538';
+import { TAU, FEET } from './config.js?v=539';
+import { WALL, WATER } from './terrain.js?v=539';
+import { airLift } from './lift.js?v=539';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=539';
+import { interrupt, tooHeavy } from './bubble.js?v=539';
+import { shape } from './gizard.js?v=539';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -990,28 +990,14 @@ export function drawMove(ctx, dpr, d) {
 }
 
 // ---------------------------------------------------------------- the sand melt
-// His way out: hurt, or with someone right on top of him, he slumps into a pool of quicksand and is gone, and forms up
-// again out of another beside an enemy. While he is sand nothing can see him, aim at him or hurt him
+// His way of getting about: he slumps into a pool of quicksand and is gone, and forms up again out of another. Hurt, or
+// with someone right on top of him, he runs for it; otherwise, every so often, he either moves somewhere new or goes in,
+// coming up beside the thickest of them to strike. While he is sand nothing can see him, aim at him or hurt him
 const wet = (world, x, y) => !!(world.terrain.at(x, y + FEET) & (WALL | WATER));
 const meltable = (o, u) => o.side !== u.side && !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !(o.perch && o.perch.state !== 'walk');
+const nearest = (list, x, y) => list.reduce((best, o) => (!best || Math.hypot(o.x - x, o.y - y) < Math.hypot(best.x - x, best.y - y) ? o : best), null);
 
-// whom to come up beside: the one he is fighting if they are some way off, else the nearest who is (so that he comes out
-// of a crowd round him), else simply the farthest there is
-function meltAt(world, u) {
-  const far = (o) => Math.hypot(o.x - u.x, o.y - u.y);
-  const t = u.target;
-  if (t && meltable(t, u) && far(t) > u.def.melt.away) return t;
-  let near = null;
-  let last = null;
-  for (const o of world.units) {
-    if (!meltable(o, u)) continue;
-    if (far(o) > u.def.melt.away && (!near || far(o) < far(near))) near = o;
-    if (!last || far(o) > far(last)) last = o;
-  }
-  return near || last;
-}
-
-// the ground next to them, on the side he comes from if it will have him
+// the ground next to someone, on the side he comes from if it will have him
 function beside(world, u, t) {
   const r = 30 + t.def.radius;
   const from = Math.atan2(u.y - t.y, u.x - t.x);
@@ -1024,26 +1010,67 @@ function beside(world, u, t) {
   return { x: u.x, y: u.y };
 }
 
+// where to come up. 'charge': beside the thickest of them. 'run': as far from all of them as he can get while still in
+// reach. 'roam': somewhere new, at a fair distance from them
+function meltTo(world, u, way) {
+  const foes = world.units.filter((o) => meltable(o, u));
+  if (!foes.length) return null;
+  if (way === 'charge') {
+    let pick = null;
+    let most = 0;
+    for (const o of foes) {
+      const n = foes.filter((p) => Math.hypot(p.x - o.x, p.y - o.y) < 55).length;
+      if (n > most) {
+        most = n;
+        pick = o;
+      }
+    }
+    return beside(world, u, pick);
+  }
+  const reach = u.def.range;
+  let best = null;
+  let top = -Infinity;
+  for (const r of [110, 175, 250]) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + r;
+      const x = Math.max(24, Math.min(world.w - 24, u.x + Math.cos(a) * r));
+      const y = Math.max(36, Math.min(world.h - 28, u.y + Math.sin(a) * r * 0.75));
+      if (wet(world, x, y)) continue;
+      const near = nearest(foes, x, y);
+      const gap = Math.hypot(near.x - x, near.y - y);
+      const gone = Math.hypot(x - u.x, y - u.y);
+      const worth = (way === 'run' ? Math.min(gap, reach * 0.75) - Math.max(0, gap - reach * 0.9) * 2 + gone * 0.1 : -Math.abs(gap - 150) + Math.min(gone, 150) * 0.6) + Math.random() * 25;
+      if (worth > top) {
+        top = worth;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}
+
 // is it time: if so he starts to go, and whatever he was about is dropped
 export function maybeMelt(world, u, dt) {
   const m = u.def.melt;
   if (u.meltCd === undefined) {
     u.meltCd = m.first;
+    u.roamCd = rand(m.roam[0], m.roam[1]);
     u.meltHp = u.hp;
     u.sore = 0;
   }
   u.meltCd -= dt;
+  u.roamCd -= dt;
   u.sore = u.sore * Math.max(0, 1 - dt * 0.6) + Math.max(0, u.meltHp - u.hp); // (what he has lost of late)
   u.meltHp = u.hp;
-  if (u.meltCd > 0) return false;
   let crowded = false;
   world.eachEnemyNear(u.side, u.x, u.y, m.near, (o) => {
     if (meltable(o, u) && Math.hypot(o.x - u.x, o.y - u.y) < m.near) crowded = true;
   });
-  if (!crowded && u.sore < m.sore) return false;
-  const toward = meltAt(world, u);
-  if (!toward) return false;
-  u.melt = { age: 0, fromX: u.x, fromY: u.y, toward, moved: false };
+  let way = null;
+  if (u.meltCd <= 0 && (crowded || u.sore >= m.sore)) way = 'run';
+  else if (u.roamCd <= 0 && !u.castFire && u.castT <= 0) way = u.hp > u.def.hp * m.bold && Math.random() < 0.55 ? 'charge' : 'roam';
+  if (!way || !world.units.some((o) => meltable(o, u))) return false;
+  u.melt = { age: 0, fromX: u.x, fromY: u.y, way, moved: false };
   u.buried = true;
   u.castFire = false;
   u.castT = u.castFlash = 0;
@@ -1065,21 +1092,22 @@ function stepMelts(world, dt) {
     u.melt.age += dt;
     u.kx = u.ky = 0;
     if (!u.melt.moved && u.melt.age >= m.sink) {
-      const t = meltable(u.melt.toward, u) ? u.melt.toward : meltAt(world, u);
-      if (t) {
-        const at = beside(world, u, t);
+      const at = meltTo(world, u, u.melt.way);
+      if (at) {
         u.x = at.x;
         u.y = at.y;
-        u.facing = t.x >= u.x ? 1 : -1;
+        const near = nearest(world.units.filter((o) => meltable(o, u)), at.x, at.y);
+        if (near) u.facing = near.x >= u.x ? 1 : -1;
       }
       u.melt.moved = true;
     }
     if (u.melt.age >= m.sink + m.gap + m.rise) {
+      u.cdT = u.melt.way === 'charge' ? 0.05 : 0.2; // (having gone in, he strikes at once)
       u.melt = null;
       u.buried = false;
-      u.cdT = 0.2;
       u.retargetT = 0;
       u.meltCd = rand(m.cooldown[0], m.cooldown[1]);
+      u.roamCd = rand(m.roam[0], m.roam[1]);
       u.meltHp = u.hp;
       u.sore = 0;
       dust(world, u.x, u.y, 12, 20);
