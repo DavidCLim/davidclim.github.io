@@ -2,14 +2,16 @@
 // and set about the enemy with their wands (only his does any harm). When he has taken a beating he does his vanishing
 // act: a double appears in smoke right where he stands, and he slips away unseen while they attack it. Nobody on the
 // field can see or touch him then; the player sees him as a dotted outline.
-import { TAU, K, FEET } from './config.js?v=492';
-import { WALL, WATER } from './terrain.js?v=492';
+import { TAU, K, FEET } from './config.js?v=493';
+import { WALL, WATER } from './terrain.js?v=493';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // how long a double takes to twirl itself away
 export const POP_TWIRL = 0.34;
+// how long the wand stays up, on him and on each new double, once the casting is done
+export const FLOURISH = 0.4;
 
 export function resetMagicianFx(world) {
   world.mgSparks = []; // little gold stars
@@ -56,6 +58,7 @@ function double(world, u, x, y, life) {
   k.mpOwner = u.mpOwner; // (in a group, his doubles wear his player's outline)
   for (const key of ['facing', 'anim', 'breath', 'gaze', 'gazeT', 'sway']) k[key] = u[key];
   k.pose = u.pose = 1;
+  k.flourish = u.flourish = FLOURISH;
   k.left = life * rand(0.9, 1.1);
   k.cdT = rand(0.1, 0.45);
   k.speedMul = u.speedMul * rand(0.92, 1.08); // (so they drift apart as they go)
@@ -249,6 +252,7 @@ function act(world, u, dt) {
   const t = world.acquire(u, dt);
   u.cdT -= dt;
   u.castT = Math.max(0, u.castT - dt);
+  u.flourish = Math.max(0, (u.flourish || 0) - dt);
   u.castFlash = Math.max(0, (u.castFlash || 0) - dt);
   if (t) {
     const dx = t.x - u.x;

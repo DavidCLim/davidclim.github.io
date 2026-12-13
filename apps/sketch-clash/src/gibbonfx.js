@@ -1,8 +1,8 @@
 // Gibbondore The Great: how he fights, and what his magic does to the world.
 // Like the original's ape he goes straight in and hits the ground hard enough to send everyone flying; being a gibbon
 // he also swings himself across the gap in one great leap, and being a wizard he throws stars from his staff on the way.
-import { TAU, K, FEET } from './config.js?v=492';
-import { drawArcLine } from './sprites.js?v=492';
+import { TAU, K, FEET } from './config.js?v=493';
+import { drawArcLine } from './sprites.js?v=493';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -44,7 +44,7 @@ function slam(world, u, big) {
     world.hurt(o, m.damage * big * share * rand(0.9, 1.1), o.x, o.y, undefined, u);
   });
   world.hitProps(cx, cy, radius * 0.6, m.damage);
-  world.quakes.push({ x: cx, y: cy + FEET, r: radius, age: 0, life: 0.75, seed: Math.random() * TAU });
+  world.quakes.push({ x: cx, y: cy + FEET, r: radius, age: 0, life: 1.4, seed: Math.random() * TAU });
   // the beige cloud the original's ape throws up
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU + Math.random() * 0.3;
@@ -337,27 +337,118 @@ function fivePoint(ctx, x, y, r, turn) {
   ctx.closePath();
 }
 
-// under the units: the ground he has struck, cracked, with a ring of gold light racing out across it
+// a number from 0 to 1 that is always the same for the same blow and the same n, so the break holds its shape
+const chance = (seed, n) => {
+  const v = Math.sin(seed * 91.7 + n * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+// a jagged split running through these points, `wide` where it starts and closing to nothing at its end
+function split(ctx, pts, wide) {
+  const last = pts.length - 1;
+  const side = (i, s) => {
+    const [ax, ay] = pts[Math.max(0, i - 1)];
+    const [bx, by] = pts[Math.min(last, i + 1)];
+    const d = Math.hypot(bx - ax, by - ay) || 1;
+    const w = (wide / 2) * (1 - i / last) * s;
+    return [pts[i][0] - ((by - ay) / d) * w, pts[i][1] + ((bx - ax) / d) * w];
+  };
+  ctx.moveTo(...side(0, 1));
+  for (let i = 1; i <= last; i++) ctx.lineTo(...side(i, 1));
+  for (let i = last - 1; i >= 0; i--) ctx.lineTo(...side(i, -1));
+  ctx.closePath();
+}
+
+// under the units: the ground he has struck, burst open. Splits run out from a broken hollow, gold light still in them,
+// slabs of earth are thrown up and drop back round it, and a ring of light races out across the lot
 export function drawGibbonGround(ctx, world) {
   for (const q of world.quakes) {
     if (q.air) continue;
     const p = q.age / q.life;
-    const out = 1 - (1 - Math.min(1, p * 1.7)) ** 3;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'miter';
-    ctx.strokeStyle = `rgba(92, 70, 52, ${0.6 * (1 - p * p)})`;
-    ctx.lineWidth = 1.1;
-    for (let i = 0; i < 7; i++) {
-      const a = q.seed + (i / 7) * TAU;
-      const len = q.r * (0.55 + ((i * 37) % 10) / 24) * Math.min(1, p * 5);
+    const out = 1 - (1 - Math.min(1, p * 3)) ** 3;
+    const fade = p < 0.65 ? 1 : (1 - p) / 0.35;
+    const grow = Math.min(1, p * 9);
+    const lines = [];
+    for (let i = 0; i < 8; i++) {
+      const a = q.seed + (i / 8) * TAU + (chance(q.seed, i) - 0.5) * 0.45;
+      const len = q.r * (0.7 + chance(q.seed, i + 20) * 0.55) * grow;
+      const pts = [[q.x, q.y]];
+      for (let j = 1; j <= 4; j++) {
+        const bend = j < 4 ? (j % 2 ? 1 : -1) * len * (0.05 + chance(q.seed, i * 7 + j) * 0.09) : 0;
+        const far = (len * j) / 4;
+        pts.push([q.x + Math.cos(a) * far - Math.sin(a) * bend, q.y + (Math.sin(a) * far + Math.cos(a) * bend) * 0.45]);
+      }
+      lines.push({ pts, wide: 4.6 });
+      if (i % 2 === 0) {
+        // a smaller split forking off it
+        const fork = a + (chance(q.seed, i + 40) < 0.5 ? -0.8 : 0.8);
+        const [fx, fy] = pts[2];
+        lines.push({ pts: [[fx, fy], [fx + Math.cos(fork) * len * 0.18, fy + Math.sin(fork) * len * 0.08], [fx + Math.cos(fork - 0.25) * len * 0.34, fy + Math.sin(fork - 0.25) * len * 0.16]], wide: 2.2 });
+      }
+    }
+    ctx.save();
+    ctx.globalAlpha = fade * 0.85;
+    ctx.fillStyle = '#4b3626';
+    ctx.beginPath();
+    for (const l of lines) split(ctx, l.pts, l.wide);
+    // the hollow in the middle
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * TAU;
+      const r = q.r * grow * (0.17 + chance(q.seed, i + 60) * 0.13);
+      if (i) ctx.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * 0.45);
+      else ctx.moveTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * 0.45);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // the light left in it, dying away
+    const glow = Math.max(0, 1 - p * 2.2);
+    if (glow > 0) {
+      ctx.globalAlpha = glow;
+      ctx.fillStyle = '#ffc238';
       ctx.beginPath();
-      ctx.moveTo(q.x, q.y);
-      ctx.lineTo(q.x + Math.cos(a + 0.16) * len * 0.55, q.y + Math.sin(a + 0.16) * len * 0.25);
-      ctx.lineTo(q.x + Math.cos(a - 0.06) * len, q.y + Math.sin(a - 0.06) * len * 0.42);
+      for (const l of lines) split(ctx, l.pts, l.wide * 0.45);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(q.x, q.y, q.r * 0.13 * grow, q.r * 0.06 * grow, 0, 0, TAU);
+      ctx.fillStyle = '#ffe9a0';
+      ctx.fill();
+    }
+    // slabs thrown up, turning as they go, that lie where they fall
+    const hop = Math.min(1, p * 2.6);
+    ctx.globalAlpha = fade;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 1.5 * K;
+    for (let i = 0; i < 10; i++) {
+      const a = q.seed * 1.7 + (i / 10) * TAU + chance(q.seed, i + 80) * 0.5;
+      const far = q.r * (0.2 + (0.35 + chance(q.seed, i + 90) * 0.55) * hop);
+      const up = Math.sin(hop * Math.PI) * (7 + chance(q.seed, i + 100) * 17);
+      const size = 2 + chance(q.seed, i + 110) * 2.8;
+      const turn = chance(q.seed, i + 120) * TAU + hop * (i % 2 ? 5 : -5);
+      const x = q.x + Math.cos(a) * far;
+      const y = q.y + Math.sin(a) * far * 0.45;
+      ctx.fillStyle = 'rgba(60, 44, 32, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1, size, size * 0.4, 0, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      for (let j = 0; j < 5; j++) {
+        const at = turn + (j / 5) * TAU;
+        const r = size * (0.7 + chance(q.seed, i * 5 + j + 130) * 0.55);
+        if (j) ctx.lineTo(x + Math.cos(at) * r, y - up + Math.sin(at) * r * 0.75);
+        else ctx.moveTo(x + Math.cos(at) * r, y - up + Math.sin(at) * r * 0.75);
+      }
+      ctx.closePath();
+      ctx.fillStyle = i % 3 ? '#c2a27c' : '#9b7b5a';
+      ctx.fill();
+      ctx.strokeStyle = '#4b3626';
       ctx.stroke();
     }
-    ring(ctx, q.x, q.y, q.r * (0.25 + 0.95 * out), q.r * (0.25 + 0.95 * out) * 0.4, `rgba(255, 190, 48, ${0.9 * (1 - p)})`, 3.4 * (1 - p) + 0.5);
-    ring(ctx, q.x, q.y, q.r * (0.18 + 0.72 * out), q.r * (0.18 + 0.72 * out) * 0.4, `rgba(255, 246, 200, ${0.9 * (1 - p)})`, 1.2);
+    ctx.restore();
+    if (p < 0.4) {
+      const k = 1 - p / 0.4;
+      ring(ctx, q.x, q.y, q.r * (0.25 + 0.95 * out), q.r * (0.25 + 0.95 * out) * 0.4, `rgba(255, 190, 48, ${0.9 * k})`, 3.4 * k + 0.5);
+      ring(ctx, q.x, q.y, q.r * (0.18 + 0.72 * out), q.r * (0.18 + 0.72 * out) * 0.4, `rgba(255, 246, 200, ${0.9 * k})`, 1.2);
+    }
   }
 }
 
