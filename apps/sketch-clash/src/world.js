@@ -1,27 +1,27 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=508';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=508';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=508';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=508';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=508';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=508';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=508';
-import { installBeasts } from './beasts.js?v=508';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=508';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=508';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=508';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=508';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=508';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=508';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=508';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=508';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=508';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=508';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=508';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=508';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=508';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=508';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=508';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=508';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=509';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=509';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=509';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=509';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=509';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=509';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=509';
+import { installBeasts } from './beasts.js?v=509';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=509';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=509';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=509';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=509';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=509';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=509';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=509';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=509';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=509';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=509';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=509';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=509';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=509';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=509';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=509';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=509';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -2425,6 +2425,21 @@ export class World {
 
   // The eraser: removes units under the brush with no ghost or helmet.
   // (`only`: in a Red vs Blue group, a player may only take away the units of their own side)
+  // one side takes everything of its own off the field (in a group: each player clears only their own)
+  clearSide(side) {
+    for (const u of this.units) if (u.team === side) u.dead = true;
+    this.units = this.units.filter((u) => !u.dead);
+    this.props = this.props.filter((p) => p.by !== side);
+    const t = this.terrain;
+    const kept = t.strokes.filter((s) => s.by !== side);
+    if (kept.length !== t.strokes.length) {
+      t.strokes = kept;
+      t.restamp();
+      t.version++;
+    }
+    this.rebuild();
+  }
+
   eraseAt(x, y, r, only) {
     const r2 = r * r;
     let any = false;

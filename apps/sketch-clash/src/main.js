@@ -1,25 +1,25 @@
-import { BESTIARY } from './bestiary.js?v=508';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=508';
-import { buildCreatureArt } from './creatures.js?v=508';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=508';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=508';
-import { drawWellUnit } from './gravity.js?v=508';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=508';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=508';
-import { WaterLayer } from './water.js?v=508';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=508';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, MP_COLOURS } from './multiplayer.js?v=508';
-import { Sfx } from './sfx.js?v=508';
-import { World } from './world.js?v=508';
-import { TREE_BURN } from './fire.js?v=508';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=508';
-import { buildUnitArt, drawDrop } from './art_units.js?v=508';
-import { drawGibbonHatWorn } from './gibbon.js?v=508';
-import { drawGatorHatWorn } from './gator.js?v=508';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=508';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=508';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=508';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=508';
+import { BESTIARY } from './bestiary.js?v=509';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON } from './config.js?v=509';
+import { buildCreatureArt } from './creatures.js?v=509';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=509';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=509';
+import { drawWellUnit } from './gravity.js?v=509';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=509';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=509';
+import { WaterLayer } from './water.js?v=509';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=509';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, MP_COLOURS } from './multiplayer.js?v=509';
+import { Sfx } from './sfx.js?v=509';
+import { World } from './world.js?v=509';
+import { TREE_BURN } from './fire.js?v=509';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=509';
+import { buildUnitArt, drawDrop } from './art_units.js?v=509';
+import { drawGibbonHatWorn } from './gibbon.js?v=509';
+import { drawGatorHatWorn } from './gator.js?v=509';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=509';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=509';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=509';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe } from './safe.js?v=509';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -312,7 +312,8 @@ function putProp(kind, x, y) {
   const { off } = DISCRETE[kind];
   if (x < 8 || x > W - 8 || y < 12 || y > H - 12) return false;
   if (!world.propFits(kind, x, y + off)) return false;
-  world.addProp(kind, x, y + off);
+  const p = world.addProp(kind, x, y + off);
+  if (p && mp.side) p.by = mp.side; // (in a group: so that this player's Clear can take it away again)
   return true;
 }
 
@@ -341,7 +342,10 @@ function terrainDown(x, y) {
   if (DISCRETE[kind]) {
     propPatch(kind, x, y);
     tstroke = { kind, lx: x, ly: y };
-  } else tstroke = { kind, st: world.terrain.begin(kind, x, y, STROKE_BASE[kind] * brushWidth()), lx: x, ly: y };
+  } else {
+    tstroke = { kind, st: world.terrain.begin(kind, x, y, STROKE_BASE[kind] * brushWidth()), lx: x, ly: y };
+    if (mp.side) tstroke.st.by = mp.side;
+  }
 }
 
 function terrainMove(x, y) {
@@ -666,7 +670,24 @@ function reset() {
   startBtn.hidden = world.mode !== 'team' || mp.role === 'joiner';
   layMap(); // (a map's trees and water come back with it)
 }
-clearBtn.addEventListener('click', reset);
+// In a group's team battle, Clear takes away only your own side; the other side stays. A battle that was going (or done) goes
+// back to getting ready
+function clearSide(side) {
+  world.clearSide(side);
+  if (!world.started && !over) return;
+  world.started = false;
+  world.stats = null;
+  over = false;
+  result.hidden = true;
+  modal.hidden = true;
+  startBtn.hidden = false;
+}
+clearBtn.addEventListener('click', () => {
+  if (mp.role && world.mode === 'team' && mp.side) {
+    if (mp.role === 'joiner') mpClear();
+    else clearSide(mp.side);
+  } else if (mp.role !== 'joiner') reset();
+});
 
 eraserBtn.addEventListener('click', () => {
   erasing = !erasing;
@@ -1095,7 +1116,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=508`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=509`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1604,6 +1625,7 @@ function setMode(mode) {
   const team = mode === 'team';
   teamToggle.checked = team;
   midline.hidden = !team;
+  document.body.classList.toggle('mp-team', team); // (a joiner gets a Clear button in a team battle)
   labelRed.hidden = !team;
   labelBlue.hidden = !team;
   startBtn.hidden = !team || mp.role === 'joiner';
@@ -1864,7 +1886,8 @@ function syncLegend() {
   for (const id of listed) if (all[id] > 0) plain[id] = all[id];
   const anything = SPECIES_ORDER.some((id) => all[id] > 0);
   // (both stay up while a team battle has anything in it, so a team that has been wiped out reads 0)
-  const fighting = team && (world.started || (world.counts.red || 0) + (world.counts.blue || 0) > 0);
+  // (in a group both are always up, so each player can see both sides)
+  const fighting = team && (!!mp.role || world.started || (world.counts.red || 0) + (world.counts.blue || 0) > 0);
   syncPlain(plain, Object.keys(plain).length > 0);
   syncRed(world.sideSpecies.red || {}, fighting);
   syncBlue(world.sideSpecies.blue || {}, fighting);
@@ -3100,6 +3123,7 @@ function frame(now) {
 
 // ---------- Multiplayer ----------
 initMultiplayer({
+  clearSide,
   world,
   sfx,
   wrap,

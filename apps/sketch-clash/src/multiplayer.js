@@ -5,7 +5,7 @@
 //                units only while that player has a finger or the mouse button down (drawn in main.js)
 // People find each other through PeerJS's free public broker; after that the game goes straight between browsers.
 // PeerJS is only fetched when somebody opens the Multiplayer window.
-import { SPECIES, TABS } from './config.js?v=508';
+import { SPECIES, TABS } from './config.js?v=509';
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -257,6 +257,11 @@ function askMap(g, id) {
   askEl.hidden = false;
 }
 
+// (a joiner) takes their own side off the host's field
+export function mpClear() {
+  if (mp.role === 'joiner') queue.push({ o: 'c' });
+}
+
 // (a joiner) asks the host for a map
 export function mpAskMap(id) {
   if (mp.role !== 'joiner' || !conn || !conn.open) return;
@@ -321,6 +326,10 @@ function takeOps(g, ops) {
       g.down = !!op.d; // (their finger or mouse button is down: their outline shows)
       continue;
     }
+    if (op.o === 'c') {
+      if (team && g.side) api.clearSide(g.side);
+      continue;
+    }
     if (op.o === 'e') {
       if (num(op.x) && num(op.y) && num(op.r)) world.eraseAt(op.x, op.y, Math.min(120, Math.max(1, op.r)), team ? g.side : null);
       continue;
@@ -335,11 +344,14 @@ function takeOps(g, ops) {
       u.mpOwner = g.owner;
     } else if (op.o === 'p') {
       if (!PROPS.has(op.kind) || op.x < 8 || op.x > W - 8 || op.y < 12 || op.y > H - 12) continue;
-      if (world.propFits(op.kind, op.x, op.y)) world.addProp(op.kind, op.x, op.y);
+      const p = world.propFits(op.kind, op.x, op.y) ? world.addProp(op.kind, op.x, op.y) : null;
+      if (p && team) p.by = g.side;
     } else if (op.o === 'tb') {
       if (!STROKES.has(op.kind) || !num(op.id) || !num(op.w)) continue;
       if (g.strokes.size > 40) g.strokes.delete(g.strokes.keys().next().value);
-      g.strokes.set(op.id, world.terrain.begin(op.kind, Math.min(W - 8, Math.max(8, op.x)), Math.min(H - 12, Math.max(12, op.y)), Math.min(200, Math.max(1, op.w))));
+      const st = world.terrain.begin(op.kind, Math.min(W - 8, Math.max(8, op.x)), Math.min(H - 12, Math.max(12, op.y)), Math.min(200, Math.max(1, op.w)));
+      if (team) st.by = g.side;
+      g.strokes.set(op.id, st);
     } else if (op.o === 'te') {
       const st = g.strokes.get(op.id);
       if (st) world.terrain.extend(st, Math.min(W - 8, Math.max(8, op.x)), Math.min(H - 12, Math.max(12, op.y)));

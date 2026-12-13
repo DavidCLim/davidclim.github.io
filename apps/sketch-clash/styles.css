@@ -896,7 +896,7 @@ canvas {
 .mp-joiner #floor, .mp-joiner #water, .mp-joiner #ground { display: none; }
 /* the team switch is fixed by the group's mode; the host runs the battle */
 .mp-on .team-box { display: none; }
-.mp-joiner #clear, .mp-joiner #pause, .mp-joiner #settings, .mp-joiner #start, .mp-joiner #new-battle, .mp-joiner #stats-btn { display: none; }
+.mp-joiner:not(.mp-team) #clear, .mp-joiner #pause, .mp-joiner #settings, .mp-joiner #start, .mp-joiner #new-battle, .mp-joiner #stats-btn { display: none; }
 @media (max-width: 680px) { .mp-pill { top: 84px; } .mp-toast { top: 120px; } }
 @media (max-width: 520px) {
   .mp-choices, .mp-choices.mp-three, .mp-actions { grid-template-columns: 1fr; }
