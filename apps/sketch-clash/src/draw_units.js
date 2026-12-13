@@ -1,29 +1,29 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=506';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=506';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=506';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=506';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=506';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=506';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=506';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=506';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=506';
-import { kingPose, drawKingAura } from './king.js?v=506';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=506';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=506';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=506';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=506';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir } from './bubble.js?v=506';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=506';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=506';
-import { drawMalfAir, limpPose } from './malf.js?v=506';
-import { drawShieldAir } from './shield.js?v=506';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=506';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=506';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=506';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=506';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=506';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=506';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=506';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=507';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=507';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=507';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=507';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=507';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=507';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=507';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=507';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=507';
+import { kingPose, drawKingAura } from './king.js?v=507';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=507';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=507';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=507';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=507';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=507';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=507';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=507';
+import { drawMalfAir, limpPose } from './malf.js?v=507';
+import { drawShieldAir } from './shield.js?v=507';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=507';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=507';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=507';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=507';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=507';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=507';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=507';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2441,49 +2441,38 @@ function drawWizard(ctx, dpr, sprites, u) {
   if (!dead) drawOrbMotes(ctx, oy, rgb, clock, power, true);
 }
 
-// Putting up her shield: she turns with the wand as its ring end sweeps a whole circle on the ground round her (behind
-// her for the far half), sweeps it up overhead as the film climbs, then stands inside holding it aloft
+// Putting up her shield: she puts the ring to her lips and blows, watches the bubble swell up over her head, raises the
+// wand to it and whips it down, and it drops over her; then she stands inside holding the wand aloft
 function drawShielding(ctx, dpr, sprites, u) {
   const A = sprites.bubblewitch;
-  const s = u.def.shield;
   const h = u.soapShield;
-  const L = WITCH_WAND * K;
-  const ring = clamp01(h.age / (s.form * 0.6));
-  const up = clamp01((h.age - s.form * 0.6) / (s.form * 0.4));
-  const way = u.facing > 0 ? 1 : -1;
-  const a = (u.facing > 0 ? 0 : Math.PI) + way * TAU * ring;
-  const face = u.facing;
-  if (ring < 1) u.facing = Math.cos(a) >= 0 ? 1 : -1;
-  // where the grip and the ring end are, from her middle, on the ground plan
-  const tx = Math.cos(a) * s.r;
-  const ty = FEET + Math.sin(a) * s.r * 0.38;
-  const len = Math.hypot(tx, ty + 4) || 1;
-  let gx = tx - (tx / len) * L;
-  let gy = ty - ((ty + 4) / len) * L;
-  let tilt = Math.atan2((tx - gx) * u.facing, gy - ty);
-  gx *= u.facing;
-  if (up > 0) {
-    const e = up * up * (3 - 2 * up);
-    const sway = Math.sin(h.age * 3.2) * 0.09;
-    gx += (15 * K - gx) * e;
-    gy += (20 * K - gy) * e;
-    tilt = Math.atan2(Math.sin(tilt), Math.cos(tilt)) * (1 - e) + (0.12 + sway) * e;
-  }
-  const behind = ring < 1 && Math.sin(a) < 0;
-  const wand = () => {
-    ctx.translate(gx, gy);
-    ctx.rotate(tilt);
-    drawLayer(ctx, A.wand);
-    if (ring < 1) drawSoap(ctx, 0, -L, 2.4, 0, 1, 0.6);
-  };
-  const look = h.age < s.form ? { ...A, torso: A.torsoBlow, torsoSide: [A.torsoBlow, A.torsoBlow, A.torsoBlow] } : A;
+  const t = h.age;
+  const ease = (v) => v * v * (3 - 2 * v);
+  const mix = (a, b, q) => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, tilt: a.tilt + (b.tilt - a.tilt) * q });
+  // where the foot of the wand is (art px) and how it leans
+  const idle = { x: 15, y: 29, tilt: 0.13 };
+  const blow = { x: 45, y: 30, tilt: -0.95 };
+  const raised = { x: 19, y: 4, tilt: -0.12 };
+  const flicked = { x: 20, y: 33, tilt: 1.15 };
+  const held = { x: 15, y: 21, tilt: 0.12 + Math.sin(t * 3.2) * 0.08 };
+  let pose;
+  if (t < BLOWN) pose = mix(idle, blow, ease(clamp01(t / 0.13)));
+  else if (t < DROPS) pose = mix(blow, raised, ease((t - BLOWN) / (DROPS - BLOWN)));
+  else if (t < LANDS) pose = mix(raised, flicked, ((t - DROPS) / (LANDS - DROPS)) ** 2);
+  else pose = mix(flicked, held, ease(clamp01((t - LANDS) / 0.3)));
+  const ground = u.y;
+  // up on her toes as she raises it, and a little duck as the bubble lands on her
+  if (t > BLOWN && t < LANDS) u.y = ground - 3.2 * Math.sin((Math.PI * (t - BLOWN)) / (LANDS - BLOWN));
+  else if (t >= LANDS && t < LANDS + 0.2) u.y = ground + 1.8 * Math.sin((Math.PI * (t - LANDS)) / 0.2);
+  const look = t < BLOWN ? { ...A, torso: A.torsoBlow, torsoSide: [A.torsoBlow, A.torsoBlow, A.torsoBlow] } : A;
   eggBase(ctx, dpr, sprites, look, u, () => {
-    const sweep = h.age < s.form ? 0.9 : 0.35 + Math.sin(h.age * 3.2) * 0.14;
-    drawWizardCape(ctx, sweep, Math.sin(h.age * (h.age < s.form ? 14 : 3)), WITCH_CAPE);
-    if (behind) wand();
+    const sweep = t < BLOWN ? 0.15 : t < LANDS + 0.2 ? 1 : 0.35 + Math.sin(t * 3.2) * 0.14;
+    drawWizardCape(ctx, sweep, Math.sin(t * (t < LANDS + 0.2 ? 15 : 3)), WITCH_CAPE);
   });
-  if (!behind) wand();
-  u.facing = face;
+  ctx.translate(pose.x * K, pose.y * K);
+  ctx.rotate(pose.tilt);
+  drawLayer(ctx, A.wand);
+  u.y = ground;
 }
 
 // Flicking her pinball: how the wand lies part of the way through (`q`, 0 to 1). It is held by its middle here (x, y in art
@@ -2775,10 +2764,9 @@ function drawMagicianPops(ctx, dpr, sprites, world) {
   }
 }
 
-// How he vanishes: like a man slipping through time who has got the hang of it. His likeness is taken in bands, each of
-// which is drawn out sideways its own way (always the same way, so nothing flickers) until he is pulled right out; then
-// there are two of him coming apart, which snap back whole
-const BANDS = [[-7, 1.7], [9, 2.5], [-4, 1.3], [12, 2.9], [-12, 2.1], [5, 2.6], [-9, 1.5], [8, 2.2], [-6, 2.7], [4, 1.4]];
+// How he vanishes: like a man slipping through time who has got the hang of it. He squeezes in, then is drawn out sideways
+// like toffee, a slow wave running down him, with echoes in the colours of his cape and fine strands coming off him. Then
+// there are two of him, joined by ribbons that thin and part. Everything moves smoothly: nothing is random
 
 // his picture as he stood, taken once
 function warpPad(sprites, u) {
@@ -2792,28 +2780,121 @@ function warpPad(sprites, u) {
   return magicianPad(u.warp);
 }
 
-// `pull` 0 (whole) to 1 (drawn right out), `shift` sideways from where he stands
-function drawPulled(ctx, pad, x, y, pull, shift, alpha) {
+// the sheet he is pulled about on before it goes onto the field
+const SHEET = { half: 92, up: 40, down: 24 };
+let warpSheet = null;
+
+// `pull` 0 is him whole and 1 drawn right out (below 0 he is squeezed narrow); `flow` moves the wave along him
+function drawPulled(ctx, pad, x, y, pull, flow, shift, alpha, tint) {
   if (alpha <= 0.01) return;
-  const { canvas } = pad;
   const s = GHOST.scale;
-  const slice = canvas.height / BANDS.length;
-  ctx.globalAlpha = alpha;
-  BANDS.forEach(([off, wide], i) => {
-    const w = (canvas.width / s) * (1 + (wide - 1) * pull);
-    ctx.drawImage(canvas, 0, i * slice, canvas.width, slice, x + shift + off * pull - w / 2, y - GHOST.up + (i * slice) / s, w, slice / s + 0.12);
-  });
-  ctx.globalAlpha = 1;
+  if (!warpSheet) {
+    const canvas = document.createElement('canvas');
+    canvas.width = SHEET.half * 2 * s;
+    canvas.height = (SHEET.up + SHEET.down) * s;
+    warpSheet = { canvas, g: canvas.getContext('2d') };
+  }
+  const { canvas, g } = warpSheet;
+  const src = pad.canvas;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  const tall = 1 - 0.24 * pull;
+  for (let sy = 0; sy < src.height; sy += 2) {
+    const v = sy / src.height;
+    const wide = Math.max(0.6, 1 + pull * (1.3 + 0.75 * Math.sin(v * 8 + flow)));
+    const off = pull * 5.5 * Math.sin(v * 11 - flow * 1.6) * s;
+    const w = src.width * wide;
+    g.drawImage(src, 0, sy, src.width, 2, SHEET.half * s + off - w / 2, SHEET.up * s + (sy - GHOST.up * s) * tall, w, 2 * tall + 0.7);
+  }
+  if (tint) {
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = tint;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const before = ctx.globalAlpha;
+  ctx.globalAlpha = before * alpha;
+  ctx.drawImage(canvas, x + shift - SHEET.half, y - SHEET.up, canvas.width / s, canvas.height / s);
+  ctx.globalAlpha = before;
 }
+
+// him, with a gold echo trailing one way and a red one the other
+function drawEchoed(ctx, pad, x, y, pull, flow, shift, alpha) {
+  const on = clamp01(pull);
+  drawPulled(ctx, pad, x, y, pull * 1.12, flow - 0.7, shift - 9 * on, alpha * 0.45 * on, '#ffb52e');
+  drawPulled(ctx, pad, x, y, pull * 1.12, flow + 0.7, shift + 9 * on, alpha * 0.45 * on, '#e23d1c');
+  drawPulled(ctx, pad, x, y, pull, flow, shift, alpha);
+}
+
+// fine strands drawn out of his sides, sharp at the far end: height from his middle, side, length
+const STRANDS = [[-13, 1, 17], [-9, -1, 24], [-3.5, 1, 12], [0.5, -1, 16], [4, 1, 25], [6.5, -1, 13]];
+function drawStrands(ctx, x, y, pull, flow) {
+  if (pull <= 0.08) return;
+  ctx.lineWidth = 0.5;
+  ctx.strokeStyle = '#b8640a';
+  ctx.fillStyle = '#ffd36b';
+  STRANDS.forEach(([high, side, len], i) => {
+    const at = y + high * (1 - 0.24 * pull) + Math.sin(flow * 1.4 + i * 2) * 0.8;
+    const from = x + side * (9 + 13 * pull);
+    const to = from + side * len * pull;
+    const thick = 1.1 * Math.min(1, pull * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(from, at - thick);
+    ctx.quadraticCurveTo((from + to) / 2, at - thick * 0.6, to, at);
+    ctx.quadraticCurveTo((from + to) / 2, at + thick * 0.6, from, at + thick);
+    ctx.quadraticCurveTo(from - side * 2, at, from, at - thick);
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
+// the ribbons that join the two of him, pinched ever thinner till they part and draw back into each
+function drawTaffy(ctx, ax, bx, y, t) {
+  const PART = 0.6;
+  ctx.lineWidth = 0.55;
+  ctx.strokeStyle = '#b8640a';
+  ctx.fillStyle = '#ffd36b';
+  const mid = (ax + bx) / 2;
+  [[-10, 1.6], [-2.5, 2.4], [4.5, 1.8]].forEach(([high, thick]) => {
+    const at = y + high;
+    if (t < PART) {
+      const q = t / PART;
+      const waist = thick * (1 - q) + 0.2;
+      ctx.beginPath();
+      ctx.moveTo(ax, at - thick);
+      ctx.quadraticCurveTo(mid, at - waist * 0.2, bx, at - thick);
+      ctx.lineTo(bx, at + thick);
+      ctx.quadraticCurveTo(mid, at + waist * 0.2, ax, at + thick);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
+    const q = (t - PART) / (1 - PART);
+    for (const end of [ax, bx]) {
+      const tip = end + (mid - end) * (1 - q) * (1 - q);
+      ctx.beginPath();
+      ctx.moveTo(end, at - thick * (1 - q));
+      ctx.lineTo(tip, at);
+      ctx.lineTo(end, at + thick * (1 - q));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  });
+}
+
+const smooth = (t) => t * t * (3 - 2 * t);
 
 function drawPulledApart(ctx, dpr, sprites, u) {
   const pad = warpPad(sprites, u);
   const p = clamp01(1 - u.castT / u.def.hide.wave);
-  const pull = p * p * (3 - 2 * p);
+  // a breath in, then out he goes
+  const pull = p < 0.3 ? -0.24 * Math.sin((p / 0.3) * Math.PI) : smooth((p - 0.3) / 0.7);
+  const flow = p * 5;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawPulled(ctx, pad, u.x, u.y, Math.min(1, pull * 1.3), 0, 0.28 * pull); // (a faint echo, running ahead)
-  drawPulled(ctx, pad, u.x, u.y, pull, 0, 1);
+  drawStrands(ctx, u.x, u.y, pull, flow);
+  drawEchoed(ctx, pad, u.x, u.y, pull, flow, 0, 1);
   ctx.restore();
 }
 
@@ -2822,12 +2903,17 @@ function drawPulledApart(ctx, dpr, sprites, u) {
 function drawSplitting(ctx, dpr, sprites, u) {
   const pad = warpPad(sprites, u);
   const t = clamp01(1 - u.split / SPLIT);
-  const ease = t * t * (3 - 2 * t);
   const side = u.splitTo || 1;
+  const stay = -side * 16 * Math.sin(Math.PI * t);
+  const go = side * 36 * smooth(t);
+  const pull = 1 - smooth(Math.min(1, t * 1.12));
+  const flow = 5 + t * 4;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawPulled(ctx, pad, u.x, u.y, 1 - ease, side * 30 * ease, (1 - t) * 0.85);
-  drawPulled(ctx, pad, u.x, u.y, 1 - ease, -side * 15 * Math.sin(Math.PI * t), 1);
+  drawTaffy(ctx, u.x + stay, u.x + go, u.y, t);
+  drawStrands(ctx, u.x, u.y, pull * (1 - t), flow);
+  drawEchoed(ctx, pad, u.x, u.y, pull, flow + 1.5, go, (1 - t) * 0.85);
+  drawEchoed(ctx, pad, u.x, u.y, pull, flow, stay, 1);
   ctx.restore();
 }
 

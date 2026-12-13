@@ -1,5 +1,5 @@
-import { TAU, FEET } from './config.js?v=506';
-import { WALL, WATER } from './terrain.js?v=506';
+import { TAU, FEET, K } from './config.js?v=507';
+import { WALL, WATER } from './terrain.js?v=507';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -474,6 +474,48 @@ function bounce(world, b, dt) {
 
 // ---------------------------------------------------------------- her shield
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+// how the shield goes up, in seconds: blown up overhead, then it hangs a moment, drops, and lands round her
+export const BLOWN = 0.45;
+export const DROPS = 0.57;
+export const LANDS = 0.74;
+
+// where the bubble is and what shape, from the first puff to sitting round her
+function shieldShape(u) {
+  const full = u.def.shield.r;
+  const h = u.soapShield;
+  const age = h.age;
+  const rest = u.y - 4;
+  const high = u.y - 38;
+  let x = u.x;
+  let y = rest;
+  let r = full;
+  let squash;
+  if (age < BLOWN) {
+    // swelling out of the ring at her lips and floating up over her
+    const k = age / BLOWN;
+    const e = k * k * (3 - 2 * k);
+    r = 2.5 + (full - 2.5) * k ** 0.8;
+    const mx = u.x + u.facing * 8 * K;
+    const my = u.y + 3 * K;
+    x = mx + u.facing * r * 0.55 * (1 - e) + (u.x - mx) * e;
+    y = my - r * 0.6 + (high - my + r * 0.6) * e;
+    squash = Math.sin(age * 28) * 0.09 * (1 - k * 0.6);
+  } else if (age < DROPS) {
+    y = high - Math.sin(((age - BLOWN) / (DROPS - BLOWN)) * Math.PI) * 2.5;
+    squash = Math.sin(age * 30) * 0.04;
+  } else if (age < LANDS) {
+    const q = (age - DROPS) / (LANDS - DROPS);
+    y = high + (rest - high) * q * q;
+    squash = -0.17 * q;
+  } else {
+    // it lands like a jelly and settles, its foot staying put
+    const t = age - LANDS;
+    squash = 0.27 * Math.exp(-t * 7) * Math.cos(t * 21) + Math.sin(age * 5) * 0.025;
+    y = rest + full * squash;
+  }
+  return { x, y, r, squash };
+}
+
 const shieldAt = (u) => [u.x, u.y - 4];
 
 function threatened(world, u) {
@@ -497,7 +539,7 @@ function raise(world, u) {
 
 // inside it she stands where she is, keeping an eye on whoever is nearest
 function standFast(u, t) {
-  if (t && u.soapShield.age >= u.def.shield.form && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
+  if (t && u.soapShield.age >= LANDS && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
 }
 
 function holdShield(world, u, dt) {
@@ -513,6 +555,7 @@ function holdShield(world, u, dt) {
 export function soapSoak(world, u, dmg, kind, src) {
   if (kind === 'drown') return;
   const h = u.soapShield;
+  if (h.age < LANDS) return; // (still on its way down: nothing gets to her, and nothing wears it)
   h.left -= dmg;
   if (kind === 'burn' || kind === 'poison') return;
   const r = u.def.shield.r;
@@ -544,58 +587,33 @@ function popShield(world, u) {
   });
 }
 
-// the soapy ring she draws round her feet
+// the shadow of the bubble while it is up in the air, gathering under her as it comes down
 function drawShieldGround(ctx, u) {
-  const s = u.def.shield;
   const h = u.soapShield;
-  const gy = u.y + FEET;
-  const fade = 1 - clamp01((h.age - s.form) / 0.25);
-  const p = clamp01(h.age / (s.form * 0.6));
-  if (fade <= 0 || p <= 0) return;
-  const from = u.facing > 0 ? 0 : Math.PI;
-  const way = u.facing > 0 ? 1 : -1;
-  ctx.save();
-  ctx.globalAlpha = fade;
-  ctx.lineCap = 'round';
-  for (const [colour, wide] of [['#5b86d8', 2.8], ['#a9d6ff', 1.7], ['#ffffff', 0.6]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = wide;
-    ctx.beginPath();
-    for (let i = 0; i <= 30; i++) {
-      const a = from + way * TAU * p * (i / 30);
-      const x = u.x + Math.cos(a) * s.r;
-      const y = gy + Math.sin(a) * s.r * 0.38;
-      if (i) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
+  if (h.age >= LANDS) return;
+  const b = shieldShape(u);
+  const near = clamp01(1 - (u.y - 4 - b.y) / 40);
+  ctx.fillStyle = `rgba(30, 40, 70, ${0.05 + 0.12 * near})`;
+  ctx.beginPath();
+  ctx.ellipse(b.x, u.y + FEET + 1.5, b.r * (0.45 + 0.4 * near), b.r * (0.16 + 0.12 * near), 0, 0, TAU);
+  ctx.fill();
 }
 
-// the shield itself: the film climbs from the ring and closes over her head, and turns pinker the more it has taken
+// the shield itself, turning pinker the more it has taken
 function drawShield(ctx, u) {
   const s = u.def.shield;
   const h = u.soapShield;
-  const rise = clamp01((h.age - s.form * 0.5) / (s.form * 0.5));
-  if (rise <= 0) return;
-  const [x, y] = shieldAt(u);
-  const r = s.r;
+  const b = shieldShape(u);
   const worn = clamp01(1 - h.left / s.soak);
-  const mix = (a, b) => Math.round(a + (b - a) * worn);
+  const mix = (from, to) => Math.round(from + (to - from) * worn);
+  // (a dent from the side or from above, dying away)
   const upDown = Math.abs(Math.sin(h.from)) > 0.7 ? 1 : -1;
-  const squash = Math.sin(h.age * 5) * 0.025 + upDown * Math.cos(h.wob * 34) * 0.14 * Math.exp(-h.wob * 7);
-  const level = y + r * (1 - 2 * ease(rise));
+  const squash = b.squash + upDown * Math.cos(h.wob * 34) * 0.14 * Math.exp(-h.wob * 7);
+  const { x, y, r } = b;
   const oval = () => {
     ctx.beginPath();
     ctx.ellipse(x, y, r * (1 + squash), r * (1 - squash), 0, 0, TAU);
   };
-  ctx.save();
-  if (rise < 1) {
-    ctx.beginPath();
-    ctx.rect(x - r * 2, level, r * 4, y + r * 2 - level);
-    ctx.clip();
-  }
   oval();
   ctx.fillStyle = `rgba(${mix(160, 255)}, ${mix(208, 120)}, ${mix(255, 190)}, ${0.14 + 0.2 * worn})`;
   ctx.fill();
@@ -604,41 +622,23 @@ function drawShield(ctx, u) {
   ctx.strokeStyle = `rgba(${mix(92, 226)}, ${mix(138, 78)}, ${mix(212, 150)}, 0.9)`;
   ctx.lineWidth = 1.1;
   ctx.stroke();
-  ctx.restore();
-  if (rise < 1) {
-    // the bright lip of the film as it climbs
-    const w = Math.max(2, Math.sqrt(Math.max(0, r * r - (level - y) ** 2)));
-    for (const [colour, wide] of [['#5b86d8', 2.2], ['#ffffff', 0.9]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = wide;
-      ctx.beginPath();
-      ctx.ellipse(x, level, w, w * 0.28, 0, 0, TAU);
-      ctx.stroke();
-    }
-    return;
-  }
-  // a twinkle where it closes
-  const twinkle = 1 - (h.age - s.form) / 0.3;
-  if (twinkle > 0) {
-    const size = 7 * Math.sin(twinkle * Math.PI);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#5b86d8';
-    ctx.lineWidth = 0.6;
-    ctx.beginPath();
+  const down = h.age - LANDS;
+  if (down < 0) return;
+  // little ones thrown out along the ground as it lands
+  if (down < 0.4) {
+    const q = down / 0.4;
     for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU;
-      const d = i % 2 ? size * 0.24 : size;
-      ctx.lineTo(x + Math.cos(a) * d, y - r + Math.sin(a) * d);
+      const side = i % 2 ? 1 : -1;
+      const reach = 8 + (i >> 1) * 5;
+      drawSoap(ctx, u.x + side * (s.r * 0.75 + reach * ease(q)), u.y + FEET + 2 - Math.sin(q * Math.PI) * (3 + (i >> 1) * 2.4), (2.6 - (i >> 1) * 0.35) * (1 - q * 0.6), 0, 1 - q * q, 0.45);
     }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
   }
-  // three little ones circling it, small and faint round the back
+  // and three circling it, small and faint round the back
+  const come = clamp01((down - 0.2) / 0.3);
   for (let i = 0; i < 3; i++) {
     const a = h.age * 2.6 + (i * TAU) / 3;
     const near = (Math.sin(a) + 1) / 2;
-    drawSoap(ctx, x + Math.cos(a) * (r + 4), y + Math.sin(a) * r * 0.32, 1.4 + 1.3 * near, 0, 0.45 + 0.55 * near, 0.45);
+    drawSoap(ctx, x + Math.cos(a) * (r + 4), y + Math.sin(a) * r * 0.32, 1.4 + 1.3 * near, 0, (0.45 + 0.55 * near) * come, 0.45);
   }
 }
 
