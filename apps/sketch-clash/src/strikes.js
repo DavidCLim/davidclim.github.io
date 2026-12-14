@@ -1,26 +1,19 @@
 // The admin panel's two big strikes: meteors (a burning rock with a tail of fire and smoke, and the crater it leaves) and
 // the nuke (a bomb down on the middle of the field, the white of it, a shock over the ground and a mushroom cloud).
 // What they keep is on world.admin (admin.js). Every shape is worked out from its age, so nothing flickers.
-import { FEET } from './config.js?v=568';
-import { drawScope, drawSight, drawMark } from './target.js?v=568';
+import { FEET } from './config.js?v=570';
+import { drawScope, drawSight, drawMark } from './target.js?v=570';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=570';
+import { TAU, INK, clamp01, ease, hash, rock } from './toon.js?v=570';
 
-const TAU = Math.PI * 2;
-const INK = '#17141a';
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const ease = (v) => 1 - (1 - clamp01(v)) ** 3;
-const hash = (n) => {
-  const s = Math.sin(n * 91.3 + 7.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * clamp01(k))).join(', ')})`;
+export { meteorAt };
 
-const FALL = 1.05; // seconds a meteor takes to come down
+
 const DROP = 2.6; // and the bomb
 const GONE = 7.5; // seconds after it goes off that the last of the cloud has cleared
 
 const cloudSize = (world) => Math.min(world.h * 0.16, world.w * 0.21); // how wide the head of the cloud grows
 
-export const meteorAt = (x, y, wait = 0) => ({ x, y, t: -wait, seed: Math.random() * 100 });
 
 export function launchNuke(world, A) {
   if (A.nuke) return false;
@@ -29,23 +22,27 @@ export function launchNuke(world, A) {
   return true;
 }
 
-export const clearStrikes = (A) => Object.assign(A, { meteors: [], craters: [], impacts: [], nuke: null });
+export const clearStrikes = (A) => Object.assign(A, { meteors: [], craters: [], impacts: [], nuke: null, heat: 0 });
 
 // `strike()` strikes down everyone on the field
 export function stepStrikes(world, A, dt, strike) {
   for (const m of A.meteors) {
     m.t += dt;
-    if (m.t < FALL) continue;
-    // (no side of their own, so they fall on everyone alike)
-    world.explode({ x1: m.x, y1: m.y, radius: 52, damage: 220, side: 'admin', owner: null });
-    A.craters.push({ x: m.x, y: m.y + FEET, r: 30, age: 0, life: 9, seed: m.seed });
-    A.impacts.push({ x: m.x, y: m.y + FEET, age: 0, seed: m.seed });
+    if (m.t < fallTime(m)) continue;
+    // (no side of their own, so they fall on everyone alike; the burst is drawn by meteor.js)
+    world.explode({ x1: m.x, y1: m.y, radius: m.big ? 125 : 52, damage: m.big ? 900 : 220, side: 'admin', owner: null, quiet: true });
+    A.craters.push({ x: m.x, y: m.y + FEET, r: m.big ? 66 : 25, age: 0, life: m.big ? 15 : 9, seed: m.seed });
+    A.impacts.push(impactAt(m));
+    if (world.sfx) world.sfx(m.big ? 'nuke' : 'boom', m.x);
+    if (world.onQuake) world.onQuake(!m.big);
   }
-  if (A.meteors.length) A.meteors = A.meteors.filter((m) => m.t < FALL);
+  if (A.meteors.length) A.meteors = A.meteors.filter((m) => m.t < fallTime(m));
   for (const c of A.craters) c.age += dt;
   if (A.craters.length) A.craters = A.craters.filter((c) => c.age < c.life).slice(-30);
   for (const i of A.impacts) i.age += dt;
-  if (A.impacts.length) A.impacts = A.impacts.filter((i) => i.age < 2.2);
+  if (A.impacts.length) A.impacts = A.impacts.filter((i) => i.age < impactLife(i));
+  // the sky reddens while they are coming
+  A.heat += ((A.meteors.length > 1 ? 1 : 0) - A.heat) * Math.min(1, dt * 2.2);
 
   const n = A.nuke;
   if (!n) return;
@@ -80,46 +77,15 @@ export function drawStrikesGround(ctx, dpr, world) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const c of A.craters) {
-    const fade = clamp01((c.life - c.age) / 2);
-    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 1.25);
-    g.addColorStop(0, `rgba(34, 24, 28, ${0.75 * fade})`);
-    g.addColorStop(0.55, `rgba(74, 52, 46, ${0.55 * fade})`);
-    g.addColorStop(1, 'rgba(90, 66, 56, 0)');
-    ctx.fillStyle = g;
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.scale(1, 0.5);
-    ctx.translate(-c.x, -c.y);
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.r * 1.25, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    // cracks, red hot at first and going dark
-    const hot = clamp01(1 - c.age / Math.max(4, c.life * 0.4));
-    ctx.strokeStyle = mix([42, 28, 30], [255, 150, 40], hot);
-    ctx.globalAlpha = fade;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + hash(c.seed + i) * 0.6;
-      const len = c.r * (0.6 + 0.55 * hash(c.seed + i + 20));
-      const bend = (hash(c.seed + i + 40) - 0.5) * 0.7;
-      ctx.lineWidth = 0.9 + hot * 1.3;
-      ctx.beginPath();
-      ctx.moveTo(c.x + Math.cos(a) * c.r * 0.15, c.y + Math.sin(a) * c.r * 0.075);
-      ctx.lineTo(c.x + Math.cos(a + bend) * len * 0.6, c.y + Math.sin(a + bend) * len * 0.3);
-      ctx.lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len * 0.5);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  // where each meteor is coming down: its shadow gathering, inside a ring that closes on it
+  for (const c of A.craters) drawCrater(ctx, c);
+  // the shadow of each meteor, gathering where it is coming down
   for (const m of A.meteors) {
     if (m.t < 0) continue;
-    const q = clamp01(m.t / FALL);
-    const y = m.y + FEET;
-    ctx.fillStyle = `rgba(30, 20, 36, ${0.1 + 0.3 * q})`;
+    const q = clamp01(m.t / fallTime(m));
+    const k = m.big ? 2.6 : 1;
+    ctx.fillStyle = `rgba(30, 20, 36, ${0.1 + 0.34 * q})`;
     ctx.beginPath();
-    ctx.ellipse(m.x, y, 8 + 18 * q, 4 + 9 * q, 0, 0, TAU);
+    ctx.ellipse(m.x, m.y + FEET, (8 + 18 * q) * k, (4 + 9 * q) * k, 0, 0, TAU);
     ctx.fill();
   }
   const n = A.nuke;
@@ -129,151 +95,6 @@ export function drawStrikesGround(ctx, dpr, world) {
     ctx.fillStyle = `rgba(30, 20, 36, ${0.08 + 0.3 * q})`;
     ctx.beginPath();
     ctx.ellipse(n.x, n.y, (14 + 40 * q) * s, (6 + 18 * q) * s, 0, 0, TAU);
-    ctx.fill();
-  }
-}
-
-// ---------------------------------------------------------------- meteors
-// a lumpy rock of nine corners, turned `turn`
-function rock(ctx, x, y, r, turn, seed) {
-  ctx.beginPath();
-  for (let i = 0; i < 9; i++) {
-    const a = turn + (i / 9) * TAU;
-    const rr = r * (0.78 + 0.34 * hash(seed + i * 3));
-    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  ctx.closePath();
-}
-
-// where a meteor is `t` seconds into its fall (it comes in from up and to the right, gathering speed)
-const along = (m, t) => {
-  const left = 1 - clamp01(t / FALL) ** 1.5;
-  return [m.x + left * 210, m.y - left * 440];
-};
-
-function drawMeteor(ctx, m) {
-  const [x, y] = along(m, m.t);
-  const back = Math.atan2(-440, 210); // the way the tail points
-  const ux = Math.cos(back);
-  const uy = Math.sin(back);
-  // smoke left hanging along the way it came
-  for (let k = 9; k >= 1; k--) {
-    const when = m.t - k * 0.055;
-    if (when < 0) continue;
-    const [px, py] = along(m, when);
-    ctx.fillStyle = `rgba(86, 72, 78, ${0.5 * (1 - k / 10)})`;
-    ctx.beginPath();
-    ctx.arc(px + ux * 14 + Math.sin(m.seed + k * 2.4) * 5, py + uy * 14, 6 + k * 1.5, 0, TAU);
-    ctx.fill();
-  }
-  // the fire streaming off it, three tongues one inside the other
-  for (const [colour, wide, long, outline] of [['#ef4a22', 19, 100, true], ['#ff922b', 13, 72, false], ['#ffe45c', 8, 46, false]]) {
-    const wave = (i) => Math.sin(m.t * 26 + m.seed + i * 2.1) * wide * 0.2;
-    const side = (d, s, i) => [x + ux * d - uy * (s + wave(i)), y + uy * d + ux * (s + wave(i))];
-    ctx.beginPath();
-    ctx.moveTo(...side(0, wide, 0));
-    ctx.quadraticCurveTo(...side(long * 0.35, wide * 1.05, 1), ...side(long * 0.62, wide * 0.4, 2));
-    ctx.lineTo(...side(long * 0.56, wide * 0.55, 3));
-    ctx.quadraticCurveTo(...side(long * 0.8, wide * 0.2, 4), ...side(long, 0, 5));
-    ctx.quadraticCurveTo(...side(long * 0.75, -wide * 0.25, 6), ...side(long * 0.55, -wide * 0.55, 7));
-    ctx.lineTo(...side(long * 0.6, -wide * 0.38, 8));
-    ctx.quadraticCurveTo(...side(long * 0.3, -wide * 1.05, 9), ...side(0, -wide, 0));
-    ctx.arc(x, y, wide, back - Math.PI / 2, back + Math.PI / 2, true);
-    ctx.closePath();
-    ctx.fillStyle = colour;
-    ctx.fill();
-    if (outline) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-  }
-  // the rock, tumbling, split with glowing cracks
-  const turn = m.t * 6 + m.seed;
-  rock(ctx, x, y, 15, turn, m.seed);
-  ctx.fillStyle = '#5b3c34';
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = '#7a5446';
-  ctx.beginPath();
-  ctx.arc(x - 5, y - 6, 10, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#3c2724';
-  for (let i = 0; i < 3; i++) {
-    const a = turn + i * 2.3;
-    ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 3.2 - i * 0.6, 0, TAU);
-    ctx.fill();
-  }
-  ctx.strokeStyle = '#ffb12e';
-  ctx.lineWidth = 1.7;
-  for (let i = 0; i < 3; i++) {
-    const a = turn + 1 + i * 2.1;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(a + 0.35) * 8, y + Math.sin(a + 0.35) * 8);
-    ctx.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16);
-    ctx.stroke();
-  }
-  ctx.restore();
-  rock(ctx, x, y, 15, turn, m.seed);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-}
-
-function drawImpact(ctx, i) {
-  const { x, y, age, seed } = i;
-  // the ring of it going out over the ground
-  if (age < 0.45) {
-    const r = 18 + ease(age / 0.45) * 78;
-    ctx.strokeStyle = `rgba(255, 224, 150, ${1 - age / 0.45})`;
-    ctx.lineWidth = 7 * (1 - age / 0.45) + 1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
-    ctx.stroke();
-  }
-  // a spout of fire straight up
-  if (age < 0.5) {
-    const q = age / 0.5;
-    const h = 85 * Math.sin(Math.PI * Math.min(1, q * 1.2)) + 10;
-    for (const [colour, w] of [['#ef4a22', 20], ['#ff922b', 13], ['#ffe45c', 6]]) {
-      ctx.fillStyle = colour;
-      ctx.globalAlpha = 1 - q * q;
-      ctx.beginPath();
-      ctx.moveTo(x - w, y);
-      ctx.quadraticCurveTo(x - w * 0.5, y - h * 0.5, x, y - h * (0.6 + w / 50));
-      ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.5, x + w, y);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  // lumps of rock thrown out
-  if (age < 1.2) {
-    ctx.globalAlpha = clamp01((1.2 - age) / 0.3);
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * TAU + hash(seed + k) * 0.8;
-      const sp = 50 + 70 * hash(seed + k + 9);
-      const up = 110 + 130 * hash(seed + k + 18);
-      const z = Math.max(0, up * age - 260 * age * age);
-      const t = Math.min(age, up / 260);
-      rock(ctx, x + Math.cos(a) * sp * t, y + Math.sin(a) * sp * t * 0.5 - z, 2.4 + 2.6 * hash(seed + k + 27), t * 9 + k, seed + k);
-      ctx.fillStyle = '#5b3c34';
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-  // and the smoke going up after
-  for (let k = 0; k < 5; k++) {
-    const q = clamp01((age - 0.15 - k * 0.12) / 1.5);
-    if (q <= 0 || q >= 1) continue;
-    ctx.fillStyle = `rgba(92, 78, 82, ${0.55 * (1 - q)})`;
-    ctx.beginPath();
-    ctx.arc(x + Math.sin(seed + k * 2) * 9, y - 8 - q * (40 + k * 10), 8 + q * 14, 0, TAU);
     ctx.fill();
   }
 }
@@ -701,8 +522,15 @@ export function drawStrikes(ctx, dpr, world) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  if (A.heat > 0.01) {
+    const g = ctx.createRadialGradient(world.w / 2, world.h * 0.6, world.h * 0.2, world.w / 2, world.h * 0.6, Math.hypot(world.w, world.h) * 0.7);
+    g.addColorStop(0, `rgba(255, 110, 40, ${0.07 * A.heat})`);
+    g.addColorStop(1, `rgba(150, 26, 12, ${0.42 * A.heat})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  }
   for (const i of A.impacts) drawImpact(ctx, i);
   if (A.nuke) drawNuke(ctx, world, A.nuke);
-  for (const m of A.meteors) if (m.t >= 0) drawMark(ctx, m.x, m.y + FEET, clamp01(m.t / FALL));
+  for (const m of A.meteors) if (m.t >= 0) drawMark(ctx, m.x, m.y + FEET, clamp01(m.t / fallTime(m)), m.big ? 2.7 : 1);
   for (const m of A.meteors) if (m.t >= 0) drawMeteor(ctx, m);
 }

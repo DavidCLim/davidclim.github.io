@@ -134,9 +134,9 @@ export function drawSight(ctx, x, y, R, q, t) {
 }
 
 // the small one, for a meteor
-export function drawMark(ctx, x, y, q) {
+export function drawMark(ctx, x, y, q, size = 1) {
   const inn = ease(q / 0.3);
-  const R = 21 * (1.9 - 0.9 * ease(q));
+  const R = 21 * (1.9 - 0.9 * ease(q)) * size;
   const turn = (1 - q) * 3.5;
   const red = q > 0.72 ? '#ff2016' : '#ee4a39';
   ctx.save();
