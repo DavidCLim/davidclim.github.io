@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=633';
-import { WALL, WATER } from './terrain.js?v=633';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=633';
-import { puff, glow, wave } from './smoke.js?v=633';
+import { FEET } from './config.js?v=634';
+import { WALL, WATER } from './terrain.js?v=634';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=634';
+import { puff, glow, wave } from './smoke.js?v=634';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, paint: null });
@@ -18,37 +18,8 @@ const QUAKE = 6;
 export function earthquake(world) {
   const H = of(world);
   if (H.quake) return false;
-  H.quake = { t: 0, next: 0, rocks: [], dust: [], cracks: [] };
+  H.quake = { t: 0, next: 0, rocks: [], dust: [] };
   return true;
-}
-
-// a jagged split across the field, with a fork or two off it (made once, so that it holds its shape)
-function split(world, k) {
-  const dir = k % 2 ? -1 : 1;
-  const long = world.w * (0.55 + 0.35 * Math.random());
-  let x = dir > 0 ? world.w * Math.random() * 0.25 : world.w * (0.75 + 0.25 * Math.random());
-  let y = world.h * (0.2 + 0.15 * ((k * 2) % 5) + 0.05 * Math.random()); // (each in its own band down the field)
-  const pts = [[x, y]];
-  for (let i = 0, gone = 0; gone < long; i++) {
-    const step = 20 + Math.random() * 20;
-    gone += step;
-    x += dir * step;
-    y += (i % 2 ? 1 : -1) * (6 + Math.random() * 15) + (Math.random() - 0.5) * 8;
-    pts.push([x, y]);
-  }
-  const forks = [0.3, 0.65].map((at) => {
-    const i = Math.max(1, Math.round(at * (pts.length - 1)));
-    const side = Math.random() < 0.5 ? -1 : 1;
-    let [fx, fy] = pts[i];
-    const fork = [[fx, fy]];
-    for (let j = 0; j < 3; j++) {
-      fx += dir * (10 + Math.random() * 16);
-      fy += side * (12 + Math.random() * 14) * (j % 2 ? 0.4 : 1);
-      fork.push([fx, fy]);
-    }
-    return { at, pts: fork };
-  });
-  return { pts, forks, age: 0, wide: 15 + Math.random() * 7 };
 }
 
 function jolt(world, Q, spare) {
@@ -60,18 +31,17 @@ function jolt(world, Q, spare) {
     world.hurt(o, Math.max(11, o.def.hp * 0.025), o.x, o.y, 'blast');
   }
   world.hitProps(world.w * Math.random(), world.h * (0.3 + Math.random() * 0.5), 60, 60);
-  const c = split(world, Q.cracks.length);
-  Q.cracks.push(c);
-  // stones and dust burst up out of the new split, and a few elsewhere
-  const spots = c.pts.map(([x, y]) => [x, y]);
-  for (let i = 0; i < 7; i++) spots.push([Math.random() * world.w, world.h * (0.14 + 0.8 * Math.random())]);
-  spots.forEach(([x, y], i) => {
-    const wait = i < c.pts.length ? (i / c.pts.length) * 0.3 : Math.random() * 0.2;
+  // stones and dust burst up out of the ground all over
+  const spots = 7 + Math.round(world.w / 40);
+  for (let i = 0; i < spots; i++) {
+    const x = Math.random() * world.w;
+    const y = world.h * (0.14 + 0.8 * Math.random());
+    const wait = Math.random() * 0.3;
     Q.dust.push({ x, y, age: -wait, life: 0.8 + Math.random() * 0.6, r: 10 + Math.random() * 14 });
     for (let k = 0; k < 2; k++) {
       Q.rocks.push({ x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 8, z: 0, wait, vx: (Math.random() - 0.5) * 80, vz: 130 + Math.random() * 200, size: 2.4 + Math.random() * 4.6, turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 9, seed: (Math.random() * 12) | 0 });
     }
-  });
+  }
 }
 
 function stepQuake(world, H, dt, spare) {
@@ -94,45 +64,7 @@ function stepQuake(world, H, dt, spare) {
   Q.rocks = Q.rocks.filter((r) => r.z >= 0);
   for (const d of Q.dust) d.age += dt;
   Q.dust = Q.dust.filter((d) => d.age < d.life);
-  for (const c of Q.cracks) c.age += dt;
   if (Q.t >= QUAKE) H.quake = null;
-}
-
-// a split as a shape: the line `pts`, as far along as `upto` (0 to 1), `wide` at its middle and sharp at both ends
-function gash(ctx, pts, upto, wide, drop) {
-  const last = (pts.length - 1) * clamp01(upto);
-  const line = pts.slice(0, Math.floor(last) + 1);
-  const f = frac(last);
-  if (f > 0.01 && line.length < pts.length) {
-    const [ax, ay] = pts[line.length - 1];
-    const [bx, by] = pts[line.length];
-    line.push([ax + (bx - ax) * f, ay + (by - ay) * f]);
-  }
-  const n = line.length - 1;
-  if (n < 1) return;
-  const half = (i) => (i === 0 || i === n ? 0 : (wide / 2) * (0.35 + 0.65 * Math.sin((i / n) * Math.PI)));
-  ctx.beginPath();
-  line.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y - half(i) + drop));
-  for (let i = n; i >= 0; i--) ctx.lineTo(line[i][0], line[i][1] + half(i) * 0.7 + drop);
-  ctx.closePath();
-  ctx.fill();
-}
-
-// the ground splits open, and snaps shut again as it ends
-function drawQuakeGround(ctx, world, Q) {
-  const shut = clamp01((QUAKE - Q.t) / 0.6);
-  for (const c of Q.cracks) {
-    const run = ease(c.age / 0.35);
-    const wide = c.wide * shut * (0.55 + 0.45 * ease(c.age / 0.8));
-    if (wide < 0.5) continue;
-    const forks = c.forks.map((f) => ({ pts: f.pts, upto: clamp01((run - f.at) * 3) }));
-    // (the broken lip below, lit; then the dark of it, deeper down the middle)
-    for (const [colour, scale, drop] of [['#c79c72', 1.25, 2.6], ['#5a4030', 1, 0], ['#24170f', 0.55, 0.6]]) {
-      ctx.fillStyle = colour;
-      gash(ctx, c.pts, run, wide * scale, drop);
-      for (const f of forks) if (f.upto > 0) gash(ctx, f.pts, f.upto, wide * 0.55 * scale, drop);
-    }
-  }
 }
 
 function drawQuake(ctx, world, Q) {
@@ -793,7 +725,6 @@ export function endHavoc(world) {
 export function drawHavocGround(ctx, world) {
   const H = world.havoc;
   if (!H) return;
-  if (H.quake) drawQuakeGround(ctx, world, H.quake);
   if (H.acid) drawAcidGround(ctx, world, H.acid);
   if (H.jump) drawJumpGround(ctx, world, H.jump);
   if (H.roll) drawRollGround(ctx, H.roll);
