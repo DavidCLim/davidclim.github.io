@@ -2,10 +2,10 @@
 // REWIND: the game remembers the last few seconds, and runs them backwards: the fallen get up and everyone walks back to
 // where they were.
 // SNAP: half of everyone on the field crumbles to dust, sweeping across from one side to the other.
-import { FEET } from './config.js?v=615';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=615';
-import { glow } from './smoke.js?v=615';
-import { fxAt } from './events.js?v=615';
+import { FEET } from './config.js?v=616';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=616';
+import { glow } from './smoke.js?v=616';
+import { fxAt } from './events.js?v=616';
 
 const PAST = 12; // seconds remembered
 const TICK = 0.1; // one look back this often
@@ -55,7 +55,8 @@ export function startRewind(world) {
 function settle(world, u) {
   u.target = u.marchTarget = u.form = u.bubble = u.soapShield = u.swept = u.mired = u.sip = u.popT = u.gzPop = null;
   u.bitten = undefined;
-  u.held = u.lofted = u.buried = u.zombie = u.charred = u.dusting = false;
+  u.held = u.lofted = u.buried = u.zombie = u.charred = false;
+  u.crumble = 0;
   u.firing = u.dashing = u.laser = u.charging = u.moving = u.atkHit = false;
   u.burn = u.poison = u.slow = u.dazed = u.stun = u.doze = u.slip = u.disarmed = u.shake = u.pale = u.spirit = u.wardUntil = u.sandT = 0;
   u.kx = u.ky = u.lift = u.roll = u.shrink = u.tilt = u.flash = u.hit = u.lunge = 0;
@@ -245,9 +246,10 @@ export function drawRewind(ctx, world) {
 }
 
 // ================================================================ the snap
-const WAIT = 0.9; // the hush before the first of them goes
-const SWEEP = 1.6; // and how long it takes to cross the field
-const GRAINS = ['#e9c27a', '#c99a62', '#9a7250', '#fbe3a6', '#6f5c50'];
+// Those it takes come apart where they stand: the edge of them breaks up into flakes of ash, eating across the body,
+// and the flakes drift up and away.
+const CRUMBLE = 1.25; // seconds from the first flake to nothing left
+const ASH = ['#2b211d', '#4a342a', '#6e4a34', '#9c6a45', '#c4966a'];
 
 // `spare(u)`: who it cannot touch
 export function startSnap(world, spare) {
@@ -268,33 +270,52 @@ export function startSnap(world, spare) {
     }
     for (const u of those.slice(0, Math.ceil(those.length / 2))) {
       world.forget?.(u);
-      u.held = u.dusting = true;
+      u.held = true;
       u.swept = 'snap';
       u.moving = false;
       u.kx = u.ky = 0;
-      doomed.push({ u, at: WAIT + SWEEP * clamp01(u.x / world.w) + Math.random() * 0.12 });
+      doomed.push({ u, at: 0.7 + Math.random() * 1.9, p: 0, owed: 0 }); // (they go one by one, in no order)
     }
   }
   if (!doomed.length) return false;
-  world.snapping = { t: 0, doomed, dust: [], grains: Math.max(28, Math.min(90, Math.round(3600 / doomed.length))) };
+  world.snapping = { t: 0, doomed, flakes: [], each: Math.max(70, Math.min(260, Math.round(8000 / doomed.length))) };
   world.sfx?.('magic', world.w / 2);
-  world.onQuake?.();
   return true;
 }
 
-function crumble(world, P, u) {
-  const rx = u.def.radius * 1.35 * (u.big || 1);
-  const ry = u.def.radius * 1.6 * (u.big || 1);
-  const n = Math.round(P.grains * Math.max(1, Math.min(3, u.def.radius / 6)));
-  const grains = [];
+// how far a unit reaches either side of its middle, weapon and all
+const halfOf = (u) => (u.def.radius * 2.4 + 12) * (u.big || 1);
+
+// what is left of one that is going: everything to the near side of a ragged edge (main.js draws it through this)
+export function ashClip(ctx, dpr, u) {
+  const half = halfOf(u);
+  const edge = u.x + half - u.crumble * half * 2;
+  const top = u.y - half * 2.2;
+  const bottom = u.y + half;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.beginPath();
+  ctx.moveTo(u.x - half * 3, top);
+  for (let y = top, i = 0; y <= bottom; y += 2.6, i++) ctx.lineTo(edge + (hash(u.id * 17 + i) - 0.5) * half * 0.5, y);
+  ctx.lineTo(u.x - half * 3, bottom);
+  ctx.closePath();
+  ctx.clip();
+}
+
+function shed(P, u, from, to, n) {
+  const half = halfOf(u);
+  const body = u.def.radius * 1.5 * (u.big || 1);
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * TAU;
-    const r = Math.sqrt(Math.random());
-    const dx = Math.cos(a) * r * rx;
-    const dy = Math.sin(a) * r * ry;
-    grains.push({ x: u.x + dx, y: u.y - 2 + dy, wait: ((dx / rx + 1) / 2) * 0.5 + Math.random() * 0.12, vx: 26 + Math.random() * 70, vy: -8 - Math.random() * 40, c: (Math.random() * GRAINS.length) | 0, size: 2.8 + Math.random() * 3.4, seed: Math.random() * TAU });
+    const at = from + (to - from) * Math.random();
+    // (off the edge as it is now, but never from thin air past the body)
+    const x = Math.max(u.x - body, Math.min(u.x + body, u.x + half - at * half * 2)) + Math.random() * 4;
+    const loose = Math.random() < 0.12;
+    P.flakes.push({
+      x, y: u.y + FEET * u.def.radius * 0.1 - Math.random() * body * 1.7 + body * 0.55,
+      vx: 8 + Math.random() * 36 + (loose ? 30 : 0), vy: -4 - Math.random() * 26 - (loose ? 18 : 0),
+      size: 0.7 + Math.random() * (Math.random() < 0.08 ? 2.8 : 1.5), turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 7,
+      c: (Math.random() * ASH.length) | 0, ember: Math.random() < 0.035, life: 1.3 + Math.random() * 1.2, age: 0, seed: Math.random() * TAU,
+    });
   }
-  P.dust.push({ grains, age: 0 });
 }
 
 export function stepSnap(world, dt) {
@@ -303,75 +324,79 @@ export function stepSnap(world, dt) {
   for (const d of P.doomed) {
     const u = d.u;
     if (u.dead || P.t < d.at) continue;
-    crumble(world, P, u);
+    const was = d.p;
+    d.p = Math.min(1, (P.t - d.at) / CRUMBLE);
+    u.crumble = d.p;
+    d.owed += (d.p - was) * P.each * Math.max(1, Math.min(3, u.def.radius / 6));
+    const n = Math.floor(d.owed);
+    d.owed -= n;
+    shed(P, u, was, d.p, n);
+    if (d.p < 1) continue;
     u.dead = true;
+    u.crumble = 0;
     world.anyDead = true;
     // (Revive can still bring them back)
     if (!u.def.becomes && u.species !== 'deckhand' && u.species !== 'magicdouble') {
       (world.fallen || (world.fallen = [])).push({ id: u.id, species: u.species, team: u.team, x: u.x, y: u.y });
     }
-    if (Math.random() < 0.25) world.sfx?.('whoosh', u.x);
+    if (Math.random() < 0.2) world.sfx?.('whoosh', u.x);
   }
   P.doomed = P.doomed.filter((d) => !d.u.dead);
-  for (const d of P.dust) d.age += dt;
-  P.dust = P.dust.filter((d) => d.age < 2.2);
-  if (!P.doomed.length && !P.dust.length) world.snapping = null;
+  for (const f of P.flakes) f.age += dt;
+  P.flakes = P.flakes.filter((f) => f.age < f.life);
+  if (!P.doomed.length && !P.flakes.length && P.t > 1) world.snapping = null;
 }
 
 export function endSnap(world) {
   for (const { u } of world.snapping?.doomed || []) {
-    u.held = u.dusting = false;
+    u.held = false;
     u.swept = null;
+    u.crumble = 0;
   }
   world.snapping = null;
 }
 
 export function drawSnap(ctx, world) {
   const P = world.snapping;
-  const end = WAIT + SWEEP;
-  const see = clamp01(P.t / 0.15) * (1 - clamp01((P.t - end - 0.5) / 0.9));
   ctx.save();
-  // the light goes out of the day
-  ctx.fillStyle = `rgba(30, 10, 66, ${0.52 * see})`;
+  // the colour drains out of the day a little while it happens
+  const see = clamp01(P.t / 0.3) * (P.doomed.length ? 1 : 0.6);
+  ctx.fillStyle = `rgba(58, 40, 30, ${0.16 * see})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // those it has chosen stand in a gold light
-  for (const { u } of P.doomed) glow(ctx, u.x, u.y, u.def.radius * 3.2, '255, 190, 80', 0.55 * clamp01(P.t / 0.6));
-  // a veil of light crossing the field, taking them as it goes
-  const q = (P.t - WAIT) / SWEEP;
-  if (q > -0.04 && q < 1.06) {
-    const x = q * world.w;
-    const g = ctx.createLinearGradient(x - 110, 0, x + 26, 0);
-    g.addColorStop(0, 'rgba(255, 190, 80, 0)');
-    g.addColorStop(0.82, 'rgba(255, 206, 110, 0.4)');
-    g.addColorStop(0.94, 'rgba(255, 246, 214, 0.9)');
-    g.addColorStop(1, 'rgba(255, 246, 214, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 110, 0, 136, world.h + 2);
+  // the flakes, each tumbling as it goes: all of one colour filled at once
+  const paths = ASH.map(() => []);
+  const embers = [];
+  for (const f of P.flakes) {
+    const a = f.age;
+    const fade = 1 - clamp01((a / f.life - 0.55) / 0.45);
+    const x = f.x + f.vx * a * (0.5 + a * 0.55) + Math.sin(a * 3.4 + f.seed) * 6 * a;
+    const y = f.y + f.vy * a * (0.7 + a * 0.3) + Math.cos(a * 2.6 + f.seed) * 4 * a;
+    (f.ember ? embers : paths[f.c]).push([x, y, f.size * fade, f.turn + f.spin * a]);
   }
-  // the dust, holding their shape for a moment and then blowing away
-  const byColour = GRAINS.map(() => []);
-  for (const d of P.dust) {
-    for (const p of d.grains) {
-      const a = Math.max(0, d.age - p.wait);
-      const fade = 1 - clamp01((a - 0.75) / 0.9);
-      if (fade <= 0.05) continue;
-      byColour[p.c].push([p.x + p.vx * a * (0.4 + a) + Math.sin(a * 5 + p.seed) * 7 * a, p.y + p.vy * a + Math.cos(a * 4 + p.seed) * 5 * a, p.size * fade]);
-    }
-  }
-  byColour.forEach((list, c) => {
-    ctx.fillStyle = GRAINS[c];
-    for (const [x, y, s] of list) ctx.fillRect(x - s / 2, y - s / 2, s, s);
-  });
-  // the snap itself: a white flash and one ring
-  if (P.t < 0.6) {
-    const p = P.t / 0.6;
-    ctx.fillStyle = `rgba(255, 250, 235, ${0.9 * (1 - p * 1.8)})`;
-    if (p < 0.55) ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-    ctx.strokeStyle = `rgba(255, 214, 120, ${1 - p})`;
-    ctx.lineWidth = 18 * (1 - p) + 1;
+  const flake = (x, y, s, t) => {
+    const c = Math.cos(t) * s;
+    const d = Math.sin(t) * s;
+    // (a ragged sliver, not a square)
+    ctx.moveTo(x + c * 1.5, y + d * 1.5);
+    ctx.lineTo(x - d * 0.8, y + c * 0.8);
+    ctx.lineTo(x - c * 1.1, y - d * 1.1);
+    ctx.lineTo(x + d * 0.35, y - c * 0.35);
+    ctx.closePath();
+  };
+  paths.forEach((list, i) => {
+    ctx.fillStyle = ASH[i];
     ctx.beginPath();
-    ctx.arc(world.w / 2, world.h * 0.5, 30 + Math.hypot(world.w, world.h) * 0.6 * ease(p), 0, TAU);
-    ctx.stroke();
+    for (const f of list) flake(...f);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#ffb45a';
+  ctx.beginPath();
+  for (const f of embers) flake(...f);
+  ctx.fill();
+  // the snap itself: one white flash
+  if (P.t < 0.45) {
+    ctx.fillStyle = `rgba(255, 252, 244, ${0.85 * (1 - P.t / 0.45)})`;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   ctx.restore();
 }

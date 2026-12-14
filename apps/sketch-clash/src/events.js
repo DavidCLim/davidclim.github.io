@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { SECRETS, FEET } from './config.js?v=615';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=615';
-import { puff, glow, wave, spark } from './smoke.js?v=615';
+import { SECRETS, FEET } from './config.js?v=616';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=616';
+import { puff, glow, wave, spark } from './smoke.js?v=616';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
@@ -299,84 +299,98 @@ function zig(ctx, pts, wide) {
   ctx.closePath();
 }
 
-const EDGE = '#26232c';
-
+// electric blue with a white-hot heart, and no line round it
 function drawBolt(ctx, b) {
   const see = burning(b);
   if (see <= 0) return;
   const reach = clamp01(b.age / LEAD);
   const since = b.age - LEAD;
   const alpha = Math.min(1, see * 1.8);
-  const thin = 0.45 + 0.55 * see;
+  const thin = 0.4 + 0.6 * see;
   ctx.save();
   ctx.lineJoin = 'miter';
   ctx.miterLimit = 3;
   ctx.lineCap = 'round';
+  // the column of light it comes down in
+  const flash = clamp01(1 - since / 0.22);
+  if (since >= 0 && flash > 0) {
+    const g = ctx.createLinearGradient(b.x - 52, 0, b.x + 52, 0);
+    g.addColorStop(0, 'rgba(90, 180, 255, 0)');
+    g.addColorStop(0.5, `rgba(150, 214, 255, ${0.5 * flash})`);
+    g.addColorStop(1, 'rgba(90, 180, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(b.x - 52, b.top, 104, b.y - b.top);
+  }
   ctx.beginPath();
   ctx.rect(b.x - 200, b.top - 20, 400, 20 + (b.y - b.top) * reach);
   ctx.clip();
-  // a soft yellow light round it
-  ctx.strokeStyle = `rgba(255, 214, 70, ${0.28 * see})`;
-  ctx.lineWidth = 30;
+  // the blue light round it
   ctx.beginPath();
   b.pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
-  ctx.stroke();
-  ctx.globalAlpha = alpha;
-  // one short branch off the side, then the bolt itself over it
-  const k = Math.max(1, Math.floor(b.pts.length / 3));
-  const [fx, fy] = b.pts[k];
-  const side = b.pts[k][0] > b.pts[k - 1][0] ? 1 : -1;
-  const branch = [[fx, fy], [fx + side * 22, fy + 12], [fx + side * 17, fy + 24], [fx + side * 38, fy + 46]];
-  for (const [pts, wide] of [[branch, 11 * thin], [b.pts, 24 * thin]]) {
-    zig(ctx, pts, wide);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = EDGE;
+  for (const [width, a] of [[40, 0.18], [22, 0.34]]) {
+    ctx.strokeStyle = `rgba(48, 150, 255, ${a * see})`;
+    ctx.lineWidth = width;
     ctx.stroke();
-    ctx.fillStyle = '#ffd93d';
-    ctx.fill();
-    zig(ctx, pts, wide * 0.4);
-    ctx.fillStyle = '#fffbe0';
-    ctx.fill();
+  }
+  ctx.globalAlpha = alpha;
+  // two thin branches off the sides, then the bolt itself over them
+  const shapes = [[b.pts, 22 * thin]];
+  for (const [k, turn] of [[1, 1], [Math.max(2, b.pts.length - 3), -1]]) {
+    const [fx, fy] = b.pts[k];
+    const side = (b.pts[k][0] > b.pts[k - 1][0] ? 1 : -1) * turn;
+    shapes.unshift([[[fx, fy], [fx + side * 24, fy + 10], [fx + side * 18, fy + 22], [fx + side * 44, fy + 44]], 9 * thin]);
+  }
+  for (const [pts, wide] of shapes) {
+    for (const [part, colour] of [[1, '#2f8cff'], [0.62, '#7fd0ff'], [0.3, '#ffffff']]) {
+      zig(ctx, pts, wide * part);
+      ctx.fillStyle = colour;
+      ctx.fill();
+    }
   }
   ctx.restore();
   if (since < 0) return;
-  // where it lands: a flash, a ring flat on the floor, and chips of light jumping off
-  const s = clamp01(1 - since / 0.45);
+  // where it lands: a flash, a ring of light across the floor, shards of it thrown off and arcs crawling away
+  const s = clamp01(1 - since / 0.48);
   if (s <= 0) return;
   ctx.save();
-  glow(ctx, b.x, b.y - 4, 62, '255, 236, 140', 0.9 * s);
-  const r = 12 + 46 * ease(since / 0.45);
+  ctx.lineCap = 'round';
+  glow(ctx, b.x, b.y - 4, 84, '70, 170, 255', 0.95 * s);
+  glow(ctx, b.x, b.y - 4, 34, '255, 255, 255', s);
+  const p = ease(since / 0.48);
+  wave(ctx, b.x, b.y, 14 + 68 * p, '110, 196, 255', s, 0.45, 0.35);
   ctx.globalAlpha = s;
-  for (const [colour, width] of [[EDGE, 7], ['#ffd93d', 3.5]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = width * (0.4 + 0.6 * s);
-    ctx.beginPath();
-    ctx.ellipse(b.x, b.y, r, r * 0.45, 0, 0, TAU);
-    ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + b.seed;
+    const far = 16 + 34 * p;
+    const mid = [b.x + Math.cos(a + 0.22) * far * 0.6, b.y + Math.sin(a + 0.22) * far * 0.27];
+    for (const [colour, width] of [['#2f8cff', 4.5], ['#e8f8ff', 1.6]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width * s;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a) * 6, b.y + Math.sin(a) * 3);
+      ctx.lineTo(...mid);
+      ctx.lineTo(b.x + Math.cos(a) * far, b.y + Math.sin(a) * far * 0.45);
+      ctx.stroke();
+    }
   }
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI + (i / 6) * Math.PI;
-    const far = 14 + 40 * ease(since / 0.45) * (0.7 + 0.5 * hash(b.seed + i));
-    const x = b.x + Math.cos(a) * far;
-    const y = b.y - 4 + Math.sin(a) * far * 0.75;
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + ((i + 0.5) / 9) * Math.PI;
+    const far = 12 + 50 * p * (0.65 + 0.6 * hash(b.seed + i));
     const c = Math.cos(a);
-    const d = Math.sin(a) * 0.75;
-    const long = 11 * s;
+    const d = Math.sin(a) * 0.8;
+    const x = b.x + c * far;
+    const y = b.y - 4 + d * far;
+    const long = 13 * s;
+    ctx.fillStyle = i % 2 ? '#7fd0ff' : '#ffffff';
     ctx.beginPath();
     ctx.moveTo(x + c * long, y + d * long);
-    ctx.lineTo(x - d * 4 * s, y + c * 4 * s);
-    ctx.lineTo(x - c * long * 0.6, y - d * long * 0.6);
-    ctx.lineTo(x + d * 4 * s, y - c * 4 * s);
+    ctx.lineTo(x - d * 3 * s, y + c * 3 * s);
+    ctx.lineTo(x - c * long * 0.7, y - d * long * 0.7);
+    ctx.lineTo(x + d * 3 * s, y - c * 3 * s);
     ctx.closePath();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = EDGE;
-    ctx.stroke();
-    ctx.fillStyle = '#ffd93d';
     ctx.fill();
   }
   ctx.restore();
-  const q = since / (BOLT - LEAD);
-  for (let i = 0; i < 4; i++) puff(ctx, 'smoke', i, b.x + (i - 1.5) * 11, b.y - 4 - q * 18 - (i % 2) * 6, 6 + 11 * q, 0.7 * (1 - q), i + q * 3);
 }
 
 export const stepBolts = (A, dt) => {
@@ -421,7 +435,7 @@ export function drawStorm(ctx, world, g, t, bolts) {
   // and the cloud is lit from inside where each one comes out of it
   for (const b of bolts) {
     const see = burning(b);
-    glow(ctx, b.pts[0][0], b.top + 6, 80, '255, 226, 120', 0.6 * see, 0.6);
+    glow(ctx, b.pts[0][0], b.top + 6, 90, '96, 180, 255', 0.75 * see, 0.6);
     glow(ctx, b.pts[0][0], b.top + 18, 34, '255, 255, 255', 0.85 * see * clamp01(1 - (b.age - LEAD) / 0.25), 0.6);
   }
 }
