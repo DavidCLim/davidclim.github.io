@@ -1,192 +1,164 @@
 // Two of the admin's biggest tricks.
-// SUPERNOVA: a star swells over the field, falls in on itself to a point, and blows.
+// WORLD FLIP: the field turns upside down and everyone falls.
 // SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=620';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=620';
-import { puff, glow, wave } from './smoke.js?v=620';
+import { FEET } from './config.js?v=621';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=621';
+import { puff, glow } from './smoke.js?v=621';
 
 export function forgetTricks(world) {
-  world.nova = null;
+  world.upside = null;
   world.snapping = null;
 }
 
-// ================================================================ the supernova
-const GROW = 1.7;
-const FALL = 0.9;
-const BOOM = GROW + FALL; // when it goes off
-const AFTER = 3.2;
+// ================================================================ world flip
+// The field swings round on the screen. Everyone falls to what is now the floor, then it swings back and they fall
+// again, home to where they were. (main.js turns the canvases by world.upside.angle.)
+const TURN = 0.9; // one swing
+const BACK = 3.5; // when it swings round again
+const FALL = 1400; // how hard they drop
 
-// `spare(u)`: who it cannot hurt
-export function startSupernova(world, spare) {
-  if (world.nova) return false;
-  world.nova = { t: 0, gone: false, spare };
-  world.sfx?.('magic', world.w / 2);
+export function startFlip(world) {
+  if (world.upside) return false;
+  world.upside = { t: 0, angle: 0, phase: 0, bodies: [], puffs: [] };
+  world.sfx?.('whoosh', world.w / 2);
   return true;
 }
 
-const heart = (world) => [world.w / 2, world.h * 0.44];
+const loose = (o) => !o.dead && !o.buried && !o.held && !o.bubble && !o.lofted && !o.lamped && o.popT == null && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
 
-function burst(world, N) {
-  const [cx, cy] = heart(world);
-  const near = Math.min(world.w, world.h) * 0.35;
-  for (const o of [...world.units]) {
-    if (o.dead || o.buried || N.spare(o)) continue;
-    const dx = o.x - cx;
-    const dy = o.y - cy;
-    const far = Math.hypot(dx, dy) || 1;
-    world.trip?.(o, (dx / far) * 210, (dy / far) * 140);
-    world.hurt(o, far < near ? 750 : 450, o.x, o.y, 'blast');
+// a swing that goes a touch past and comes back
+function swing(q) {
+  const c = 1.4;
+  const p = clamp01(q) * 2;
+  return p < 1 ? (p * p * ((c + 1) * p - c)) / 2 : ((p - 2) * (p - 2) * ((c + 1) * (p - 2) + c) + 2) / 2;
+}
+
+// set one falling to `to`, to land turned `turn` radians (tumbling over on the way)
+function drop(b, to, turn) {
+  b.from = b.u.y;
+  b.to = to;
+  b.vy = 0;
+  b.wait = Math.random() * 0.35;
+  b.was = b.u.roll || 0;
+  b.turn = turn + (Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * TAU : 0);
+  b.land = turn;
+  b.hit = b.down = false;
+}
+
+function letGo(world, F) {
+  for (const u of world.units) {
+    if (!loose(u)) continue;
+    world.forget?.(u);
+    u.held = true;
+    u.swept = 'flip';
+    u.moving = false;
+    u.kx = u.ky = u.tilt = u.slip = 0;
+    const b = { u, home: u.y };
+    // (the field's top is the floor now: kept clear of the toolbar)
+    drop(b, Math.min(u.y, world.h * (0.13 + 0.09 * Math.random())), Math.PI);
+    F.bodies.push(b);
   }
-  world.hitProps(cx, cy, Math.hypot(world.w, world.h), 500);
-  world.onQuake?.();
-  world.sfx?.('boom', cx);
-  world.sfx?.('boom', world.w * 0.3);
 }
 
-export function stepSupernova(world, dt) {
-  const N = world.nova;
-  N.t += dt;
-  if (!N.gone && N.t >= BOOM) {
-    N.gone = true;
-    burst(world, N);
-  }
-  if (N.t >= BOOM + AFTER) world.nova = null;
+function crash(world, F, u) {
+  if (F.puffs.length < 90) F.puffs.push({ x: u.x, y: u.y, age: 0, r: (u.def.radius * 1.6 + 6) * (u.big || 1), seed: (Math.random() * 40) | 0 });
+  world.hurt(u, Math.max(18, u.def.hp * 0.05), u.x, u.y, 'blast');
+  if (Math.random() < 0.15) world.sfx?.('boom', u.x);
 }
 
-export function endSupernova(world) {
-  world.nova = null;
-}
-
-// spikes of light round a middle: every other one longer, all turning slowly
-function rays(ctx, x, y, inner, outer, n, turn, colour) {
-  ctx.fillStyle = colour;
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const a = turn + (i / n) * TAU;
-    const far = outer * (i % 2 ? 0.6 : 1);
-    const half = 0.09;
-    ctx.moveTo(x + Math.cos(a - half) * inner, y + Math.sin(a - half) * inner);
-    ctx.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far);
-    ctx.lineTo(x + Math.cos(a + half) * inner, y + Math.sin(a + half) * inner);
-    ctx.closePath();
-  }
-  ctx.fill();
-}
-
-// the star itself: white hot in the middle, through yellow to a soft orange rim
-function ball(ctx, x, y, r, hot) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, hot ? '#eef8ff' : '#fff3b0');
-  g.addColorStop(0.78, hot ? '#8fd4ff' : '#ffb02e');
-  g.addColorStop(0.94, hot ? '#4a86ff' : '#ff6a1c');
-  g.addColorStop(1, 'rgba(255, 90, 30, 0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-}
-
-export function drawSupernova(ctx, world) {
-  const N = world.nova;
-  const t = N.t;
-  const [cx, cy] = heart(world);
-  const big = Math.hypot(world.w, world.h);
-  const R = Math.min(world.w, world.h) * 0.15;
-  const since = t - BOOM;
-  ctx.save();
-  // night falls so that it can shine
-  const night = clamp01(t / 0.7) * (1 - clamp01((since - 2.1) / 1.1));
-  ctx.fillStyle = `rgba(10, 4, 34, ${0.74 * night})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  if (since < 0) {
-    const q = clamp01((t - GROW) / FALL); // how far it has fallen in
-    const swell = R * ease(t / GROW) * (1 + 0.05 * Math.sin(t * 9));
-    const r = swell * (1 - q * q * 0.94) + 2;
-    const hot = q > 0.45;
-    glow(ctx, cx, cy, r * 3.6 + 40 * q, hot ? '90, 160, 255' : '255, 130, 40', 0.8);
-    glow(ctx, cx, cy, r * 2.1 + 20 * q, hot ? '190, 230, 255' : '255, 208, 82', 0.9);
-    rays(ctx, cx, cy, r * 0.8, r * 2.5 + 50 * q, 14, t * 0.5, hot ? 'rgba(200, 235, 255, 0.6)' : 'rgba(255, 214, 110, 0.55)');
-    ball(ctx, cx, cy, r * 1.15, hot);
-    // light drawn in out of the dark as it falls
-    if (q > 0) {
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 36; i++) {
-        const p = frac(t * 1.8 + hash(i));
-        const a = hash(i + 40) * TAU;
-        const far = (1 - p) * big * 0.42 + r;
-        ctx.strokeStyle = `rgba(200, 232, 255, ${p * q})`;
-        ctx.lineWidth = 1 + 2.4 * p;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * far, cy + Math.sin(a) * far);
-        ctx.lineTo(cx + Math.cos(a) * (far + 14 + 40 * p), cy + Math.sin(a) * (far + 14 + 40 * p));
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
+function fall(world, F, b, dt) {
+  const u = b.u;
+  u.flash = Math.max(0, (u.flash || 0) - dt);
+  u.hit = Math.max(0, (u.hit || 0) - dt);
+  u.breath += dt;
+  if (b.down) return;
+  if (b.wait > 0) {
+    b.wait -= dt;
     return;
   }
-  // what is left of it: three arms of coloured gas winding out, lit from the middle
-  const open = ease(since / AFTER);
-  const fade = 1 - clamp01((since - 1.3) / (AFTER - 1.3));
-  const arms = [['violet', '176, 110, 255'], ['aqua', '60, 200, 255'], ['orange', '255, 150, 50']];
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 48; i++) {
-    const [tone, rgb] = arms[i % 3];
-    const k = Math.floor(i / 3) / 16; // how far out along its arm
-    const a = (i % 3) * (TAU / 3) + k * 3.4 + since * 0.9;
-    const far = (0.08 + k) * big * 0.3 * open;
-    const x = cx + Math.cos(a) * far;
-    const y = cy + Math.sin(a) * far * 0.8;
-    const r = (13 + 30 * k) * (0.4 + open);
-    glow(ctx, x, y, r * 1.5, rgb, 0.42 * fade * clamp01(since * 3));
-    puff(ctx, tone, i, x, y, r * 0.8, 0.26 * fade * clamp01(since * 3), a);
+  const dir = b.land ? -1 : 1; // (up the field while it is over, back down when it is upright)
+  b.vy += dir * FALL * dt;
+  u.y += b.vy * dt;
+  if (!b.hit) {
+    const k = clamp01((u.y - b.from) / (b.to - b.from || 1));
+    u.roll = b.was + (b.turn - b.was) * k;
   }
-  // three shockwaves, one behind the other, each with a crisp edge
-  for (const [late, rgb, thick] of [[0, '255, 190, 60', 0.34], [0.16, '190, 110, 255', 0.26], [0.34, '70, 190, 255', 0.22]]) {
-    const p = clamp01((since - late) / 1.3);
-    if (p <= 0 || p >= 1) continue;
-    const r = 20 + big * 0.68 * ease(p);
-    wave(ctx, cx, cy, r, rgb, 1 - p, 0.8, thick);
-    ctx.strokeStyle = `rgba(${rgb}, ${1 - p})`;
-    ctx.lineWidth = 9 * (1 - p) + 1;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r, r * 0.8, 0, 0, TAU);
-    ctx.stroke();
+  if ((u.y - b.to) * dir < 0 || b.vy * dir <= 0) return;
+  u.y = b.to;
+  u.roll = b.land;
+  if (b.hit) {
+    b.vy = 0;
+    b.down = true;
+    return;
   }
-  const out = clamp01(since / 1.1);
-  if (out < 1) {
-    rays(ctx, cx, cy, 10, 40 + big * 0.55 * ease(out), 22, 0.2, `rgba(255, 244, 205, ${0.75 * (1 - out)})`);
-    glow(ctx, cx, cy, R * (2 + 4 * ease(out)), '255, 220, 140', 1 - out);
+  b.hit = true;
+  b.vy *= -0.24; // (one little bounce)
+  crash(world, F, u);
+}
+
+function release(F) {
+  for (const { u, home } of F.bodies) {
+    u.y = home;
+    u.roll = 0;
+    u.held = false;
+    u.swept = null;
   }
-  // sparks of every colour flung the length of the field
-  const sparks = ['#ffffff', '#ffd23c', '#ff7a3c', '#c58bff', '#66d6ff'];
+  F.bodies = [];
+}
+
+export function stepFlip(world, dt) {
+  const F = world.upside;
+  F.t += dt;
+  const t = F.t;
+  if (t < BACK) F.angle = 180 * swing(t / TURN);
+  else F.angle = t < BACK + TURN ? 180 + 180 * swing((t - BACK) / TURN) : 0;
+  if (F.phase === 0 && t >= TURN * 0.8) {
+    F.phase = 1;
+    letGo(world, F);
+    world.onQuake?.(true);
+  } else if (F.phase === 1 && t >= BACK + TURN * 0.8) {
+    F.phase = 2;
+    for (const b of F.bodies) drop(b, b.home, 0);
+    world.onQuake?.(true);
+  }
+  F.bodies = F.bodies.filter((b) => !b.u.dead);
+  for (const b of F.bodies) fall(world, F, b, dt);
+  for (const p of F.puffs) p.age += dt;
+  F.puffs = F.puffs.filter((p) => p.age < 0.7);
+  if (F.phase === 2 && t > BACK + TURN && (F.bodies.every((b) => b.down) || t > BACK + TURN + 4)) {
+    release(F);
+    if (!F.puffs.length) world.upside = null;
+  }
+}
+
+// called off part-way: everyone is put back where they were
+export function endFlip(world) {
+  if (world.upside) release(world.upside);
+  world.upside = null;
+}
+
+export function drawFlip(ctx, world) {
+  const F = world.upside;
+  ctx.save();
   ctx.lineCap = 'round';
-  for (let i = 0; i < 110; i++) {
-    const life = 1.1 + 1.6 * hash(i + 300);
-    const p = since / life;
-    if (p >= 1) continue;
-    const a = hash(i + 100) * TAU;
-    const reach = big * (0.16 + 0.42 * hash(i + 200));
-    const d = reach * ease(p);
-    const tail = Math.max(0, d - 26 * (1 - p));
-    ctx.strokeStyle = sparks[i % 5];
-    ctx.globalAlpha = 1 - p * p;
-    ctx.lineWidth = 3.4 * (1 - p) + 0.6;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * tail, cy + Math.sin(a) * tail * 0.85);
-    ctx.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.85);
-    ctx.stroke();
+  // pencil strokes trailing those on the way down
+  ctx.strokeStyle = 'rgba(38, 35, 44, 0.5)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (const b of F.bodies) {
+    if (b.hit || b.wait > 0 || Math.abs(b.vy) < 180) continue;
+    const dir = Math.sign(b.vy);
+    for (const k of [-6, 0, 6]) {
+      const near = 17 - Math.abs(k) * 0.5;
+      ctx.moveTo(b.u.x + k, b.u.y - dir * near);
+      ctx.lineTo(b.u.x + k, b.u.y - dir * (near + Math.min(34, Math.abs(b.vy) * 0.05)));
+    }
   }
-  ctx.globalAlpha = 1;
-  // the small white star it leaves behind, turning
-  glow(ctx, cx, cy, R * 1.3, '170, 220, 255', fade);
-  rays(ctx, cx, cy, 3, R * 1.1 * fade, 8, since * 1.6, `rgba(225, 242, 255, ${0.9 * fade})`);
-  glow(ctx, cx, cy, R * 0.35, '255, 255, 255', fade);
-  ctx.globalCompositeOperation = 'source-over';
-  if (since < 0.7) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${1 - since / 0.7})`;
-    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  ctx.stroke();
+  // and the dust where they land
+  for (const p of F.puffs) {
+    const q = p.age / 0.7;
+    for (const side of [-1, 1]) puff(ctx, 'dust', p.seed + side + 1, p.x + side * p.r * (0.4 + 1.1 * ease(q)), p.y + 4, p.r * (0.5 + 0.7 * ease(q)), 0.75 * (1 - q), p.seed + q * side);
   }
   ctx.restore();
 }
