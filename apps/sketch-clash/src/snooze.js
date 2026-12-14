@@ -3,20 +3,30 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, FEET, SPECIES, secretFound } from './config.js?v=544';
-import { WATER, WALL } from './terrain.js?v=544';
-import { drawSnores } from './art_snooze.js?v=544';
+import { TAU, FEET, SPECIES, secretFound } from './config.js?v=545';
+import { WATER, WALL } from './terrain.js?v=545';
+import { drawSnores, drawZ } from './art_snooze.js?v=545';
+import { drawLayer } from './sprites.js?v=545';
+import { airLift } from './lift.js?v=545';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---------------------------------------------------------------- fighting
-// He walks up, hauls the bedpost back and brings it round: all in front of him are flattened. Nothing stuns him, trips him
-// or shoves him (world.js sees to that, from def.unstoppable)
+// All of it in his sleep. He walks up, hauls the bedpost back and brings it round: all in front of him are flattened. Hemmed
+// in, he tosses and turns, whirling it all about him. With a few close by he gives a great yawn, and over they go, asleep.
+// And one who keeps out of reach gets a pillow. Nothing stuns him, trips him or shoves him (world.js sees to that, from
+// def.unstoppable)
 export function stepSnooze(world, u, dt) {
   const d = u.def;
   const t = world.acquire(u, dt);
   u.swingCd = Math.max(0, (u.swingCd || 0) - dt);
+  u.yawnCd = Math.max(0, (u.yawnCd ?? 2.5) - dt);
+  u.tossCd = Math.max(0, (u.tossCd ?? 1) - dt);
+  u.whirlCd = Math.max(0, (u.whirlCd ?? 0) - dt);
+  if (u.yawn > 0) return stepYawn(world, u, dt);
+  if (u.whirl > 0) return stepWhirl(world, u, t, dt);
+  if (u.toss > 0) return stepToss(world, u, t, dt);
   if (u.swing > 0) {
     const before = u.swing;
     u.swing += dt;
@@ -41,7 +51,16 @@ export function stepSnooze(world, u, dt) {
     const dy = t.y - u.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
-    if (dist - t.def.radius <= d.reach) {
+    if (u.whirlCd <= 0 && crowd(world, u, d.whirl.from) >= d.whirl.need) {
+      u.whirl = 0.0001;
+      u.whirlCd = d.whirl.cooldown;
+    } else if (u.yawnCd <= 0 && crowd(world, u, d.yawn.radius, sleepy) >= d.yawn.need) {
+      u.yawn = 0.0001;
+      u.yawnCd = d.yawn.cooldown;
+    } else if (u.tossCd <= 0 && dist > d.toss.min && dist < d.toss.max) {
+      u.toss = 0.0001;
+      u.tossCd = d.toss.cooldown;
+    } else if (dist - t.def.radius <= d.reach) {
       if (u.swingCd <= 0) {
         u.swing = 0.0001;
         u.swingCd = d.windup + d.recover + rand(d.cooldownMin, d.cooldownMax);
@@ -56,6 +75,33 @@ export function stepSnooze(world, u, dt) {
   world.readyUp(u, dt);
 }
 
+// how many foes are within r of him (of those that `which` allows)
+function crowd(world, u, r, which) {
+  let n = 0;
+  world.eachEnemyNear(u.side, u.x, u.y, r + 24, (o) => {
+    if (!o.dead && !o.buried && Math.hypot(o.x - u.x, o.y - u.y) <= r + o.def.radius && (!which || which(o))) n++;
+  });
+  return n;
+}
+
+// the light ones within r of (x, y) go flat on their backs; all there are hurt and shoved
+function bowl(world, u, x, y, r, damage, push) {
+  const flat = [];
+  world.eachEnemyNear(u.side, x, y, r + 24, (o) => {
+    if (Math.hypot(o.x - x, o.y - y) <= r + o.def.radius && !o.def.noKnock && o.def.hp <= 300) flat.push(o);
+  });
+  world.jugBlow(u, x, y, r, damage, push);
+  world.hitProps(x, y, r, damage);
+  for (const o of flat) if (!o.dead) world.trip(o, (o.x - u.x) * 3, (o.y - u.y) * 3);
+}
+
+function dust(world, x, y, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU;
+    world.puffs.push({ x: x + Math.cos(a) * 8, y: y + FEET + Math.sin(a) * 3, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed * 0.3 - 3, age: 0, life: 0.5 + Math.random() * 0.25, size: 2 + Math.random() * 1.4, dust: true });
+  }
+}
+
 function strike(world, u) {
   const d = u.def;
   const t = u.target;
@@ -68,19 +114,150 @@ function strike(world, u) {
   }
   const x = u.x + dx * d.ahead;
   const y = u.y + dy * d.ahead;
-  // the light ones go flat on their backs; the rest are hurt and shoved
-  const flat = [];
-  world.eachEnemyNear(u.side, x, y, d.blow + 24, (o) => {
-    if (Math.hypot(o.x - x, o.y - y) <= d.blow + o.def.radius && !o.def.noKnock && o.def.hp <= 300) flat.push(o);
-  });
-  world.jugBlow(u, x, y, d.blow, d.damage, d.knock);
-  world.hitProps(x, y, d.blow, d.damage);
-  for (const o of flat) if (!o.dead) world.trip(o, (o.x - u.x) * 3, (o.y - u.y) * 3);
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * TAU;
-    world.puffs.push({ x: x + Math.cos(a) * 8, y: y + FEET + Math.sin(a) * 3, vx: Math.cos(a) * 52, vy: Math.sin(a) * 16 - 3, age: 0, life: 0.5 + Math.random() * 0.25, size: 2 + Math.random() * 1.4, dust: true });
-  }
+  bowl(world, u, x, y, d.blow, d.damage, d.knock);
+  dust(world, x, y, 14, 52);
   if (world.sfx) world.sfx('slam', x);
+}
+
+// tossing and turning: three turns of the bedpost all round him, drifting after them as he goes
+function stepWhirl(world, u, t, dt) {
+  const w = u.def.whirl;
+  const before = u.whirl;
+  u.whirl += dt;
+  u.pose = 1;
+  if (t) {
+    const dist = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    if (dist > 20) {
+      u.x += ((t.x - u.x) / dist) * w.drift * u.speedMul * dt;
+      u.y += ((t.y - u.y) / dist) * w.drift * u.speedMul * dt;
+    }
+  }
+  for (const at of w.hits) {
+    if (before < at && u.whirl >= at) {
+      bowl(world, u, u.x, u.y, w.radius, w.damage, 200);
+      dust(world, u.x, u.y, 10, 70);
+      if (world.sfx) world.sfx('slam', u.x);
+    }
+  }
+  if (u.whirl >= w.dur) u.whirl = 0;
+}
+
+// ---- the yawn
+const sleepy = (o) => !o.def.noKnock && !o.def.unstoppable && o.def.hp <= 600 && o.def.speed > 0 && !o.perch && !o.bubble && !o.soapShield && !(o.slip > 0) && !(o.doze > 0) && !(o.alt > 0.15);
+function stepYawn(world, u, dt) {
+  const y = u.def.yawn;
+  const before = u.yawn;
+  u.yawn += dt;
+  u.pose = 1;
+  if (before < y.at && u.yawn >= y.at) {
+    world.eachEnemyNear(u.side, u.x, u.y, y.radius + 24, (o) => {
+      if (o.dead || o.buried || !sleepy(o) || Math.hypot(o.x - u.x, o.y - u.y) > y.radius + o.def.radius) return;
+      world.forget(o);
+      o.doze = y.secs;
+      o.dozeAge = 0;
+      o.dozeHp = o.hp;
+    });
+  }
+  if (u.yawn >= y.dur) u.yawn = 0;
+}
+
+// Someone he has yawned to sleep: over they go, and up again when it wears off, or the moment anything hurts them
+const UP = 0.3;
+export function stepDoze(world, u, dt) {
+  u.dozeAge += dt;
+  if (u.hp < u.dozeHp && u.doze > UP) u.doze = UP;
+  u.doze = Math.max(0, u.doze - dt);
+  const down = Math.min(1, u.dozeAge / 0.4);
+  u.tilt = u.doze > 0 ? -1.45 * Math.min(down * down, u.doze / UP) || -0.001 : 0;
+  u.moving = false;
+  u.pose = 0;
+}
+
+// ---- the pillow
+function stepToss(world, u, t, dt) {
+  const p = u.def.toss;
+  const before = u.toss;
+  u.toss += dt;
+  u.pose = 1;
+  if (t && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
+  if (before < p.at && u.toss >= p.at) {
+    const at = t && !t.dead ? t : null;
+    const tx = at ? at.x : u.x + u.facing * p.min;
+    const ty = at ? at.y : u.y;
+    (world.pillows ||= []).push({ from: u, x0: u.x, y0: u.y - 22, tx, ty, hi: at ? airLift(at) : 0, age: 0 });
+  }
+  if (u.toss >= p.dur) u.toss = 0;
+}
+
+const BURST = 0.9; // how long the feathers hang about
+export function stepPillows(world, dt) {
+  if (!world.pillows || !world.pillows.length) return;
+  for (const q of world.pillows) {
+    const p = q.from.def.toss;
+    const before = q.age;
+    q.age += dt;
+    if (before < p.fly && q.age >= p.fly) {
+      bowl(world, q.from, q.tx, q.ty, p.blast, p.damage, 160);
+      if (world.sfx) world.sfx('hit', q.tx);
+    }
+  }
+  world.pillows = world.pillows.filter((q) => q.age < q.from.def.toss.fly + BURST);
+}
+
+// Over everything: the Z's of those asleep, his yawn going out, and his pillows and their feathers
+export function drawSlumber(ctx, dpr, sprites, world) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const u of world.units) {
+    if (u.dead) continue;
+    if (u.doze > 0 && u.dozeAge > 0.4) drawSnores(ctx, u.x - u.facing * 13, u.y + 2, u.dozeAge);
+    if (u.yawn > 0 && u.def.yawn) {
+      const q = (u.yawn - u.def.yawn.at) / (u.def.yawn.dur - u.def.yawn.at);
+      if (q <= 0 || q >= 1) continue;
+      const r = 14 + (1 - (1 - q) ** 2) * (u.def.yawn.radius - 14);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
+        drawZ(ctx, u.x + Math.cos(a) * r, u.y - 4 + Math.sin(a) * r * 0.7, 3 + q * 4, 1 - q * q);
+      }
+    }
+  }
+  for (const q of world.pillows || []) {
+    const p = q.from.def.toss;
+    const k = q.age / p.fly;
+    if (k < 1) {
+      const x = q.x0 + (q.tx - q.x0) * k;
+      const y = q.y0 + (q.ty - q.hi - q.y0) * k - Math.sin(Math.PI * k) * 30;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(x, q.y0 + 22 + (q.ty - q.y0 - 22) * k + FEET, 6, 2, 0, 0, TAU);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(k * TAU * 1.5 * (q.tx < q.x0 ? -1 : 1));
+      drawLayer(ctx, sprites.snoozalot.pillow);
+      ctx.restore();
+      continue;
+    }
+    // burst: feathers flung out, then drifting down
+    const b = (q.age - p.fly) / BURST;
+    const out = 1 - (1 - b) ** 3;
+    ctx.globalAlpha = b < 0.6 ? 1 : Math.max(0, (1 - b) / 0.4);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU + (i % 3) * 0.2;
+      const far = (12 + (i % 4) * 7) * out;
+      ctx.save();
+      ctx.translate(q.tx + Math.cos(a) * far + Math.sin(b * 6 + i) * 2, q.ty - q.hi + Math.sin(a) * far * 0.6 - 10 * out + 16 * b * b);
+      ctx.rotate(i + Math.sin(b * 5 + i) * 0.8);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.4, 1.3, 0, 0, TAU);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#17141a';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 // ---------------------------------------------------------------- finding him

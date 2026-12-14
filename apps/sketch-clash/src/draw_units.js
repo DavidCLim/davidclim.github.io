@@ -1,32 +1,32 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=544';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=544';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=544';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=544';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=544';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=544';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=544';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=544';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=544';
-import { kingPose, drawKingAura } from './king.js?v=544';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=544';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=544';
-import { drawArmPools } from './gizard_moves.js?v=544';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=544';
-import { CAP_AT } from './art_snooze.js?v=544';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=544';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=544';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=544';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=544';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=544';
-import { drawMalfAir, limpPose } from './malf.js?v=544';
-import { drawShieldAir } from './shield.js?v=544';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=544';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=544';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=544';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=544';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=544';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=544';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=544';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=545';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=545';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=545';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=545';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=545';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=545';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=545';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=545';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=545';
+import { kingPose, drawKingAura } from './king.js?v=545';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=545';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=545';
+import { drawArmPools } from './gizard_moves.js?v=545';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=545';
+import { CAP_AT } from './art_snooze.js?v=545';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=545';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=545';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=545';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=545';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=545';
+import { drawMalfAir, limpPose } from './malf.js?v=545';
+import { drawShieldAir } from './shield.js?v=545';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=545';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=545';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=545';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=545';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=545';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=545';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=545';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -3335,43 +3335,79 @@ function drawSpells(ctx, world) {
 }
 
 // ---------------------------------------------------------------- Sir Snoozalot
-// An egg like the rest, asleep on his feet: swaying as he shuffles, the tail of his nightcap swinging, his bedpost over his
-// shoulder. To strike he hauls it up and back and brings it down in front of him
+// An egg like the rest, asleep on his feet: swaying as he shuffles, the tail of his nightcap swinging, his bedpost held
+// before him. To strike he hauls it up behind his head and brings it down. Whirling, it goes round and round him; yawning,
+// he stretches up with his mouth wide; and the pillow comes up over his head before he lets fly
 function drawSnoozalot(ctx, dpr, sprites, u) {
   const A = sprites.snoozalot;
   const dead = !!u.tilt;
   const t = performance.now() / 1000 + (u.id || 0) * 0.61;
   const d = u.def;
   const swing = !dead && u.swing > 0 ? u.swing : 0;
+  const whirl = !dead && u.whirl > 0 ? u.whirl / d.whirl.dur : 0;
+  const yawn = !dead && u.yawn > 0 ? Math.sin(Math.PI * clamp01(u.yawn / d.yawn.dur)) : 0;
+  const toss = !dead && u.toss > 0 ? u.toss : 0;
+  const spin = whirl * TAU * 3;
   const roll = u.roll;
-  if (!dead && !swing && !u.awake) u.roll = (roll || 0) + Math.sin(t * 2.1) * (u.moving ? 0.09 : 0.05);
-  const A2 = u.awake || dead ? { ...A, torso: A.awake, torsoSide: [A.awake, A.awake, A.awake] } : A;
-  // held upright before him; hauled up behind his head; brought down hard; and back again
+  if (whirl) u.roll = (roll || 0) + Math.sin(spin) * 0.14;
+  else if (!dead && !swing && !u.awake) u.roll = (roll || 0) + Math.sin(t * 2.1) * (u.moving ? 0.09 : 0.05);
+  let A2 = u.awake || dead ? { ...A, torso: A.awake, torsoSide: [A.awake, A.awake, A.awake] } : A;
+  if (yawn > 0.25) A2 = { ...A, torso: A.yawn, torsoSide: [A.yawn, A.yawn, A.yawn] };
+  // where the bedpost is: held upright before him; hauled up behind his head, brought down hard and back again
   const w = d.windup;
-  let turn = 0.26;
+  let px = 21;
+  let py = 12;
+  let turn = 0.26 + yawn * 0.7;
+  let long = 1;
+  let behind = false;
   if (swing) {
     if (swing < w * 0.75) turn = 0.26 - 1.3 * (swing / (w * 0.75));
     else if (swing < w) turn = -1.04 + 2.84 * ((swing - w * 0.75) / (w * 0.25)) ** 2;
     else turn = 1.8 - 1.54 * clamp01((swing - w - d.recover * 0.45) / (d.recover * 0.55));
+    if (swing < w * 0.8) {
+      behind = true;
+      px = 8;
+      py = 2;
+    }
+  } else if (whirl) {
+    // out at arm's length, going round him: foreshortened as it comes toward us or goes away
+    const dx = Math.cos(spin);
+    const dy = Math.sin(spin) * 0.45;
+    px = dx * 19;
+    py = 9 + dy * 14;
+    turn = Math.atan2(dx, -dy);
+    long = 0.55 + 0.45 * Math.hypot(dx, dy);
+    behind = Math.sin(spin) < 0;
   }
-  const behind = swing > 0 && swing < w * 0.8;
   const post = () => {
-    ctx.translate((behind ? 8 : 21) * K, (behind ? 2 : 12) * K);
+    ctx.translate(px * K, py * K);
     ctx.rotate(turn);
+    ctx.scale(1, long);
     drawLayer(ctx, A.post);
   };
   eggBase(ctx, dpr, sprites, A2, u, behind ? post : undefined);
   u.roll = roll;
   ctx.save();
-  ctx.translate(CAP_AT[0] * K, CAP_AT[1] * K);
-  ctx.rotate(dead ? 0 : Math.sin(t * 2.1 + 0.9) * 0.07);
+  ctx.translate(CAP_AT[0] * K, (CAP_AT[1] - yawn * 3) * K);
+  ctx.rotate(dead ? 0 : Math.sin(t * 2.1 + 0.9) * 0.07 - yawn * 0.16);
   drawLayer(ctx, A.cap);
   ctx.restore();
-  if (behind) return;
-  ctx.save();
-  post();
-  ctx.restore();
+  if (!behind) {
+    ctx.save();
+    post();
+    ctx.restore();
+  }
+  // the pillow, swung up from his side to over his head, until he lets go
+  if (toss && toss < d.toss.at) {
+    const q = clamp01(toss / (d.toss.at * 0.8));
+    ctx.save();
+    ctx.translate((-22 + 18 * q) * K, (8 - 46 * q) * K);
+    ctx.rotate(-0.9 * q);
+    drawLayer(ctx, A.pillow);
+    ctx.restore();
+  }
 }
+
 
 const DRAWERS = {
   zombie: drawZombie,

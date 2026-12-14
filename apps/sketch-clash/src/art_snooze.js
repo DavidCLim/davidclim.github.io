@@ -1,14 +1,14 @@
 // Sir Snoozalot: an egg like the rest, in a striped nightshirt and a long nightcap, fast asleep, with a bedpost for a club.
 // Same conventions as the other eggs: art px, origin at the body centre, y down, facing right.
-import { TAU, K } from './config.js?v=544';
-import { OUT, rr } from './sprites.js?v=544';
+import { TAU, K } from './config.js?v=545';
+import { OUT, rr } from './sprites.js?v=545';
 
 const SKIN = ['#f6d3b4', '#dfab87'];
 const CLOTH = '#8fb6ea';
 const STRIPE = '#eef5ff';
 const POM = '#e2584f';
 
-// mood: null asleep, 'awake' startled
+// mood: null asleep, 'awake' startled, 'yawn' mid-yawn
 export function drawSnoozeBody(g, front, gz, mood) {
   const cx = front ? 0 : 5;
   g.lineJoin = 'round';
@@ -100,7 +100,8 @@ export function drawSnoozeBody(g, front, gz, mood) {
   }
   // his mouth, a little round snore
   g.beginPath();
-  g.ellipse(cx + 0.4, 5.4, mood === 'awake' ? 3.6 : 2.4, mood === 'awake' ? 3 : 2.9, 0, 0, TAU);
+  if (mood === 'yawn') g.ellipse(cx + 0.4, 6.4, 6, 7.4, 0, 0, TAU);
+  else g.ellipse(cx + 0.4, 5.4, mood === 'awake' ? 3.6 : 2.4, mood === 'awake' ? 3 : 2.9, 0, 0, TAU);
   g.fillStyle = '#7a3038';
   g.fill();
   g.lineWidth = 1.4;
@@ -221,3 +222,29 @@ export function drawSnores(ctx, x, y, t, fade = 1) {
   }
 }
 export const CAP_AT = [1.5, -18]; // where the band of his cap sits on him, art px
+
+// his pillow, its middle at the origin: plump, pinched in at the sides, a tuft at each corner
+export function drawPillow(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-19, -12);
+  g.quadraticCurveTo(0, -6, 19, -12);
+  g.quadraticCurveTo(14, 0, 19, 12);
+  g.quadraticCurveTo(0, 6, -19, 12);
+  g.quadraticCurveTo(-14, 0, -19, -12);
+  g.closePath();
+  g.fillStyle = '#ffffff';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.8;
+  g.stroke();
+  g.strokeStyle = CLOTH;
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(-9, -5.5);
+  g.quadraticCurveTo(0, -3.5, 9, -5.5);
+  g.moveTo(-9, 5.5);
+  g.quadraticCurveTo(0, 3.5, 9, 5.5);
+  g.stroke();
+}

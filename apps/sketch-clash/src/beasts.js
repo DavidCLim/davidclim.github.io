@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=544';
-import { WATER, ICE, WALL } from './terrain.js?v=544';
-import { igniteTree } from './fire.js?v=544';
-import { detour } from './detour.js?v=544';
-import { safeShot, safeBlast } from './safe.js?v=544';
-import { stepErrand } from './keysafe.js?v=544';
+import { TAU, FEET, GAIT } from './config.js?v=545';
+import { WATER, ICE, WALL } from './terrain.js?v=545';
+import { igniteTree } from './fire.js?v=545';
+import { detour } from './detour.js?v=545';
+import { safeShot, safeBlast } from './safe.js?v=545';
+import { stepErrand } from './keysafe.js?v=545';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -63,12 +63,17 @@ export function installBeasts(World) {
     u.slipV = [vx, vy];
     u.tilt = -0.001;
     u.tripDX = u.tripDY = 0;
-    // whatever it was in the middle of is lost
+    this.forget(u);
+    u.doze = 0;
+    return true;
+  };
+
+  // whatever it was in the middle of is lost
+  P.forget = function (u) {
     u.moving = u.atkHit = u.slamHit = u.castFire = u.charging = u.firing = u.laser = false;
     u.burstLeft = u.castT = u.atk = u.slamT = u.throwT = u.drawT = u.aimT = u.prone = u.flyT = u.alt = u.salvo = u.chargeT = 0;
     u.atkKind = u.beam = u.stormT = u.leap = u.swipeT = null;
     u.form = null;
-    return true;
   };
 
   P.stepSlip = function (u, dt) {

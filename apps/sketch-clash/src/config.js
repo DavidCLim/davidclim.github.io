@@ -1001,11 +1001,15 @@ export const GIZARD = {
 // Sir Snoozalot (snooze.js): the sleepwalking knight of the nightcap. He fights in his sleep with a bedpost: slow to get
 // there, and then everyone in front of him is flat. Nothing stuns, trips or shoves him.
 export const SNOOZALOT = {
-  kind: 'snooze', hp: 3800, armor: 0.7,
+  kind: 'snooze', hp: 4400, armor: 0.65,
   unstoppable: true, noKnock: true,
   radius: 14 * UNIT, sep: 22 * UNIT, speed: 40, sight: 520, reach: 60, lurch: 100, size: 1.45, ring: 1.4,
   windup: 0.42, recover: 0.34, cooldownMin: 0.6, cooldownMax: 0.9,
   damage: 120, blow: 38, ahead: 20, knock: 240,
+  // whirling it all round when hemmed in; the yawn that puts them to sleep; and the pillow for those out of reach
+  whirl: { dur: 1.2, hits: [0.2, 0.55, 0.9], from: 68, drift: 70, radius: 50, damage: 60, need: 3, cooldown: 6 },
+  yawn: { dur: 1.0, at: 0.45, radius: 80, need: 3, secs: 3, cooldown: 10 },
+  toss: { dur: 0.6, at: 0.3, min: 75, max: 240, fly: 0.6, blast: 28, damage: 70, cooldown: 4 },
   pivot: { x: 4 * K, y: 12 * K },
 };
 
