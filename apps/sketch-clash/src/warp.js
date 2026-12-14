@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // SUPERNOVA: a star swells over the field, falls in on itself to a point, and blows.
-// SNAP: a ring goes out, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=619';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=619';
-import { puff, glow, wave } from './smoke.js?v=619';
+// SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
+import { FEET } from './config.js?v=620';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=620';
+import { puff, glow, wave } from './smoke.js?v=620';
 
 export function forgetTricks(world) {
   world.nova = null;
@@ -195,10 +195,9 @@ export function drawSupernova(ctx, world) {
 // Those it takes come apart where they stand: the edge of them breaks up into grey ash, eating across the body, and the
 // grit and the dust of it drift up and away.
 const CRUMBLE = 1.25; // seconds from the first flake to nothing left
-const RING = 1.1; // how long the ring takes to go out
-const WAIT = 0.9; // then the line sets off
+const WAIT = 0.9; // how long before the line sets off
 const SWEEP = 1.6; // and takes this long to cross
-// the six colours of the line and of the sparks off the ring, not in a rainbow's order
+// the six colours of the line, not in a rainbow's order
 const SIX = ['38, 130, 255', '164, 68, 240', '245, 52, 56', '255, 222, 40', '255, 138, 22', '48, 208, 82'];
 const ASH = ['#38373b', '#57555a', '#7b797c', '#a19e9d', '#c3bfbb'];
 
@@ -341,50 +340,12 @@ export function drawSnap(ctx, world) {
     }
     ctx.fill();
   });
-  // the snap itself: a white flash, and the ring going out from it
+  // the snap itself: one white flash
   if (P.t < 0.25) {
     ctx.fillStyle = `rgba(255, 252, 244, ${0.75 * (1 - P.t / 0.25)})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
-  if (P.t < RING) drawRing(ctx, world, P.t / RING);
   ctx.restore();
-}
-
-// a ring of gold with a white-hot edge, a violet one chasing it, and splinters of all six colours thrown off its front
-function drawRing(ctx, world, p) {
-  const cx = world.w / 2;
-  const cy = world.h * 0.5;
-  const r = 24 + Math.hypot(world.w, world.h) * 0.6 * ease(p);
-  const left = 1 - p;
-  const hoop = (radius, colour, width) => {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, TAU);
-    ctx.stroke();
-  };
-  glow(ctx, cx, cy, 70 + 150 * p, '255, 208, 96', clamp01(1 - p * 2.2));
-  wave(ctx, cx, cy, r, '255, 176, 40', left, 1, 0.42);
-  hoop(r, `rgba(255, 164, 24, ${Math.min(1, left * 1.8)})`, 20 * left + 3);
-  hoop(r, `rgba(255, 255, 255, ${Math.min(1, left * 2)})`, 7 * left + 1);
-  hoop(r * 0.8, `rgba(178, 96, 255, ${left * 0.9})`, 9 * left + 1);
-  hoop(r * 0.8, `rgba(236, 214, 255, ${left * 0.9})`, 2.5 * left + 0.5);
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * TAU + hash(i) * 0.1;
-    const c = Math.cos(a);
-    const d = Math.sin(a);
-    const from = r + 8 + 20 * hash(i + 11) * p;
-    const long = (20 + 44 * hash(i + 23)) * left;
-    const half = 3.2 * left;
-    ctx.fillStyle = `rgba(${SIX[i % 6]}, ${Math.min(1, left * 1.6)})`;
-    ctx.beginPath();
-    ctx.moveTo(cx + c * (from + long), cy + d * (from + long));
-    ctx.lineTo(cx + c * from - d * half, cy + d * from + c * half);
-    ctx.lineTo(cx + c * (from - 8 * left), cy + d * (from - 8 * left));
-    ctx.lineTo(cx + c * from + d * half, cy + d * from - c * half);
-    ctx.closePath();
-    ctx.fill();
-  }
 }
 
 // the line across the screen: one line, its colour running through all six from the top to the bottom
@@ -393,11 +354,14 @@ function drawLine(ctx, world, q) {
   const x = q * world.w;
   const g = ctx.createLinearGradient(0, 0, 0, world.h);
   SIX.forEach((rgb, i) => g.addColorStop(i / (SIX.length - 1), `rgb(${rgb})`));
-  ctx.strokeStyle = g;
   ctx.lineCap = 'butt';
   ctx.beginPath();
   ctx.moveTo(x, -2);
   ctx.lineTo(x, world.h + 2);
+  ctx.strokeStyle = '#26232c';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = g;
   ctx.lineWidth = 6;
   ctx.stroke();
 }
