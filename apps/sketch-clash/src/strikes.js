@@ -1,7 +1,7 @@
 // The admin panel's two big strikes: meteors (a burning rock with a tail of fire and smoke, and the crater it leaves) and
 // the nuke (a bomb down on the middle of the field, the white of it, a shock over the ground and a mushroom cloud).
 // What they keep is on world.admin (admin.js). Every shape is worked out from its age, so nothing flickers.
-import { FEET } from './config.js?v=564';
+import { FEET } from './config.js?v=565';
 
 const TAU = Math.PI * 2;
 const INK = '#17141a';
@@ -52,11 +52,6 @@ export function stepStrikes(world, A, dt, strike) {
     strike();
     world.hitProps(n.x, n.y, Math.max(world.w, world.h), 400);
     A.craters.push({ x: n.x, y: n.y, r: Math.min(world.w, world.h) * 0.24, age: 0, life: 18, seed: 3 });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      const far = world.h * (i % 2 ? 0.16 : 0.34);
-      world.blasts.push({ x: n.x + Math.cos(a) * far * 1.6, y: n.y - FEET + Math.sin(a) * far * 0.6, age: 0, life: 4.4, r: 40, seed: Math.random() });
-    }
     if (world.sfx) world.sfx('nuke', n.x);
     if (world.onQuake) world.onQuake();
   } else if (n.t >= DROP + 0.5 && n.hit === 1) {
@@ -343,27 +338,50 @@ function drawBomb(ctx, x, y, s) {
   ctx.restore();
 }
 
-// a bank of smoke: every lump inked first and then filled, so that only the outline of the whole bank shows
-function lumps(ctx, list, fill, light) {
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  for (const [x, y, r] of list) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    ctx.stroke();
+// ---------- smoke: the cloud is nothing but soft puffs of it, with no edge drawn anywhere ----------
+const sprites = new Map();
+// a ragged puff of one colour: soft blobs heaped up (the same way every time), lighter on top and darker underneath
+function wisp(name, [r, g, b], kind) {
+  const key = name + kind;
+  let c = sprites.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const q = c.getContext('2d');
+  const blob = (x, y, rad, lift, alpha) => {
+    const col = [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v + lift)))).join(', ');
+    const grad = q.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, `rgba(${col}, ${alpha})`);
+    grad.addColorStop(0.5, `rgba(${col}, ${alpha * 0.72})`);
+    grad.addColorStop(1, `rgba(${col}, 0)`);
+    q.fillStyle = grad;
+    q.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  };
+  blob(64, 64, 48, 0, 0.9);
+  for (let i = 0; i < 22; i++) {
+    const n = kind * 61 + i * 7;
+    const a = hash(n) * TAU;
+    const far = 14 + hash(n + 1) * 28;
+    const x = 64 + Math.cos(a) * far;
+    const y = 64 + Math.sin(a) * far;
+    blob(x, y, Math.min(9 + hash(n + 2) * 15, 63 - far), ((64 - y) / 42) * 30 + (hash(n + 3) - 0.5) * 30, 0.75);
   }
-  ctx.fillStyle = fill;
-  for (const [x, y, r] of list) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = light;
-  for (const [x, y, r] of list) {
-    ctx.beginPath();
-    ctx.arc(x - r * 0.18, y - r * 0.22, r * 0.6, 0, TAU);
-    ctx.fill();
-  }
+  sprites.set(key, c);
+  return c;
+}
+const TONES = {
+  ash: [86, 76, 80], smoke: [124, 111, 108], pale: [164, 150, 142], dust: [172, 147, 124],
+  red: [208, 66, 26], orange: [255, 138, 34], gold: [255, 208, 82],
+};
+function puff(ctx, tone, i, x, y, r, alpha, turn = 0) {
+  if (alpha <= 0.01 || r <= 0) return;
+  ctx.globalAlpha = Math.min(1, alpha);
+  const kind = i % 4;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.drawImage(wisp(tone, TONES[tone], kind), -r, -r, r * 2, r * 2);
+  ctx.restore();
 }
 
 function drawCloud(ctx, world, n, e) {
@@ -371,80 +389,81 @@ function drawCloud(ctx, world, n, e) {
   const gy = n.y;
   const big = Math.min(world.h * 0.25, world.w * 0.3); // how wide the head of it grows
   const rise = ease(e / 2.6);
-  const head = gy - big * 0.35 - (world.h * 0.37) * rise;
+  const head = gy - big * 0.35 - world.h * 0.37 * rise;
   const R = big * (0.55 + 0.45 * ease(e / 1.4));
-  const hot = clamp01(1 - (e - 0.3) / 3.4); // fire at first, then cooling to smoke
-  const dark = mix([112, 92, 90], [236, 92, 32], hot);
-  const mid = mix([142, 120, 112], [255, 146, 40], hot);
-  const light = mix([170, 148, 136], [255, 206, 76], hot);
-
-  // the dust rolling out along the ground
-  const out = ease(e / 2.4);
-  const skirt = [];
-  for (let i = 0; i < 30; i++) {
-    const a = (i / 30) * TAU;
-    const far = big * (0.5 + 1.7 * out) * (0.92 + 0.16 * hash(i + 50));
-    skirt.push([gx + Math.cos(a) * far, gy + Math.sin(a) * far * 0.3, big * (0.24 + 0.16 * hash(i + 70)) * (0.5 + 0.5 * ease(e / 0.5)), Math.sin(a)]);
-  }
-  skirt.sort((a, b) => a[3] - b[3]);
-  const tan = mix([150, 126, 112], [240, 150, 70], hot * 0.7);
-  lumps(ctx, skirt.filter((p) => p[3] < 0), tan, mix([178, 156, 140], [255, 190, 100], hot * 0.7));
-
-  // the stem, pinched in the middle
-  const foot = R * 0.62;
-  const waist = R * 0.26;
+  const hot = clamp01(1 - (e - 0.3) / 3.6); // fire at first, then cooling to smoke
+  const loose = clamp01((e - 2.6) / 4.5); // and at last coming apart
   const tall = gy - head;
-  ctx.beginPath();
-  ctx.moveTo(gx - foot, gy);
-  ctx.bezierCurveTo(gx - waist, gy - tall * 0.18, gx - waist, gy - tall * 0.6, gx - R * 0.42, head);
-  ctx.lineTo(gx + R * 0.42, head);
-  ctx.bezierCurveTo(gx + waist, gy - tall * 0.6, gx + waist, gy - tall * 0.18, gx + foot, gy);
-  ctx.quadraticCurveTo(gx, gy + foot * 0.3, gx - foot, gy);
-  ctx.fillStyle = dark;
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  // fire and smoke being drawn up it
-  for (let i = 0; i < 9; i++) {
-    const q = (i / 9 + e * 0.55) % 1;
-    ctx.fillStyle = i % 2 ? mid : light;
-    ctx.beginPath();
-    ctx.ellipse(gx + Math.sin(i * 2.6) * waist * 0.5, gy - q * tall, waist * 0.42 * (0.6 + Math.sin(q * Math.PI) * 0.4), waist * 0.62, 0, 0, TAU);
-    ctx.fill();
-  }
-  // a collar of smoke about its neck
-  const neck = head + R * 0.95;
-  const collar = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + e * 0.7;
-    collar.push([gx + Math.cos(a) * R * 0.66, neck + Math.sin(a) * R * 0.17, R * 0.15, Math.sin(a)]);
-  }
-  collar.sort((a, b) => a[3] - b[3]);
-  if (e > 0.5) lumps(ctx, collar, mid, light);
 
-  // the head: a dome with a ring of great lumps rolling under and round it
-  const ring = [];
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * TAU + e * 0.45;
-    ring.push([gx + Math.cos(a) * R * 1.02, head + R * 0.16 + Math.sin(a) * R * 0.34, R * (0.36 + 0.09 * hash(i + 5)), Math.sin(a)]);
+  // the dust and smoke rolling out along the ground
+  const out = ease(e / 2.4) + 0.12 * loose;
+  const skirt = [];
+  for (let i = 0; i < 46; i++) {
+    const a = (i / 46) * TAU + hash(i + 3) * 0.3;
+    const far = big * (0.4 + 1.75 * out) * (0.72 + 0.42 * hash(i + 50));
+    skirt.push({ i, deep: Math.sin(a), x: gx + Math.cos(a) * far, y: gy + Math.sin(a) * far * 0.3, r: big * (0.24 + 0.24 * hash(i + 70)) * (0.5 + 0.5 * ease(e / 0.5)) * (1 + 0.35 * loose) });
   }
-  ring.sort((a, b) => a[3] - b[3]);
-  lumps(ctx, ring.filter((p) => p[3] < 0), dark, mid);
-  lumps(ctx, [[gx, head - R * 0.14, R * 0.74], [gx - R * 0.58, head - R * 0.06, R * 0.5], [gx + R * 0.58, head - R * 0.06, R * 0.5], [gx - R * 0.26, head - R * 0.52, R * 0.46], [gx + R * 0.3, head - R * 0.5, R * 0.44]], mid, light);
-  lumps(ctx, ring.filter((p) => p[3] >= 0), mid, light);
+  skirt.sort((a, b) => a.deep - b.deep);
+  const ground = (p) => {
+    puff(ctx, 'dust', p.i, p.x, p.y - p.r * 0.2, p.r, 0.72 - 0.3 * loose, hash(p.i) * TAU + e * 0.2);
+    if (p.i % 3 === 0) puff(ctx, 'orange', p.i + 1, p.x, p.y - p.r * 0.1, p.r * 0.7, hot * hot * 0.85);
+  };
+  skirt.filter((p) => p.deep < 0).forEach(ground);
+
+  // the stem: smoke being drawn up off the ground, pinched in the middle
+  for (let i = 0; i < 40; i++) {
+    const q = (i / 40 + e * 0.22) % 1;
+    const wide = R * (q < 0.5 ? 0.62 - 0.66 * q : 0.29 + 0.36 * (q - 0.5));
+    const x = gx + Math.sin(i * 2.4 + q * 6) * wide * 0.55;
+    const r = wide * (0.85 + 0.35 * hash(i + 9)) * (1 + 0.2 * loose);
+    const there = Math.min(1, q * 9, (1 - q) * 6);
+    puff(ctx, i % 3 ? 'smoke' : 'ash', i, x, gy - q * tall, r, there * 0.85, hash(i) * TAU + e * 0.5);
+    puff(ctx, i % 2 ? 'red' : 'orange', i + 2, x, gy - q * tall, r * 0.8, there * hot * 0.8, hash(i) * TAU - e * 0.6);
+  }
+  // the foot of it, thick where it leaves the ground
+  for (let i = 0; i < 9; i++) {
+    const x = gx + (i - 4) * R * 0.17;
+    puff(ctx, 'smoke', i, x, gy - R * 0.12, R * 0.34, 0.75, i + e * 0.2);
+    puff(ctx, 'orange', i + 1, x, gy - R * 0.14, R * 0.27, hot * 0.85);
+  }
+
+  // the head: a great bank of puffs, with a ring of them rolling over and under round its rim
+  const bank = [];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU + e * 0.4;
+    bank.push({ i, deep: Math.sin(a), k: 1, x: gx + Math.cos(a) * R * 1.02, y: head + R * 0.2 + Math.sin(a) * R * 0.32 + Math.sin(e * 1.7 + i * 2) * R * 0.05, r: R * (0.34 + 0.12 * hash(i + 5)) });
+  }
+  for (let i = 0; i < 44; i++) {
+    const a = hash(i + 200) * TAU + e * 0.12;
+    const k = Math.sqrt(hash(i + 300));
+    bank.push({ i: i + 18, deep: Math.sin(a) * k * 0.8, k, x: gx + Math.cos(a) * k * R * 0.9, y: head - R * 0.14 + Math.sin(a) * k * R * 0.34 - (1 - k * k) * R * 0.55 + (hash(i + 400) - 0.5) * R * 0.2, r: R * (0.3 + 0.18 * hash(i + 500)) });
+  }
+  bank.sort((a, b) => a.deep - b.deep);
+  for (const p of bank) {
+    // coming apart: the puffs drift out from the middle, swell and thin
+    const x = gx + (p.x - gx) * (1 + 0.35 * loose);
+    const y = head + (p.y - head) * (1 + 0.25 * loose) - loose * R * 0.15;
+    const r = p.r * (1 + 0.3 * loose);
+    const high = clamp01((head + R * 0.25 - p.y) / (R * 0.9)); // (near the top of it the light catches)
+    const tone = high > 0.55 ? 'pale' : high > 0.15 ? 'smoke' : 'ash';
+    puff(ctx, tone, p.i, x, y, r, 0.92 - 0.35 * loose, hash(p.i) * TAU + e * (p.i % 2 ? 0.25 : -0.25));
+    // the fire in it, which lasts longest towards the middle
+    const burn = clamp01(hot * 1.5 - p.k * 0.55);
+    puff(ctx, p.k < 0.45 ? 'gold' : p.k < 0.8 ? 'orange' : 'red', p.i + 1, x, y, r * 0.82, burn * 0.85, hash(p.i + 9) * TAU - e * 0.4);
+  }
   // the heart of it still burning
+  ctx.globalAlpha = 1;
   if (hot > 0) {
-    const g = ctx.createRadialGradient(gx, head + R * 0.15, 0, gx, head + R * 0.15, R * 1.05);
-    g.addColorStop(0, `rgba(255, 250, 200, ${0.95 * hot})`);
-    g.addColorStop(0.45, `rgba(255, 190, 60, ${0.6 * hot})`);
+    const g = ctx.createRadialGradient(gx, head, 0, gx, head, R * 1.1);
+    g.addColorStop(0, `rgba(255, 246, 190, ${0.8 * hot})`);
+    g.addColorStop(0.45, `rgba(255, 176, 50, ${0.45 * hot})`);
     g.addColorStop(1, 'rgba(255, 90, 30, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(gx, head + R * 0.15, R * 1.05, 0, TAU);
+    ctx.arc(gx, head, R * 1.1, 0, TAU);
     ctx.fill();
   }
-  lumps(ctx, skirt.filter((p) => p[3] >= 0), tan, mix([178, 156, 140], [255, 190, 100], hot * 0.7));
+  skirt.filter((p) => p.deep >= 0).forEach(ground);
   ctx.globalAlpha = 1;
 }
 
@@ -516,13 +535,15 @@ function drawNuke(ctx, world, n) {
     ctx.save();
     ctx.translate(n.x, n.y);
     ctx.scale(1, 0.55);
-    for (const [colour, width] of [[`rgba(255, 150, 60, ${0.7 * fade})`, 30], [`rgba(255, 255, 255, ${fade})`, 12]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width * (0.4 + 0.6 * fade);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, TAU);
-      ctx.stroke();
-    }
+    const g = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.08);
+    g.addColorStop(0, 'rgba(255, 190, 120, 0)');
+    g.addColorStop(0.6, `rgba(255, 186, 116, ${0.35 * fade})`);
+    g.addColorStop(0.85, `rgba(255, 255, 255, ${0.85 * fade})`);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.08, 0, TAU);
+    ctx.fill();
     ctx.restore();
   }
   // the flash: everything white, then the white burning off through yellow (once only, no flicker)
