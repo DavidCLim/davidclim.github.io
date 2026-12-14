@@ -1,6 +1,6 @@
 // The sights that mark where a strike is coming down: a sniper's reticle that flies in, turns into place, locks on and
 // counts down. It lies flat on the ground (squashed), and nothing in it flickers: it only turns, closes and reddens.
-import { glow } from './smoke.js?v=574';
+import { glow } from './smoke.js?v=576';
 
 const TAU = Math.PI * 2;
 const SQ = 0.58; // how flat a circle lies on the ground
@@ -63,8 +63,9 @@ export function drawSight(ctx, x, y, R, q, t) {
   const turn = (1 - clamp01(q / 0.76)) ** 2 * 5; // and turns until it is square on
   const red = lock > 0.5 ? '#ff2016' : '#ee4a39';
   ctx.save();
+  const was = ctx.globalAlpha; // (so that it can be faded out from outside)
   ctx.lineCap = 'butt';
-  ctx.globalAlpha = inn;
+  ctx.globalAlpha = was * inn;
   glow(ctx, x, y, R * 2.4 * wide, '255, 40, 24', 0.42 + 0.3 * lock, SQ);
 
   ctx.fillStyle = `rgba(255, 36, 24, ${0.05 + 0.1 * q + 0.09 * lock})`;
@@ -130,7 +131,7 @@ export function drawSight(ctx, x, y, R, q, t) {
   // one ring thrown out as it locks
   const ping = (q - 0.72) / 0.18;
   if (ping > 0 && ping < 1) {
-    ctx.globalAlpha = 1 - ping;
+    ctx.globalAlpha = was * (1 - ping);
     inked(ctx, '#ff2016', 4 * (1 - ping) + 1, () => arc(ctx, x, y, R * (1.05 + ping * 1.2), 0, TAU));
   }
   ctx.restore();

@@ -1,8 +1,8 @@
 // The admin's meteors: a burning rock in a stream of soft fire and smoke, the fireball where it lands, and the crater it
 // leaves. All of it glows and billows; every shape is worked out from its age.
-import { FEET } from './config.js?v=574';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=574';
-import { puff, glow, wave, spark } from './smoke.js?v=574';
+import { FEET } from './config.js?v=576';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=576';
+import { puff, glow, wave, spark } from './smoke.js?v=576';
 
 export const meteorAt = (x, y, wait = 0, big = false) => ({ x, y, t: -wait, seed: 1 + Math.random() * 100, big });
 export const fallTime = (m) => (m.big ? 2.2 : 1.15); // seconds it takes to come down
@@ -193,26 +193,6 @@ export function drawCrater(ctx, c) {
   glow(ctx, x, y, r * 2.1, '46, 28, 30', 0.6 * fade, 0.5);
   glow(ctx, x, y, r * 1.15, '34, 18, 22', 0.85 * fade, 0.5);
   glow(ctx, x, y, r * 1.5, '255, 110, 30', 0.4 * hot * fade, 0.5);
-  // cracks, glowing and then going dark
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + hash(seed + i) * 0.6;
-    const len = r * (1 + 0.7 * hash(seed + i + 20));
-    const bend = (hash(seed + i + 40) - 0.5) * 0.7;
-    ctx.beginPath();
-    ctx.moveTo(x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.07);
-    ctx.lineTo(x + Math.cos(a + bend) * len * 0.6, y + Math.sin(a + bend) * len * 0.3);
-    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len * 0.48);
-    if (hot > 0.02) {
-      ctx.strokeStyle = `rgba(255, 120, 30, ${0.35 * hot * fade})`;
-      ctx.lineWidth = 5.5;
-      ctx.stroke();
-    }
-    ctx.strokeStyle = `rgba(${Math.round(44 + 211 * hot)}, ${Math.round(26 + 144 * hot)}, ${Math.round(28 + 24 * hot)}, ${0.85 * fade})`;
-    ctx.lineWidth = 1 + hot * 1.2;
-    ctx.stroke();
-  }
   glow(ctx, x, y, r * 0.75, '255, 140, 30', hot * fade, 0.5);
   glow(ctx, x, y, r * 0.34, '255, 244, 170', hot * hot * fade, 0.5);
   // a little smoke still coming off it
