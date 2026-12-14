@@ -1290,3 +1290,10 @@ canvas {
 /* the every-server switch, while it is on */
 .adm-row button.adm-mega[aria-pressed="true"] { background: #ffd23c; color: #4a0508; box-shadow: 0 0 16px rgba(255, 196, 40, 0.95); }
 #admin-btn.on { background: #e2453c; color: #ffffff; box-shadow: 0 0 12px rgba(226, 69, 60, 0.85); }
+/* up while an admin abuse is going, under the title, panel open or not */
+.abuse-end { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 6px 16px 7px; border: 2.5px solid #26232c; border-radius: 18px; background: #e2453c; color: #ffffff; font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 0.95rem; letter-spacing: 0.04em; white-space: nowrap; box-shadow: 0 4px 0 #26232c; cursor: pointer; }
+.abuse-end:hover { background: #c9342c; }
+.abuse-end:active { transform: translate(-50%, 3px); box-shadow: 0 1px 0 #26232c; }
+.abuse-end[hidden] { display: none; }
+/* (on a narrow screen the buttons take up that line, so it goes under them) */
+@media (max-width: 680px) { .abuse-end { top: 88px; } }

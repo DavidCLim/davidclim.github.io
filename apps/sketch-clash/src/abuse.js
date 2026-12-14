@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET } from './config.js?v=599';
-import { igniteTree } from './fire.js?v=599';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=599';
-import { puff, glow, wave, spark } from './smoke.js?v=599';
+import { FEET, ZOMBIE } from './config.js?v=603';
+import { igniteTree } from './fire.js?v=603';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=603';
+import { puff, glow, wave, spark } from './smoke.js?v=603';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -333,18 +333,26 @@ function drawLava(ctx, world, L) {
 }
 
 // ================================================================ the zombie outbreak
-// The bitten turn green, side with each other against everyone who hasn't, and pass it on; then a golden light cures them.
+// A few turn into zombies, and from then on it only spreads by their bites: whoever is bitten goes green and a moment
+// later gets up as one of them, weapon gone. Then a golden light cures them all.
 const BEGIN = 1.2; // the fog gathers, and the first of them turn
-const OUTBREAK = 16; // then the cure comes down
+const OUTBREAK = 20; // then the cure comes down
 const CURE = 1.4;
 const HEALTHY = 0.3; // this much of the field is never taken, so there is always a fight
+const TURNING = 0.9; // from the bite to getting up a zombie
+// what the bitten become: the game's own zombie to look at, with nothing but its bite
+const PLAGUED = { ...ZOMBIE, size: 1.3, hp: 260, speed: 36, sight: 4000, damage: 6, cooldownMin: 0.7, cooldownMax: 1, infects: false };
 
-const catches = (o) => !o.zombie && free(o) && !huge(o);
+// (what they threw or cast before turning is still in the air and still asks them what it does, so the numbers for
+// their old tricks go along, unused; all but those that would change how the zombie itself moves or is hurt)
+const NOT_CARRIED = ['slam', 'charge', 'pounce', 'perch', 'double', 'magnet'];
+const plagued = (def) => ({ ...Object.fromEntries(Object.entries(def).filter(([k, v]) => v && typeof v === 'object' && !NOT_CARRIED.includes(k))), ...PLAGUED });
+const catches = (o) => !o.zombie && o.bitten === undefined && free(o) && !huge(o) && !o.sip && !o.def.creature && !o.def.prop && o.species !== 'magicdouble';
 
 export function outbreak(world, A) {
   const S = of(A);
   if (S.plague) return false;
-  S.plague = { t: 0, next: 0, puff: 0, spores: [], turns: [] };
+  S.plague = { t: 0, turns: [], bites: [] };
   sound(world, 'summon', world.w / 2);
   return true;
 }
@@ -356,17 +364,54 @@ function side(world, u, to) {
   u.target = null;
 }
 
+// whatever they were in the middle of is dropped
+function still(o) {
+  o.target = null;
+  o.firing = o.dashing = o.laser = o.charging = o.moving = o.atkHit = false;
+  o.atk = o.burstLeft = o.throwT = o.castT = o.prone = o.aimT = o.drawT = o.reloadT = o.charge = o.pose = o.stun = 0;
+  o.cdT = 0.6;
+}
+
 function turnOne(world, P, o) {
+  o.bitten = undefined;
+  o.was = { species: o.species, def: o.def, hp: o.hp };
+  o.species = 'zombie';
+  o.def = plagued(o.def);
   o.zombie = true;
+  o.hp = PLAGUED.hp;
+  still(o);
   side(world, o, 'plague');
-  o.hp = o.def.hp;
   P.turns.push({ x: o.x, y: o.y, age: 0, cured: false });
   sound(world, 'bite', o.x);
 }
 
 function cureOne(world, o) {
+  o.bitten = undefined;
+  if (!o.zombie) return;
+  if (o.was) {
+    o.species = o.was.species;
+    o.def = o.was.def;
+    o.hp = o.was.hp;
+    o.was = undefined;
+  }
   o.zombie = false;
+  still(o);
   side(world, o, world.mode === 'team' ? o.team : o.def.faction || o.species);
+}
+
+// a zombie's teeth have found someone (from world.hurt): true if it was the plague they got, and not a wound
+export function zombieBite(world, o) {
+  const P = world.admin?.abuse?.plague;
+  if (!P || P.t >= OUTBREAK) return false;
+  if (o.bitten !== undefined) return true;
+  if (!catches(o)) return false;
+  const living = world.units.filter((u) => !u.dead);
+  if (living.filter((u) => u.zombie || u.bitten !== undefined).length >= Math.floor(living.length * (1 - HEALTHY))) return false;
+  o.bitten = TURNING;
+  o.hit = 0.2;
+  P.bites.push({ o, age: 0 });
+  sound(world, 'bite', o.x);
+  return true;
 }
 
 function stepPlague(world, A, S, dt) {
@@ -375,14 +420,17 @@ function stepPlague(world, A, S, dt) {
   P.t += dt;
   for (const k of P.turns) k.age += dt;
   P.turns = P.turns.filter((k) => k.age < 0.7);
+  for (const k of P.bites) k.age += dt;
+  P.bites = P.bites.filter((k) => k.age < TURNING && !k.o.dead);
   if (P.t >= OUTBREAK) {
     if (was < OUTBREAK) {
-      P.spores = [];
+      P.bites = [];
+      for (const o of world.units) o.bitten = undefined;
       sound(world, 'magic', world.w / 2);
     }
     const line = ((P.t - OUTBREAK) / CURE) * (world.h + 60);
     for (const o of world.units) {
-      if (o.dead || !(o.zombie || o.side === 'plague') || (o.y > line && P.t < OUTBREAK + CURE)) continue;
+      if (o.dead || !o.zombie || (o.y > line && P.t < OUTBREAK + CURE)) continue;
       cureOne(world, o);
       P.turns.push({ x: o.x, y: o.y, age: 0, cured: true });
     }
@@ -390,22 +438,18 @@ function stepPlague(world, A, S, dt) {
     return;
   }
   const living = world.units.filter((o) => !o.dead);
-  // (whatever a zombie conjures up is on its side, and one of them)
   for (const o of living) {
-    if (o.side === 'plague') o.zombie = true;
-    else if (o.zombie) side(world, o, 'plague');
     // (the dead are hard to put down: they knit back together)
-    if (o.zombie) o.hp = Math.min(o.def.hp, o.hp + o.def.hp * 0.16 * dt);
+    if (o.zombie) o.hp = Math.min(o.def.hp, o.hp + o.def.hp * 0.12 * dt);
+    else if (o.bitten !== undefined && (o.bitten -= dt) <= 0) turnOne(world, P, o);
   }
   if (P.t < BEGIN) return;
-  const dead = living.filter((o) => o.zombie);
-  let room = Math.floor(living.length * (1 - HEALTHY)) - dead.length - P.spores.length;
-  if (was < BEGIN || (!dead.length && !P.spores.length)) {
-    // the first to turn, well apart from one another
+  // the first to turn, well apart from one another (and again if they have all been put down)
+  if (was < BEGIN || !living.some((o) => o.zombie || o.bitten !== undefined)) {
     const first = [];
-    const want = Math.max(1, Math.round(living.length * 0.1));
     const can = living.filter(catches);
-    while (first.length < Math.min(want, can.length, Math.max(1, room))) {
+    const want = Math.min(can.length, Math.max(1, Math.round(living.length * 0.1)));
+    while (living.length > 1 && first.length < want) {
       let best = null;
       let far = -1;
       for (const o of can) {
@@ -418,89 +462,80 @@ function stepPlague(world, A, S, dt) {
       }
       first.push(best);
     }
-    if (living.length > 1) for (const o of first) turnOne(world, P, o);
-    P.next = P.t + 0.9;
-    return;
+    for (const o of first) turnOne(world, P, o);
   }
-  // a touch is enough
-  for (const o of living) {
-    if (room <= 0) break;
-    if (catches(o) && Math.random() < dt * 2.5 && dead.some((z) => Math.hypot(z.x - o.x, z.y - o.y) < 26 + o.def.radius)) {
-      turnOne(world, P, o);
-      room--;
-    }
-  }
-  // and spores leap to whoever is nearest, faster and faster
-  if (P.t >= P.next && room > 0) {
-    P.next = P.t + Math.max(0.22, 0.9 - (P.t - BEGIN) * 0.07);
-    let pick = null;
-    let near = Infinity;
-    for (const o of living) {
-      if (!catches(o) || P.spores.some((s) => s.o === o)) continue;
-      for (const z of dead) {
-        const d = Math.hypot(z.x - o.x, z.y - o.y);
-        if (d < near) {
-          near = d;
-          pick = { o, x: z.x, y: z.y, k: 0 };
-        }
-      }
-    }
-    if (pick) P.spores.push(pick);
-  }
-  P.spores = P.spores.filter((s) => {
-    s.k += dt / 0.45;
-    if (s.k < 1) return !s.o.dead;
-    if (catches(s.o)) turnOne(world, P, s.o);
-    return false;
-  });
 }
 
 const gloomOf = (P) => clamp01(P.t / BEGIN) * (1 - clamp01((P.t - OUTBREAK) / CURE));
 
 function drawPlagueGround(ctx, world, P) {
-  for (const o of world.units) {
-    if (o.dead || !o.zombie) continue;
-    const y = o.y + FEET;
-    glow(ctx, o.x, y, 26 + o.def.radius, '110, 230, 40', 0.75, 0.42);
-    for (let i = 0; i < 3; i++) {
-      const k = frac(P.t * 0.9 + i / 3 + o.id * 0.37);
-      glow(ctx, o.x + (hash(o.id + i) - 0.5) * 34, y + (hash(o.id + i + 9) - 0.5) * 8 - 6 * k, 5.5 * Math.sin(Math.PI * k), '170, 255, 80', 1);
-    }
-  }
-}
-
-function drawPlague(ctx, world, P) {
   const gloom = gloomOf(P);
-  // a sick green dusk, thickest at the edges
-  ctx.fillStyle = `rgba(44, 96, 20, ${0.2 * gloom})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  const rim = ctx.createRadialGradient(world.w / 2, world.h / 2, Math.min(world.w, world.h) * 0.3, world.w / 2, world.h / 2, Math.hypot(world.w, world.h) * 0.56);
-  rim.addColorStop(0, 'rgba(16, 40, 8, 0)');
-  rim.addColorStop(1, `rgba(16, 40, 8, ${0.72 * gloom})`);
-  ctx.fillStyle = rim;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // fog crawling along the ground
+  // fog crawling along the ground, under everyone's feet
   for (let i = 0; i < 26; i++) {
     const x = frac(hash(i) + P.t * (0.018 + 0.022 * hash(i + 1)) * (i % 2 ? 1 : -1)) * (world.w + 260) - 130;
     const y = world.h * (0.12 + 0.86 * hash(i + 2));
     puff(ctx, i % 3 ? 'rot' : 'bile', i, x, y, 34 + 40 * hash(i + 3), 0.2 * gloom, i + P.t * 0.12);
   }
+  for (const o of world.units) {
+    if (o.dead || !o.zombie) continue;
+    const y = o.y + FEET;
+    glow(ctx, o.x, y, 36, '110, 230, 40', 0.9, 0.42);
+    wave(ctx, o.x, y, 21, '90, 200, 30', 0.9, 0.42, 0.2);
+  }
+}
+
+function drawPlague(ctx, world, P) {
+  const gloom = gloomOf(P);
+  // a sick green dusk round the edges only, so that who is which stays easy to see
+  const rim = ctx.createRadialGradient(world.w / 2, world.h / 2, Math.min(world.w, world.h) * 0.42, world.w / 2, world.h / 2, Math.hypot(world.w, world.h) * 0.58);
+  rim.addColorStop(0, 'rgba(16, 40, 8, 0)');
+  rim.addColorStop(1, `rgba(16, 40, 8, ${0.6 * gloom})`);
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   // the stink rising off each of them
   for (const o of world.units) {
     if (o.dead || !o.zombie) continue;
     for (let i = 0; i < 3; i++) {
       const k = frac(P.t * 0.75 + i / 3 + o.id * 0.29);
-      puff(ctx, 'bile', i, o.x + Math.sin(k * 6 + o.id + i) * 8, o.y - 18 - 26 * k, 3 + 5 * k, 0.75 * (1 - k), i + k * 3);
+      puff(ctx, 'bile', i, o.x + Math.sin(k * 6 + o.id + i) * 8, o.y - 20 - 22 * k, 2.5 + 3.5 * k, 0.7 * (1 - k), i + k * 3);
     }
   }
-  for (const s of P.spores) {
-    const at = (k) => [s.x + (s.o.x - s.x) * k, s.y + (s.o.y - s.y) * k - 46 * Math.sin(Math.PI * k) - 8];
-    for (let i = 5; i >= 0; i--) {
-      const [x, y] = at(Math.max(0, s.k - i * 0.06));
-      glow(ctx, x, y, 14 - i * 1.6, '130, 240, 50', 1 - i * 0.14);
+  // the bite: two rows of teeth snapping shut on them
+  for (const k of P.bites) {
+    const shut = ease(clamp01(k.age / 0.14));
+    const fade = 1 - clamp01((k.age - 0.4) / 0.3);
+    if (fade <= 0) continue;
+    ctx.globalAlpha = fade;
+    for (const up of [-1, 1]) {
+      const y = k.o.y - 4 + up * (9 + 13 * (1 - shut));
+      // the gum, curving round, and a row of teeth pointing in from it
+      const gum = () => {
+        ctx.beginPath();
+        ctx.moveTo(k.o.x - 15, y - up * 4);
+        ctx.quadraticCurveTo(k.o.x, y + up * 7, k.o.x + 15, y - up * 4);
+      };
+      for (const [width, colour] of [[8, '#26232c'], [5, '#b23a48']]) {
+        gum();
+        ctx.lineWidth = width;
+        ctx.strokeStyle = colour;
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#26232c';
+      ctx.lineWidth = 1.2;
+      for (let i = -2; i <= 2; i++) {
+        const x = k.o.x + i * 5.6;
+        const base = y + up * (1.5 - i * i * 1.1);
+        ctx.beginPath();
+        ctx.moveTo(x - 2.6, base);
+        ctx.lineTo(x, base - up * 7);
+        ctx.lineTo(x + 2.6, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
-    const [x, y] = at(s.k);
-    glow(ctx, x, y, 6, '240, 255, 200', 1);
+    ctx.globalAlpha = 1;
   }
   // a burst as each one turns, and a golden one as each is cured
   for (const k of P.turns) {
@@ -1023,6 +1058,6 @@ export function drawAbuse(ctx, world, A) {
 // called off: whoever is caught up in any of it is let go
 export function calmAbuse(world, A) {
   for (const o of world.units) if (o.swept === 'abuse') letGo(o);
-  for (const o of world.units) if (o.zombie || o.side === 'plague') cureOne(world, o);
+  for (const o of world.units) cureOne(world, o);
   A.abuse = null;
 }

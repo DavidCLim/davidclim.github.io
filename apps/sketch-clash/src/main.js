@@ -1,34 +1,34 @@
-import { BESTIARY } from './bestiary.js?v=599';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=599';
-import { buildCreatureArt } from './creatures.js?v=599';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=599';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=599';
-import { drawWellUnit } from './gravity.js?v=599';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=599';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=599';
-import { WaterLayer } from './water.js?v=599';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=599';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=599';
-import { makeHistory, forgetHistory } from './history.js?v=599';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=599';
-import { Sfx } from './sfx.js?v=599';
-import { World } from './world.js?v=599';
-import { TREE_BURN } from './fire.js?v=599';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=599';
-import { buildUnitArt, drawDrop } from './art_units.js?v=599';
-import { drawGibbonHatWorn } from './gibbon.js?v=599';
-import { drawGatorHatWorn } from './gator.js?v=599';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=599';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=599';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=599';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=599';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner } from './admin.js?v=599';
-import { claimOwner, recallOwner, forgetOwner, isOwner, send, listen } from './broadcast.js?v=599';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=599';
-import { liftShots } from './lift.js?v=599';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=599';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=599';
-import { safeUnder } from './keysafe.js?v=599';
+import { BESTIARY } from './bestiary.js?v=603';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=603';
+import { buildCreatureArt } from './creatures.js?v=603';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=603';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=603';
+import { drawWellUnit } from './gravity.js?v=603';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=603';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=603';
+import { WaterLayer } from './water.js?v=603';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=603';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=603';
+import { makeHistory, forgetHistory } from './history.js?v=603';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=603';
+import { Sfx } from './sfx.js?v=603';
+import { World } from './world.js?v=603';
+import { TREE_BURN } from './fire.js?v=603';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=603';
+import { buildUnitArt, drawDrop } from './art_units.js?v=603';
+import { drawGibbonHatWorn } from './gibbon.js?v=603';
+import { drawGatorHatWorn } from './gator.js?v=603';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=603';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=603';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=603';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=603';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=603';
+import { claimOwner, recallOwner, forgetOwner, isOwner, send, listen } from './broadcast.js?v=603';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=603';
+import { liftShots } from './lift.js?v=603';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=603';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=603';
+import { safeUnder } from './keysafe.js?v=603';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1210,7 +1210,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=599`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=603`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1638,8 +1638,8 @@ const POWER_NAMES = { god: 'God mode', freeze: 'Freeze', fast: 'Super speed', st
 function showAdmin() {
   $('admin-title').textContent = worldWide ? 'World Admin' : 'Admin Panel';
   const mega = adminPanel.querySelector('.adm-mega');
-  mega.setAttribute('aria-pressed', worldWide);
-  mega.textContent = worldWide ? 'ADMIN ABUSE: ON' : 'ADMIN ABUSE';
+  mega.setAttribute('aria-pressed', abusing);
+  mega.textContent = abusing ? 'END ADMIN ABUSE' : 'ADMIN ABUSE';
   const team = world.mode === 'team';
   $('admin-targets').hidden = !team;
   if (!team) adminTarget = 'all';
@@ -1675,6 +1675,8 @@ const WILD = {
 // ADMIN ABUSE: the owner's switch for "everywhere". While it is on, whatever is done in the panel is done in every copy of
 // the game; while it is off, only in this one. (Anyone without the owner's code only gets the banner, here.)
 let worldWide = false;
+let abusing = false; // (pressed, and not yet ended)
+const abuseEnd = $('abuse-end');
 function abuseBanner() {
   bigBanner();
   if (world.sfx) world.sfx('summon', W / 2);
@@ -1682,23 +1684,36 @@ function abuseBanner() {
 }
 function goAbuse() {
   if (mp.role === 'joiner') return 'In a group, only the host can use this.';
-  if (!isOwner()) {
-    abuseBanner();
-    return 'Banner up, in this game only. Reaching every server needs the owner code.';
-  }
-  worldWide = !worldWide;
+  if (abusing) return endAbuse();
+  abusing = true;
+  worldWide = isOwner();
   adminBtn.classList.toggle('on', worldWide);
-  if (!worldWide) return 'ADMIN ABUSE is off. What you do now stays in your game.';
+  abuseEnd.hidden = false;
   abuseBanner();
+  if (!worldWide) return 'ADMIN ABUSE is on, in this game only. Reaching every server needs the owner code.';
   send({ k: 'abuse' }).then((ok) => {
     if (!ok) adminStatus.textContent = "The banner couldn't be sent to everyone else.";
   });
   return 'ADMIN ABUSE is on. What you do now happens in every game.';
 }
 function stopAbuse() {
+  abusing = false;
   worldWide = false;
   adminBtn.classList.remove('on');
+  abuseEnd.hidden = true;
 }
+// over: everything it set going is called off and every power switched off, wherever it had reached
+function endAbuse() {
+  shout({ k: 'cmd', cmd: 'reset', target: 'all', on: true });
+  stopAbuse();
+  dropBanner();
+  adminDo('reset', 'all');
+  return 'ADMIN ABUSE has ended.';
+}
+abuseEnd.addEventListener('click', () => {
+  adminStatus.textContent = endAbuse();
+  if (!adminPanel.hidden) showAdmin();
+});
 
 // does it, and says what was done
 function adminDo(cmd, target = adminTarget, on = true) {

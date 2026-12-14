@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=599';
-import { WATER, ICE, WALL } from './terrain.js?v=599';
-import { igniteTree } from './fire.js?v=599';
-import { detour } from './detour.js?v=599';
-import { safeShot, safeBlast } from './safe.js?v=599';
-import { stepErrand } from './keysafe.js?v=599';
+import { TAU, FEET, GAIT } from './config.js?v=603';
+import { WATER, ICE, WALL } from './terrain.js?v=603';
+import { igniteTree } from './fire.js?v=603';
+import { detour } from './detour.js?v=603';
+import { safeShot, safeBlast } from './safe.js?v=603';
+import { stepErrand } from './keysafe.js?v=603';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };

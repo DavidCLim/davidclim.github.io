@@ -1,6 +1,6 @@
 // The sights that mark where a strike is coming down: a sniper's reticle that flies in, turns into place, locks on and
 // counts down. It lies flat on the ground (squashed), and nothing in it flickers: it only turns, closes and reddens.
-import { glow } from './smoke.js?v=599';
+import { glow } from './smoke.js?v=603';
 
 const TAU = Math.PI * 2;
 const SQ = 0.58; // how flat a circle lies on the ground
