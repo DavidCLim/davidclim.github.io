@@ -1,9 +1,10 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=579';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=579';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=579';
+import { SPECIES, TABS, FEET } from './config.js?v=583';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=583';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=583';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, saucers, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=583';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -129,7 +130,8 @@ export function adminOf(world) {
 }
 export const has = (A, u, power) => !!(A.all[power] || (u.team && A[u.team][power]));
 export const BOSS = 2;
-export const sizeOf = (A, u) => (u.boss ? BOSS : has(A, u, 'giant') ? GIANT : has(A, u, 'tiny') ? TINY : 1);
+// (`shrink`: drawn smaller while the black hole or a saucer has them)
+export const sizeOf = (A, u) => (u.boss ? BOSS : has(A, u, 'giant') ? GIANT : has(A, u, 'tiny') ? TINY : 1) * (u.shrink || 1);
 export const anyPower = (A) => !!A && [A.all, A.red, A.blue].some((t) => POWERS.some((p) => t[p]));
 
 export function setPower(world, target, power, on) {
@@ -207,6 +209,8 @@ export function stepAdmin(world, dt) {
   stepFx(A, dt);
   stepThrown(world, A, dt);
   if (A.bossOn) stepBoss(world, A);
+  stepAbuse(world, A, dt, (what) => unleash(world, what));
+  if (A.storm > 0 || A.gloom > 0.3) douse(world, A, dt);
 }
 
 // a bolt out of the sky onto (x, y)
@@ -243,6 +247,41 @@ export function dropMeteor(world, x, y) {
 // a great twister of wind (events.js), belonging to nobody, so it takes up everyone it comes across
 export const tornado = (world) => spinUp(world, adminOf(world));
 
+// the wilder things (abuse.js), by name; false if that one is still going on
+export function unleash(world, what) {
+  const A = adminOf(world);
+  if (what === 'blackhole') return blackHole(world, A);
+  if (what === 'ufo') return saucers(world, A);
+  if (what === 'tsunami') return tsunami(world, A);
+  if (what === 'float') return antiGravity(world, A);
+  if (what === 'fireworks') return fireworks(world, A);
+  if (what === 'show') return startShow(A);
+  if (what === 'revive') return !!revive(world);
+  if (what === 'storm') storm(world);
+  else if (what === 'tornado') tornado(world);
+  else if (what === 'meteors') meteors(world);
+  else if (what === 'nuke') return nuke(world);
+  return true;
+}
+
+// the rain of a storm puts out whatever is alight: fighters, trees, and the glow in the craters
+function douse(world, A, dt) {
+  const steam = (x, y) => {
+    for (let i = 0; i < 5; i++) world.puffs.push({ x: x + (Math.random() - 0.5) * 16, y: y - Math.random() * 10, vx: (Math.random() - 0.5) * 16, vy: -14 - Math.random() * 16, age: 0, life: 0.6 + Math.random() * 0.4, size: 3 + Math.random() * 3, white: true });
+  };
+  for (const u of world.units) {
+    if (!(u.burn > 0)) continue;
+    u.burn = 0;
+    steam(u.x, u.y + FEET);
+  }
+  for (const p of world.props) {
+    if (p.fire === undefined) continue;
+    p.fire = undefined;
+    steam(p.x, p.y - 8);
+  }
+  for (const c of A.craters) c.age += dt * 5;
+}
+
 // whatever is still going on is called off, and whoever the wind has is let go
 export function calm(world) {
   const A = adminOf(world);
@@ -259,6 +298,7 @@ export function calm(world) {
   A.bolts = [];
   A.storm = 0;
   clearStrikes(A);
+  calmAbuse(world, A);
 }
 
 // someone arriving out of nowhere
@@ -425,6 +465,7 @@ export function drawAdminGround(ctx, dpr, world) {
   if (!A) return;
   drawStrikesGround(ctx, dpr, world);
   drawFxGround(ctx, world, A);
+  drawAbuseGround(ctx, world, A);
   drawBossRings(ctx, world, A.clock);
 }
 
@@ -438,6 +479,7 @@ export function drawAdmin(ctx, dpr, world) {
   drawAuras(ctx, world, A.clock, (u, power) => has(A, u, power), (u) => sizeOf(A, u));
   drawFx(ctx, world, A);
   for (const w of A.twisters) drawTwister(ctx, world, w);
+  drawAbuse(ctx, world, A);
   drawStorm(ctx, world, A.gloom, A.clock, A.bolts);
   ctx.lineJoin = 'round';
   drawStrikes(ctx, dpr, world);
@@ -449,12 +491,16 @@ const COMMANDS = {
   god: 'god', godmode: 'god', freeze: 'freeze', speed: 'fast', superspeed: 'fast', strong: 'strong', strength: 'strong',
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
-  lightningstorm: 'storm', boss: 'boss', bossfight: 'boss', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
+  blackhole: 'blackhole', ufo: 'ufo', ufos: 'ufo', aliens: 'ufo', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
+  clone: 'clone', fireworks: 'fireworks', abuse: 'abuse', chaos: 'abuse',
+  lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };
 export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
-    .replace(/\b(god|slow|fast|random|super|meteor|lightning|boss) (mode|motion|forward|army|speed|shower|storm|fight)\b/, '$1$2').split(/\s+/);
+    .replace(/\bblack hole\b/, 'blackhole').replace(/\banti[- ]?gravity\b/, 'float').replace(/\badmin abuse\b/, 'abuse')
+    .replace(/\btidal wave\b/, 'tsunami').replace(/\bufo (invasion|attack)\b/, 'ufo').replace(/\bclone (army|everyone)\b/, 'clone')
+    .replace(/\b(god|slow|fast|random|super|meteor|lightning) (mode|motion|forward|army|speed|shower|storm)\b/, '$1$2').split(/\s+/);
   let first = words.shift();
   let on = true;
   if (first === 'thaw') first = 'unfreeze';

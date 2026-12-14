@@ -2,11 +2,11 @@
 // the nuke (a bomb down on the middle of the field, a breath drawn in, the white of it, a shock over the ground and a
 // mushroom cloud with fire in it). What they keep is on world.admin (admin.js). Every shape is worked out from its age,
 // so nothing flickers.
-import { FEET } from './config.js?v=579';
-import { drawScope, drawSight, drawMark } from './target.js?v=579';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=579';
-import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=579';
-import { puff, glow, wave, spark } from './smoke.js?v=579';
+import { FEET } from './config.js?v=583';
+import { drawScope, drawSight, drawMark } from './target.js?v=583';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=583';
+import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=583';
+import { puff, glow, wave, spark } from './smoke.js?v=583';
 
 export { meteorAt };
 
@@ -96,7 +96,7 @@ export function drawStrikesGround(ctx, dpr, world) {
     const s = world.h / 360;
     ctx.fillStyle = `rgba(30, 20, 36, ${0.08 + 0.3 * q})`;
     ctx.beginPath();
-    ctx.ellipse(n.x, n.y, (9 + 26 * q) * s, (4 + 12 * q) * s, 0, 0, TAU);
+    ctx.ellipse(n.x, n.y, (6 + 16 * q) * s, (3 + 7 * q) * s, 0, 0, TAU);
     ctx.fill();
   }
 }
@@ -299,7 +299,7 @@ function drawFading(ctx, world, n, e) {
 
 // the bomb on its way: fire and smoke behind it, and a red line from its nose to the mark
 function drawFall(ctx, world, n) {
-  const s = (world.h / 360) * 0.5;
+  const s = (world.h / 360) * 0.3; // (the bomb and its trail; the blast goes by cloudSize)
   const q = clamp01(n.t / LAND);
   const y = -10 + (n.y + 10) * q * q;
   ctx.strokeStyle = 'rgba(255, 32, 22, 0.6)';

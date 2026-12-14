@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=579">
+    <link rel="stylesheet" href="styles.css?v=583">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -114,6 +114,7 @@
       <div class="adm-row adm-tabs" role="group" aria-label="Pages">
         <button type="button" data-page="powers">Powers</button>
         <button type="button" data-page="events">Events</button>
+        <button type="button" data-page="abuse">Abuse</button>
         <button type="button" data-page="tools">Tools</button>
       </div>
       <div data-body="powers">
@@ -137,13 +138,23 @@
       </div>
       <div data-body="events" hidden>
         <div class="adm-row adm-two">
-          <button type="button" data-cmd="boss">Boss fight</button>
           <button type="button" data-cmd="tornado">Tornado</button>
           <button type="button" data-cmd="storm">Lightning</button>
           <button type="button" data-cmd="meteors">Meteors</button>
           <button type="button" data-cmd="random">Army</button>
           <button type="button" data-cmd="revive">Revive</button>
           <button type="button" data-cmd="nuke">Nuke</button>
+        </div>
+      </div>
+      <div data-body="abuse" hidden>
+        <div class="adm-row adm-two">
+          <button type="button" class="adm-mega" data-cmd="abuse">ADMIN ABUSE</button>
+          <button type="button" data-cmd="blackhole">Black hole</button>
+          <button type="button" data-cmd="ufo">UFOs</button>
+          <button type="button" data-cmd="tsunami">Tsunami</button>
+          <button type="button" data-cmd="float">No gravity</button>
+          <button type="button" data-cmd="clone">Clone army</button>
+          <button type="button" data-cmd="fireworks">Fireworks</button>
         </div>
       </div>
       <div data-body="tools" hidden>
@@ -230,6 +241,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=579"></script>
+    <script type="module" src="src/main.js?v=583"></script>
   </body>
 </html>
