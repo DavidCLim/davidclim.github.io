@@ -1,13 +1,13 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=629';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=629';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=629';
-import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=629';
-import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=629';
-import { earthquake, acidRain, teleport, boulders, disco, rage, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=629';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=629';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=630';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=630';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=630';
+import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=630';
+import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=630';
+import { earthquake, acidRain, teleport, boulders, rage, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=630';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=630';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -412,7 +412,6 @@ export function unleash(world, what) {
   if (what === 'acid') return acidRain(world);
   if (what === 'teleport') return teleport(world);
   if (what === 'boulders') return boulders(world);
-  if (what === 'disco') return disco(world);
   if (what === 'rage') return rage(world);
   if (what === 'blackhole') return blackHole(world, A);
   if (what === 'lava') return eruption(world, A);
@@ -672,7 +671,7 @@ const COMMANDS = {
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
   blackhole: 'blackhole', lava: 'lava', eruption: 'lava', volcano: 'lava', outbreak: 'zombie', plague: 'zombie', zombie: 'zombie', zombies: 'zombie', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
-  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', flip: 'flip', worldflip: 'flip', upsidedown: 'flip', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport', boulders: 'boulders', boulder: 'boulders', disco: 'disco', party: 'disco', rage: 'rage', timestop: 'stop', explosive: 'boom', explode: 'boom', lifesteal: 'drain', invisible: 'ghost', rockslide: 'boulders',
+  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', flip: 'flip', worldflip: 'flip', upsidedown: 'flip', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport', boulders: 'boulders', boulder: 'boulders', rage: 'rage', timestop: 'stop', explosive: 'boom', explode: 'boom', lifesteal: 'drain', invisible: 'ghost', rockslide: 'boulders',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };

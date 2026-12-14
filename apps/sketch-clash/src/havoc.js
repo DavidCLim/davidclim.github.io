@@ -1,12 +1,12 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=629';
-import { WALL, WATER } from './terrain.js?v=629';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=629';
-import { puff, glow, wave } from './smoke.js?v=629';
+import { FEET } from './config.js?v=630';
+import { WALL, WATER } from './terrain.js?v=630';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=630';
+import { puff, glow, wave } from './smoke.js?v=630';
 
 const INK = '#26232c';
-const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, disco: null, rage: null });
+const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null });
 const around = (o) => !o.dead && !o.buried;
 // (whoever is held, floating, up a tower or in a lamp stays where they are)
 const movable = (o) => around(o) && !o.held && !o.bubble && !o.lofted && !o.lamped && o.popT == null && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -472,246 +472,6 @@ function drawRoll(ctx, B) {
   for (const b of B.list.filter((s) => !s.gone && s.wait <= 0).sort((a, c) => a.y - c.y)) drawStone(ctx, b);
 }
 
-// ================================================================ disco
-const DANCE = 9;
-const LIGHTS = ['255, 60, 160', '60, 190, 255', '255, 210, 40', '130, 255, 90', '180, 90, 255', '255, 120, 40'];
-
-export function disco(world) {
-  const H = of(world);
-  if (H.disco) return false;
-  H.disco = { t: 0, dancers: new Set() };
-  world.sfx?.('magic', world.w / 2);
-  return true;
-}
-
-function stepDisco(world, H, dt) {
-  const D = H.disco;
-  D.t += dt;
-  for (const u of world.units) {
-    // (newcomers join in)
-    if (!D.dancers.has(u)) {
-      if (!movable(u)) continue;
-      world.forget?.(u);
-      u.held = true;
-      u.swept = 'disco';
-      u.kx = u.ky = u.tilt = u.slip = 0;
-      D.dancers.add(u);
-    }
-    if (u.dead || u.swept !== 'disco') continue;
-    const step = D.t * 5.2 + (u.id % 2) * Math.PI;
-    u.moving = true;
-    u.anim += dt * 9;
-    u.breath += dt;
-    u.hit = Math.max(0, u.hit - dt);
-    u.flash = Math.max(0, (u.flash || 0) - dt);
-    u.lift = Math.abs(Math.sin(step)) * 7;
-    u.roll = Math.sin(step) * 0.2;
-    u.facing = Math.floor(D.t * 1.3 + u.id * 0.5) % 2 ? 1 : -1;
-  }
-  if (D.t >= DANCE) endDisco(H);
-}
-
-function endDisco(H) {
-  for (const u of H.disco.dancers) {
-    if (u.swept !== 'disco') continue;
-    u.held = false;
-    u.swept = null;
-    u.lift = u.roll = 0;
-  }
-  H.disco = null;
-}
-
-const discoSee = (D) => clamp01(D.t / 0.6) * clamp01((DANCE - D.t) / 0.6);
-
-// the lights go down: spotlights hung along the top swing over the floor, and a mirror ball drops in
-
-// each lamp: where it hangs across the field, its colour, and how its swinging is timed
-const LAMPS = [0.07, 0.21, 0.35, 0.65, 0.79, 0.93].map((at, i) => ({ at, rgb: LIGHTS[i], late: i * 0.9 }));
-const HUNG = 116; // how far down from the top they hang
-
-// where a lamp's head is, the spot on the floor it is lighting just now, and the way there
-function aim(world, D, L) {
-  const x = world.w * L.at;
-  const y = HUNG;
-  // (they sweep in toward the middle and out again together; each wanders on its own as well)
-  const tx = x + (0.5 - L.at) * world.w * 0.55 * (0.5 + 0.5 * Math.sin(D.t * 0.9)) + world.w * 0.13 * Math.sin(D.t * 1.6 + L.late);
-  const ty = world.h * (0.6 + 0.2 * Math.sin(D.t * 1.15 + L.late * 1.7));
-  return { x, y, tx, ty, a: Math.atan2(ty - y, tx - x) };
-}
-
-// a spotlight: a cone of its colour from the lens down to a round pool on the floor
-function drawBeam(ctx, world, D, L, see) {
-  const { x, y, tx, ty, a } = aim(world, D, L);
-  const x0 = x + Math.cos(a) * 18;
-  const y0 = y + Math.sin(a) * 18;
-  for (const [near, wide, alpha] of [[8, 62, 0.34], [4, 34, 0.3]]) {
-    const g = ctx.createLinearGradient(x0, y0, tx, ty);
-    g.addColorStop(0, `rgba(${L.rgb}, ${alpha * 2 * see})`);
-    g.addColorStop(1, `rgba(${L.rgb}, ${alpha * 0.7 * see})`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(x0 - near, y0);
-    ctx.lineTo(tx - wide, ty);
-    ctx.ellipse(tx, ty, wide, wide * 0.4, 0, Math.PI, 0, true);
-    ctx.lineTo(x0 + near, y0);
-    ctx.closePath();
-    ctx.fill();
-  }
-  glow(ctx, tx, ty, 88, L.rgb, 0.85 * see, 0.42);
-  glow(ctx, tx, ty, 34, '255, 255, 255', 0.45 * see, 0.42);
-}
-
-// a moving-head lamp hung from above: its box, two arms, and the drum that turns with its beam
-function drawLamp(ctx, world, D, L, see) {
-  const { x, y, a } = aim(world, D, L);
-  ctx.save();
-  ctx.globalAlpha = see;
-  ctx.translate(x, y);
-  ctx.lineWidth = 1.8;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = '#6d6886';
-  ctx.beginPath();
-  ctx.roundRect(-13, -21, 26, 10, 3);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-12, 0);
-  ctx.lineTo(-12, -9);
-  ctx.quadraticCurveTo(0, -15, 12, -9);
-  ctx.lineTo(12, 0);
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#8c87a6';
-  ctx.stroke();
-  ctx.rotate(a);
-  ctx.lineWidth = 1.8;
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = '#4b4662';
-  ctx.beginPath();
-  ctx.roundRect(-11, -10, 28, 20, 6);
-  ctx.fill();
-  ctx.stroke();
-  // the lens at its front
-  ctx.beginPath();
-  ctx.ellipse(17, 0, 4.5, 9, 0, 0, TAU);
-  ctx.fillStyle = `rgb(${L.rgb})`;
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  glow(ctx, x + Math.cos(a) * 19, y + Math.sin(a) * 19, 22, L.rgb, 0.9 * see);
-  glow(ctx, x + Math.cos(a) * 19, y + Math.sin(a) * 19, 8, '255, 255, 255', see);
-}
-
-function drawDiscoGround(ctx, world, D) {
-  const see = discoSee(D);
-  ctx.fillStyle = `rgba(14, 8, 34, ${0.88 * see})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // (under the fighters, so that they stay crisp in the light)
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const L of LAMPS) drawBeam(ctx, world, D, L, see);
-  ctx.restore();
-  for (const L of LAMPS) drawLamp(ctx, world, D, L, see);
-}
-
-// ---------- the mirror ball: little mirrors, silver and coloured, on a globe seen a little from above
-const BALL = 40;
-const BANDS = [-90, -64, -42, -21, 0, 21, 42, 64, 90].map((d) => (d * Math.PI) / 180);
-const COLUMNS = 14;
-
-// a spot on the globe to where it shows (seen a little from above); z is how much it faces us
-function onBall(lat, lon) {
-  const x = Math.cos(lat) * Math.sin(lon);
-  const y = Math.sin(lat);
-  const z = Math.cos(lat) * Math.cos(lon);
-  const c = Math.cos(0.34);
-  const n = Math.sin(0.34);
-  return { x: x * BALL, y: -(y * c - z * n) * BALL, z: y * n + z * c };
-}
-
-function sparkle(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - r * 1.35);
-  for (const [cx, cy, ex, ey] of [[0, 0, r, 0], [0, 0, 0, r * 1.35], [0, 0, -r, 0], [0, 0, 0, -r * 1.35]]) ctx.quadraticCurveTo(x + cx, y + cy, x + ex, y + ey);
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.fill();
-  ctx.stroke();
-}
-
-function drawDisco(ctx, world, D) {
-  const see = discoSee(D);
-  const bx = world.w / 2;
-  const by = Math.max(96, world.h * 0.18) - (1 - ease(D.t / 0.7)) * 150;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.globalAlpha = see;
-  glow(ctx, bx, by, BALL * 2.3, '220, 230, 255', 0.55 * see);
-  // the string, with the odd stroke beside it
-  ctx.strokeStyle = '#eef0ff';
-  for (const [x, a, b, w] of [[0, -by - 8, -BALL, 1.8], [3.5, -BALL - 62, -BALL - 40, 1.2], [-4, -BALL - 30, -BALL - 9, 1.2]]) {
-    ctx.lineWidth = w;
-    ctx.beginPath();
-    ctx.moveTo(bx + x, by + a);
-    ctx.lineTo(bx + x, by + b);
-    ctx.stroke();
-  }
-  ctx.translate(bx, by);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, BALL, 0, TAU);
-  ctx.fillStyle = '#5d6786';
-  ctx.fill();
-  ctx.clip();
-  ctx.rotate(-0.2);
-  const turn = D.t * 0.8;
-  const step = TAU / COLUMNS;
-  for (let row = 0; row < BANDS.length - 1; row++) {
-    for (let k = 0; k < COLUMNS; k++) {
-      const at = (u, v) => onBall(BANDS[row] + (BANDS[row + 1] - BANDS[row]) * v, turn + (k + u) * step);
-      if (at(0.5, 0.5).z < 0.02) continue;
-      const shade = (k + row * 2) % 4;
-      ctx.fillStyle = shade === 0 ? '#ffffff' : shade === 2 ? '#c9d2e4' : `rgb(${LIGHTS[(k + row * 3) % LIGHTS.length]})`;
-      ctx.beginPath();
-      for (const [u, v] of [[0.09, 0.1], [0.91, 0.1], [0.91, 0.9], [0.09, 0.9]]) {
-        const p = at(u, v);
-        ctx.lineTo(p.x, p.y);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-  ctx.rotate(0.2);
-  // round and shining: dark at the lower edge, a bright patch above
-  glow(ctx, -BALL * 0.35, -BALL * 0.4, BALL * 0.7, '255, 255, 255', 0.8 * see);
-  const round = ctx.createRadialGradient(-BALL * 0.3, -BALL * 0.35, BALL * 0.4, 0, 0, BALL * 1.05);
-  round.addColorStop(0, 'rgba(20, 14, 50, 0)');
-  round.addColorStop(1, 'rgba(20, 14, 50, 0.55)');
-  ctx.fillStyle = round;
-  ctx.fillRect(-BALL, -BALL, BALL * 2, BALL * 2);
-  ctx.restore();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(0, 0, BALL, 0, TAU);
-  ctx.stroke();
-  // loose strokes round the outside, and two little sparkles
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.6;
-  for (const [r, a, b] of [[BALL + 4.5, 2.85, 4.25], [BALL + 4, 0.2, 1.15]]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, a, b);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 1.4;
-  sparkle(ctx, -BALL - 20, -BALL * 0.7, 6 + 1.5 * Math.sin(D.t * 3.1));
-  sparkle(ctx, BALL + 21, BALL * 0.25, 7 + 1.5 * Math.sin(D.t * 3.1 + 2.4));
-  ctx.restore();
-}
-
 // ================================================================ rage
 const FURY = 10;
 
@@ -781,13 +541,11 @@ export function stepHavoc(world, dt, spare) {
   if (H.acid) stepAcid(world, H, dt);
   if (H.jump) stepJump(world, H, dt);
   if (H.roll) stepRoll(world, H, dt, spare);
-  if (H.disco) stepDisco(world, H, dt);
   if (H.rage) stepRage(world, H, dt);
 }
 
 export function endHavoc(world) {
   if (world.havoc?.acid) endAcid(world, world.havoc);
-  if (world.havoc?.disco) endDisco(world.havoc);
   if (world.havoc?.rage) endRage(world, world.havoc);
   world.havoc = null;
 }
@@ -799,7 +557,6 @@ export function drawHavocGround(ctx, world) {
   if (H.acid) drawAcidGround(ctx, world, H.acid);
   if (H.jump) drawJumpGround(ctx, world, H.jump);
   if (H.roll) drawRollGround(ctx, H.roll);
-  if (H.disco) drawDiscoGround(ctx, world, H.disco);
 }
 
 export function drawHavoc(ctx, world) {
@@ -813,7 +570,6 @@ export function drawHavoc(ctx, world) {
   if (H.acid) drawAcid(ctx, world, H.acid);
   if (H.jump) drawJump(ctx, world, H.jump);
   if (H.roll) drawRoll(ctx, H.roll);
-  if (H.disco) drawDisco(ctx, world, H.disco);
   if (H.rage) drawRage(ctx, world, H.rage);
   ctx.restore();
 }
