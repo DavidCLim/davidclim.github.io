@@ -1,9 +1,9 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=563';
-import { castTornado } from './genie.js?v=563';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes } from './strikes.js?v=563';
+import { SPECIES, TABS, FEET } from './config.js?v=564';
+import { castTornado } from './genie.js?v=564';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes } from './strikes.js?v=564';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {

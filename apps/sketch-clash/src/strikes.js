@@ -1,7 +1,7 @@
 // The admin panel's two big strikes: meteors (a burning rock with a tail of fire and smoke, and the crater it leaves) and
 // the nuke (a bomb down on the middle of the field, the white of it, a shock over the ground and a mushroom cloud).
 // What they keep is on world.admin (admin.js). Every shape is worked out from its age, so nothing flickers.
-import { FEET } from './config.js?v=563';
+import { FEET } from './config.js?v=564';
 
 const TAU = Math.PI * 2;
 const INK = '#17141a';
