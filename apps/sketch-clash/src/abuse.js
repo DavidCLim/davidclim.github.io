@@ -1,12 +1,12 @@
-// The admin's wildest doings: a black hole, a sky dragon, a giant rubber duck, a tidal wave, gravity switched off,
+// The admin's wildest doings: a black hole, lava from the ground, an ice age, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET } from './config.js?v=592';
-import { igniteTree } from './fire.js?v=592';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=592';
-import { puff, glow, wave, spark } from './smoke.js?v=592';
+import { FEET } from './config.js?v=595';
+import { igniteTree } from './fire.js?v=595';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=595';
+import { puff, glow, wave, spark } from './smoke.js?v=595';
 
-const fresh = () => ({ hole: null, dragon: null, duck: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
+const fresh = () => ({ hole: null, lava: null, ice: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
 
 const free = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !o.held && !o.bubble && !o.lofted && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -198,512 +198,304 @@ function drawHole(ctx, world, h) {
   }
 }
 
-// ================================================================ the sky dragon
-// where its head goes, as parts of the field (it turns round out of sight, off the sides, and leaves by the top)
-const WAY = [[-0.95, 0.2], [-0.14, 0.3], [0.2, 0.46], [0.52, 0.27], [0.84, 0.46], [1.24, 0.3], [1.34, 0.56], [0.88, 0.58], [0.55, 0.72], [0.2, 0.5], [-0.24, 0.66], [-0.32, 0.36], [0.16, 0.22], [0.66, 0.3], [0.78, 0.62], [0.44, 0.68], [0.22, 0.44], [0.5, 0.26], [0.62, -0.1], [0.66, -0.7], [0.7, -1.4], [0.72, -2.1]];
-const PACE = 0.52; // seconds from one mark to the next
-const SPIT = 8.2; // it breathes until it turns for home
-const AWAY = (WAY.length - 3) * PACE;
-const LINE = '#2a1014';
+// ================================================================ lava bursting up out of the ground
+const WARN = 0.75; // the ground glows this long before it goes
+const BLAST = 1.15;
+const SPOUTS = 14;
+const lavaSize = (world) => Math.max(0.62, Math.min(1.2, Math.min(world.w, world.h) / 700));
+const reach = (world, p) => 80 * lavaSize(world) * p.big;
 
-function flight(world, t) {
-  const k = Math.max(0, Math.min(WAY.length - 1.001, t / PACE + 1));
-  const i = Math.floor(k);
-  const u = k - i;
-  const at = (j) => WAY[Math.max(0, Math.min(WAY.length - 1, j))];
-  const curve = (n) => {
-    const [a, b, c, d] = [at(i - 1)[n], at(i)[n], at(i + 1)[n], at(i + 2)[n]];
-    return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
-  };
-  return [curve(0) * world.w, curve(1) * world.h];
-}
-
-// its backbone: points an even step apart, back along the way the head has come
-function spine(world, t, many, step) {
-  const pts = [flight(world, t)];
-  let prev = pts[0];
-  let need = step;
-  for (let back = t - 0.012; pts.length < many && back > t - 3; back -= 0.012) {
-    const p = flight(world, back);
-    let d = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
-    while (d >= need && pts.length < many) {
-      const k = need / d;
-      prev = [prev[0] + (p[0] - prev[0]) * k, prev[1] + (p[1] - prev[1]) * k];
-      pts.push(prev);
-      d -= need;
-      need = step;
-    }
-    need -= d;
-    prev = p;
-  }
-  return pts;
-}
-
-// the head's size, way of facing, and where its mouth and breath are
-function pose(world, d) {
-  const f = Math.max(0.62, Math.min(1.25, Math.min(world.w, world.h) / 760));
-  const [x, y] = flight(world, d.t);
-  const [bx, by] = flight(world, d.t - 0.05);
-  const a = Math.atan2(y - by, x - bx);
-  const flip = Math.cos(a) < 0 ? -1 : 1;
-  const R = 36 * f;
-  const mouth = [x + Math.cos(a) * R * 2.3 - Math.sin(a) * R * 0.45 * flip, y + Math.sin(a) * R * 2.3 + Math.cos(a) * R * 0.45 * flip];
-  const spit = d.t < SPIT && x > -10 && x < world.w + 10 && y > 0 && y < world.h ? clamp01((SPIT - d.t) / 0.4) : 0;
-  const hit = [Math.max(10, Math.min(world.w - 10, mouth[0] + flip * 135 * f)), Math.max(30, Math.min(world.h - 16, mouth[1] + 190 * f))];
-  return { f, x, y, a, flip, R, mouth, hit, spit };
-}
-
-export function skyDragon(world, A) {
+export function eruption(world, A) {
   const S = of(A);
-  if (S.dragon) return false;
-  S.dragon = { t: 0, tick: 0, roar: 0, fires: [] };
+  if (S.lava) return false;
+  const spouts = [];
+  for (let i = 0; i < SPOUTS; i++) spouts.push({ t: -i * 0.38, i, x: 0, y: 0, big: 1, aimed: false, gone: false, seed: 1 + Math.random() * 100 });
+  // and to finish, an enormous one in the middle
+  spouts.push({ t: -SPOUTS * 0.38 - 0.8, i: SPOUTS, x: 0, y: 0, big: 2.1, aimed: false, gone: false, seed: 1 + Math.random() * 100 });
+  S.lava = { t: 0, heat: 0, spouts };
+  sound(world, 'summon', world.w / 2);
   return true;
 }
 
-function stepDragon(world, A, S, dt) {
-  const d = S.dragon;
-  d.t += dt;
-  d.roar -= dt;
-  if (d.roar <= 0 && d.t < SPIT) {
-    d.roar = 3.3;
-    sound(world, 'roar', world.w / 2);
-    if (world.onQuake) world.onQuake(true);
-  }
-  for (const m of d.fires) m.age += dt;
-  d.fires = d.fires.filter((m) => m.age < 2);
-  if (d.t >= AWAY) {
-    S.dragon = null;
-    return;
-  }
-  d.tick -= dt;
-  if (d.tick > 0) return;
-  d.tick = 0.16;
-  const p = pose(world, d);
-  if (!p.spit) return;
-  const [x, y] = p.hit;
-  sound(world, 'flame', x);
-  d.fires.push({ x: x + (Math.random() - 0.5) * 34 * p.f, y: y + (Math.random() - 0.5) * 16, age: 0, seed: Math.random() * 100 });
-  world.hitProps(x, y, 50 * p.f, 14);
-  for (const q of world.props) if (q.type === 'tree' && Math.hypot(q.x - x, q.y - y) < 60 * p.f) igniteTree(world, q, null);
-  for (const o of [...world.units]) {
-    if (o.dead || o.held || o.isSafe || o.isLamp || Math.hypot(o.x - x, o.y - y) > 78 * p.f + o.def.radius) continue;
-    o.burn = Math.max(o.burn || 0, 3);
-    world.hurt(o, 16, o.x, o.y, 'fire');
-  }
-}
-
-function drawDragonGround(ctx, world, d) {
-  const p = pose(world, d);
-  for (let i = 0; i < 10; i += 3) {
-    const [x, y] = flight(world, d.t - i * 0.05);
-    glow(ctx, x, Math.min(world.h - 10, y + 190 * p.f), 60 * p.f, '40, 10, 20', 0.28, 0.35);
-  }
-  for (const m of d.fires) {
-    const left = 1 - m.age / 2;
-    glow(ctx, m.x, m.y + FEET, 46 * p.f, '255, 120, 30', 0.8 * left, 0.42);
-    for (let i = 0; i < 4; i++) {
-      const q = frac(m.age * 1.7 + i / 4 + m.seed);
-      puff(ctx, q < 0.35 ? 'gold' : q < 0.7 ? 'orange' : 'red', i, m.x + (hash(m.seed + i) - 0.5) * 30 * p.f, m.y + FEET - 26 * q * p.f, (11 - 6 * q) * p.f * (0.4 + 0.6 * left), Math.min(1, left * 1.6), m.seed + i + q * 2);
-    }
-  }
-}
-
-function drawBreath(ctx, p, t) {
-  const [mx, my] = p.mouth;
-  const [hx, hy] = p.hit;
-  glow(ctx, hx, hy, 90 * p.f, '255, 140, 30', 0.85 * p.spit, 0.55);
-  glow(ctx, mx, my, 34 * p.f, '255, 235, 170', p.spit);
-  const dx = hx - mx;
-  const dy = hy - my;
-  const long = Math.hypot(dx, dy) || 1;
-  // oldest (furthest out) first, so the white heart of it lies on top
-  const motes = [];
-  for (let i = 0; i < 46; i++) motes.push({ i, q: frac(i / 46 + t * 2.1) });
-  motes.sort((a, b) => b.q - a.q);
-  for (const { i, q } of motes) {
-    const wide = (hash(i + 3) - 0.5) * 120 * q * p.f;
-    const tone = q < 0.18 ? 'cream' : q < 0.42 ? 'gold' : q < 0.72 ? 'orange' : 'red';
-    puff(ctx, tone, i, mx + dx * q - (dy / long) * wide, my + dy * q + (dx / long) * wide, (8 + 36 * q) * p.f, p.spit * (q < 0.85 ? 0.95 : (1 - q) / 0.15), i + t * 5);
-  }
-  for (let i = 0; i < 14; i++) {
-    const q = frac(hash(i + 7) + t * 1.5);
-    const a = hash(i + 8) * TAU;
-    const far = (20 + 60 * q) * p.f;
-    spark(ctx, hx + Math.cos(a) * far * 0.6, hy + Math.sin(a) * far * 0.3 - 20 * q, hx + Math.cos(a) * far, hy + Math.sin(a) * far * 0.5 - 30 * q, 2, '255, 190, 60', p.spit * (1 - q));
-  }
-}
-
-function drawHead(ctx, p, t) {
-  const h = p.R;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.a);
-  ctx.scale(1, p.flip);
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2.4;
-  const shape = (fill, pts) => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0] * h, pts[1] * h);
-    for (let i = 2; i < pts.length; i += 4) ctx.quadraticCurveTo(pts[i] * h, pts[i + 1] * h, pts[i + 2] * h, pts[i + 3] * h);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.stroke();
-  };
-  // a mane of flame streaming back from its head
-  for (let i = 0; i < 5; i++) {
-    const wag = Math.sin(t * 11 + i * 1.3) * 0.18;
-    const y = -0.95 + i * 0.47;
-    shape(i % 2 ? '#ffd23c' : '#ff8a1e', [-0.1, y - 0.25, -1.1, y - 0.55 + wag, -2.1 - (i % 2) * 0.35, y - 0.3 + wag * 2, -1.0, y + 0.05, -0.1, y + 0.3]);
-  }
-  // horns of gold
-  for (const [ox, lift] of [[0.35, -0.2], [-0.15, 0]]) {
-    shape('#ffd23c', [ox, -0.85, ox - 0.5, -1.75 + lift, ox - 1.55, -1.85 + lift, ox - 0.75, -1.5 + lift, ox - 0.7, -1.25 + lift, ox - 0.95, -1.05, ox - 0.55, -1.05, ox - 0.45, -0.85, ox - 0.4, -0.7]);
-  }
-  // the lower jaw, wide while it breathes
-  const gape = 0.12 + 0.32 * p.spit;
-  ctx.save();
-  ctx.translate(0.3 * h, 0.35 * h);
-  ctx.rotate(gape);
-  shape('#b3201f', [-0.4, -0.05, 1.0, 0.0, 2.05, 0.12, 2.0, 0.5, 1.3, 0.62, 0.3, 0.8, -0.4, 0.4]);
-  ctx.fillStyle = '#ffffff';
-  for (const x of [1.15, 1.65]) {
-    ctx.beginPath();
-    ctx.moveTo(x * h, 0.1 * h);
-    ctx.lineTo((x + 0.12) * h, -0.24 * h);
-    ctx.lineTo((x + 0.26) * h, 0.11 * h);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-  // skull and snout
-  shape('#d8342c', [-0.55, -0.55, -0.2, -1.2, 0.65, -1.1, 1.05, -1.0, 1.3, -0.55, 1.75, -0.45, 2.15, -0.62, 2.75, -0.45, 2.55, 0.12, 2.45, 0.42, 1.7, 0.4, 0.8, 0.36, 0.1, 0.6, -0.6, 0.45, -0.75, -0.1]);
-  ctx.fillStyle = '#ffffff';
-  for (const x of [1.3, 1.8]) {
-    ctx.beginPath();
-    ctx.moveTo(x * h, 0.38 * h);
-    ctx.lineTo((x + 0.13) * h, 0.72 * h);
-    ctx.lineTo((x + 0.28) * h, 0.39 * h);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.fillStyle = LINE;
-  ctx.beginPath();
-  ctx.ellipse(2.3 * h, -0.28 * h, 0.1 * h, 0.07 * h, -0.4, 0, TAU);
-  ctx.fill();
-  // a bright gold eye under a heavy brow
-  glow(ctx, 0.75 * h, -0.48 * h, 0.85 * h, '255, 210, 60', 0.8);
-  ctx.fillStyle = '#ffe14a';
-  ctx.beginPath();
-  ctx.ellipse(0.75 * h, -0.45 * h, 0.34 * h, 0.3 * h, 0, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = LINE;
-  ctx.beginPath();
-  ctx.ellipse(0.83 * h, -0.43 * h, 0.1 * h, 0.23 * h, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(0.68 * h, -0.55 * h, 0.07 * h, 0, TAU);
-  ctx.fill();
-  shape('#a81c1c', [0.25, -0.78, 0.8, -1.15, 1.35, -0.6, 0.8, -0.82, 0.25, -0.78]);
-  // long whiskers trailing from the snout
-  for (const [y, side] of [[-0.3, -1], [0.1, 1]]) {
-    const wag = Math.sin(t * 8 + side) * 0.35;
-    ctx.beginPath();
-    ctx.moveTo(2.35 * h, y * h);
-    ctx.bezierCurveTo(2.0 * h, (y + side * 1.1) * h, 0.6 * h, (y + side * (0.9 + wag)) * h, -1.1 * h, (y + side * (1.5 - wag)) * h);
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.strokeStyle = '#ffd23c';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawDragon(ctx, world, d) {
-  const p = pose(world, d);
-  const many = 34;
-  const raw = spine(world, d.t, many, 21 * p.f);
-  const side = Math.max(-1, Math.min(1, Math.cos(p.a) * 2.5)) || 1; // which side its back is, turning over smoothly
-  const pts = [];
-  const nor = [];
-  const wide = [];
-  for (let i = 0; i < raw.length; i++) {
-    const a = raw[Math.max(0, i - 1)];
-    const b = raw[Math.min(raw.length - 1, i + 1)];
-    const long = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
-    const n = [(a[1] - b[1]) / long, -(a[0] - b[0]) / long];
-    const sway = Math.sin(i * 0.55 - d.t * 9) * 8 * p.f * Math.min(1, i / 6);
-    nor.push(n);
-    pts.push([raw[i][0] + n[0] * sway, raw[i][1] + n[1] * sway]);
-    wide.push(p.R * (i < 3 ? 0.82 + 0.06 * i : Math.max(0.12, 1 - 0.9 * ((i - 3) / (many - 3)) ** 1.5)));
-  }
-  const at = (i, k) => [pts[i][0] + nor[i][0] * wide[i] * k * side, pts[i][1] + nor[i][1] * wide[i] * k * side];
-  if (p.spit) drawBreath(ctx, p, d.t);
-  glow(ctx, p.x, p.y, 120 * p.f, '255, 90, 40', 0.4);
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2.4;
-  const poly = (fill, list) => {
-    ctx.beginPath();
-    list.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.stroke();
-  };
-  const n = pts.length;
-  // the fork of flame at the end of its tail
-  if (n > 2) {
-    const [tx, ty] = pts[n - 1];
-    const dir = Math.atan2(ty - pts[n - 3][1], tx - pts[n - 3][0]);
-    for (const [turn, long, colour] of [[-0.55, 68, '#ff8a1e'], [0.55, 68, '#ff8a1e'], [0, 92, '#ffd23c']]) {
-      const a = dir + turn + Math.sin(d.t * 10 + turn * 3) * 0.16;
-      poly(colour, [[tx, ty], [tx + Math.cos(a - 0.4) * long * 0.5 * p.f, ty + Math.sin(a - 0.4) * long * 0.5 * p.f], [tx + Math.cos(a) * long * p.f, ty + Math.sin(a) * long * p.f], [tx + Math.cos(a + 0.4) * long * 0.5 * p.f, ty + Math.sin(a + 0.4) * long * 0.5 * p.f]]);
-    }
-  }
-  // fins down its back
-  for (let i = n - 3; i >= 2; i -= 2) {
-    const peak = 1.9 + 0.25 * Math.sin(i - d.t * 8);
-    const tip = at(i + 1, peak);
-    poly('#ffb02a', [at(i - 1, 0.7), tip, at(i + 2, 0.7)]);
-  }
-  // four clawed legs, paddling as it goes
-  for (const i of [21, 7]) {
-    if (i >= n) continue;
-    const swing = Math.sin(d.t * 7 + i) * 0.5;
-    const hip = at(i, -0.6);
-    const knee = [at(i, -1.9)[0] + (pts[i][0] - pts[i - 2][0]) * swing * 0.6, at(i, -1.9)[1] + (pts[i][1] - pts[i - 2][1]) * swing * 0.6];
-    const paw = [knee[0] + (pts[i - 3][0] - pts[i][0]) * 0.55, knee[1] + (pts[i - 3][1] - pts[i][1]) * 0.55];
-    for (const [colour, width] of [[LINE, 20 * p.f], ['#c22a26', 14 * p.f]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(hip[0], hip[1]);
-      ctx.lineTo(knee[0], knee[1]);
-      ctx.lineTo(paw[0], paw[1]);
-      ctx.stroke();
-    }
-    const dir = Math.atan2(paw[1] - knee[1], paw[0] - knee[0]);
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 1.8;
-    for (const turn of [-0.7, 0, 0.7]) poly('#ffe9a8', [[paw[0] + Math.cos(dir + 1.5) * 4 * p.f, paw[1] + Math.sin(dir + 1.5) * 4 * p.f], [paw[0] + Math.cos(dir + turn) * 23 * p.f, paw[1] + Math.sin(dir + turn) * 23 * p.f], [paw[0] + Math.cos(dir - 1.5) * 4 * p.f, paw[1] + Math.sin(dir - 1.5) * 4 * p.f]]);
-  }
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2.6;
-  const top = pts.map((q, i) => at(i, 1));
-  const under = pts.map((q, i) => at(i, -1));
-  poly('#d8342c', top.concat(under.slice().reverse()));
-  // the gold belly, ridged
-  ctx.lineWidth = 1.6;
-  poly('#ffd45a', pts.map((q, i) => at(i, -0.18)).concat(under.slice().reverse()));
-  ctx.beginPath();
-  for (let i = 1; i < n - 2; i++) {
-    const a = at(i, -0.18);
-    const b = at(i, -0.96);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-  }
-  ctx.strokeStyle = 'rgba(150, 80, 10, 0.6)';
-  ctx.stroke();
-  // scales, and a shine along its back
-  ctx.strokeStyle = 'rgba(110, 8, 14, 0.75)';
-  for (let i = 2; i < n - 3; i++) {
-    for (const k of i % 2 ? [0.55, 0.12] : [0.34, 0.75]) {
-      const [x, y] = at(i, k);
-      const back = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
-      ctx.beginPath();
-      ctx.arc(x, y, wide[i] * 0.22, back - 1.5, back + 1.5);
-      ctx.stroke();
-    }
-  }
-  ctx.strokeStyle = 'rgba(255, 190, 150, 0.7)';
-  ctx.lineWidth = 3 * p.f;
-  ctx.beginPath();
-  for (let i = 1; i < n - 6; i++) {
-    const [x, y] = at(i, 0.82);
-    if (i === 1) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  drawHead(ctx, p, d.t);
-}
-
-// ================================================================ the giant rubber duck
-const FALL = 0.95;
-const HOP = 1.1;
-const HOPS = 5;
-const duckSize = (world) => Math.max(0.6, Math.min(1.4, Math.min(world.w, world.h) / 600));
-
-export function giantDuck(world, A) {
-  const S = of(A);
-  if (S.duck) return false;
-  const to = crowd(world, 110);
-  S.duck = { t: 0, leg: 0, k: 0, from: to, to, x: to.x, y: to.y, z: world.h, dir: to.x < world.w / 2 ? 1 : -1, land: -9, marks: [] };
-  sound(world, 'whoosh', to.x);
-  return true;
-}
-
-function squash(world, A, d) {
-  const f = duckSize(world);
-  const R = 112 * f;
-  d.land = d.t;
-  d.marks.push({ x: d.to.x, y: d.to.y, age: 0 });
-  sound(world, 'slam', d.to.x);
-  sound(world, 'squeak', d.to.x);
-  if (world.onQuake) world.onQuake();
-  world.hitProps(d.to.x, d.to.y, R, 90);
+function blow(world, A, p) {
+  p.gone = true;
+  const R = reach(world, p);
+  sound(world, p.big > 1 ? 'nuke' : 'boom', p.x);
+  sound(world, 'flame', p.x);
+  if (world.onQuake) world.onQuake(p.big <= 1);
+  world.hitProps(p.x, p.y, R, 60 * p.big);
+  for (const q of world.props) if (q.type === 'tree' && Math.hypot(q.x - p.x, q.y - p.y) < R * 1.2) igniteTree(world, q, null);
   for (const o of [...world.units]) {
     if (o.dead) continue;
-    const dx = o.x - d.to.x;
-    const dy = (o.y - d.to.y) / 0.6;
-    const far = Math.hypot(dx, dy);
+    const far = Math.hypot(o.x - p.x, (o.y - p.y) / 0.65);
     if (far > R + o.def.radius) continue;
     if (huge(o)) {
-      if (!o.held) world.hurt(o, 70, o.x, o.y, 'blast');
+      if (!o.held) world.hurt(o, 60 * p.big, o.x, o.y, 'fire');
+      o.burn = Math.max(o.burn || 0, 3);
       continue;
     }
     if (!free(o)) continue;
-    const a = far > 4 ? Math.atan2(dy, dx) : Math.random() * TAU;
-    const speed = 200 + Math.random() * 220;
+    const a = far > 4 ? Math.atan2(o.y - p.y, o.x - p.x) : Math.random() * TAU;
+    const speed = 50 + Math.random() * 120;
     take(world, o);
-    fling(A, o, Math.cos(a) * speed, Math.sin(a) * speed * 0.6, 8, 130 + Math.random() * 130);
-    world.hurt(o, 75, o.x, o.y, 'blast');
+    fling(A, o, Math.cos(a) * speed, Math.sin(a) * speed * 0.6, 10, (210 + Math.random() * 130) * Math.sqrt(p.big));
+    o.burn = Math.max(o.burn || 0, 3);
+    world.hurt(o, 55 * p.big, o.x, o.y, 'fire');
   }
 }
 
-function stepDuck(world, A, S, dt) {
-  const d = S.duck;
-  d.t += dt;
-  d.k += dt;
-  for (const m of d.marks) m.age += dt;
-  d.marks = d.marks.filter((m) => m.age < 0.8);
-  if (d.leg === 0) {
-    const q = clamp01(d.k / FALL);
-    d.z = world.h * 1.1 * (1 - q * q);
-  } else {
-    const q = clamp01(d.k / HOP);
-    d.x = d.from.x + (d.to.x - d.from.x) * q;
-    d.y = d.from.y + (d.to.y - d.from.y) * q;
-    d.z = 4 * 165 * duckSize(world) * q * (1 - q);
+function stepLava(world, A, S, dt) {
+  const L = S.lava;
+  L.t += dt;
+  for (const p of L.spouts) {
+    p.t += dt;
+    if (p.t < 0) continue;
+    if (!p.aimed) {
+      p.aimed = true;
+      // every other one under a crowd, the rest wherever they please
+      const at = p.big > 1 ? { x: world.w / 2, y: world.h * 0.55 } : p.i % 2 ? crowd(world, 80) : { x: world.w * (0.1 + Math.random() * 0.8), y: world.h * (0.36 + Math.random() * 0.46) };
+      p.x = Math.max(20, Math.min(world.w - 20, at.x + (Math.random() - 0.5) * 30));
+      p.y = Math.max(30, Math.min(world.h - 20, at.y + (Math.random() - 0.5) * 20));
+    }
+    if (!p.gone && p.t >= WARN) blow(world, A, p);
   }
-  if (d.k < (d.leg === 0 ? FALL : HOP)) return;
-  if (d.leg > HOPS) {
-    S.duck = null;
-    return;
-  }
-  squash(world, A, d);
-  d.leg++;
-  d.k = -0.16; // (it sits a moment in its own squash before it springs again)
-  d.from = d.to;
-  if (d.leg > HOPS) d.to = { x: d.dir > 0 ? world.w + 260 : -260, y: d.y };
-  else {
-    const next = crowd(world, 110);
-    // (with everyone gathered where it already is, it goes somewhere else)
-    d.to = Math.hypot(next.x - d.from.x, next.y - d.from.y) > 70 ? next : { x: world.w * (0.18 + Math.random() * 0.64), y: world.h * (0.4 + Math.random() * 0.4) };
-    d.dir = d.to.x >= d.from.x ? 1 : -1;
+  L.spouts = L.spouts.filter((p) => p.t < WARN + BLAST + 1.1);
+  L.heat += ((L.spouts.length ? 1 : 0) - L.heat) * Math.min(1, dt * 2);
+  if (!L.spouts.length) S.lava = null;
+}
+
+function drawLavaGround(ctx, world, L) {
+  for (const p of L.spouts) {
+    if (p.t < 0 || !p.aimed) continue;
+    const R = reach(world, p);
+    const y = p.y + FEET;
+    if (!p.gone) {
+      // the ground coming up red hot, and a ring closing on the spot
+      const q = p.t / WARN;
+      glow(ctx, p.x, y, R * (0.5 + 0.8 * q), '255, 70, 10', 0.35 + 0.6 * q, 0.45);
+      glow(ctx, p.x, y, R * 0.55 * q, '255, 220, 90', q, 0.45);
+      wave(ctx, p.x, y, R * (2 - q), '255, 120, 30', q, 0.45, 0.3);
+      for (let i = 0; i < 9; i++) {
+        const k = frac(p.t * 2.4 + i / 9);
+        glow(ctx, p.x + (hash(p.seed + i) - 0.5) * R * 1.3, y + (hash(p.seed + i + 20) - 0.5) * R * 0.45 - 10 * k, 7 * Math.sin(Math.PI * k) * q, '255, 200, 80', 1);
+      }
+      continue;
+    }
+    const left = 1 - clamp01((p.t - WARN) / (BLAST + 1.1));
+    glow(ctx, p.x, y, R * 1.35, '255, 80, 10', 0.85 * left, 0.45);
+    glow(ctx, p.x, y, R * 0.6, '255, 215, 80', left, 0.45);
   }
 }
 
-function drawDuckGround(ctx, world, d) {
-  const f = duckSize(world);
-  const high = clamp01(d.z / (320 * f));
-  glow(ctx, d.x, d.y + FEET, (135 - 60 * high) * f, '40, 24, 10', 0.55 - 0.3 * high, 0.34);
-  for (const m of d.marks) {
-    const q = m.age / 0.8;
-    wave(ctx, m.x, m.y + FEET, (70 + 170 * ease(q)) * f, '255, 226, 130', 1 - q, 0.42, 0.3);
+function drawLava(ctx, world, L) {
+  ctx.fillStyle = `rgba(120, 30, 0, ${0.2 * L.heat})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const f = lavaSize(world);
+  for (const p of L.spouts) {
+    const a = p.t - WARN;
+    if (!p.gone || a < 0) continue;
+    const R = reach(world, p);
+    const base = p.y + FEET;
+    const up = ease(a / 0.16) * (1 - ease((a - BLAST * 0.62) / (BLAST * 0.38)));
+    const H = 250 * f * p.big ** 0.8 * up;
+    const flash = clamp01(1 - a / 0.3);
+    if (flash > 0) glow(ctx, p.x, base - 20, R * 2.6, '255, 200, 90', 0.9 * flash);
+    if (a < 0.7) wave(ctx, p.x, base, R * (0.3 + 2.4 * ease(a / 0.7)), '255, 150, 50', 1 - a / 0.7, 0.45, 0.25);
+    // smoke rolling off the top of it
+    const fume = clamp01((a - 0.2) * 2) * (1 - clamp01((a - BLAST) / 1.1));
+    for (let i = 0; i < 9 && fume > 0; i++) {
+      const k = frac(i / 9 + a * 0.55);
+      puff(ctx, i % 2 ? 'smoke' : 'ash', i, p.x + (hash(p.seed + i + 4) - 0.5) * R * 1.4 * (0.4 + k), base - (170 * p.big ** 0.8 + 150 * k) * f, R * (0.28 + 0.34 * k), 0.75 * fume * (1 - k), i + a);
+    }
+    if (H > 4) {
+      glow(ctx, p.x, base - H * 0.45, R * 1.25, '255, 90, 10', 0.9, (H * 0.66) / (R * 1.25));
+      for (let i = 0; i < 34; i++) {
+        const k = frac(i / 34 + a * 2.3 + hash(p.seed + i) * 0.04);
+        const wide = R * (0.46 - 0.14 * k + 0.26 * clamp01((k - 0.75) * 4));
+        const tone = k < 0.22 ? 'cream' : k < 0.48 ? 'gold' : k < 0.76 ? 'orange' : 'red';
+        puff(ctx, tone, i, p.x + Math.sin(k * 8 - a * 14 + i) * wide * 0.42 + (hash(p.seed + i + 1) - 0.5) * wide, base - H * k, wide * (0.75 + 0.4 * hash(i)), 0.95, i + a * 4);
+      }
+      glow(ctx, p.x, base - H * 0.3, R * 0.32, '255, 250, 220', 0.95, (H * 0.4) / (R * 0.32));
+    }
+    // molten rock thrown out of it
     for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU;
-      const far = (60 + 110 * ease(q)) * f;
-      puff(ctx, 'dust', i, m.x + Math.cos(a) * far, m.y + FEET + Math.sin(a) * far * 0.42 - 14 * q, (19 - 10 * q) * f, 0.85 * (1 - q), i + q * 2);
+      const vx = (hash(p.seed + i + 8) - 0.5) * R * 4.6;
+      const vy = (250 + 330 * hash(p.seed + i + 9)) * f * Math.sqrt(p.big);
+      const at = (t) => [p.x + vx * t, base - (vy * t - 470 * f * t * t)];
+      const [x, y] = at(a);
+      if (y > base + 6) continue;
+      const [bx, by] = at(Math.max(0, a - 0.07));
+      spark(ctx, bx, by, x, y, 3.4 * f * p.big ** 0.4, '255, 140, 30', 1);
+      glow(ctx, x, y, (11 + 6 * hash(i)) * f * p.big ** 0.4, '255, 120, 20', 1);
+      glow(ctx, x, y, 4 * f, '255, 240, 180', 1);
     }
   }
 }
 
-function drawDuck(ctx, world, d) {
-  const f = duckSize(world);
-  const since = d.t - d.land;
-  // it squashes flat as it lands and springs back; in the air it stretches
-  const flat = since < 0.7 ? Math.exp(-since * 6) * Math.cos(since * 20) * 0.3 : 0;
-  const air = d.leg === 0 ? 0.08 : -0.02;
-  ctx.save();
-  ctx.translate(d.x, d.y + FEET - d.z);
-  if (d.leg > 0 && d.z > 0) ctx.rotate(d.dir * (clamp01(d.k / HOP) - 0.5) * 0.3 * Math.min(1, d.z / (60 * f)));
-  ctx.scale(d.dir * f * (1 + flat - (d.z > 40 ? air : 0)), f * (1 - flat + (d.z > 40 ? air : 0)));
-  ctx.strokeStyle = '#17141a';
-  ctx.lineWidth = 2.6 / f;
-  const yellow = (x, y, r) => {
-    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.15);
-    g.addColorStop(0, '#fff27a');
-    g.addColorStop(0.55, '#ffd61f');
-    g.addColorStop(1, '#eea000');
-    return g;
-  };
-  // body and upturned tail
-  ctx.fillStyle = yellow(0, -62, 118);
-  ctx.beginPath();
-  ctx.moveTo(-124, -112);
-  ctx.bezierCurveTo(-92, -86, -72, -126, -18, -114);
-  ctx.bezierCurveTo(40, -104, 112, -122, 116, -62);
-  ctx.bezierCurveTo(118, -12, 66, 2, 0, 2);
-  ctx.bezierCurveTo(-78, 2, -122, -36, -124, -112);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // wing
-  ctx.fillStyle = '#f7b90a';
-  ctx.beginPath();
-  ctx.moveTo(-58, -74);
-  ctx.quadraticCurveTo(-4, -100, 46, -72);
-  ctx.quadraticCurveTo(26, -28, -34, -34);
-  ctx.quadraticCurveTo(-70, -44, -92, -74);
-  ctx.quadraticCurveTo(-74, -70, -58, -74);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // head
-  ctx.fillStyle = yellow(50, -150, 60);
-  ctx.beginPath();
-  ctx.arc(50, -148, 58, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  // beak
-  ctx.fillStyle = '#ff8a1e';
-  ctx.beginPath();
-  ctx.moveTo(95, -158);
-  ctx.quadraticCurveTo(142, -166, 162, -138);
-  ctx.quadraticCurveTo(140, -118, 94, -122);
-  ctx.quadraticCurveTo(108, -138, 95, -158);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(103, -139);
-  ctx.quadraticCurveTo(132, -134, 160, -139);
-  ctx.stroke();
-  // eye and rosy cheek
-  ctx.fillStyle = '#17141a';
-  ctx.beginPath();
-  ctx.ellipse(70, -168, 9.5, 13, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(67, -173, 4, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 110, 110, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(62, -136, 13, 8, 0, 0, TAU);
-  ctx.fill();
-  // the shine of rubber
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-  for (const [x, y, rx, ry, turn] of [[26, -184, 17, 9, -0.6], [50, -198, 5, 4, 0], [-52, -96, 26, 7, -0.12], [92, -68, 8, 17, 0.3]]) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, turn, 0, TAU);
-    ctx.fill();
+// ================================================================ the ice age
+const CHILL = 1.1; // the cold comes in
+const SPREAD = 1.3; // and the frost runs out over the field
+const CRACK = 6.4; // then it all shatters
+
+export function iceAge(world, A) {
+  const S = of(A);
+  if (S.ice) return false;
+  S.ice = { t: 0, x: world.w / 2, y: world.h * 0.52, held: [], shattered: false };
+  sound(world, 'whoosh', world.w / 2);
+  return true;
+}
+
+const frostAt = (world, I) => Math.hypot(world.w, world.h) * 0.62 * ease((I.t - CHILL) / SPREAD);
+
+function stepIce(world, A, S, dt) {
+  const I = S.ice;
+  const was = I.t;
+  I.t += dt;
+  if (was < CHILL && I.t >= CHILL) {
+    sound(world, 'magic', I.x);
+    if (world.onQuake) world.onQuake(true);
   }
-  ctx.restore();
+  if (!I.shattered && I.t >= CRACK) {
+    I.shattered = true;
+    for (const c of I.held) {
+      const o = c.o;
+      if (!mine(o)) continue;
+      letGo(o);
+      world.hurt(o, 55, o.x, o.y, 'magic');
+    }
+    sound(world, 'smash', I.x);
+    sound(world, 'boom', I.x);
+    if (world.onQuake) world.onQuake();
+  }
+  if (I.shattered) {
+    if (I.t > CRACK + 1.5) S.ice = null;
+    return;
+  }
+  if (I.t < CHILL) return;
+  const r = frostAt(world, I);
+  for (const o of [...world.units]) {
+    if (!free(o) || huge(o) || Math.hypot(o.x - I.x, (o.y - I.y) / 0.8) > r) continue;
+    take(world, o);
+    o.burn = 0;
+    I.held.push({ o, at: I.t, x: o.x, y: o.y, size: Math.max(11, o.def.radius * 2), seed: 1 + Math.random() * 100 });
+    sound(world, 'clink', o.x);
+  }
+  I.held = I.held.filter((c) => mine(c.o));
+}
+
+function drawIceGround(ctx, world, I) {
+  const fade = 1 - clamp01((I.t - CRACK) / 1.5);
+  if (I.t > CHILL) glow(ctx, I.x, I.y, frostAt(world, I) * 1.15, '190, 228, 255', 0.8 * fade, 0.8);
+}
+
+// a block of ice about someone: see-through, faceted, spiked along the top
+function iceBlock(ctx, c, t) {
+  const q = ease((t - c.at) / 0.25);
+  const wide = c.size * 1.12;
+  const tall = c.size * 3.2 * q;
+  const x = c.o.x;
+  const foot = c.o.y + FEET + 3;
+  const j = (i) => hash(c.seed + i) - 0.5;
+  const face = [[-wide, 0], [-wide * (1.1 + j(1) * 0.2), -tall * 0.6], [-wide * 0.6, -tall * (1.02 + j(2) * 0.2)], [-wide * 0.1, -tall * 0.85], [wide * 0.25, -tall * (1.2 + j(3) * 0.2)], [wide * 0.65, -tall * 0.9], [wide * (1.1 + j(4) * 0.2), -tall * 0.55], [wide, 0], [0, c.size * 0.45]];
+  const path = () => {
+    ctx.beginPath();
+    face.forEach(([dx, dy], i) => (i ? ctx.lineTo(x + dx, foot + dy) : ctx.moveTo(x + dx, foot + dy)));
+    ctx.closePath();
+  };
+  const g = ctx.createLinearGradient(x - wide, foot - tall, x + wide, foot);
+  g.addColorStop(0, 'rgba(235, 250, 255, 0.5)');
+  g.addColorStop(0.45, 'rgba(130, 200, 255, 0.12)');
+  g.addColorStop(1, 'rgba(60, 130, 225, 0.28)');
+  path();
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = '#2f6fb4';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x - wide * 0.1, foot - tall * 0.85);
+  ctx.lineTo(x - wide * 0.3, foot - tall * 0.1);
+  ctx.moveTo(x + wide * 0.65, foot - tall * 0.9);
+  ctx.lineTo(x + wide * 0.45, foot - tall * 0.35);
+  ctx.moveTo(x - wide * 0.82, foot - tall * 0.58);
+  ctx.lineTo(x - wide * 0.72, foot - tall * 0.22);
+  ctx.stroke();
+  const glint = Math.max(0, Math.sin(t * 2.6 + c.seed));
+  glow(ctx, x - wide * 0.55, foot - tall * 0.8, 9 * glint ** 4 * q, '255, 255, 255', 1);
+}
+
+function drawIce(ctx, world, I) {
+  const after = clamp01((I.t - CRACK) / 1.5);
+  const cold = clamp01(I.t / CHILL) * (1 - after);
+  // the light gone blue, and frost creeping in from the edges
+  ctx.fillStyle = `rgba(90, 160, 235, ${0.2 * cold})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const rim = ctx.createRadialGradient(world.w / 2, world.h / 2, Math.min(world.w, world.h) * 0.32, world.w / 2, world.h / 2, Math.hypot(world.w, world.h) * 0.54);
+  rim.addColorStop(0, 'rgba(230, 246, 255, 0)');
+  rim.addColorStop(0.7, `rgba(215, 240, 255, ${0.5 * cold})`);
+  rim.addColorStop(1, `rgba(250, 253, 255, ${0.95 * cold})`);
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  // the front of the frost, bristling with spikes
+  const p = (I.t - CHILL) / SPREAD;
+  if (p > 0 && p < 1) {
+    const r = frostAt(world, I);
+    wave(ctx, I.x, I.y, r, '165, 220, 255', 1 - p * 0.6, 0.8, 0.22);
+    for (let i = 0; i < 44; i++) {
+      const a = (i / 44) * TAU;
+      const long = 18 + 30 * hash(i + 3);
+      spark(ctx, I.x + Math.cos(a) * (r - long * 0.4), I.y + Math.sin(a) * (r - long * 0.4) * 0.8, I.x + Math.cos(a) * (r + long), I.y + Math.sin(a) * (r + long) * 0.8, 3, '190, 232, 255', 1 - p);
+    }
+  }
+  if (!I.shattered) for (const c of [...I.held].sort((a, b) => a.o.y - b.o.y)) iceBlock(ctx, c, I.t);
+  else {
+    const e = I.t - CRACK;
+    glow(ctx, I.x, I.y, Math.hypot(world.w, world.h) * 0.5, '220, 244, 255', 0.8 * clamp01(1 - e / 0.45));
+    // every block flying apart
+    for (const c of I.held) {
+      const see = 1 - clamp01(e / 1.1);
+      if (see <= 0) break;
+      const x0 = c.x;
+      const y0 = c.y + FEET - c.size * 2;
+      glow(ctx, x0, y0, c.size * (3 + 5 * e), '210, 240, 255', 0.8 * clamp01(1 - e / 0.4));
+      for (let i = 0; i < 9; i++) {
+        const a = hash(c.seed + i) * TAU;
+        const speed = 60 + 150 * hash(c.seed + i + 11);
+        const x = x0 + Math.cos(a) * speed * e;
+        const y = y0 + Math.sin(a) * speed * 0.6 * e - 110 * e + 300 * e * e;
+        const s = c.size * (0.35 + 0.55 * hash(c.seed + i + 22));
+        const turn = a + e * (6 + 6 * hash(i));
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(turn) * s * 1.5, y + Math.sin(turn) * s * 1.5);
+        ctx.lineTo(x + Math.cos(turn + 2.3) * s * 0.7, y + Math.sin(turn + 2.3) * s * 0.7);
+        ctx.lineTo(x + Math.cos(turn - 2.3) * s * 0.7, y + Math.sin(turn - 2.3) * s * 0.7);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(190, 232, 255, ${0.85 * see})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(47, 111, 180, ${see})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+  }
+  // the blizzard
+  for (let i = 0; i < 34; i++) {
+    const x = frac(hash(i) + I.t * (0.45 + 0.35 * hash(i + 1))) * (world.w + 240) - 120;
+    const y = frac(hash(i + 2) + I.t * (0.14 + 0.12 * hash(i + 3))) * world.h;
+    spark(ctx, x, y, x + 24 + 30 * hash(i + 4), y + 9, 1.3, '240, 250, 255', 0.8 * cold);
+  }
+  ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * cold})`;
+  ctx.beginPath();
+  for (let i = 0; i < 190; i++) {
+    const x = frac(hash(i + 50) + I.t * (0.2 + 0.2 * hash(i + 51))) * (world.w + 120) - 60 + Math.sin(I.t * 3 + i) * 7;
+    const y = frac(hash(i + 52) + I.t * (0.16 + 0.18 * hash(i + 53))) * world.h;
+    const r = 1.1 + 2.4 * hash(i + 54) ** 2;
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, TAU);
+  }
+  ctx.fill();
 }
 
 // ================================================================ the tidal wave
@@ -1139,7 +931,7 @@ function drawWork(ctx, world, f) {
 
 // ================================================================ the whole show
 // what happens, and when (seconds from the start)
-const SCRIPT = [[0, 'fireworks'], [3, 'dragon'], [10.5, 'tsunami'], [16, 'revive'], [16.5, 'float'], [25, 'storm'], [25.4, 'tornado'], [36, 'blackhole'], [46, 'revive'], [46.5, 'duck'], [54, 'meteors'], [64, 'nuke'], [74, 'revive'], [74.5, 'fireworks']];
+const SCRIPT = [[0, 'fireworks'], [3, 'lava'], [10.5, 'tsunami'], [16, 'revive'], [16.5, 'float'], [25, 'storm'], [25.4, 'tornado'], [36, 'blackhole'], [46, 'revive'], [46.5, 'iceage'], [54, 'meteors'], [64, 'nuke'], [74, 'revive'], [74.5, 'fireworks']];
 
 export function startShow(A) {
   const S = of(A);
@@ -1160,8 +952,8 @@ export function stepAbuse(world, A, dt, act) {
     if (show.next >= SCRIPT.length) S.show = null;
   }
   if (S.hole) stepHole(world, A, S, dt);
-  if (S.dragon) stepDragon(world, A, S, dt);
-  if (S.duck) stepDuck(world, A, S, dt);
+  if (S.lava) stepLava(world, A, S, dt);
+  if (S.ice) stepIce(world, A, S, dt);
   if (S.sea) stepSea(world, A, S, dt);
   if (S.float) stepFloat(world, A, S, dt);
   if (S.works.length || S.jets) stepWorks(world, A, S, dt);
@@ -1174,8 +966,8 @@ export function drawAbuseGround(ctx, world, A) {
   if (!S) return;
   if (S.float) drawFloatGround(ctx, S.float);
   if (S.hole && !S.hole.burst) glow(ctx, S.hole.x, S.hole.y + FEET, core(world) * 3.4 * ease(S.hole.t), '40, 14, 70', 0.6, 0.55);
-  if (S.duck) drawDuckGround(ctx, world, S.duck);
-  if (S.dragon) drawDragonGround(ctx, world, S.dragon);
+  if (S.ice) drawIceGround(ctx, world, S.ice);
+  if (S.lava) drawLavaGround(ctx, world, S.lava);
 }
 
 export function drawAbuse(ctx, world, A) {
@@ -1192,8 +984,8 @@ export function drawAbuse(ctx, world, A) {
   }
   if (S.jets) drawJets(ctx, world, S.jets);
   for (const f of S.works) drawWork(ctx, world, f);
-  if (S.duck) drawDuck(ctx, world, S.duck);
-  if (S.dragon) drawDragon(ctx, world, S.dragon);
+  if (S.lava) drawLava(ctx, world, S.lava);
+  if (S.ice) drawIce(ctx, world, S.ice);
 }
 
 // called off: whoever is caught up in any of it is let go

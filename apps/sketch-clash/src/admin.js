@@ -1,11 +1,11 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=592';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=592';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=592';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, skyDragon, giantDuck, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=592';
-import { glow, spark } from './smoke.js?v=592';
+import { SPECIES, TABS, FEET } from './config.js?v=595';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=595';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=595';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, iceAge, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=595';
+import { glow, spark } from './smoke.js?v=595';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -307,7 +307,7 @@ export function stepAdmin(world, dt) {
   stepThrown(world, A, dt);
   if (A.bossOn) stepBoss(world, A);
   stepAbuse(world, A, dt, (what) => unleash(world, what));
-  if (A.storm > 0 || A.gloom > 0.3) douse(world, A, dt);
+  if (A.storm > 0 || A.gloom > 0.3 || (A.abuse && A.abuse.ice)) douse(world, A, dt);
 }
 
 // a bolt out of the sky onto (x, y)
@@ -348,8 +348,8 @@ export const tornado = (world) => spinUp(world, adminOf(world));
 export function unleash(world, what) {
   const A = adminOf(world);
   if (what === 'blackhole') return blackHole(world, A);
-  if (what === 'dragon') return skyDragon(world, A);
-  if (what === 'duck') return giantDuck(world, A);
+  if (what === 'lava') return eruption(world, A);
+  if (what === 'iceage') return iceAge(world, A);
   if (what === 'tsunami') return tsunami(world, A);
   if (what === 'float') return antiGravity(world, A);
   if (what === 'fireworks') return fireworks(world, A);
@@ -592,7 +592,7 @@ const COMMANDS = {
   god: 'god', godmode: 'god', freeze: 'freeze', speed: 'fast', superspeed: 'fast', strong: 'strong', strength: 'strong',
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
-  blackhole: 'blackhole', dragon: 'dragon', duck: 'duck', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
+  blackhole: 'blackhole', lava: 'lava', eruption: 'lava', volcano: 'lava', iceage: 'iceage', blizzard: 'iceage', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
   fireworks: 'fireworks', abuse: 'abuse', chaos: 'show',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
@@ -600,7 +600,7 @@ const COMMANDS = {
 export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
     .replace(/\bblack hole\b/, 'blackhole').replace(/\banti[- ]?gravity\b/, 'float').replace(/\badmin abuse\b/, 'abuse')
-    .replace(/\btidal wave\b/, 'tsunami').replace(/\b(sky dragon|dragon attack)\b/, 'dragon').replace(/\b(giant|rubber) (rubber )?duck\b/, 'duck')
+    .replace(/\btidal wave\b/, 'tsunami').replace(/\blava eruption\b/, 'lava').replace(/\bice ?age\b/, 'iceage')
     .replace(/\b(god|slow|fast|random|super|meteor|lightning) (mode|motion|forward|army|speed|shower|storm)\b/, '$1$2').split(/\s+/);
   let first = words.shift();
   let on = true;

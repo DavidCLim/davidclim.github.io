@@ -25,8 +25,6 @@ const SOUNDS = {
   clink: { gap: 0.07, vol: 0.07, tone: { f0: 2100, f1: 1500, dur: 0.05, type: 'square', vol: 1 } },
   knock: { gap: 0.3, vol: 0.3, tone: { f0: 190, f1: 70, dur: 0.09, type: 'sine', vol: 1 }, noise: { dur: 0.04, f0: 700, f1: 300, type: 'lowpass', vol: 0.4 } },
   summon: { gap: 0.2, vol: 0.2, tone: { f0: 160, f1: 55, dur: 0.5, type: 'sawtooth', vol: 1 } },
-  roar: { gap: 1.5, vol: 0.5, noise: { dur: 1.3, f0: 700, f1: 110, type: 'lowpass' }, tone: { f0: 150, f1: 52, dur: 1.2, type: 'sawtooth', vol: 0.8 } },
-  squeak: { gap: 0.3, vol: 0.28, tone: { f0: 640, f1: 1250, dur: 0.2, type: 'triangle', vol: 1 } },
 };
 
 export class Sfx {
