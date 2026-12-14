@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=634';
-import { igniteTree } from './fire.js?v=634';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=634';
-import { puff, glow, wave, spark } from './smoke.js?v=634';
+import { FEET, SECRETS } from './config.js?v=636';
+import { igniteTree } from './fire.js?v=636';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=636';
+import { puff, glow, wave, spark } from './smoke.js?v=636';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -866,14 +866,15 @@ export function fireworks(world, A) {
 }
 
 // where the four launchers stand, and how big they are
-const padSize = (world) => Math.max(0.7, Math.min(1.15, world.w / 800));
+// (one size on any screen, to go with the fighters, who do not grow with it either)
+const PAD = 0.54;
+const TUBE = 22; // how long a tube is
 const padAt = (world, i) => ({ x: world.w * [0.1, 0.36, 0.64, 0.9][i], y: Math.min(world.h * 0.87, world.h - 118) });
 // the mouth of one of a launcher's three tubes, and the way it points
 function mouth(world, i, tube) {
   const p = padAt(world, i);
-  const k = padSize(world);
   const a = (tube - 1) * 0.34;
-  return { x: p.x + (tube - 1) * 9 * k + Math.sin(a) * 30 * k, y: p.y - 14 * k - Math.cos(a) * 30 * k, a };
+  return { x: p.x + ((tube - 1) * 11 + Math.sin(a) * TUBE) * PAD, y: p.y - (15 + Math.cos(a) * TUBE) * PAD, a };
 }
 
 function stepWorks(world, A, S, dt) {
@@ -935,7 +936,7 @@ function twinkle(ctx, x, y, r) {
 
 // the launchers: a wooden crate on the ground with three painted tubes, and the little fountains that play from them
 function drawJets(ctx, world, j) {
-  const k = padSize(world);
+  const k = 0.8; // (the sparks' size; the crate itself is drawn to PAD)
   const here = ease(j.t / 0.35) * (1 - clamp01(j.bye / 0.5));
   if (here <= 0) return;
   ctx.save();
@@ -943,7 +944,7 @@ function drawJets(ctx, world, j) {
   const inked = (fill) => {
     ctx.fillStyle = fill;
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.15; // (as fine as a fighter's outline, once shrunk)
     ctx.strokeStyle = INK;
     ctx.stroke();
   };
@@ -970,32 +971,59 @@ function drawJets(ctx, world, j) {
     const kick = Math.sin(clamp01(j.kick[i] / 0.22) * Math.PI) * 4 * k; // (it jumps as it fires)
     ctx.save();
     ctx.translate(p.x, p.y + kick);
-    ctx.scale(k * here, k * here);
-    glow(ctx, 0, 14, 34, '0, 0, 0', 0.35, 0.3);
+    ctx.scale(PAD * here, PAD * here);
+    // seen from the same way up as the floor: its shadow flat under it, the lid showing above the front
+    glow(ctx, 0, 4, 32, '0, 0, 0', 0.4, 0.4);
+    ctx.beginPath();
+    ctx.moveTo(-18, -23);
+    ctx.lineTo(18, -23);
+    ctx.lineTo(20, -9);
+    ctx.lineTo(-20, -9);
+    ctx.closePath();
+    inked('#d9995c');
+    ctx.beginPath();
+    ctx.roundRect(-20, -9, 40, 16, 2);
+    inked('#a5672f');
+    ctx.beginPath();
+    ctx.moveTo(-12, -9);
+    ctx.lineTo(-12, 7);
+    ctx.moveTo(12, -9);
+    ctx.lineTo(12, 7);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
     for (let tube = 0; tube < 3; tube++) {
       ctx.save();
-      ctx.translate((tube - 1) * 9, -14);
-      ctx.rotate((tube - 1) * 0.34);
+      ctx.translate((tube - 1) * 11, -15);
+      // the hole in the lid that it stands in
       ctx.beginPath();
-      ctx.roundRect(-6, -30, 12, 32, 3);
+      ctx.ellipse(0, 0, 6.4, 3.4, 0, 0, TAU);
+      ctx.fillStyle = '#5a3a1e';
+      ctx.fill();
+      ctx.rotate((tube - 1) * 0.34);
+      // the tube, round at its foot, with a yellow collar and its open mouth
+      ctx.beginPath();
+      ctx.moveTo(-4.6, -TUBE);
+      ctx.lineTo(-4.6, 0);
+      ctx.ellipse(0, 0, 4.6, 2.4, 0, Math.PI, 0, true);
+      ctx.lineTo(4.6, -TUBE);
+      ctx.closePath();
       inked(['#4a86c8', '#e2453c', '#5f9f45'][tube]);
       ctx.beginPath();
-      ctx.roundRect(-7, -31, 14, 7, 3);
+      ctx.moveTo(-5.4, -TUBE);
+      ctx.lineTo(-5.4, -TUBE + 4.5);
+      ctx.ellipse(0, -TUBE + 4.5, 5.4, 2.8, 0, Math.PI, 0, true);
+      ctx.lineTo(5.4, -TUBE);
+      ctx.closePath();
       inked('#ffc62e');
+      ctx.beginPath();
+      ctx.ellipse(0, -TUBE, 5.4, 2.8, 0, 0, TAU);
+      inked('#ffdc6a');
+      ctx.beginPath();
+      ctx.ellipse(0, -TUBE, 3.2, 1.6, 0, 0, TAU);
+      ctx.fillStyle = INK;
+      ctx.fill();
       ctx.restore();
     }
-    ctx.beginPath();
-    ctx.roundRect(-21, -15, 42, 26, 5);
-    inked('#b9773f');
-    ctx.beginPath();
-    ctx.moveTo(-21, -2);
-    ctx.lineTo(21, -2);
-    ctx.moveTo(-13, -15);
-    ctx.lineTo(-13, 11);
-    ctx.moveTo(13, -15);
-    ctx.lineTo(13, 11);
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
     ctx.restore();
   }
   ctx.restore();

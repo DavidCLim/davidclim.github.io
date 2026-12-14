@@ -2,11 +2,11 @@
 // the nuke (a bomb down on the middle of the field, a breath drawn in, the white of it, a shock over the ground and a
 // mushroom cloud with fire in it). What they keep is on world.admin (admin.js). Every shape is worked out from its age,
 // so nothing flickers.
-import { FEET } from './config.js?v=634';
-import { drawScope, drawSight } from './target.js?v=634';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=634';
-import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=634';
-import { puff, glow, wave, spark } from './smoke.js?v=634';
+import { FEET } from './config.js?v=636';
+import { drawScope, drawSight } from './target.js?v=636';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=636';
+import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=636';
+import { puff, glow, wave, spark } from './smoke.js?v=636';
 
 export { meteorAt };
 
