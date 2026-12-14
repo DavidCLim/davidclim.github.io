@@ -13,7 +13,7 @@ export const forgetHistory = () => {
 
 const blank = () => ({ units: [], props: [], strokes: [], goneUnits: [], goneProps: [], goneStrokes: [] });
 const empty = (r) => !(r.units.length || r.props.length || r.strokes.length || r.goneUnits.length || r.goneProps.length || r.goneStrokes.length);
-const spec = (u) => ({ tag: u.tag, sp: (u.was || u).species, team: u.team, x: u.x, y: u.y, owner: u.mpOwner });
+const spec = (u) => ({ tag: u.tag, sp: u.species, team: u.team, x: u.x, y: u.y, owner: u.mpOwner });
 
 export function makeHistory(world) {
   const done = [];
