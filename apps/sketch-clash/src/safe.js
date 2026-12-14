@@ -2,11 +2,11 @@
 // Nothing dents it. Fire makes it glow red; water painted under it while it glows makes it hiss and crack; an explosion
 // then blows the door off and out he climbs. Left alone it goes away again and comes back another time, and clearing the
 // field takes it too. Nothing says any of this: it is found out by watching what the safe does.
-import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=627';
-import { WATER, WALL } from './terrain.js?v=627';
-import { drawLayer } from './sprites.js?v=627';
-import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=627';
-import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=627';
+import { TAU, K, FEET, secretFound, unlockSecret, SPECIES, MONEY_ON, SAFE_ON } from './config.js?v=628';
+import { WATER, WALL } from './terrain.js?v=628';
+import { drawLayer } from './sprites.js?v=628';
+import { stepKey, dropKey, drawKeyFlight } from './keysafe.js?v=628';
+import { lampTarget, lampAtPoint, lampBlast, lampFlame, strikeLamp } from './gizard.js?v=628';
 
 // seconds: before the first one, how long one stands there, and between one and the next
 const FIRST = [450, 900];

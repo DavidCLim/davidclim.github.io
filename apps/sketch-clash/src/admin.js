@@ -1,13 +1,13 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=627';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=627';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=627';
-import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=627';
-import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=627';
-import { earthquake, acidRain, teleport, boulders, disco, rage, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=627';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=627';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=628';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=628';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=628';
+import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=628';
+import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=628';
+import { earthquake, acidRain, teleport, boulders, disco, rage, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=628';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=628';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -484,7 +484,7 @@ export function unitAt(world, x, y) {
   let best = null;
   let near = Infinity;
   for (const u of world.units) {
-    if (u.dead || u.buried) continue;
+    if (u.dead || u.buried || u.wielder) continue;
     const k = sizeOf(A, u);
     const d = Math.hypot(u.x - x, u.y + FEET * (1 - k) - y);
     if (d < Math.max(14, u.def.radius * 1.6) * k && d < near) {
@@ -640,6 +640,7 @@ export function drawAdminGround(ctx, dpr, world) {
   drawFxGround(ctx, world, A);
   drawAbuseGround(ctx, world, A);
   drawHavocGround(ctx, world);
+  drawSnapGround(ctx, world);
   drawTricksGround(ctx, world);
   drawBossRings(ctx, world, A.clock);
 }

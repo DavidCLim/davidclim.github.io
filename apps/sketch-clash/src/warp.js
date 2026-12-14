@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
-// SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=627';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=627';
-import { puff, glow } from './smoke.js?v=627';
+// SNAP: one of them is given the gauntlet, a beam comes down on him, he snaps, and half of everyone (him too) goes to ash.
+import { FEET } from './config.js?v=628';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=628';
+import { puff, glow, wave } from './smoke.js?v=628';
 
 export function forgetTricks(world) {
   world.upside = null;
@@ -154,42 +154,76 @@ export function drawFlip(ctx, world) {
 // Those it takes come apart where they stand: the edge of them breaks up into grey ash, eating across the body, and the
 // grit and the dust of it drift up and away.
 const CRUMBLE = 1.25; // seconds from the first flake to nothing left
-const WAIT = 0.9; // how long before the line sets off
-const SWEEP = 1.6; // and takes this long to cross
-// the six colours of the line, not in a rainbow's order
-const SIX = ['38, 130, 255', '164, 68, 240', '245, 52, 56', '255, 222, 40', '255, 138, 22', '48, 208, 82'];
+const GET = 0.95; // the gauntlet lands on him
+const CALL = 1.3; // the beam comes down
+const SNAP = 3.1; // and the fingers go
+// the six stones in it
+const BLUE = '#2a86ff';
+const PURPLE = '#a646f2';
+const RED = '#f5343a';
+const YELLOW = '#ffe02c';
+const ORANGE = '#ff8a16';
+const GREEN = '#30d454';
+const INK = '#26232c';
 const ASH = ['#38373b', '#57555a', '#7b797c', '#a19e9d', '#c3bfbb'];
 
 // `spare(u)`: who it cannot touch
+const takeable = (u, spare) => !u.dead && !u.def.double && !u.isSafe && !u.isLamp && !u.buried && !spare(u);
+
 export function startSnap(world, spare) {
   if (world.snapping) return false;
+  const able = world.units.filter((u) => takeable(u, spare));
+  if (!able.length) return false;
+  // one of them is picked to have it: well out on the field, so that there is room to see
+  const free = able.filter((u) => !u.held && !u.lamped && !u.bubble && !u.lofted && u.popT == null && !u.alt && !(u.perch && u.perch.state !== 'walk'));
+  const placed = free.filter((u) => u.x > world.w * 0.15 && u.x < world.w * 0.85 && u.y > world.h * 0.35 && u.y < world.h * 0.8);
+  const from = placed.length ? placed : free.length ? free : able;
+  const hero = from[(Math.random() * from.length) | 0];
+  world.forget?.(hero);
+  hero.held = true;
+  hero.swept = 'snap';
+  hero.wielder = true; // (nothing can hurt him or take hold of him until he has done it)
+  hero.moving = false;
+  hero.kx = hero.ky = hero.tilt = 0;
+  world.snapping = { t: 0, hero, spare, at: null, snapped: false, doomed: [], flakes: [], each: 200 };
+  world.sfx?.('magic', hero.x);
+  return true;
+}
+
+// the fingers go: half of each side is picked out of the hat, and he is one of his side's half
+function snapNow(world, P) {
+  const hero = P.hero;
+  P.snapped = true;
+  hero.wielder = false;
   const sides = new Map();
   for (const u of world.units) {
-    if (u.dead || u.def.double || u.isSafe || u.isLamp || u.buried || spare(u)) continue;
+    if (u === hero || !takeable(u, P.spare)) continue;
     const key = world.mode === 'team' ? u.team : 'all';
     if (!sides.has(key)) sides.set(key, []);
     sides.get(key).push(u);
   }
-  const doomed = [];
-  for (const those of sides.values()) {
-    // (half of each team, picked out of the hat)
+  const mine = world.mode === 'team' ? hero.team : 'all';
+  if (!sides.has(mine)) sides.set(mine, []);
+  const doomed = [{ u: hero, at: SNAP + 0.75, p: 0, owed: 0 }];
+  for (const [key, those] of sides) {
     for (let i = those.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [those[i], those[j]] = [those[j], those[i]];
     }
-    for (const u of those.slice(0, Math.ceil(those.length / 2))) {
+    const count = key === mine ? Math.ceil((those.length + 1) / 2) - 1 : Math.ceil(those.length / 2);
+    for (const u of those.slice(0, count)) {
       world.forget?.(u);
       u.held = true;
       u.swept = 'snap';
       u.moving = false;
       u.kx = u.ky = 0;
-      doomed.push({ u, at: WAIT + SWEEP * clamp01(u.x / world.w) + Math.random() * 0.12, p: 0, owed: 0 }); // (as the line reaches them)
+      doomed.push({ u, at: SNAP + 0.25 + Math.random() * 0.9, p: 0, owed: 0 });
     }
   }
-  if (!doomed.length) return false;
-  world.snapping = { t: 0, doomed, flakes: [], each: Math.max(110, Math.min(420, Math.round(12000 / doomed.length))) };
-  world.sfx?.('magic', world.w / 2);
-  return true;
+  P.doomed = doomed;
+  P.each = Math.max(110, Math.min(420, Math.round(12000 / doomed.length)));
+  world.onQuake?.(false);
+  world.sfx?.('boom', hero.x);
 }
 
 // how far a unit reaches either side of its middle, weapon and all
@@ -220,7 +254,7 @@ function shed(P, u, from, to, n) {
     const loose = Math.random() < 0.12;
     const soft = Math.random() < 0.07; // (a breath of dust among the grit)
     P.flakes.push({
-      x, y: u.y + FEET * u.def.radius * 0.1 - Math.random() * body * 1.7 + body * 0.55,
+      x, y: u.y - (u.lift || 0) + FEET * u.def.radius * 0.1 - Math.random() * body * 1.7 + body * 0.55,
       vx: 8 + Math.random() * 36 + (loose ? 30 : 0), vy: -4 - Math.random() * 26 - (loose ? 18 : 0),
       size: soft ? 4 + Math.random() * 5 : 0.45 + Math.random() * (Math.random() < 0.06 ? 1.6 : 0.85), turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 7,
       c: (Math.random() * ASH.length) | 0, soft, life: 1.3 + Math.random() * 1.2, age: 0, seed: Math.random() * TAU,
@@ -230,7 +264,25 @@ function shed(P, u, from, to, n) {
 
 export function stepSnap(world, dt) {
   const P = world.snapping;
+  const h = P.hero;
+  const was = P.t;
   P.t += dt;
+  if (!h.dead && world.units.includes(h)) {
+    P.at = { x: h.x, y: h.y, r: h.def.radius, big: h.big || 1, lift: h.lift || 0, facing: h.facing || 1 };
+    h.breath += dt;
+    h.flash = h.hit = 0;
+    h.lift = 16 * ease((P.t - CALL) / 1.2);
+    P.at.lift = h.lift;
+  } else if (!P.snapped) {
+    // (cleared away before he could do it)
+    endSnap(world);
+    return;
+  }
+  if (was < CALL && P.t >= CALL) {
+    world.onQuake?.(false);
+    world.sfx?.('boom', h.x);
+  }
+  if (!P.snapped && P.t >= SNAP) snapNow(world, P);
   for (const d of P.doomed) {
     const u = d.u;
     if (u.dead || P.t < d.at) continue;
@@ -254,11 +306,17 @@ export function stepSnap(world, dt) {
   P.doomed = P.doomed.filter((d) => !d.u.dead);
   for (const f of P.flakes) f.age += dt;
   P.flakes = P.flakes.filter((f) => f.age < f.life);
-  if (!P.doomed.length && !P.flakes.length && P.t > WAIT + SWEEP * 1.4) world.snapping = null;
+  if (P.snapped && !P.doomed.length && !P.flakes.length && P.t > SNAP + 2.2) world.snapping = null;
 }
 
 export function endSnap(world) {
-  for (const { u } of world.snapping?.doomed || []) {
+  const P = world.snapping;
+  if (P?.hero) {
+    P.hero.held = P.hero.wielder = false;
+    P.hero.swept = null;
+    P.hero.lift = 0;
+  }
+  for (const { u } of P?.doomed || []) {
     u.held = false;
     u.swept = null;
     u.crumble = 0;
@@ -266,14 +324,201 @@ export function endSnap(world) {
   world.snapping = null;
 }
 
+// ---------- the gauntlet: gold, with a stone on each knuckle, one on the thumb and the big one on its back
+const mix = (a, b, q) => a + (b - a) * q;
+// where each finger's tip is: open, ready (middle finger pressed to the thumb) and snapped
+const TIPS = [
+  [[-15, -13], [-11.5, -18], [-13, -17]], // thumb
+  [[-7.5, -23], [-6.5, -20], [-6, -17]],
+  [[-2.5, -26], [-10, -19.5], [-6.5, -5]], // the one that snaps
+  [[2.5, -25], [2.5, -23], [2.5, -18]],
+  [[7.5, -21], [8, -20], [7.5, -16]],
+];
+const ROOTS = [[-8, -2], [-6.8, -10], [-2.3, -11], [2.3, -11], [6.8, -10]];
+
+// `pose` from 0 (open) through 1 (ready) to 2 (snapped)
+function gauntlet(ctx, pose) {
+  const a = pose <= 1 ? 0 : 1;
+  const q = pose - a;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const finger = (i) => {
+    const [rx, ry] = ROOTS[i];
+    const x = mix(TIPS[i][a][0], TIPS[i][a + 1][0], q);
+    const y = mix(TIPS[i][a][1], TIPS[i][a + 1][1], q);
+    // (bowed a little at the knuckle, away from the palm)
+    const mx = (rx + x) / 2 + (i === 0 ? -1.5 : 0);
+    const my = (ry + y) / 2 - (i === 0 ? 0 : 2);
+    for (const [colour, width] of [[INK, (i === 0 ? 5.6 : 4.6) + 2.4], ['#f4b530', i === 0 ? 5.6 : 4.6]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.quadraticCurveTo(mx, my, x, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffe28a';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(mix(rx, mx, 0.6) - 0.9, mix(ry, my, 0.6));
+    ctx.lineTo(mix(mx, x, 0.5) - 0.9, mix(my, y, 0.5));
+    ctx.stroke();
+  };
+  const plate = (points, fill) => {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  };
+  for (const i of [1, 3, 4]) finger(i);
+  // the flared cuff, and the back of the hand over it
+  plate([[-9, 1], [9, 1], [12, 16], [0, 13], [-12, 16]], '#d9951e');
+  plate([[-9.5, 2], [9.5, 2], [10, 6.5], [-10, 6.5]], '#f4b530');
+  ctx.beginPath();
+  ctx.roundRect(-9.5, -13, 19, 17, 5);
+  ctx.fillStyle = '#f4b530';
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#ffe28a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-7, -2);
+  ctx.quadraticCurveTo(-7.5, -9, -4, -10.5);
+  ctx.stroke();
+  finger(2);
+  finger(0);
+  for (const [x, y, r, colour] of [[-6.8, -9.6, 2.2, BLUE], [-2.3, -10.4, 2.2, PURPLE], [2.3, -10.4, 2.2, RED], [6.8, -9.6, 2.2, ORANGE], [0, -3, 3.8, YELLOW], [-10.2, -6, 2, GREEN]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.34, 0, TAU);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+}
+
+// where it is just now: dropping to him, on his arm, raised over his head, and at last falling from him
+function wear(world, P) {
+  const h = P.at;
+  const k = Math.max(0.85, Math.min(1.6, h.r / 10)) * h.big;
+  const feet = h.y + FEET;
+  const worn = { x: h.x + h.facing * 12 * k, y: h.y - h.lift, s: 0.7 * k };
+  const up = { x: h.x + h.facing * 4, y: Math.max(62, h.y - h.lift - h.r * 2.2 * h.big - 26), s: 1.7 * k };
+  const t = P.t;
+  if (t < GET) {
+    const q = (t / GET) ** 2;
+    return { x: worn.x, y: mix(-40, worn.y, q), s: mix(1.6, worn.s, q), turn: (1 - q) * 5, pose: 0, see: 1 };
+  }
+  const rise = ease((t - CALL - 0.4) / 0.8);
+  const at = { x: mix(worn.x, up.x, rise), y: mix(worn.y, up.y, rise), s: mix(worn.s, up.s, rise), turn: 0, pose: rise, see: 1 };
+  if (t >= SNAP) at.pose = 1 + clamp01((t - SNAP) / 0.07);
+  const gone = t - SNAP - 1;
+  if (gone > 0) {
+    const q = clamp01(gone / 0.6);
+    at.y = mix(at.y, feet - 6, q * q);
+    at.s = mix(at.s, 0.9 * k, q);
+    at.turn = q * 1.9;
+    at.see = 1 - clamp01((gone - 0.8) / 0.4);
+  }
+  return at;
+}
+
+// the beam's strength and width
+function beamNow(P) {
+  const t = P.t - CALL;
+  if (t < 0 || !P.at) return null;
+  const fade = 1 - clamp01((P.t - SNAP - 0.7) / 0.8);
+  if (fade <= 0) return null;
+  const wide = (44 + P.at.r * 1.4 * P.at.big) * ease(t / 0.22) * (0.45 + 0.55 * fade);
+  return { t, fade, wide, x: P.at.x, foot: P.at.y + FEET };
+}
+
+// six ribbons of the stones' colours winding up the beam; `front` draws the half of each turn on our side
+function ribbons(ctx, B, front) {
+  ctx.lineCap = 'round';
+  [BLUE, PURPLE, RED, YELLOW, ORANGE, GREEN].forEach((colour, i) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = front ? 3 : 1.8;
+    ctx.globalAlpha = B.fade * (front ? 0.95 : 0.55);
+    ctx.beginPath();
+    let down = false;
+    for (let up = 0; up <= 420; up += 7) {
+      const turn = up * 0.034 - B.t * 6 + (i / 6) * TAU;
+      if ((Math.cos(turn) >= 0) !== front) {
+        down = false;
+        continue;
+      }
+      const x = B.x + Math.sin(turn) * B.wide * (0.72 + up / 900);
+      const y = B.foot - up;
+      if (down) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      down = true;
+    }
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+
+// under the fighters: the day going dark, the column of light and the rings it throws out over the ground
+export function drawSnapGround(ctx, world) {
+  const P = world.snapping;
+  if (!P) return;
+  ctx.save();
+  const see = clamp01(P.t / 0.4) * (1 - clamp01((P.t - SNAP - 1.1) / 0.8));
+  ctx.fillStyle = `rgba(18, 10, 38, ${0.8 * see})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const B = beamNow(P);
+  if (B) {
+    for (const [w, rgb, a] of [[B.wide * 2, '255, 178, 40', 0.55], [B.wide, '255, 232, 140', 0.85], [B.wide * 0.45, '255, 255, 255', 1]]) {
+      const g = ctx.createLinearGradient(B.x - w, 0, B.x + w, 0);
+      g.addColorStop(0, `rgba(${rgb}, 0)`);
+      g.addColorStop(0.5, `rgba(${rgb}, ${a * B.fade})`);
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = g;
+      // (rounded off where it meets the ground)
+      ctx.beginPath();
+      ctx.moveTo(B.x - w, -200);
+      ctx.lineTo(B.x - w, B.foot);
+      ctx.ellipse(B.x, B.foot, w, w * 0.36, 0, Math.PI, 0, true);
+      ctx.lineTo(B.x + w, -200);
+      ctx.fill();
+    }
+    glow(ctx, B.x, B.foot, B.wide * 2.6, '255, 220, 110', 0.95 * B.fade, 0.36);
+    for (let i = 0; i < 3; i++) {
+      const p = frac(B.t * 0.9 + i / 3);
+      wave(ctx, B.x, B.foot, B.wide * (0.6 + 3 * p), '255, 205, 70', (1 - p) * B.fade, 0.36, 0.2);
+    }
+    ribbons(ctx, B, false);
+  }
+  ctx.restore();
+}
+
 export function drawSnap(ctx, world) {
   const P = world.snapping;
   ctx.save();
-  // the colour drains out of the day while it happens
-  const see = clamp01(P.t / 0.2) * (1 - clamp01((P.t - WAIT - SWEEP - 0.5) / 0.9));
-  ctx.fillStyle = `rgba(26, 18, 52, ${0.36 * see})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  drawLine(ctx, world, (P.t - WAIT) / SWEEP);
+  const B = beamNow(P);
+  if (B) {
+    ribbons(ctx, B, true);
+    // motes going up the light
+    ctx.fillStyle = '#fff6c8';
+    for (let i = 0; i < 26; i++) {
+      const p = frac(B.t * (0.55 + 0.4 * hash(i)) + hash(i + 7));
+      ctx.globalAlpha = B.fade * Math.sin(p * Math.PI);
+      ctx.beginPath();
+      ctx.arc(B.x + (hash(i + 3) - 0.5) * B.wide * 1.7, B.foot - p * 260, 1 + 1.8 * hash(i + 5), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   // the grit, all of one grey filled at once, and the soft dust hanging among it
   const paths = ASH.map(() => []);
   for (const f of P.flakes) {
@@ -299,28 +544,43 @@ export function drawSnap(ctx, world) {
     }
     ctx.fill();
   });
-  // the snap itself: one white flash
-  if (P.t < 0.25) {
-    ctx.fillStyle = `rgba(255, 252, 244, ${0.75 * (1 - P.t / 0.25)})`;
+  if (P.at) {
+    const G = wear(world, P);
+    if (G.see > 0) {
+      ctx.save();
+      ctx.globalAlpha = G.see;
+      glow(ctx, G.x, G.y - 6 * G.s, 26 * G.s, '255, 210, 70', 0.75 * G.see);
+      ctx.translate(G.x, G.y);
+      ctx.rotate(G.turn);
+      ctx.scale(G.s, G.s);
+      gauntlet(ctx, G.pose);
+      ctx.restore();
+    }
+    // the stones flare as it lands on him
+    const land = P.t - GET;
+    if (land > 0 && land < 0.5) {
+      const p = land / 0.5;
+      wave(ctx, G.x, G.y - 6, 8 + 40 * ease(p), '255, 220, 100', 1 - p, 1, 0.25);
+      [BLUE, PURPLE, RED, YELLOW, ORANGE, GREEN].forEach((colour, i) => {
+        const a = (i / 6) * TAU - 1.2;
+        const far = 10 + 30 * ease(p);
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.arc(G.x + Math.cos(a) * far, G.y - 6 + Math.sin(a) * far, 3.2 * (1 - p) + 0.6, 0, TAU);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+  // the snap itself: a burst from his fingers and one white flash over everything
+  const since = P.t - SNAP;
+  if (since >= 0 && since < 0.7) {
+    const p = since / 0.7;
+    const G = P.at && wear(world, P);
+    if (G) wave(ctx, G.x, G.y - 8 * G.s, 20 + Math.hypot(world.w, world.h) * ease(p), '255, 240, 190', 1 - p, 1, 0.12);
+    ctx.fillStyle = `rgba(255, 252, 240, ${0.95 * (1 - clamp01(since / 0.55))})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   ctx.restore();
-}
-
-// the line across the screen: one line, its colour running through all six from the top to the bottom
-function drawLine(ctx, world, q) {
-  if (q <= -0.02 || q >= 1.02) return;
-  const x = q * world.w;
-  const g = ctx.createLinearGradient(0, 0, 0, world.h);
-  SIX.forEach((rgb, i) => g.addColorStop(i / (SIX.length - 1), `rgb(${rgb})`));
-  ctx.lineCap = 'butt';
-  ctx.beginPath();
-  ctx.moveTo(x, -2);
-  ctx.lineTo(x, world.h + 2);
-  ctx.strokeStyle = '#26232c';
-  ctx.lineWidth = 10;
-  ctx.stroke();
-  ctx.strokeStyle = g;
-  ctx.lineWidth = 6;
-  ctx.stroke();
 }
