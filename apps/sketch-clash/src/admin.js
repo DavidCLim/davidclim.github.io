@@ -1,12 +1,12 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=617';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=617';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=617';
-import { startRewind, endRewind, drawRewind, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=617';
-import { earthquake, acidRain, teleport, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=617';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=617';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=618';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=618';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=618';
+import { startSupernova, stepSupernova, endSupernova, drawSupernova, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=618';
+import { earthquake, acidRain, teleport, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=618';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=618';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -345,6 +345,7 @@ export function stepAdmin(world, dt) {
   if (A.bossOn) stepBoss(world, A);
   stepAbuse(world, A, dt, (what) => unleash(world, what));
   if (world.snapping) stepSnap(world, dt);
+  if (world.nova) stepSupernova(world, dt);
   stepHavoc(world, dt, (u) => has(A, u, 'god'));
   if (A.storm > 0 || A.gloom > 0.3) douse(world, A, dt);
 }
@@ -394,14 +395,8 @@ export const tornado = (world) => {
 // the wilder things (abuse.js), by name; false if that one is still going on
 export function unleash(world, what) {
   const A = adminOf(world);
-  if (what !== 'fireworks' && what !== 'revive' && what !== 'rewind') openLamps(world);
-  if (what === 'rewind') {
-    if (world.warp || !world.past || world.past.list.length < 2) return false;
-    const past = world.past;
-    calm(world); // (whatever is going on is over with)
-    world.past = past;
-    return startRewind(world);
-  }
+  if (what !== 'fireworks' && what !== 'revive') openLamps(world);
+  if (what === 'supernova') return startSupernova(world, (u) => has(A, u, 'god'));
   if (what === 'snap') return startSnap(world, (u) => has(A, u, 'god'));
   if (what === 'quake') return earthquake(world);
   if (what === 'acid') return acidRain(world);
@@ -460,7 +455,7 @@ export function calm(world) {
   clearStrikes(A);
   calmAbuse(world, A);
   endSnap(world);
-  endRewind(world);
+  endSupernova(world);
   endHavoc(world);
 }
 
@@ -649,7 +644,7 @@ export function drawAdmin(ctx, dpr, world) {
   drawStrikes(ctx, dpr, world);
   drawHavoc(ctx, world);
   if (world.snapping) drawSnap(ctx, world);
-  if (world.warp) drawRewind(ctx, world);
+  if (world.nova) drawSupernova(ctx, world);
 }
 
 
@@ -659,7 +654,7 @@ const COMMANDS = {
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
   blackhole: 'blackhole', lava: 'lava', eruption: 'lava', volcano: 'lava', outbreak: 'zombie', plague: 'zombie', zombie: 'zombie', zombies: 'zombie', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
-  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', rewind: 'rewind', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport',
+  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', supernova: 'supernova', nova: 'supernova', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };
@@ -667,6 +662,7 @@ export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
     .replace(/\bblack hole\b/, 'blackhole').replace(/\banti[- ]?gravity\b/, 'float').replace(/\badmin abuse\b/, 'abuse')
     .replace(/\bearth quake\b/, 'quake').replace(/\bacid rain\b/, 'acid').replace(/\bteleport chaos\b/, 'teleport')
+    .replace(/\bsuper nova\b/, 'supernova')
     .replace(/\btidal wave\b/, 'tsunami').replace(/\blava eruption\b/, 'lava').replace(/\bzombie (outbreak|apocalypse)\b/, 'zombie')
     .replace(/\b(god|slow|fast|random|super|meteor|lightning) (mode|motion|forward|army|speed|shower|storm)\b/, '$1$2').split(/\s+/);
   let first = words.shift();

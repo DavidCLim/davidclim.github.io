@@ -1,247 +1,192 @@
 // Two of the admin's biggest tricks.
-// REWIND: the game remembers the last few seconds, and runs them backwards: the fallen get up and everyone walks back to
-// where they were.
-// SNAP: half of everyone on the field crumbles to dust, sweeping across from one side to the other.
-import { FEET } from './config.js?v=617';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=617';
-import { glow } from './smoke.js?v=617';
-import { fxAt } from './events.js?v=617';
+// SUPERNOVA: a star swells over the field, falls in on itself to a point, and blows.
+// SNAP: a ring goes out, then a rainbow line crosses the field, and half of those it passes crumble to ash.
+import { FEET } from './config.js?v=618';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=618';
+import { puff, glow, wave } from './smoke.js?v=618';
 
-const PAST = 12; // seconds remembered
-const TICK = 0.1; // one look back this often
-const OUT = 0.6; // the flash as time starts again
-const INK = '#26232c';
-
-const homeSide = (world, u) => (world.mode === 'team' ? u.team : u.def.faction || u.species);
-
-// ================================================================ remembering
-function look(world) {
-  const units = world.units.filter((u) => !u.dead && !u.def.double);
-  return { units, at: units.map((u) => ({ x: u.x, y: u.y, hp: u.hp, facing: u.facing, lamped: u.lamped })) };
-}
-
-export function remember(world, dt) {
-  const H = world.past || (world.past = { list: [], wait: 0 });
-  H.wait -= dt;
-  if (H.wait > 0) return;
-  H.wait = TICK;
-  const now = look(world);
-  // (nothing is noted of an empty field, so that after everyone has gone there is still something to go back to)
-  if (!now.units.length) return;
-  H.list.push(now);
-  if (H.list.length > PAST / TICK) H.list.shift();
-}
-
-export function forgetTime(world) {
-  world.past = null;
-  world.warp = null;
+export function forgetTricks(world) {
+  world.nova = null;
   world.snapping = null;
 }
 
-// ================================================================ rewind
-export function startRewind(world) {
-  const list = world.past?.list;
-  if (world.warp || !list || list.length < 2) return false;
-  const now = look(world);
-  if (now.units.length) list.push(now);
-  world.warp = { t: 0, list, dur: Math.max(1.8, Math.min(4, list.length * TICK * 0.4)), at: list.length - 1, done: false, alive: new Set(now.units) };
-  world.past = null;
-  world.clearFlight(); // (whatever was in the air is gone)
-  world.sfx?.('whoosh', world.w / 2);
+// ================================================================ the supernova
+const GROW = 1.7;
+const FALL = 0.9;
+const BOOM = GROW + FALL; // when it goes off
+const AFTER = 3.2;
+
+// `spare(u)`: who it cannot hurt
+export function startSupernova(world, spare) {
+  if (world.nova) return false;
+  world.nova = { t: 0, gone: false, spare };
+  world.sfx?.('magic', world.w / 2);
   return true;
 }
 
-// whatever they were in the middle of, then or now, is dropped
-function settle(world, u) {
-  u.target = u.marchTarget = u.form = u.bubble = u.soapShield = u.swept = u.mired = u.sip = u.popT = u.gzPop = null;
-  u.bitten = undefined;
-  u.held = u.lofted = u.buried = u.zombie = u.charred = false;
-  u.crumble = 0;
-  u.acid = false;
-  u.firing = u.dashing = u.laser = u.charging = u.moving = u.atkHit = false;
-  u.burn = u.poison = u.slow = u.dazed = u.stun = u.doze = u.slip = u.disarmed = u.shake = u.pale = u.spirit = u.wardUntil = u.sandT = 0;
-  u.kx = u.ky = u.lift = u.roll = u.shrink = u.tilt = u.flash = u.hit = u.lunge = 0;
-  u.atk = u.burstLeft = u.throwT = u.castT = u.prone = u.aimT = u.drawT = u.reloadT = u.charge = u.pose = 0;
-  u.cdT = 0.6;
-  if (u.perch?.p?.dead) u.perch = null;
-  const side = homeSide(world, u);
-  if (!world.grids.has(side)) world.grids.set(side, world.makeCells());
-  u.side = side;
-}
+const heart = (world) => [world.w / 2, world.h * 0.44];
 
-// put the field as it was `pos` looks in
-function wind(world, W, pos, dt) {
-  const i = Math.max(0, Math.min(W.list.length - 1, Math.floor(pos)));
-  const then = W.list[i];
-  const next = W.list[Math.min(W.list.length - 1, i + 1)];
-  if (!next.where) next.where = new Map(next.units.map((u, k) => [u, next.at[k]]));
-  const f = clamp01(pos - i);
-  W.at = pos;
-  world.units = then.units.slice();
-  then.units.forEach((u, k) => {
-    const a = then.at[k];
-    const b = next.where.get(u) || a;
-    u.dead = false;
-    u.x = a.x + (b.x - a.x) * f;
-    u.y = a.y + (b.y - a.y) * f;
-    u.hp = a.hp;
-    u.facing = a.facing;
-    u.lamped = a.lamped;
-    u.moving = Math.hypot(b.x - a.x, b.y - a.y) > 0.6;
-    u.anim += dt * (u.moving ? 9 : 1);
-    u.breath += dt;
-    u.kx = u.ky = u.lift = u.roll = u.shrink = 0;
-    u.held = u.zombie = false;
-    u.bitten = undefined;
-    u.swept = null;
-  });
-}
-
-function arrive(world, W) {
-  wind(world, W, 0, 0);
-  W.done = true;
-  let shown = 0;
-  for (const u of world.units) {
-    settle(world, u);
-    u.moving = false;
-    // (those who were gone a moment ago come back in a flash of light)
-    if (!W.alive.has(u) && world.admin && shown++ < 60) fxAt(world.admin, 'revive', u.x, u.y + FEET);
+function burst(world, N) {
+  const [cx, cy] = heart(world);
+  const near = Math.min(world.w, world.h) * 0.35;
+  for (const o of [...world.units]) {
+    if (o.dead || o.buried || N.spare(o)) continue;
+    const dx = o.x - cx;
+    const dy = o.y - cy;
+    const far = Math.hypot(dx, dy) || 1;
+    world.trip?.(o, (dx / far) * 210, (dy / far) * 140);
+    world.hurt(o, far < near ? 750 : 450, o.x, o.y, 'blast');
   }
-  const back = new Set(world.units.map((u) => u.id));
-  world.fallen = (world.fallen || []).filter((f) => !back.has(f.id));
-  world.anyDead = false;
-  world.rebuild();
-  world.sfx?.('pop', world.w / 2);
+  world.hitProps(cx, cy, Math.hypot(world.w, world.h), 500);
+  world.onQuake?.();
+  world.sfx?.('boom', cx);
+  world.sfx?.('boom', world.w * 0.3);
 }
 
-export function stepRewind(world, dt) {
-  const W = world.warp;
-  W.t += dt;
-  if (W.done) {
-    if (W.t > W.dur + OUT) world.warp = null;
-    return false; // (time runs again while the flash fades)
+export function stepSupernova(world, dt) {
+  const N = world.nova;
+  N.t += dt;
+  if (!N.gone && N.t >= BOOM) {
+    N.gone = true;
+    burst(world, N);
   }
-  if (W.t >= W.dur) {
-    arrive(world, W);
-    return false;
-  }
-  const q = W.t / W.dur;
-  wind(world, W, (1 - q * q * (3 - 2 * q)) * (W.list.length - 1), dt);
-  world.rebuild();
-  return true;
+  if (N.t >= BOOM + AFTER) world.nova = null;
 }
 
-// called off part-way: it jumps to the far end
-export function endRewind(world) {
-  if (world.warp && !world.warp.done) arrive(world, world.warp);
-  world.warp = null;
+export function endSupernova(world) {
+  world.nova = null;
 }
 
-function outlined(ctx, width, colour, path) {
+// spikes of light round a middle: every other one longer, all turning slowly
+function rays(ctx, x, y, inner, outer, n, turn, colour) {
+  ctx.fillStyle = colour;
   ctx.beginPath();
-  path();
-  ctx.lineWidth = width + 4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.lineWidth = width;
-  ctx.strokeStyle = colour;
-  ctx.stroke();
-}
-
-export function drawRewind(ctx, world) {
-  const W = world.warp;
-  const see = clamp01(W.t / 0.25) * (1 - clamp01((W.t - W.dur) / OUT));
-  const cx = world.w / 2;
-  const cy = world.h * 0.44;
-  const big = Math.hypot(world.w, world.h);
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = `rgba(52, 78, 196, ${0.26 * see})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // rings drawing in: time falling back into the middle
-  for (let i = 0; i < 4; i++) {
-    const p = frac(W.t * 0.85 + i / 4);
-    ctx.strokeStyle = `rgba(176, 222, 255, ${0.6 * p * see})`;
-    ctx.lineWidth = 2 + 5 * p;
-    ctx.beginPath();
-    ctx.arc(cx, cy, (1 - p) * big * 0.6, 0, TAU);
-    ctx.stroke();
-  }
-  // each one trails where it has just come from
-  if (!W.done) {
-    for (const j of [3, 6, 9]) {
-      const later = W.list[Math.min(W.list.length - 1, Math.floor(W.at) + j)];
-      if (!later.where) later.where = new Map(later.units.map((u, k) => [u, later.at[k]]));
-      ctx.fillStyle = `rgba(140, 224, 255, ${(0.62 - j * 0.05) * see})`;
-      ctx.beginPath();
-      for (const u of world.units) {
-        const was = later.where.get(u);
-        if (!was || Math.hypot(was.x - u.x, was.y - u.y) < 2) continue;
-        const r = 6.5 - j * 0.45;
-        ctx.moveTo(was.x + r, was.y);
-        ctx.arc(was.x, was.y, r, 0, TAU);
-      }
-      ctx.fill();
-    }
-  }
-  // a great clock, its hands flying backwards
-  const R = Math.min(world.w, world.h) * 0.2 * (0.7 + 0.3 * ease(W.t / 0.35));
-  ctx.globalAlpha = 0.85 * see;
-  glow(ctx, cx, cy, R * 1.9, '120, 170, 255', 0.5);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, TAU);
-  ctx.fill();
-  outlined(ctx, 6, '#ffffff', () => ctx.arc(cx, cy, R, 0, TAU));
-  outlined(ctx, 3.5, '#ffffff', () => {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      const inner = i % 3 ? 0.84 : 0.74;
-      ctx.moveTo(cx + Math.cos(a) * R * inner, cy + Math.sin(a) * R * inner);
-      ctx.lineTo(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9);
-    }
-  });
-  for (const [speed, long, width] of [[-1.3, 0.46, 8], [-11, 0.7, 5]]) {
-    const a = W.t * speed - Math.PI / 2;
-    outlined(ctx, width, '#ffffff', () => {
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * R * long, cy + Math.sin(a) * R * long);
-    });
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cy, 7, 0, TAU);
-  ctx.fillStyle = '#ffc62e';
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  // and the sign for it under the clock
-  const s = R * 0.19;
-  const y = cy + R + s * 1.6;
-  for (const x of [cx - s * 0.9, cx + s * 0.9]) {
-    ctx.beginPath();
-    ctx.moveTo(x - s * 0.8, y);
-    ctx.lineTo(x + s * 0.7, y - s);
-    ctx.lineTo(x + s * 0.7, y + s);
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * TAU;
+    const far = outer * (i % 2 ? 0.6 : 1);
+    const half = 0.09;
+    ctx.moveTo(x + Math.cos(a - half) * inner, y + Math.sin(a - half) * inner);
+    ctx.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far);
+    ctx.lineTo(x + Math.cos(a + half) * inner, y + Math.sin(a + half) * inner);
     ctx.closePath();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = INK;
+  }
+  ctx.fill();
+}
+
+// the star itself: white hot in the middle, through yellow to a soft orange rim
+function ball(ctx, x, y, r, hot) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.45, hot ? '#eef8ff' : '#fff3b0');
+  g.addColorStop(0.78, hot ? '#8fd4ff' : '#ffb02e');
+  g.addColorStop(0.94, hot ? '#4a86ff' : '#ff6a1c');
+  g.addColorStop(1, 'rgba(255, 90, 30, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+
+export function drawSupernova(ctx, world) {
+  const N = world.nova;
+  const t = N.t;
+  const [cx, cy] = heart(world);
+  const big = Math.hypot(world.w, world.h);
+  const R = Math.min(world.w, world.h) * 0.15;
+  const since = t - BOOM;
+  ctx.save();
+  // night falls so that it can shine
+  const night = clamp01(t / 0.7) * (1 - clamp01((since - 2.1) / 1.1));
+  ctx.fillStyle = `rgba(10, 4, 34, ${0.74 * night})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  if (since < 0) {
+    const q = clamp01((t - GROW) / FALL); // how far it has fallen in
+    const swell = R * ease(t / GROW) * (1 + 0.05 * Math.sin(t * 9));
+    const r = swell * (1 - q * q * 0.94) + 2;
+    const hot = q > 0.45;
+    glow(ctx, cx, cy, r * 3.6 + 40 * q, hot ? '90, 160, 255' : '255, 130, 40', 0.8);
+    glow(ctx, cx, cy, r * 2.1 + 20 * q, hot ? '190, 230, 255' : '255, 208, 82', 0.9);
+    rays(ctx, cx, cy, r * 0.8, r * 2.5 + 50 * q, 14, t * 0.5, hot ? 'rgba(200, 235, 255, 0.6)' : 'rgba(255, 214, 110, 0.55)');
+    ball(ctx, cx, cy, r * 1.15, hot);
+    // light drawn in out of the dark as it falls
+    if (q > 0) {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 36; i++) {
+        const p = frac(t * 1.8 + hash(i));
+        const a = hash(i + 40) * TAU;
+        const far = (1 - p) * big * 0.42 + r;
+        ctx.strokeStyle = `rgba(200, 232, 255, ${p * q})`;
+        ctx.lineWidth = 1 + 2.4 * p;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * far, cy + Math.sin(a) * far);
+        ctx.lineTo(cx + Math.cos(a) * (far + 14 + 40 * p), cy + Math.sin(a) * (far + 14 + 40 * p));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    return;
+  }
+  // what is left of it: three arms of coloured gas winding out, lit from the middle
+  const open = ease(since / AFTER);
+  const fade = 1 - clamp01((since - 1.3) / (AFTER - 1.3));
+  const arms = [['violet', '176, 110, 255'], ['aqua', '60, 200, 255'], ['orange', '255, 150, 50']];
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 48; i++) {
+    const [tone, rgb] = arms[i % 3];
+    const k = Math.floor(i / 3) / 16; // how far out along its arm
+    const a = (i % 3) * (TAU / 3) + k * 3.4 + since * 0.9;
+    const far = (0.08 + k) * big * 0.3 * open;
+    const x = cx + Math.cos(a) * far;
+    const y = cy + Math.sin(a) * far * 0.8;
+    const r = (13 + 30 * k) * (0.4 + open);
+    glow(ctx, x, y, r * 1.5, rgb, 0.42 * fade * clamp01(since * 3));
+    puff(ctx, tone, i, x, y, r * 0.8, 0.26 * fade * clamp01(since * 3), a);
+  }
+  // three shockwaves, one behind the other, each with a crisp edge
+  for (const [late, rgb, thick] of [[0, '255, 190, 60', 0.34], [0.16, '190, 110, 255', 0.26], [0.34, '70, 190, 255', 0.22]]) {
+    const p = clamp01((since - late) / 1.3);
+    if (p <= 0 || p >= 1) continue;
+    const r = 20 + big * 0.68 * ease(p);
+    wave(ctx, cx, cy, r, rgb, 1 - p, 0.8, thick);
+    ctx.strokeStyle = `rgba(${rgb}, ${1 - p})`;
+    ctx.lineWidth = 9 * (1 - p) + 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.8, 0, 0, TAU);
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
+  }
+  const out = clamp01(since / 1.1);
+  if (out < 1) {
+    rays(ctx, cx, cy, 10, 40 + big * 0.55 * ease(out), 22, 0.2, `rgba(255, 244, 205, ${0.75 * (1 - out)})`);
+    glow(ctx, cx, cy, R * (2 + 4 * ease(out)), '255, 220, 140', 1 - out);
+  }
+  // sparks of every colour flung the length of the field
+  const sparks = ['#ffffff', '#ffd23c', '#ff7a3c', '#c58bff', '#66d6ff'];
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 110; i++) {
+    const life = 1.1 + 1.6 * hash(i + 300);
+    const p = since / life;
+    if (p >= 1) continue;
+    const a = hash(i + 100) * TAU;
+    const reach = big * (0.16 + 0.42 * hash(i + 200));
+    const d = reach * ease(p);
+    const tail = Math.max(0, d - 26 * (1 - p));
+    ctx.strokeStyle = sparks[i % 5];
+    ctx.globalAlpha = 1 - p * p;
+    ctx.lineWidth = 3.4 * (1 - p) + 0.6;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * tail, cy + Math.sin(a) * tail * 0.85);
+    ctx.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.85);
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // and time starts again with a flash
-  if (W.done) {
-    const p = clamp01((W.t - W.dur) / OUT);
-    ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * (1 - p * 3)})`;
-    if (p < 0.33) ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${1 - p})`;
-    ctx.lineWidth = 16 * (1 - p);
-    ctx.beginPath();
-    ctx.arc(cx, cy, 20 + big * 0.6 * ease(p), 0, TAU);
-    ctx.stroke();
+  // the small white star it leaves behind, turning
+  glow(ctx, cx, cy, R * 1.3, '170, 220, 255', fade);
+  rays(ctx, cx, cy, 3, R * 1.1 * fade, 8, since * 1.6, `rgba(225, 242, 255, ${0.9 * fade})`);
+  glow(ctx, cx, cy, R * 0.35, '255, 255, 255', fade);
+  ctx.globalCompositeOperation = 'source-over';
+  if (since < 0.7) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${1 - since / 0.7})`;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   ctx.restore();
 }
@@ -250,6 +195,11 @@ export function drawRewind(ctx, world) {
 // Those it takes come apart where they stand: the edge of them breaks up into grey ash, eating across the body, and the
 // grit and the dust of it drift up and away.
 const CRUMBLE = 1.25; // seconds from the first flake to nothing left
+const RING = 1.1; // how long the ring takes to go out
+const WAIT = 0.9; // then the line sets off
+const SWEEP = 1.6; // and takes this long to cross
+// the six colours of the line and of the sparks off the ring, not in a rainbow's order
+const SIX = ['38, 130, 255', '164, 68, 240', '245, 52, 56', '255, 222, 40', '255, 138, 22', '48, 208, 82'];
 const ASH = ['#38373b', '#57555a', '#7b797c', '#a19e9d', '#c3bfbb'];
 
 // `spare(u)`: who it cannot touch
@@ -275,7 +225,7 @@ export function startSnap(world, spare) {
       u.swept = 'snap';
       u.moving = false;
       u.kx = u.ky = 0;
-      doomed.push({ u, at: 0.7 + Math.random() * 1.9, p: 0, owed: 0 }); // (they go one by one, in no order)
+      doomed.push({ u, at: WAIT + SWEEP * clamp01(u.x / world.w) + Math.random() * 0.12, p: 0, owed: 0 }); // (as the line reaches them)
     }
   }
   if (!doomed.length) return false;
@@ -346,7 +296,7 @@ export function stepSnap(world, dt) {
   P.doomed = P.doomed.filter((d) => !d.u.dead);
   for (const f of P.flakes) f.age += dt;
   P.flakes = P.flakes.filter((f) => f.age < f.life);
-  if (!P.doomed.length && !P.flakes.length && P.t > 1) world.snapping = null;
+  if (!P.doomed.length && !P.flakes.length && P.t > WAIT + SWEEP * 1.4) world.snapping = null;
 }
 
 export function endSnap(world) {
@@ -361,10 +311,11 @@ export function endSnap(world) {
 export function drawSnap(ctx, world) {
   const P = world.snapping;
   ctx.save();
-  // the colour drains out of the day a little while it happens
-  const see = clamp01(P.t / 0.3) * (P.doomed.length ? 1 : 0.6);
-  ctx.fillStyle = `rgba(48, 46, 52, ${0.16 * see})`;
+  // the colour drains out of the day while it happens
+  const see = clamp01(P.t / 0.2) * (1 - clamp01((P.t - WAIT - SWEEP - 0.5) / 0.9));
+  ctx.fillStyle = `rgba(26, 18, 52, ${0.36 * see})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  drawLine(ctx, world, (P.t - WAIT) / SWEEP);
   // the grit, all of one grey filled at once, and the soft dust hanging among it
   const paths = ASH.map(() => []);
   for (const f of P.flakes) {
@@ -390,10 +341,73 @@ export function drawSnap(ctx, world) {
     }
     ctx.fill();
   });
-  // the snap itself: one white flash
-  if (P.t < 0.45) {
-    ctx.fillStyle = `rgba(255, 252, 244, ${0.85 * (1 - P.t / 0.45)})`;
+  // the snap itself: a white flash, and the ring going out from it
+  if (P.t < 0.25) {
+    ctx.fillStyle = `rgba(255, 252, 244, ${0.75 * (1 - P.t / 0.25)})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
+  if (P.t < RING) drawRing(ctx, world, P.t / RING);
   ctx.restore();
+}
+
+// a ring of gold with a white-hot edge, a violet one chasing it, and splinters of all six colours thrown off its front
+function drawRing(ctx, world, p) {
+  const cx = world.w / 2;
+  const cy = world.h * 0.5;
+  const r = 24 + Math.hypot(world.w, world.h) * 0.6 * ease(p);
+  const left = 1 - p;
+  const hoop = (radius, colour, width) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, TAU);
+    ctx.stroke();
+  };
+  glow(ctx, cx, cy, 70 + 150 * p, '255, 208, 96', clamp01(1 - p * 2.2));
+  wave(ctx, cx, cy, r, '255, 176, 40', left, 1, 0.42);
+  hoop(r, `rgba(255, 164, 24, ${Math.min(1, left * 1.8)})`, 20 * left + 3);
+  hoop(r, `rgba(255, 255, 255, ${Math.min(1, left * 2)})`, 7 * left + 1);
+  hoop(r * 0.8, `rgba(178, 96, 255, ${left * 0.9})`, 9 * left + 1);
+  hoop(r * 0.8, `rgba(236, 214, 255, ${left * 0.9})`, 2.5 * left + 0.5);
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * TAU + hash(i) * 0.1;
+    const c = Math.cos(a);
+    const d = Math.sin(a);
+    const from = r + 8 + 20 * hash(i + 11) * p;
+    const long = (20 + 44 * hash(i + 23)) * left;
+    const half = 3.2 * left;
+    ctx.fillStyle = `rgba(${SIX[i % 6]}, ${Math.min(1, left * 1.6)})`;
+    ctx.beginPath();
+    ctx.moveTo(cx + c * (from + long), cy + d * (from + long));
+    ctx.lineTo(cx + c * from - d * half, cy + d * from + c * half);
+    ctx.lineTo(cx + c * (from - 8 * left), cy + d * (from - 8 * left));
+    ctx.lineTo(cx + c * from + d * half, cy + d * from - c * half);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// the line across the screen: the six colours side by side, led by a white edge, their light trailing behind
+function drawLine(ctx, world, q) {
+  if (q <= -0.05 || q >= 1.4) return;
+  const x = q * world.w;
+  const wide = 108;
+  const g = ctx.createLinearGradient(x - wide, 0, x + 10, 0);
+  const at = (d) => (d + wide) / (wide + 10); // (d: how far behind or ahead of the leading edge)
+  g.addColorStop(0, `rgba(${SIX[5]}, 0)`);
+  for (let i = 0; i < 6; i++) g.addColorStop(at(-9 - i * 15), `rgba(${SIX[i]}, ${0.95 - i * 0.07})`);
+  g.addColorStop(at(0), 'rgba(255, 255, 255, 1)');
+  g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - wide, 0, wide + 10, world.h + 2);
+  // a fainter light ahead of it and behind, and the bright thread down its edge
+  for (const [from, to, rgb, a] of [[x, x + 46, SIX[0], 0.45], [x - wide - 70, x - wide + 14, SIX[5], 0.3]]) {
+    const h = ctx.createLinearGradient(from, 0, to, 0);
+    h.addColorStop(0, `rgba(${rgb}, ${from === x ? a : 0})`);
+    h.addColorStop(1, `rgba(${rgb}, ${from === x ? 0 : a})`);
+    ctx.fillStyle = h;
+    ctx.fillRect(from, 0, to - from, world.h + 2);
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 2.5, 0, 4, world.h + 2);
 }
