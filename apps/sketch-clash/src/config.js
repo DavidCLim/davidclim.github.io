@@ -1008,7 +1008,7 @@ export const SNOOZALOT = {
   damage: 120, blow: 38, ahead: 20, knock: 240,
   // whirling it all round when hemmed in; the yawn that puts them to sleep; and the pillow for those out of reach
   whirl: { dur: 1.2, hits: [0.2, 0.55, 0.9], from: 68, drift: 70, radius: 50, damage: 60, need: 3, cooldown: 6 },
-  yawn: { dur: 1.0, at: 0.45, radius: 80, need: 3, secs: 3, cooldown: 10 },
+  yawn: { dur: 1.5, at: 0.65, radius: 80, need: 3, secs: 3, cooldown: 10 },
   toss: { dur: 0.85, at: 0.55, min: 75, max: 240, blast: 28, damage: 70, cooldown: 3.5 },
   pivot: { x: 4 * K, y: 12 * K },
 };

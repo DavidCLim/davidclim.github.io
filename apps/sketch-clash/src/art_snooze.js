@@ -1,15 +1,15 @@
 // Sir Snoozalot: an egg like the rest, in a striped nightshirt and a long nightcap, fast asleep, with a bedpost for a club.
 // Same conventions as the other eggs: art px, origin at the body centre, y down, facing right.
-import { TAU, K } from './config.js?v=547';
-import { OUT, rr } from './sprites.js?v=547';
+import { TAU, K } from './config.js?v=549';
+import { OUT, rr } from './sprites.js?v=549';
 
 const SKIN = ['#f6d3b4', '#dfab87'];
 const CLOTH = '#8fb6ea';
 const STRIPE = '#eef5ff';
 const POM = '#e2584f';
 
-// mood: null asleep, 'awake' startled, 'yawn' mid-yawn
-export function drawSnoozeBody(g, front, gz, mood) {
+// mood: null asleep, 'awake' startled, 'yawn' with his mouth `open` (0 to 1), 'smack' his lips after (open 0 or 1)
+export function drawSnoozeBody(g, front, gz, mood, open = 1) {
   const cx = front ? 0 : 5;
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -83,6 +83,21 @@ export function drawSnoozeBody(g, front, gz, mood) {
     g.moveTo(xs[1] + 4.6, -11);
     g.lineTo(xs[1] - 3.6, -8.6);
     g.stroke();
+  } else if (mood === 'yawn' && open > 0.45) {
+    // screwed tight: > <, with the brows raised high over them
+    g.lineWidth = 1.9;
+    xs.forEach((x, i) => {
+      const way = i ? -1 : 1;
+      g.beginPath();
+      g.moveTo(x - 3.6 * way, -8.4);
+      g.lineTo(x + 3 * way, -5);
+      g.lineTo(x - 3.6 * way, -2);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(x - 4, -12 - 2 * open + (i ? -1.2 : 0.6));
+      g.quadraticCurveTo(x, -14 - 2 * open, x + 4, -12 - 2 * open + (i ? 0.6 : -1.2));
+      g.stroke();
+    });
   } else {
     // eyes shut tight in contented curves
     g.lineWidth = 1.9;
@@ -98,14 +113,56 @@ export function drawSnoozeBody(g, front, gz, mood) {
     g.ellipse(x, 2.4, 3.4, 2.2, 0, 0, TAU);
     g.fill();
   }
-  // his mouth, a little round snore
-  g.beginPath();
-  if (mood === 'yawn') g.ellipse(cx + 0.4, 6.4, 6, 7.4, 0, 0, TAU);
-  else g.ellipse(cx + 0.4, 5.4, mood === 'awake' ? 3.6 : 2.4, mood === 'awake' ? 3 : 2.9, 0, 0, TAU);
+  // his mouth: a little round snore; a great cavern of a yawn; or the lip smacking after one
+  if (mood === 'smack') {
+    g.lineWidth = 1.6;
+    g.beginPath();
+    if (open > 0.5) {
+      g.ellipse(cx + 0.4, 5.6, 3.4, 2, 0, 0, TAU);
+      g.fillStyle = '#7a3038';
+      g.fill();
+    } else {
+      g.moveTo(cx - 4.4, 5);
+      g.quadraticCurveTo(cx - 2, 7.6, cx + 0.4, 5.2);
+      g.quadraticCurveTo(cx + 2.8, 7.6, cx + 5.2, 5);
+    }
+    g.stroke();
+    return;
+  }
+  const yawn = mood === 'yawn';
+  const mouth = () => {
+    g.beginPath();
+    if (yawn) g.ellipse(cx + 0.4, 5 + 2.6 * open, 2.4 + 6 * open, 2.8 + 7.6 * open, 0, 0, TAU);
+    else g.ellipse(cx + 0.4, 5.4, mood === 'awake' ? 3.6 : 2.4, mood === 'awake' ? 3 : 2.9, 0, 0, TAU);
+  };
+  mouth();
   g.fillStyle = '#7a3038';
   g.fill();
-  g.lineWidth = 1.4;
+  if (yawn && open > 0.3) {
+    // his tongue, lying in the bottom of it
+    g.save();
+    mouth();
+    g.clip();
+    g.fillStyle = '#e8737c';
+    g.beginPath();
+    g.ellipse(cx + 0.4, 6 + 9.4 * open, 2 + 4.6 * open, 1.6 + 3 * open, 0, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+  mouth();
+  g.lineWidth = yawn ? 1.6 : 1.4;
   g.stroke();
+  if (yawn && open > 0.8) {
+    // and a sleepy tear squeezed out of one eye
+    g.beginPath();
+    g.moveTo(xs[1] + 6.4, -6.5);
+    g.quadraticCurveTo(xs[1] + 10.6, -0.6, xs[1] + 7.4, 0.8);
+    g.quadraticCurveTo(xs[1] + 4.2, -0.6, xs[1] + 6.4, -6.5);
+    g.fillStyle = '#9fd8ff';
+    g.fill();
+    g.lineWidth = 1.1;
+    g.stroke();
+  }
 }
 
 // The nightcap, on its own so that its tail can sway. Origin: the middle of its band.

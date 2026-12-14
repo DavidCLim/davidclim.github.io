@@ -1,9 +1,9 @@
-import { TAU, K } from './config.js?v=547';
-import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=547';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=547';
-import { drawOrb } from './gravity.js?v=547';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=547';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=547';
+import { TAU, K } from './config.js?v=549';
+import { makeLayer, rr, OUT, drawSniperEyes } from './sprites.js?v=549';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=549';
+import { drawOrb } from './gravity.js?v=549';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=549';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=549';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2613,7 +2613,8 @@ export function buildEggArt() {
       awake: makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'awake')),
       cap: makeLayer(-34, -22, 20, 18, drawSnoozeCap),
       post: makeLayer(-10, -52, 10, 20, drawBedpost),
-      yawn: makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'yawn')),
+      yawns: [0.15, 0.35, 0.55, 0.72, 0.88, 1].map((k) => makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'yawn', k))),
+      smacks: [0, 1].map((k) => makeLayer(-40, -38, 36, 30, (g) => drawSnoozeBody(g, false, GAZE3[0], 'smack', k))),
       pillow: makeLayer(-22, -16, 22, 16, drawPillow),
     },
     gizard: {

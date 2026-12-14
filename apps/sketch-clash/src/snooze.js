@@ -3,11 +3,11 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, K, FEET, SPECIES, secretFound } from './config.js?v=547';
-import { WATER, WALL } from './terrain.js?v=547';
-import { drawSnores, drawZ } from './art_snooze.js?v=547';
-import { drawLayer } from './sprites.js?v=547';
-import { airLift } from './lift.js?v=547';
+import { TAU, K, FEET, SPECIES, secretFound } from './config.js?v=549';
+import { WATER, WALL } from './terrain.js?v=549';
+import { drawSnores, drawZ } from './art_snooze.js?v=549';
+import { drawLayer } from './sprites.js?v=549';
+import { airLift } from './lift.js?v=549';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -378,10 +378,13 @@ export function drawSlumber(ctx, dpr, world) {
     if (u.yawn > 0 && u.def.yawn) {
       const q = (u.yawn - u.def.yawn.at) / (u.def.yawn.dur - u.def.yawn.at);
       if (q <= 0 || q >= 1) continue;
-      const r = 14 + (1 - (1 - q) ** 2) * (u.def.yawn.radius - 14);
+      const out = 1 - (1 - q) ** 2;
+      const r = 4 + out * (u.def.yawn.radius - 4);
+      const mx = u.x + u.facing * 5 * (1 - out);
+      const my = u.y - 4 - 4 * (1 - out);
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * TAU;
-        drawZ(ctx, u.x + Math.cos(a) * r, u.y - 4 + Math.sin(a) * r * 0.7, 3 + q * 4, 1 - q * q);
+        drawZ(ctx, mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.7, 2 + q * 5, 1 - q * q);
       }
     }
   }
