@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=626';
-import { WALL, WATER } from './terrain.js?v=626';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=626';
-import { puff, glow, wave } from './smoke.js?v=626';
+import { FEET } from './config.js?v=627';
+import { WALL, WATER } from './terrain.js?v=627';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=627';
+import { puff, glow, wave } from './smoke.js?v=627';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, disco: null, rage: null });
@@ -523,73 +523,211 @@ function endDisco(H) {
 
 const discoSee = (D) => clamp01(D.t / 0.6) * clamp01((DANCE - D.t) / 0.6);
 
-// the lights go down, and the mirror ball turns long beams of colour slowly round the room
-const RAYS = 12;
+// the lights go down: concert lamps along the front swing their beams about, and a mirror ball drops in
 
-// where the ball hangs (it drops in from above)
-const ballAt = (world, D) => [world.w / 2, Math.max(84, world.h * 0.17) - (1 - ease(D.t / 0.7)) * 120];
+// each lamp: where it stands across the field, its colour, and how its swinging is timed
+const LAMPS = [0.07, 0.21, 0.35, 0.65, 0.79, 0.93].map((at, i) => ({ at, rgb: LIGHTS[i], late: i * 0.9 }));
+
+// where a lamp's head is, and which way it points just now
+function aim(world, D, L) {
+  const x = world.w * L.at;
+  const y = world.h - 118;
+  // (all together they open into a fan and close again; each also wanders on its own)
+  const fan = (L.at - 0.5) * 1.5 * Math.sin(D.t * 0.8);
+  const a = -Math.PI / 2 + fan + 0.55 * Math.sin(D.t * 1.7 + L.late);
+  return { x, y, a };
+}
+
+function drawBeam(ctx, world, D, L, see) {
+  const { x, y, a } = aim(world, D, L);
+  const long = world.h * 1.15;
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  const x0 = x + dx * 18;
+  const y0 = y + dy * 18;
+  const x1 = x0 + dx * long;
+  const y1 = y0 + dy * long;
+  // three cones one inside the other: haze round the outside, a hot core down the middle
+  for (const [near, far, alpha, rgb] of [[9, 74, 0.34, L.rgb], [6, 40, 0.45, L.rgb], [3, 11, 0.55, '255, 255, 255']]) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha * 1.6 * see})`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.65 * see})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x0 - dy * near, y0 + dx * near);
+    ctx.lineTo(x1 - dy * far, y1 + dx * far);
+    ctx.lineTo(x1 + dy * far, y1 - dx * far);
+    ctx.lineTo(x0 + dy * near, y0 - dx * near);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// a moving-head lamp: a box on the floor, two arms, and the drum that turns with its beam
+function drawLamp(ctx, world, D, L, see) {
+  const { x, y, a } = aim(world, D, L);
+  ctx.save();
+  ctx.globalAlpha = see;
+  ctx.translate(x, y);
+  ctx.lineWidth = 1.8;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#6d6886';
+  ctx.beginPath();
+  ctx.roundRect(-13, 10, 26, 10, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-12, 0);
+  ctx.lineTo(-12, 8);
+  ctx.quadraticCurveTo(0, 14, 12, 8);
+  ctx.lineTo(12, 0);
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#8c87a6';
+  ctx.stroke();
+  ctx.rotate(a);
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#4b4662';
+  ctx.beginPath();
+  ctx.roundRect(-11, -10, 28, 20, 6);
+  ctx.fill();
+  ctx.stroke();
+  // the lens at its front
+  ctx.beginPath();
+  ctx.ellipse(17, 0, 4.5, 9, 0, 0, TAU);
+  ctx.fillStyle = `rgb(${L.rgb})`;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  glow(ctx, x + Math.cos(a) * 19, y + Math.sin(a) * 19, 22, L.rgb, 0.9 * see);
+  glow(ctx, x + Math.cos(a) * 19, y + Math.sin(a) * 19, 8, '255, 255, 255', see);
+}
 
 function drawDiscoGround(ctx, world, D) {
   const see = discoSee(D);
   ctx.fillStyle = `rgba(14, 8, 34, ${0.92 * see})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  const [bx, by] = ballAt(world, D);
-  const reach = Math.hypot(world.w, world.h);
+  // (under the fighters, so that they stay crisp against it)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  // (under the fighters, so that they stay crisp against it)
-  for (let i = 0; i < RAYS; i++) {
-    const rgb = LIGHTS[i % LIGHTS.length];
-    const a = (i / RAYS) * TAU + D.t * 0.45;
-    const g = ctx.createRadialGradient(bx, by, 20, bx, by, reach * 0.85);
-    g.addColorStop(0, `rgba(${rgb}, ${0.7 * see})`);
-    g.addColorStop(1, `rgba(${rgb}, ${0.12 * see})`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.arc(bx, by, reach, a, a + 0.17);
-    ctx.closePath();
-    ctx.fill();
-  }
+  for (const L of LAMPS) drawBeam(ctx, world, D, L, see);
   ctx.restore();
+  for (const L of LAMPS) drawLamp(ctx, world, D, L, see);
+}
+
+// ---------- the mirror ball, drawn as in a sketch: ink lines round a white globe, some squares scratched in
+const BALL = 40;
+const BANDS = [-90, -54, -27, 0, 27, 54, 90].map((d) => (d * Math.PI) / 180);
+const COLUMNS = 11;
+
+// a spot on the globe to where it shows (seen a little from above); z is how much it faces us
+function onBall(lat, lon) {
+  const x = Math.cos(lat) * Math.sin(lon);
+  const y = Math.sin(lat);
+  const z = Math.cos(lat) * Math.cos(lon);
+  const c = Math.cos(0.34);
+  const n = Math.sin(0.34);
+  return { x: x * BALL, y: -(y * c - z * n) * BALL, z: y * n + z * c };
+}
+
+// a line over the globe, only as far as it is on the near side
+function trace(ctx, spot) {
+  let down = false;
+  for (let i = 0; i <= 28; i++) {
+    const p = spot(i / 28);
+    if (p.z < -0.02) down = false;
+    else if (down) ctx.lineTo(p.x, p.y);
+    else {
+      ctx.moveTo(p.x, p.y);
+      down = true;
+    }
+  }
+}
+
+function sparkle(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.35);
+  for (const [cx, cy, ex, ey] of [[0, 0, r, 0], [0, 0, 0, r * 1.35], [0, 0, -r, 0], [0, 0, 0, -r * 1.35]]) ctx.quadraticCurveTo(x + cx, y + cy, x + ex, y + ey);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawDisco(ctx, world, D) {
   const see = discoSee(D);
-  const [bx, by] = ballAt(world, D);
-  // the mirror ball, on its string
-  const R = 30;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(bx, -4);
-  ctx.lineTo(bx, by - R);
-  ctx.stroke();
-  glow(ctx, bx, by, R * 2.4, '220, 230, 255', 0.7 * see);
+  const bx = world.w / 2;
+  const by = Math.max(96, world.h * 0.18) - (1 - ease(D.t / 0.7)) * 150;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = see;
+  glow(ctx, bx, by, BALL * 2.3, '220, 230, 255', 0.55 * see);
+  // the string, with the odd stroke beside it
+  ctx.strokeStyle = '#eef0ff';
+  for (const [x, a, b, w] of [[0, -by - 8, -BALL, 1.8], [3.5, -BALL - 62, -BALL - 40, 1.2], [-4, -BALL - 30, -BALL - 9, 1.2]]) {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(bx + x, by + a);
+    ctx.lineTo(bx + x, by + b);
+    ctx.stroke();
+  }
+  ctx.translate(bx, by);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(bx, by, R, 0, TAU);
-  ctx.fillStyle = '#c9d2e4';
+  ctx.arc(0, 0, BALL, 0, TAU);
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.clip();
-  // its little mirrors, going round
-  const turn = D.t * 0.7;
-  for (let row = -3; row < 3; row++) {
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * TAU + turn;
-      if (Math.cos(a) <= 0) continue;
-      const half = Math.sqrt(Math.max(0, 1 - ((row + 0.5) / 3.2) ** 2)) * R;
-      const shade = (k + row + 28) % 3;
-      ctx.fillStyle = shade === 0 ? '#ffffff' : shade === 1 ? '#93a0bd' : `rgb(${LIGHTS[(k + row + 12) % LIGHTS.length]})`;
-      ctx.fillRect(bx + Math.sin(a) * half - 4 * Math.cos(a), by + row * 10 + 1, 8 * Math.cos(a), 8);
+  ctx.rotate(-0.2);
+  const turn = D.t * 0.8;
+  const step = TAU / COLUMNS;
+  ctx.strokeStyle = INK;
+  // the scratched-in squares, every other one
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  for (let row = 0; row < BANDS.length - 1; row++) {
+    for (let k = 0; k < COLUMNS; k++) {
+      if ((row + k) % 2) continue;
+      const at = (u, v) => onBall(BANDS[row] + (BANDS[row + 1] - BANDS[row]) * v, turn + (k + u) * step);
+      if (at(0.5, 0.5).z < 0.25) continue;
+      for (const [u0, v0, u1, v1] of [[0.16, 0.5, 0.46, 0.84], [0.3, 0.24, 0.72, 0.72], [0.6, 0.18, 0.84, 0.46]]) {
+        const a = at(u0, v0);
+        const b = at(u1, v1);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
     }
   }
-  ctx.restore();
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(bx, by, R, 0, TAU);
   ctx.stroke();
+  // the lines round it and down it
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let row = 1; row < BANDS.length - 1; row++) trace(ctx, (q) => onBall(BANDS[row], q * TAU));
+  for (let k = 0; k < COLUMNS; k++) trace(ctx, (q) => onBall(-Math.PI / 2 + q * Math.PI, turn + k * step));
+  ctx.stroke();
+  ctx.restore();
   ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, BALL, 0, TAU);
+  ctx.stroke();
+  // loose strokes round the outside, and two little sparkles
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  for (const [r, a, b] of [[BALL + 4.5, 2.85, 4.25], [BALL + 4, 0.2, 1.15]]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, a, b);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1.4;
+  sparkle(ctx, -BALL - 20, -BALL * 0.7, 6 + 1.5 * Math.sin(D.t * 3.1));
+  sparkle(ctx, BALL + 21, BALL * 0.25, 7 + 1.5 * Math.sin(D.t * 3.1 + 2.4));
+  ctx.restore();
 }
 
 // ================================================================ rage

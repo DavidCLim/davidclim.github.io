@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
 // SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=626';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=626';
-import { puff, glow } from './smoke.js?v=626';
+import { FEET } from './config.js?v=627';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=627';
+import { puff, glow } from './smoke.js?v=627';
 
 export function forgetTricks(world) {
   world.upside = null;
