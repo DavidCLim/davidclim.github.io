@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
 // SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=622';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=622';
-import { puff, glow } from './smoke.js?v=622';
+import { FEET } from './config.js?v=623';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=623';
+import { puff, glow } from './smoke.js?v=623';
 
 export function forgetTricks(world) {
   world.upside = null;
@@ -62,7 +62,7 @@ function letGo(world, F) {
 
 function crash(world, F, u) {
   if (F.puffs.length < 90) F.puffs.push({ x: u.x, y: u.y, age: 0, r: (u.def.radius * 1.6 + 6) * (u.big || 1), seed: (Math.random() * 40) | 0 });
-  world.hurt(u, Math.max(18, u.def.hp * 0.05), u.x, u.y, 'blast');
+  world.hurt(u, Math.max(40, u.def.hp * 0.14), u.x, u.y, 'blast');
   if (Math.random() < 0.15) world.sfx?.('boom', u.x);
 }
 
