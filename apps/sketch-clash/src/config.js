@@ -601,15 +601,15 @@ export const VAMPIRE = {
 // them far harder, and what he drinks takes more of them and gives more back. A little stronger than MechaZaur.
 export const KINGDRACULA = {
   ...VAMPIRE,
-  hp: 3900, radius: 7.6, sep: 11, speed: 56, holdDist: 60, size: 1.45, ring: 1.45,
-  bats: { ...VAMPIRE.bats, cooldown: [2.6, 3.2], speed: 270, range: 380 },
-  carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [6, 7], range: 260, reach: 200, bats: 16, damage: 90, splash: 38, crush: 60, knock: 240, daze: 0.6 },
-  bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 55, heal: 0.24, cooldown: [1.5, 1.8] }, // (tuned in a simulation: he beats one MechaZaur about seven times in eight)
+  hp: 4400, radius: 7.6, sep: 11, speed: 56, holdDist: 60, size: 1.45, ring: 1.45,
+  bats: { ...VAMPIRE.bats, cooldown: [2.0, 2.5], speed: 270, range: 380 },
+  carry: { ...VAMPIRE.carry, first: 2.4, cooldown: [5, 6], range: 260, reach: 200, bats: 16, damage: 130, splash: 48, crush: 90, knock: 240, daze: 0.6 },
+  bite: { ...VAMPIRE.bite, near: 84, chomp: 80, damage: 100, heal: 0.24, cooldown: [1.5, 1.8] }, // (balanced against the other two secrets in simulation)
   // his own trick (king.js): rare, and big. first / cooldown: seconds before the first and between; wind / after: gathering it
   // and recovering. storm: a cyclone of bats (radius, time, tick: seconds between its bites, pull: how hard it drags them
   // in, heal)
   king: {
-    storm: { first: 10, cooldown: [18, 22], range: 330, radius: 68, time: 4.2, wind: 0.8, after: 0.35, tick: 0.25, damage: 28, pull: 60, heal: 0.3 },
+    storm: { first: 5, cooldown: [13, 16], range: 330, radius: 82, time: 4.2, wind: 0.8, after: 0.35, tick: 0.25, damage: 38, pull: 60, heal: 0.3 },
   },
 
 };
@@ -972,7 +972,7 @@ export const TERRAIN_IDS = ['wall', 'water', 'ice', 'mine', 'barrel', 'tree', 't
 // The Gobling Gizard (gizard.js): half genie, half wizard, out of the lamp in the safe. He sends out a sand tornado like
 // the Genie's but taller and stronger, with orbs going round it that dart out and strike whoever is near.
 export const GIZARD = {
-  kind: 'gizard', hp: 3900, armor: 0.6, // (the sand about him takes some of every bullet and arrow)
+  kind: 'gizard', hp: 3450, armor: 0.75, // (the sand about him takes some of every bullet and arrow)
   lamp: true, // (put down, he is in his lamp until something hits it)
   ...BODY, radius: 14 * UNIT, sep: 22 * UNIT, speed: 20, sight: 520, range: 340, holdDist: 225,
   cooldownMin: 1.2, cooldownMax: 1.5, castTime: 0.45, egg: true, size: 1.35, ring: 1.35,
@@ -982,34 +982,34 @@ export const GIZARD = {
   // his other powers (gizard_moves.js). The hand: how high it lifts someone and how far it throws them, what that does
   // (heavy: to one too big to lift, who gets it brought down on them), and who it knocks aside where it lands
   moves: {
-    hand: { height: 58, toss: 30, damage: 260, heavy: 60, dizzy: 0.9, splash: 34, knock: 220 },
+    hand: { height: 58, toss: 30, damage: 180, heavy: 170, dizzy: 0.9, splash: 34, knock: 220 },
     // the swat: all within radius are hurt, thrown outward and left dazed
-    smack: { radius: 44, damage: 170, heavy: 70, knock: 220, dizzy: 0.9 },
+    smack: { radius: 44, damage: 110, heavy: 170, knock: 220, dizzy: 0.9 },
     // the throw: what it does to the one thrown (land), and to those they hit
-    fling: { radius: 40, land: 230, damage: 130, knock: 300, dizzy: 1 },
+    fling: { radius: 40, land: 160, damage: 90, knock: 300, dizzy: 1 },
   },
   // the quicksand (the words are the Genie's, see GENIE): a vast one, that smothers. smother: they go on sinking until
   // little more than their head shows (deep: how much further, over `over` seconds), and it hurts more the longer they
   // are under (ramp: that much more of `damage` for each second)
-  pool: { range: 340, radius: 100, life: 6.5, drag: 9, every: 0.5, damage: 6, again: 1.2, cooldown: [7, 8.5], smother: { deep: 1.35, over: 4.5, ramp: 0.9 } },
+  pool: { range: 340, radius: 100, life: 6.5, drag: 9, every: 0.5, damage: 4, again: 1.2, cooldown: [9, 11], smother: { deep: 1.35, over: 4.5, ramp: 0.9 } },
   // the tornado (the words are the Genie's, see GENIE). tall: how much bigger it stands. orbs: how many go round it;
   // reach: how far one darts; strike / shove: what it does; beat: seconds before the same one can go again.
   // wide: how far out those it carries go round. suck / draw: from how far off it drags people in, and how fast
-  storm: { speed: 85, steer: 3, life: 5.5, tall: 2.1, wide: 2.1, suck: 130, draw: 95, horde: 90, pull: 52, most: 20, hold: 2.4, spin: 9.5, every: 0.4, tick: 22, damage: 130, fling: 430, dizzy: 0.8, again: 2, heavy: 34, orbs: 9, reach: 200, strike: 34, beat: 1.1, shove: 150 },
+  storm: { speed: 85, steer: 3, life: 5.5, tall: 2.1, wide: 2.1, suck: 130, draw: 95, horde: 90, pull: 52, most: 14, hold: 2.4, spin: 9.5, every: 0.4, tick: 22, damage: 85, fling: 430, dizzy: 0.8, again: 2, heavy: 34, orbs: 9, reach: 200, strike: 24, beat: 1.1, shove: 150 },
 };
 
 // Sir Snoozalot (snooze.js): the sleepwalking knight of the nightcap. He fights in his sleep with a bedpost: slow to get
 // there, and then everyone in front of him is flat. Nothing stuns, trips or shoves him.
 export const SNOOZALOT = {
-  kind: 'snooze', hp: 4400, armor: 0.65,
+  kind: 'snooze', hp: 5200, armor: 0.58,
   unstoppable: true, noKnock: true,
-  radius: 14 * UNIT, sep: 22 * UNIT, speed: 40, sight: 520, reach: 60, lurch: 100, size: 1.45, ring: 1.4,
+  radius: 14 * UNIT, sep: 22 * UNIT, speed: 42, sight: 520, reach: 60, lurch: 100, size: 1.45, ring: 1.4,
   windup: 0.42, recover: 0.34, cooldownMin: 0.6, cooldownMax: 0.9,
-  damage: 120, blow: 38, ahead: 20, knock: 240,
+  damage: 300, blow: 38, ahead: 20, knock: 240,
   // whirling it all round when hemmed in; the yawn that puts them to sleep; and the pillow for those out of reach
-  whirl: { dur: 1.2, hits: [0.2, 0.55, 0.9], from: 68, drift: 70, radius: 50, damage: 60, need: 3, cooldown: 6 },
+  whirl: { dur: 1.2, hits: [0.2, 0.55, 0.9], from: 68, drift: 70, radius: 50, damage: 130, need: 3, cooldown: 6 },
   yawn: { dur: 1.5, at: 0.65, radius: 80, need: 3, secs: 3, cooldown: 10 },
-  toss: { dur: 0.85, at: 0.55, min: 75, max: 240, blast: 28, damage: 70, cooldown: 3.5 },
+  toss: { dur: 0.85, at: 0.55, min: 75, max: 240, blast: 28, damage: 150, cooldown: 3.5 },
   pivot: { x: 4 * K, y: 12 * K },
 };
 
