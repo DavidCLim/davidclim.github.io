@@ -1,8 +1,9 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=560';
-import { castTornado } from './genie.js?v=560';
+import { SPECIES, TABS, FEET } from './config.js?v=563';
+import { castTornado } from './genie.js?v=563';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes } from './strikes.js?v=563';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -122,8 +123,9 @@ export const GIANT = 1.7;
 export const TINY = 0.55;
 
 // world.admin: which powers are on, for everyone and for each team, how fast time goes, and the meteors on their way
+export { clearStrikes };
 export function adminOf(world) {
-  return world.admin || (world.admin = { all: {}, red: {}, blue: {}, time: 1, meteors: [], flashAt: -1e9, bolts: [], storm: 0, stormT: 0, thrown: [], bossOn: false });
+  return world.admin || (world.admin = { all: {}, red: {}, blue: {}, time: 1, meteors: [], craters: [], impacts: [], nuke: null, bolts: [], storm: 0, stormT: 0, thrown: [], bossOn: false });
 }
 export const has = (A, u, power) => !!(A.all[power] || (u.team && A[u.team][power]));
 export const BOSS = 2;
@@ -170,36 +172,20 @@ export function killAll(world, target, kind) {
   return those.length;
 }
 
-export function nuke(world, target) {
-  const A = adminOf(world);
-  A.flashAt = performance.now();
-  for (let i = 0; i < 14; i++) {
-    const x = world.w * (0.08 + ((i * 0.618) % 1) * 0.84);
-    const y = world.h * (0.15 + ((i * 0.381) % 1) * 0.7);
-    world.blasts.push({ x, y, age: 0, life: 4.4, r: 40, seed: Math.random() });
-  }
-  world.hitProps(world.w / 2, world.h / 2, Math.max(world.w, world.h), 400);
-  if (world.sfx) world.sfx('boom', world.w / 2);
-  return killAll(world, target, 'blast');
-}
+// the nuke takes no notice of teams or powers: everyone on the field goes (see strikes.js). False if one is on its way
+export const nuke = (world) => launchNuke(world, adminOf(world));
 
-const FALL = 0.7; // seconds a meteor takes to come down
 export function meteors(world) {
   const A = adminOf(world);
   for (let i = 0; i < 18; i++) {
-    A.meteors.push({ x: world.w * (0.08 + Math.random() * 0.84), y: world.h * (0.2 + Math.random() * 0.62), t: -i * 0.24 - Math.random() * 0.2 });
+    A.meteors.push(meteorAt(world.w * (0.08 + Math.random() * 0.84), world.h * (0.2 + Math.random() * 0.62), i * 0.24 + Math.random() * 0.2));
   }
 }
 
 export function stepAdmin(world, dt) {
   const A = world.admin;
   if (!A) return;
-  for (const m of A.meteors) {
-    m.t += dt;
-    // (no side of their own, so they fall on everyone alike)
-    if (m.t >= FALL) world.explode({ x1: m.x, y1: m.y, radius: 38, damage: 170, side: 'admin', owner: null });
-  }
-  if (A.meteors.length) A.meteors = A.meteors.filter((m) => m.t < FALL);
+  stepStrikes(world, A, dt, () => killAll(world, 'all', 'burn'));
   if (A.storm > 0 && (A.stormT -= dt) <= 0) {
     A.storm--;
     A.stormT = 0.25 + Math.random() * 0.3;
@@ -242,7 +228,7 @@ export function storm(world) {
 }
 
 export function dropMeteor(world, x, y) {
-  adminOf(world).meteors.push({ x, y, t: 0 });
+  adminOf(world).meteors.push(meteorAt(x, y));
 }
 
 // the Genie's kind of tornado, belonging to nobody, so it takes up everyone it comes across
@@ -408,7 +394,7 @@ export function revive(world) {
   return back;
 }
 
-// the meteors on their way down, the lightning, and the white of a nuke
+// the lightning, and over it the meteors and the nuke
 export function drawAdmin(ctx, dpr, world) {
   const A = world.admin;
   if (!A) return;
@@ -433,36 +419,7 @@ export function drawAdmin(ctx, dpr, world) {
     }
     ctx.globalAlpha = 1;
   }
-  for (const m of A.meteors) {
-    if (m.t < 0) continue;
-    const left = 1 - m.t / FALL;
-    const x = m.x + left * 110;
-    const y = m.y - left * 240;
-    // a shadow that gathers where it will land
-    ctx.fillStyle = `rgba(30, 24, 40, ${0.28 * (1 - left)})`;
-    ctx.beginPath();
-    ctx.ellipse(m.x, m.y + 8, 16 - 8 * left, 7 - 3.5 * left, 0, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 3; i > 0; i--) {
-      ctx.fillStyle = ['#ffd23c', '#ff9a2e', '#f4562a'][i - 1];
-      ctx.beginPath();
-      ctx.arc(x + i * 5, y - i * 11, 9 - i * 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#6b4a3c';
-    ctx.strokeStyle = '#17141a';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(x, y, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  const white = 1 - (now - A.flashAt) / 1100;
-  if (white > 0) {
-    // one white-out that fades, not a flicker
-    ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, white)})`;
-    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  }
+  drawStrikes(ctx, dpr, world);
 }
 
 // ":kill all", "god red", "unfreeze", "slow motion"... -> { cmd, target, on }, or null if it isn't a command

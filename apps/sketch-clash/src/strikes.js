@@ -1,0 +1,546 @@
+// The admin panel's two big strikes: meteors (a burning rock with a tail of fire and smoke, and the crater it leaves) and
+// the nuke (a bomb down on the middle of the field, the white of it, a shock over the ground and a mushroom cloud).
+// What they keep is on world.admin (admin.js). Every shape is worked out from its age, so nothing flickers.
+import { FEET } from './config.js?v=563';
+
+const TAU = Math.PI * 2;
+const INK = '#17141a';
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => 1 - (1 - clamp01(v)) ** 3;
+const hash = (n) => {
+  const s = Math.sin(n * 91.3 + 7.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * clamp01(k))).join(', ')})`;
+
+const FALL = 1.05; // seconds a meteor takes to come down
+const DROP = 2.2; // and the bomb
+const GONE = 7.5; // seconds after it goes off that the last of the cloud has cleared
+
+export const meteorAt = (x, y, wait = 0) => ({ x, y, t: -wait, seed: Math.random() * 100 });
+
+export function launchNuke(world, A) {
+  if (A.nuke) return false;
+  A.nuke = { t: 0, x: world.w / 2, y: world.h * 0.7, hit: 0 };
+  if (world.sfx) world.sfx('fall', A.nuke.x);
+  return true;
+}
+
+export const clearStrikes = (A) => Object.assign(A, { meteors: [], craters: [], impacts: [], nuke: null });
+
+// `strike()` strikes down everyone on the field
+export function stepStrikes(world, A, dt, strike) {
+  for (const m of A.meteors) {
+    m.t += dt;
+    if (m.t < FALL) continue;
+    // (no side of their own, so they fall on everyone alike)
+    world.explode({ x1: m.x, y1: m.y, radius: 52, damage: 220, side: 'admin', owner: null });
+    A.craters.push({ x: m.x, y: m.y + FEET, r: 30, age: 0, life: 9, seed: m.seed });
+    A.impacts.push({ x: m.x, y: m.y + FEET, age: 0, seed: m.seed });
+  }
+  if (A.meteors.length) A.meteors = A.meteors.filter((m) => m.t < FALL);
+  for (const c of A.craters) c.age += dt;
+  if (A.craters.length) A.craters = A.craters.filter((c) => c.age < c.life).slice(-30);
+  for (const i of A.impacts) i.age += dt;
+  if (A.impacts.length) A.impacts = A.impacts.filter((i) => i.age < 2.2);
+
+  const n = A.nuke;
+  if (!n) return;
+  n.t += dt;
+  if (n.t >= DROP && !n.hit) {
+    n.hit = 1;
+    strike();
+    world.hitProps(n.x, n.y, Math.max(world.w, world.h), 400);
+    A.craters.push({ x: n.x, y: n.y, r: Math.min(world.w, world.h) * 0.24, age: 0, life: 18, seed: 3 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      const far = world.h * (i % 2 ? 0.16 : 0.34);
+      world.blasts.push({ x: n.x + Math.cos(a) * far * 1.6, y: n.y - FEET + Math.sin(a) * far * 0.6, age: 0, life: 4.4, r: 40, seed: Math.random() });
+    }
+    if (world.sfx) world.sfx('nuke', n.x);
+    if (world.onQuake) world.onQuake();
+  } else if (n.t >= DROP + 0.5 && n.hit === 1) {
+    n.hit = 2;
+    strike(); // (and whoever that somehow missed)
+  }
+  if (n.t >= DROP + GONE) A.nuke = null;
+}
+
+// ---------------------------------------------------------------- on the ground, under everyone
+export function drawStrikesGround(ctx, dpr, world) {
+  const A = world.admin;
+  if (!A) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const c of A.craters) {
+    const fade = clamp01((c.life - c.age) / 2);
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 1.25);
+    g.addColorStop(0, `rgba(34, 24, 28, ${0.75 * fade})`);
+    g.addColorStop(0.55, `rgba(74, 52, 46, ${0.55 * fade})`);
+    g.addColorStop(1, 'rgba(90, 66, 56, 0)');
+    ctx.fillStyle = g;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(1, 0.5);
+    ctx.translate(-c.x, -c.y);
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r * 1.25, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    // cracks, red hot at first and going dark
+    const hot = clamp01(1 - c.age / 4);
+    ctx.strokeStyle = mix([42, 28, 30], [255, 150, 40], hot);
+    ctx.globalAlpha = fade;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + hash(c.seed + i) * 0.6;
+      const len = c.r * (0.6 + 0.55 * hash(c.seed + i + 20));
+      const bend = (hash(c.seed + i + 40) - 0.5) * 0.7;
+      ctx.lineWidth = 0.9 + hot * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(c.x + Math.cos(a) * c.r * 0.15, c.y + Math.sin(a) * c.r * 0.075);
+      ctx.lineTo(c.x + Math.cos(a + bend) * len * 0.6, c.y + Math.sin(a + bend) * len * 0.3);
+      ctx.lineTo(c.x + Math.cos(a) * len, c.y + Math.sin(a) * len * 0.5);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // where each meteor is coming down: its shadow gathering, inside a ring that closes on it
+  for (const m of A.meteors) {
+    if (m.t < 0) continue;
+    const q = clamp01(m.t / FALL);
+    const y = m.y + FEET;
+    ctx.fillStyle = `rgba(30, 20, 36, ${0.1 + 0.3 * q})`;
+    ctx.beginPath();
+    ctx.ellipse(m.x, y, 8 + 18 * q, 4 + 9 * q, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(226, 69, 40, ${0.35 + 0.55 * q})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(m.x, y, 52 - 22 * q, 26 - 11 * q, 0, 0, TAU);
+    ctx.stroke();
+  }
+  const n = A.nuke;
+  if (n && !n.hit) {
+    const q = clamp01(n.t / DROP);
+    const s = world.h / 360;
+    ctx.fillStyle = `rgba(30, 20, 36, ${0.08 + 0.3 * q})`;
+    ctx.beginPath();
+    ctx.ellipse(n.x, n.y, (14 + 40 * q) * s, (6 + 18 * q) * s, 0, 0, TAU);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const r = (40 + i * 34) * s * (1 + 0.05 * Math.sin(n.t * 7 - i * 1.6));
+      ctx.strokeStyle = `rgba(226, 50, 40, ${0.85 - i * 0.24})`;
+      ctx.lineWidth = 3.2 - i * 0.7;
+      ctx.beginPath();
+      ctx.ellipse(n.x, n.y, r, r * 0.48, 0, 0, TAU);
+      ctx.stroke();
+    }
+  }
+}
+
+// ---------------------------------------------------------------- meteors
+// a lumpy rock of nine corners, turned `turn`
+function rock(ctx, x, y, r, turn, seed) {
+  ctx.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const a = turn + (i / 9) * TAU;
+    const rr = r * (0.78 + 0.34 * hash(seed + i * 3));
+    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+}
+
+// where a meteor is `t` seconds into its fall (it comes in from up and to the right, gathering speed)
+const along = (m, t) => {
+  const left = 1 - clamp01(t / FALL) ** 1.5;
+  return [m.x + left * 210, m.y - left * 440];
+};
+
+function drawMeteor(ctx, m) {
+  const [x, y] = along(m, m.t);
+  const back = Math.atan2(-440, 210); // the way the tail points
+  const ux = Math.cos(back);
+  const uy = Math.sin(back);
+  // smoke left hanging along the way it came
+  for (let k = 9; k >= 1; k--) {
+    const when = m.t - k * 0.055;
+    if (when < 0) continue;
+    const [px, py] = along(m, when);
+    ctx.fillStyle = `rgba(86, 72, 78, ${0.5 * (1 - k / 10)})`;
+    ctx.beginPath();
+    ctx.arc(px + ux * 14 + Math.sin(m.seed + k * 2.4) * 5, py + uy * 14, 6 + k * 1.5, 0, TAU);
+    ctx.fill();
+  }
+  // the fire streaming off it, three tongues one inside the other
+  for (const [colour, wide, long, outline] of [['#ef4a22', 19, 100, true], ['#ff922b', 13, 72, false], ['#ffe45c', 8, 46, false]]) {
+    const wave = (i) => Math.sin(m.t * 26 + m.seed + i * 2.1) * wide * 0.2;
+    const side = (d, s, i) => [x + ux * d - uy * (s + wave(i)), y + uy * d + ux * (s + wave(i))];
+    ctx.beginPath();
+    ctx.moveTo(...side(0, wide, 0));
+    ctx.quadraticCurveTo(...side(long * 0.35, wide * 1.05, 1), ...side(long * 0.62, wide * 0.4, 2));
+    ctx.lineTo(...side(long * 0.56, wide * 0.55, 3));
+    ctx.quadraticCurveTo(...side(long * 0.8, wide * 0.2, 4), ...side(long, 0, 5));
+    ctx.quadraticCurveTo(...side(long * 0.75, -wide * 0.25, 6), ...side(long * 0.55, -wide * 0.55, 7));
+    ctx.lineTo(...side(long * 0.6, -wide * 0.38, 8));
+    ctx.quadraticCurveTo(...side(long * 0.3, -wide * 1.05, 9), ...side(0, -wide, 0));
+    ctx.arc(x, y, wide, back - Math.PI / 2, back + Math.PI / 2, true);
+    ctx.closePath();
+    ctx.fillStyle = colour;
+    ctx.fill();
+    if (outline) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  // the rock, tumbling, split with glowing cracks
+  const turn = m.t * 6 + m.seed;
+  rock(ctx, x, y, 15, turn, m.seed);
+  ctx.fillStyle = '#5b3c34';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#7a5446';
+  ctx.beginPath();
+  ctx.arc(x - 5, y - 6, 10, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#3c2724';
+  for (let i = 0; i < 3; i++) {
+    const a = turn + i * 2.3;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 3.2 - i * 0.6, 0, TAU);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#ffb12e';
+  ctx.lineWidth = 1.7;
+  for (let i = 0; i < 3; i++) {
+    const a = turn + 1 + i * 2.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a + 0.35) * 8, y + Math.sin(a + 0.35) * 8);
+    ctx.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16);
+    ctx.stroke();
+  }
+  ctx.restore();
+  rock(ctx, x, y, 15, turn, m.seed);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
+function drawImpact(ctx, i) {
+  const { x, y, age, seed } = i;
+  // the ring of it going out over the ground
+  if (age < 0.45) {
+    const r = 18 + ease(age / 0.45) * 78;
+    ctx.strokeStyle = `rgba(255, 224, 150, ${1 - age / 0.45})`;
+    ctx.lineWidth = 7 * (1 - age / 0.45) + 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
+    ctx.stroke();
+  }
+  // a spout of fire straight up
+  if (age < 0.5) {
+    const q = age / 0.5;
+    const h = 85 * Math.sin(Math.PI * Math.min(1, q * 1.2)) + 10;
+    for (const [colour, w] of [['#ef4a22', 20], ['#ff922b', 13], ['#ffe45c', 6]]) {
+      ctx.fillStyle = colour;
+      ctx.globalAlpha = 1 - q * q;
+      ctx.beginPath();
+      ctx.moveTo(x - w, y);
+      ctx.quadraticCurveTo(x - w * 0.5, y - h * 0.5, x, y - h * (0.6 + w / 50));
+      ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.5, x + w, y);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // lumps of rock thrown out
+  if (age < 1.2) {
+    ctx.globalAlpha = clamp01((1.2 - age) / 0.3);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * TAU + hash(seed + k) * 0.8;
+      const sp = 50 + 70 * hash(seed + k + 9);
+      const up = 110 + 130 * hash(seed + k + 18);
+      const z = Math.max(0, up * age - 260 * age * age);
+      const t = Math.min(age, up / 260);
+      rock(ctx, x + Math.cos(a) * sp * t, y + Math.sin(a) * sp * t * 0.5 - z, 2.4 + 2.6 * hash(seed + k + 27), t * 9 + k, seed + k);
+      ctx.fillStyle = '#5b3c34';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // and the smoke going up after
+  for (let k = 0; k < 5; k++) {
+    const q = clamp01((age - 0.15 - k * 0.12) / 1.5);
+    if (q <= 0 || q >= 1) continue;
+    ctx.fillStyle = `rgba(92, 78, 82, ${0.55 * (1 - q)})`;
+    ctx.beginPath();
+    ctx.arc(x + Math.sin(seed + k * 2) * 9, y - 8 - q * (40 + k * 10), 8 + q * 14, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// ---------------------------------------------------------------- the nuke
+// the bomb itself, its nose at (0, 0) and pointing down
+function drawBomb(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  // the tail fins
+  ctx.fillStyle = '#4a5240';
+  for (const d of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(d * 6, -52);
+    ctx.lineTo(d * 22, -76);
+    ctx.lineTo(d * 22, -92);
+    ctx.lineTo(d * 7, -82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillRect(-7, -86, 14, 30);
+  ctx.strokeRect(-7, -86, 14, 30);
+  // the body
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(20, -4, 22, -40, 12, -60);
+  ctx.quadraticCurveTo(7, -68, 0, -68);
+  ctx.quadraticCurveTo(-7, -68, -12, -60);
+  ctx.bezierCurveTo(-22, -40, -20, -4, 0, 0);
+  ctx.fillStyle = '#626b50';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#7c8664';
+  ctx.fillRect(-20, -70, 13, 72);
+  ctx.fillStyle = '#ffd23c';
+  ctx.fillRect(-24, -44, 48, 22);
+  ctx.restore();
+  ctx.stroke();
+  // the sign for it
+  ctx.fillStyle = INK;
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i / 3) * TAU;
+    ctx.beginPath();
+    ctx.moveTo(0, -33);
+    ctx.arc(0, -33, 8.5, a - 0.52, a + 0.52);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd23c';
+  ctx.beginPath();
+  ctx.arc(0, -33, 3.2, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(0, -33, 1.8, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+// a bank of smoke: every lump inked first and then filled, so that only the outline of the whole bank shows
+function lumps(ctx, list, fill, light) {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  for (const [x, y, r] of list) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.fillStyle = fill;
+  for (const [x, y, r] of list) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = light;
+  for (const [x, y, r] of list) {
+    ctx.beginPath();
+    ctx.arc(x - r * 0.18, y - r * 0.22, r * 0.6, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function drawCloud(ctx, world, n, e) {
+  const gx = n.x;
+  const gy = n.y;
+  const big = Math.min(world.h * 0.25, world.w * 0.3); // how wide the head of it grows
+  const rise = ease(e / 2.6);
+  const head = gy - big * 0.35 - (world.h * 0.37) * rise;
+  const R = big * (0.55 + 0.45 * ease(e / 1.4));
+  const hot = clamp01(1 - (e - 0.3) / 3.4); // fire at first, then cooling to smoke
+  const dark = mix([112, 92, 90], [236, 92, 32], hot);
+  const mid = mix([142, 120, 112], [255, 146, 40], hot);
+  const light = mix([170, 148, 136], [255, 206, 76], hot);
+
+  // the dust rolling out along the ground
+  const out = ease(e / 2.4);
+  const skirt = [];
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * TAU;
+    const far = big * (0.5 + 1.7 * out) * (0.92 + 0.16 * hash(i + 50));
+    skirt.push([gx + Math.cos(a) * far, gy + Math.sin(a) * far * 0.3, big * (0.24 + 0.16 * hash(i + 70)) * (0.5 + 0.5 * ease(e / 0.5)), Math.sin(a)]);
+  }
+  skirt.sort((a, b) => a[3] - b[3]);
+  const tan = mix([150, 126, 112], [240, 150, 70], hot * 0.7);
+  lumps(ctx, skirt.filter((p) => p[3] < 0), tan, mix([178, 156, 140], [255, 190, 100], hot * 0.7));
+
+  // the stem, pinched in the middle
+  const foot = R * 0.62;
+  const waist = R * 0.26;
+  const tall = gy - head;
+  ctx.beginPath();
+  ctx.moveTo(gx - foot, gy);
+  ctx.bezierCurveTo(gx - waist, gy - tall * 0.18, gx - waist, gy - tall * 0.6, gx - R * 0.42, head);
+  ctx.lineTo(gx + R * 0.42, head);
+  ctx.bezierCurveTo(gx + waist, gy - tall * 0.6, gx + waist, gy - tall * 0.18, gx + foot, gy);
+  ctx.quadraticCurveTo(gx, gy + foot * 0.3, gx - foot, gy);
+  ctx.fillStyle = dark;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // fire and smoke being drawn up it
+  for (let i = 0; i < 9; i++) {
+    const q = (i / 9 + e * 0.55) % 1;
+    ctx.fillStyle = i % 2 ? mid : light;
+    ctx.beginPath();
+    ctx.ellipse(gx + Math.sin(i * 2.6) * waist * 0.5, gy - q * tall, waist * 0.42 * (0.6 + Math.sin(q * Math.PI) * 0.4), waist * 0.62, 0, 0, TAU);
+    ctx.fill();
+  }
+  // a collar of smoke about its neck
+  const neck = head + R * 0.95;
+  const collar = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + e * 0.7;
+    collar.push([gx + Math.cos(a) * R * 0.66, neck + Math.sin(a) * R * 0.17, R * 0.15, Math.sin(a)]);
+  }
+  collar.sort((a, b) => a[3] - b[3]);
+  if (e > 0.5) lumps(ctx, collar, mid, light);
+
+  // the head: a dome with a ring of great lumps rolling under and round it
+  const ring = [];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU + e * 0.45;
+    ring.push([gx + Math.cos(a) * R * 1.02, head + R * 0.16 + Math.sin(a) * R * 0.34, R * (0.36 + 0.09 * hash(i + 5)), Math.sin(a)]);
+  }
+  ring.sort((a, b) => a[3] - b[3]);
+  lumps(ctx, ring.filter((p) => p[3] < 0), dark, mid);
+  lumps(ctx, [[gx, head - R * 0.14, R * 0.74], [gx - R * 0.58, head - R * 0.06, R * 0.5], [gx + R * 0.58, head - R * 0.06, R * 0.5], [gx - R * 0.26, head - R * 0.52, R * 0.46], [gx + R * 0.3, head - R * 0.5, R * 0.44]], mid, light);
+  lumps(ctx, ring.filter((p) => p[3] >= 0), mid, light);
+  // the heart of it still burning
+  if (hot > 0) {
+    const g = ctx.createRadialGradient(gx, head + R * 0.15, 0, gx, head + R * 0.15, R * 1.05);
+    g.addColorStop(0, `rgba(255, 250, 200, ${0.95 * hot})`);
+    g.addColorStop(0.45, `rgba(255, 190, 60, ${0.6 * hot})`);
+    g.addColorStop(1, 'rgba(255, 90, 30, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(gx, head + R * 0.15, R * 1.05, 0, TAU);
+    ctx.fill();
+  }
+  lumps(ctx, skirt.filter((p) => p[3] >= 0), tan, mix([178, 156, 140], [255, 190, 100], hot * 0.7));
+  ctx.globalAlpha = 1;
+}
+
+// The cloud is made of many shapes laid over one another, so to thin it away as one thing it is painted whole into a
+// picture of its own first, and that picture faded
+let buffer = null;
+function drawFading(ctx, world, n, e) {
+  const see = clamp01((GONE - e) / 2.2);
+  if (see >= 1) {
+    drawCloud(ctx, world, n, e);
+    return;
+  }
+  if (!buffer) buffer = document.createElement('canvas');
+  const { width, height } = ctx.canvas;
+  if (buffer.width !== width || buffer.height !== height) Object.assign(buffer, { width, height });
+  const own = buffer.getContext('2d');
+  own.setTransform(1, 0, 0, 1, 0, 0);
+  own.clearRect(0, 0, width, height);
+  own.setTransform(ctx.getTransform());
+  own.lineCap = 'round';
+  own.lineJoin = 'round';
+  drawCloud(own, world, n, e);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = see;
+  ctx.drawImage(buffer, 0, 0);
+  ctx.restore();
+}
+
+function drawNuke(ctx, world, n) {
+  const s = world.h / 360;
+  if (n.t < DROP) {
+    const q = clamp01(n.t / DROP);
+    const y = -20 + (n.y + 20) * q * q;
+    // the air it tears through
+    ctx.strokeStyle = 'rgba(90, 92, 110, 0.45)';
+    ctx.lineWidth = 2;
+    for (const [dx, from, len] of [[-24, 80, 50], [0, 104, 70], [24, 72, 44]]) {
+      ctx.beginPath();
+      ctx.moveTo(n.x + dx * s, y - from * s);
+      ctx.lineTo(n.x + dx * s, y - (from + len * q) * s);
+      ctx.stroke();
+    }
+    drawBomb(ctx, n.x, y, s);
+    return;
+  }
+  const e = n.t - DROP;
+  drawFading(ctx, world, n, e);
+  // the fireball it starts as, swelling out from the ground
+  if (e < 1.5) {
+    const big = Math.min(world.h * 0.25, world.w * 0.3);
+    const r = 20 + big * 1.9 * ease(e / 0.9);
+    const fade = clamp01((1.5 - e) / 0.8);
+    const y = n.y - r * 0.3;
+    const g = ctx.createRadialGradient(n.x, y, 0, n.x, y, r);
+    g.addColorStop(0, `rgba(255, 252, 220, ${fade})`);
+    g.addColorStop(0.35, `rgba(255, 214, 70, ${fade})`);
+    g.addColorStop(0.7, `rgba(255, 122, 30, ${0.9 * fade})`);
+    g.addColorStop(1, 'rgba(230, 60, 20, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(n.x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  // the shock going out across the whole field
+  if (e < 1.3) {
+    const r = 30 + e * Math.hypot(world.w, world.h) * 0.85;
+    const fade = 1 - e / 1.3;
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    ctx.scale(1, 0.55);
+    for (const [colour, width] of [[`rgba(255, 150, 60, ${0.7 * fade})`, 30], [`rgba(255, 255, 255, ${fade})`, 12]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width * (0.4 + 0.6 * fade);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // the flash: everything white, then the white burning off through yellow (once only, no flicker)
+  if (e < 1.1) {
+    const white = e < 0.18 ? 1 : 1 - (e - 0.18) / 0.92;
+    ctx.fillStyle = `rgba(255, ${Math.round(255 - 40 * clamp01(e))}, ${Math.round(255 - 150 * clamp01(e))}, ${white})`;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  }
+}
+
+// over everyone
+export function drawStrikes(ctx, dpr, world) {
+  const A = world.admin;
+  if (!A) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const i of A.impacts) drawImpact(ctx, i);
+  for (const m of A.meteors) if (m.t >= 0) drawMeteor(ctx, m);
+  if (A.nuke) drawNuke(ctx, world, A.nuke);
+}

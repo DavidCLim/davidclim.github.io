@@ -1264,3 +1264,16 @@ canvas {
 .adm-row.adm-two { grid-template-columns: 1fr 1fr; }
 .adm-tabs { margin-top: 8px; padding-bottom: 8px; border-bottom: 2px solid #e7e7e7; }
 .adm-tabs button[aria-pressed="true"] { background: #26232c; color: #ffffff; }
+/* (translate, not transform: the joiner's view is placed with transform) */
+.stage-wrap.quake canvas { animation: quake 1.5s linear; }
+@keyframes quake {
+  0%, 100% { translate: 0 0; }
+  5% { translate: -13px 8px; }
+  12% { translate: 12px -8px; }
+  20% { translate: -10px -5px; }
+  29% { translate: 9px 6px; }
+  39% { translate: -7px 3px; }
+  50% { translate: 6px -4px; }
+  63% { translate: -4px -2px; }
+  78% { translate: 2px 2px; }
+}

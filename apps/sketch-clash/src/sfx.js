@@ -3,6 +3,8 @@
 const SOUNDS = {
   shot: { gap: 0.06, vol: 0.18, noise: { dur: 0.07, f0: 2600, f1: 900, type: 'lowpass' }, tone: { f0: 220, f1: 90, dur: 0.05, type: 'square', vol: 0.5 } },
   snipe: { gap: 0.1, vol: 0.45, noise: { dur: 0.3, f0: 2200, f1: 400, type: 'lowpass' }, tone: { f0: 140, f1: 38, dur: 0.22, type: 'sine', vol: 1 } },
+  nuke: { gap: 1, vol: 0.95, noise: { dur: 3.4, f0: 1100, f1: 40, type: 'lowpass' }, tone: { f0: 70, f1: 22, dur: 3, type: 'sine', vol: 1 } },
+  fall: { gap: 1, vol: 0.2, tone: { f0: 1500, f1: 280, dur: 2.2, type: 'sine', vol: 1 } },
   boom: { gap: 0.05, vol: 0.55, noise: { dur: 0.7, f0: 1400, f1: 90, type: 'lowpass' }, tone: { f0: 90, f1: 30, dur: 0.5, type: 'sine', vol: 1 } },
   slam: { gap: 0.1, vol: 0.5, noise: { dur: 0.35, f0: 700, f1: 80, type: 'lowpass' }, tone: { f0: 80, f1: 28, dur: 0.35, type: 'sine', vol: 1 } },
   bow: { gap: 0.07, vol: 0.14, tone: { f0: 420, f1: 120, dur: 0.1, type: 'triangle', vol: 1 }, noise: { dur: 0.06, f0: 3200, f1: 1800, type: 'highpass', vol: 0.4 } },
@@ -93,6 +95,7 @@ export class Sfx {
       const n = s.noise;
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuf;
+      src.loop = n.dur > 1; // (the hiss kept is only a second long)
       const f = ctx.createBiquadFilter();
       f.type = n.type;
       f.frequency.setValueAtTime(n.f0, t);
