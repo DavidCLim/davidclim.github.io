@@ -1,12 +1,12 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=630';
-import { WALL, WATER } from './terrain.js?v=630';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=630';
-import { puff, glow, wave } from './smoke.js?v=630';
+import { FEET } from './config.js?v=631';
+import { WALL, WATER } from './terrain.js?v=631';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=631';
+import { puff, glow, wave } from './smoke.js?v=631';
 
 const INK = '#26232c';
-const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null });
+const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, paint: null });
 const around = (o) => !o.dead && !o.buried;
 // (whoever is held, floating, up a tower or in a lamp stays where they are)
 const movable = (o) => around(o) && !o.held && !o.bubble && !o.lofted && !o.lamped && o.popT == null && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -472,6 +472,203 @@ function drawRoll(ctx, B) {
   for (const b of B.list.filter((s) => !s.gone && s.wait <= 0).sort((a, c) => a.y - c.y)) drawStone(ctx, b);
 }
 
+// ================================================================ paint bombs
+const BOMBS = 16;
+const GAP = 0.3; // between one and the next
+const DROP = 0.85; // how long each is in the air
+const DYED = 9; // and how long the paint stays
+const SPLASH = 48; // how far it reaches
+// each colour, and a deeper shade of it for the edge
+const PAINTS = [['255, 61, 154', '#c4136a'], ['42, 164, 255', '#0f6fc4'], ['255, 210, 31', '#c99a00'], ['62, 212, 90', '#1f9a3a'], ['164, 92, 245', '#6f2fc0'], ['255, 138, 30', '#c45a00']];
+
+export function paintBombs(world) {
+  const H = of(world);
+  const P = H.paint || (H.paint = { t: 0, bombs: [], splats: [], bits: [] });
+  // (one lot at a time)
+  if (P.bombs.length) return false;
+  const folk = world.units.filter(around);
+  const from = (Math.random() * PAINTS.length) | 0;
+  for (let i = 0; i < BOMBS; i++) {
+    // (two in three come down on somebody, the rest anywhere)
+    const on = folk.length && i % 3 ? folk[(Math.random() * folk.length) | 0] : null;
+    const x = on ? on.x + (Math.random() - 0.5) * 24 : world.w * (0.08 + 0.84 * Math.random());
+    const y = on ? on.y + FEET + (Math.random() - 0.5) * 16 : world.h * (0.2 + 0.68 * Math.random());
+    P.bombs.push({ x, y, at: P.t + i * GAP, paint: (from + i) % PAINTS.length, seed: (Math.random() * 97) | 0 });
+  }
+  return true;
+}
+
+function burst(world, P, b, spare) {
+  P.splats.push({ x: b.x, y: b.y, paint: b.paint, seed: b.seed, age: 0 });
+  for (let i = 0; i < 16 && P.bits.length < 260; i++) {
+    const a = (i / 16) * TAU + Math.random() * 0.4;
+    const go = 50 + Math.random() * 110;
+    P.bits.push({ x: b.x, y: b.y, z: 4, vx: Math.cos(a) * go, vy: Math.sin(a) * go * 0.6, vz: 80 + Math.random() * 150, r: 1.6 + Math.random() * 2.6, paint: b.paint, age: 0 });
+  }
+  for (const o of [...world.units]) {
+    if (!around(o)) continue;
+    const dx = o.x - b.x;
+    const dy = o.y + FEET - b.y;
+    const far = Math.hypot(dx, dy * 1.5);
+    if (far > SPLASH + o.def.radius) continue;
+    o.paint = PAINTS[b.paint][0];
+    o.paintT = DYED;
+    if (spare(o)) continue;
+    if (movable(o)) world.trip?.(o, (dx / (far || 1)) * 110, (dy / (far || 1)) * 110);
+    world.hurt(o, Math.max(8, o.def.hp * 0.07), o.x, o.y, 'blast');
+  }
+  world.onQuake?.(true);
+  world.sfx?.('pop', b.x);
+}
+
+function stepPaint(world, H, dt, spare) {
+  const P = H.paint;
+  P.t += dt;
+  P.bombs = P.bombs.filter((b) => {
+    if (P.t < b.at + DROP) return true;
+    burst(world, P, b, spare);
+    return false;
+  });
+  for (const u of world.units) {
+    if (!(u.paintT > 0)) continue;
+    u.paintT -= dt;
+    if (u.paintT <= 0) u.paint = null;
+  }
+  for (const s of P.splats) s.age += dt;
+  P.splats = P.splats.filter((s) => s.age < DYED);
+  for (const d of P.bits) {
+    d.age += dt;
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.z += d.vz * dt;
+    d.vz -= 620 * dt;
+  }
+  P.bits = P.bits.filter((d) => d.z > 0);
+  if (!P.bombs.length && !P.splats.length) endPaint(world, H);
+}
+
+function endPaint(world, H) {
+  for (const u of world.units) {
+    u.paint = null;
+    u.paintT = 0;
+  }
+  H.paint = null;
+}
+
+// a splat on the floor: a lumpy pool with blobs thrown out round it
+function splat(ctx, s) {
+  const [rgb, edge] = PAINTS[s.paint];
+  const grow = 0.45 + 0.55 * ease(s.age / 0.14);
+  const R = 30 * grow;
+  ctx.save();
+  ctx.globalAlpha = 0.92 * clamp01((DYED - s.age) / 2);
+  ctx.translate(s.x, s.y);
+  ctx.scale(1, 0.62);
+  ctx.fillStyle = `rgb(${rgb})`;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  const N = 18;
+  const at = (i) => {
+    const a = (i / N) * TAU;
+    const r = R * (i % 2 ? 0.72 + 0.16 * hash(s.seed + i) : 1 + 0.42 * hash(s.seed + i * 3));
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  };
+  ctx.beginPath();
+  // (rounded through the middle of each side, so it is all lobes and no corners)
+  for (let i = 0; i <= N; i++) {
+    const [ax, ay] = at(i % N);
+    const [bx, by] = at((i + 1) % N);
+    if (!i) ctx.moveTo((ax + bx) / 2, (ay + by) / 2);
+    else ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+  }
+  ctx.fill();
+  ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = hash(s.seed + i + 40) * TAU;
+    const far = R * (1.5 + 0.55 * hash(s.seed + i + 50));
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * far, Math.sin(a) * far, (2 + 3.4 * hash(s.seed + i + 60)) * grow, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.55, 3.5, 4.6);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// under the fighters: the paint on the floor, and the shadow of each one coming down
+function drawPaintGround(ctx, P) {
+  for (const s of P.splats) splat(ctx, s);
+  for (const b of P.bombs) {
+    const q = (P.t - b.at) / DROP;
+    if (q <= 0) continue;
+    ctx.fillStyle = `rgba(38, 35, 44, ${0.12 + 0.2 * q})`;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y, 5 + 12 * q, (5 + 12 * q) * 0.45, 0, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function drawPaint(ctx, P) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  // the flying drops
+  for (const d of P.bits) {
+    ctx.beginPath();
+    ctx.arc(d.x, d.y - d.z, d.r, 0, TAU);
+    ctx.fillStyle = `rgb(${PAINTS[d.paint][0]})`;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = PAINTS[d.paint][1];
+    ctx.stroke();
+  }
+  // a flash of the colour as one goes off
+  for (const s of P.splats) if (s.age < 0.22) glow(ctx, s.x, s.y - 6, 30 + 160 * s.age, PAINTS[s.paint][0], 1 - s.age / 0.22);
+  // the bombs: fat round bags of paint with a knot on top, stretched by their fall
+  for (const b of P.bombs) {
+    const q = (P.t - b.at) / DROP;
+    if (q <= 0) continue;
+    const [rgb, edge] = PAINTS[b.paint];
+    const y = b.y - 8 - (1 - q * q) * (b.y + 30);
+    const long = 1 + 0.28 * q;
+    ctx.fillStyle = `rgb(${rgb})`;
+    for (let i = 1; i <= 3; i++) {
+      ctx.globalAlpha = 1 - i * 0.27;
+      ctx.beginPath();
+      ctx.arc(b.x + Math.sin(b.seed + i * 2) * 3, y - 14 * long - i * 11 * q, 3.6 - i * 0.7, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(b.x - 4, y - 11 * long - 5);
+    ctx.lineTo(b.x + 4, y - 11 * long - 5);
+    ctx.lineTo(b.x, y - 11 * long + 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(b.x, y, 12 / Math.sqrt(long), 12 * long, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(b.x, y, 7, 7.5 * long, 0, 3.4, 4.5);
+    ctx.stroke();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(b.x, y, 7.6, 8.4 * long, 0, 0.3, 1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // ================================================================ rage
 const FURY = 10;
 
@@ -542,11 +739,13 @@ export function stepHavoc(world, dt, spare) {
   if (H.jump) stepJump(world, H, dt);
   if (H.roll) stepRoll(world, H, dt, spare);
   if (H.rage) stepRage(world, H, dt);
+  if (H.paint) stepPaint(world, H, dt, spare);
 }
 
 export function endHavoc(world) {
   if (world.havoc?.acid) endAcid(world, world.havoc);
   if (world.havoc?.rage) endRage(world, world.havoc);
+  if (world.havoc?.paint) endPaint(world, world.havoc);
   world.havoc = null;
 }
 
@@ -557,6 +756,7 @@ export function drawHavocGround(ctx, world) {
   if (H.acid) drawAcidGround(ctx, world, H.acid);
   if (H.jump) drawJumpGround(ctx, world, H.jump);
   if (H.roll) drawRollGround(ctx, H.roll);
+  if (H.paint) drawPaintGround(ctx, H.paint);
 }
 
 export function drawHavoc(ctx, world) {
@@ -571,5 +771,6 @@ export function drawHavoc(ctx, world) {
   if (H.jump) drawJump(ctx, world, H.jump);
   if (H.roll) drawRoll(ctx, H.roll);
   if (H.rage) drawRage(ctx, world, H.rage);
+  if (H.paint) drawPaint(ctx, H.paint);
   ctx.restore();
 }
