@@ -1239,6 +1239,10 @@ canvas {
   box-shadow: 0 5px 0 #26232c;
 }
 .admin[hidden] { display: none; }
+/* it is picked up and moved like the unit toolbar */
+.admin { cursor: grab; touch-action: none; }
+.admin.dragging { cursor: grabbing; }
+.admin .mp-head { touch-action: none; }
 .admin-title { flex: 1; margin: 0; font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 1.35rem; font-weight: 400; color: #e2453c; }
 .admin .mp-input { margin: 4px 0 10px; font-size: 1.05rem; }
 .admin-status { margin: 12px 0 0; font-size: 0.85rem; line-height: 1.35; text-align: center; color: #4b4e5a; }

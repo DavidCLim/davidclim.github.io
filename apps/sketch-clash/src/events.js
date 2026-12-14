@@ -1,14 +1,14 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { FEET } from './config.js?v=610';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=610';
-import { puff, glow, wave, spark } from './smoke.js?v=610';
+import { SECRETS, FEET } from './config.js?v=611';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=611';
+import { puff, glow, wave, spark } from './smoke.js?v=611';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
   if (A.fx.length > 220) A.fx.shift();
 };
-const LASTS = { poof: 0.8, revive: 1.5, boss: 2.6, heal: 1.2, doom: 1.3, scorch: 3.5 };
+const LASTS = { poof: 0.8, revive: 1.5, boss: 2.6, heal: 1.2, scorch: 3.5 };
 
 // ================================================================ the wind tornado
 const TALL = (world) => Math.min(world.h * 0.6, 270);
@@ -21,7 +21,8 @@ export function spinUp(world, A) {
 }
 
 const loose = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !(o.perch && o.perch.state !== 'walk');
-const tooBig = (o) => o.boss || o.def.noKnock || o.def.hp > 1200;
+// (the secrets are big but the admin's wind takes them like anyone)
+const tooBig = (o) => !SECRETS.has(o.species) && (o.boss || o.def.noKnock || o.def.hp > 1200);
 
 // throws one out of it, to fall where the throwing takes them
 function hurl(world, A, w, h) {
@@ -562,24 +563,6 @@ export function drawFx(ctx, world, A) {
         ctx.fillRect(cx - s * 0.3, cy - s, s * 0.6, s * 2);
         ctx.fillRect(cx - s, cy - s * 0.3, s * 2, s * 0.6);
       }
-    } else if (f.kind === 'doom') {
-      // dark smoke boiling up, a pale skull in it
-      const see = clamp01((1 - q) * 2.2);
-      for (let i = 0; i < 6; i++) {
-        const p = clamp01(q * 1.4 - i * 0.08);
-        puff(ctx, i % 2 ? 'gloom' : 'ash', i, x + Math.sin(seed + i * 2 + age * 5) * 10, y - 5 - p * 34, 8 + 8 * p, see * (1 - p * 0.6), i + age * 2);
-      }
-      const cy = y - 22 - 26 * ease(q);
-      const s = ease(age * 6);
-      glow(ctx, x, cy, 17 * s, '170, 110, 240', 0.75 * see);
-      ctx.fillStyle = `rgba(248, 244, 255, ${see})`;
-      ctx.beginPath();
-      ctx.arc(x, cy, 6.4 * s, Math.PI * 0.75, Math.PI * 2.25);
-      ctx.lineTo(x + 3.2 * s, cy + 8.4 * s);
-      ctx.lineTo(x - 3.2 * s, cy + 8.4 * s);
-      ctx.closePath();
-      ctx.fill();
-      for (const dx of [-2.6, 2.6]) glow(ctx, x + dx * s, cy + 0.5 * s, 3.2 * s, '60, 20, 90', see);
     }
   }
 }
@@ -642,30 +625,29 @@ export function drawAuras(ctx, world, t, has, size) {
       }
     }
     if (freeze) {
-      const w = wide * 1.15;
-      ctx.lineJoin = 'round';
-      glow(ctx, x, feet - tall * 0.45, w * 2, '140, 210, 255', 0.5);
-      ctx.beginPath();
-      ctx.moveTo(x - w, feet + 2);
-      ctx.lineTo(x - w * 1.08, feet - tall * 0.7);
-      ctx.lineTo(x - w * 0.55, top - 4 * k);
-      ctx.lineTo(x - w * 0.1, top - 1);
-      ctx.lineTo(x + w * 0.45, top - 6 * k);
-      ctx.lineTo(x + w * 1.05, feet - tall * 0.66);
-      ctx.lineTo(x + w, feet + 2);
-      ctx.closePath();
-      const ice = ctx.createLinearGradient(x - w, top, x + w, feet);
-      ice.addColorStop(0, 'rgba(236, 250, 255, 0.72)');
-      ice.addColorStop(0.45, 'rgba(150, 214, 255, 0.34)');
-      ice.addColorStop(1, 'rgba(70, 150, 224, 0.62)');
-      ctx.fillStyle = ice;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(220, 244, 255, 0.95)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      spark(ctx, x - w * 0.68, feet - tall * 0.24, x - w * 0.56, top + 3, 1.3 * k, '255, 255, 255', 0.9);
-      puff(ctx, 'white', 1, x - w * 0.6, feet, 7 * k, 0.7, phase * 9 + t);
-      puff(ctx, 'mist', 2, x + w * 0.6, feet + 1, 8 * k, 0.7, phase * 4 - t);
+      const mid = feet - tall * 0.5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const p = frac(t * 0.5 + i / 4 + phase);
+        const a = i * 2.39996 + phase * 7;
+        const far = wide * (0.75 + 1.05 * p);
+        const px = x + Math.cos(a) * far + Math.sin(p * 6 + i) * 2;
+        const py = mid + Math.sin(a) * far * 0.6 - p * 9 * k;
+        const r = (2.4 - 0.8 * p) * k * Math.min(1, p * 5) * Math.min(1, (1 - p) * 3);
+        if (r < 0.5) continue;
+        ctx.beginPath();
+        for (let j = 0; j < 3; j++) {
+          const q = (j / 3) * Math.PI + p * 1.6;
+          ctx.moveTo(px - Math.cos(q) * r, py - Math.sin(q) * r);
+          ctx.lineTo(px + Math.cos(q) * r, py + Math.sin(q) * r);
+        }
+        ctx.strokeStyle = '#4f9bd8';
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
     }
     if (u.boss) {
       const cy = top - 13 * k + Math.sin(t * 2.6) * 3;

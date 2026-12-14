@@ -1,16 +1,17 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET } from './config.js?v=610';
-import { igniteTree } from './fire.js?v=610';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=610';
-import { puff, glow, wave, spark } from './smoke.js?v=610';
+import { FEET, SECRETS } from './config.js?v=611';
+import { igniteTree } from './fire.js?v=611';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=611';
+import { puff, glow, wave, spark } from './smoke.js?v=611';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
 
 const free = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !o.held && !o.bubble && !o.lofted && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
-const huge = (o) => o.boss || o.def.noKnock || o.def.hp > 1200;
+// (the secrets are big, but the admin's doings treat them like anyone else)
+const huge = (o) => !SECRETS.has(o.species) && (o.boss || o.def.noKnock || o.def.hp > 1200);
 const mine = (o) => !o.dead && o.swept === 'abuse';
 const sound = (world, name, x) => world.sfx && world.sfx(name, x);
 
@@ -77,7 +78,7 @@ function stepHole(world, A, S, dt) {
       const a = Math.random() * TAU;
       const speed = 260 + Math.random() * 300;
       fling(A, o, Math.cos(a) * speed, Math.sin(a) * speed * 0.6, 20, 120 + Math.random() * 170);
-      world.hurt(o, 110, o.x, o.y, 'magic');
+      world.hurt(o, Math.max(110, o.def.hp * 0.3), o.x, o.y, 'magic');
     }
     h.held = [];
     sound(world, 'nuke', h.x);
@@ -100,12 +101,11 @@ function stepHole(world, A, S, dt) {
     const dx = h.x - o.x;
     const dy = h.y - o.y;
     const far = Math.hypot(dx, dy) || 1;
-    if (huge(o)) {
-      if (bite && far < R * 3 && !o.held) world.hurt(o, 40, o.x, o.y, 'magic');
-      continue;
-    }
+    // nothing is too big for it
     if (!free(o)) continue;
-    if (far < R * 2.8 && h.held.length < 70) {
+    if (far < R * 2.8 && h.held.length < 140) {
+      o.wardUntil = 0;
+      o.soapShield = null;
       take(world, o);
       h.held.push({ o, r: far, a: Math.atan2(dy / -0.55, -dx) });
     } else {
@@ -124,7 +124,11 @@ function stepHole(world, A, S, dt) {
     o.lift = 6 + 16 * clamp01(1 - c.r / (R * 2.8));
     o.roll = (o.roll || 0) + 7 * dt;
     o.shrink = Math.max(0.22, Math.min(1, c.r / (R * 2.2)));
-    if (bite) world.hurt(o, 11, o.x, o.y, 'magic');
+    // torn at all the way round, and at the middle there is no coming back
+    if (c.r <= R * 0.55) world.hurt(o, 1e9, o.x, o.y, 'magic');
+    else if (bite) world.hurt(o, Math.max(22, o.def.hp * 0.07), o.x, o.y, 'magic');
+    // (nothing is left lying there: the ghost goes up and that is all)
+    if (o.dead) world.corpses = world.corpses.filter((k) => k.u.id !== o.id);
     return !o.dead;
   });
 }
@@ -768,156 +772,200 @@ function drawFloatGround(ctx, f) {
 }
 
 // ================================================================ fireworks
-const COLOURS = ['255, 82, 108', '255, 188, 52', '92, 222, 128', '70, 176, 255', '184, 112, 255', '255, 112, 214', '80, 236, 230'];
+const COLOURS = ['255, 82, 108', '255, 196, 60', '92, 222, 128', '80, 176, 255', '184, 120, 255', '255, 118, 210'];
 const RISE = 0.85;
-const BURST = 2.6;
-const JETS = 10; // seconds the fountains along the ground play for
-const KINDS = ['palm', 'double', 'spiral', 'heart', 'multi', 'willow', 'ring', 'star', 'crackle'];
+const BURST = 2;
+const SHOW = 8.5; // seconds the launchers go on spraying for
+const INK = '#26232c';
 
 export function fireworks(world, A) {
   const S = of(A);
-  if (S.works.length > 36) return false;
-  const add = (t, x, y, kind, size) => {
+  if (S.works.length > 14) return false;
+  const size = Math.max(0.65, Math.min(1.2, world.w / 800));
+  let n = 0;
+  const add = (t, x, y, kind, big) => {
     const c = (Math.random() * COLOURS.length) | 0;
     const gold = kind === 'willow' || kind === 'crown';
-    S.works.push({ t, x, y, kind, size, life: kind === 'crown' ? 3.4 : BURST, rgb: gold ? '255, 196, 60' : kind === 'heart' ? '255, 76, 128' : COLOURS[c], rgb2: kind === 'crown' ? '255, 82, 130' : COLOURS[(c + 3) % COLOURS.length], seed: 1 + Math.random() * 100, up: false, bang: false });
+    S.works.push({
+      t, x, y, kind, size: size * big, pad: Math.min(3, Math.floor((x / world.w) * 4)), tube: n++ % 3, seed: 1 + Math.random() * 100, up: false, bang: false,
+      life: kind === 'crown' || kind === 'willow' ? 2.7 : BURST,
+      rgb: gold ? '255, 196, 60' : kind === 'heart' ? '255, 82, 130' : COLOURS[c],
+      rgb2: gold ? '255, 240, 190' : COLOURS[(c + 2) % COLOURS.length],
+    });
   };
-  const size = Math.max(0.65, Math.min(1.2, world.w / 800));
-  for (let i = 0; i < 24; i++) add(-i * 0.24 - Math.random() * 0.14, world.w * (0.12 + Math.random() * 0.76), world.h * (0.15 + Math.random() * 0.33), KINDS[i % KINDS.length], size * (0.9 + Math.random() * 0.35));
-  // to finish, a barrage, and in the thick of it a great golden crown
-  for (let i = 0; i < 9; i++) add(-6.2 - (i % 3) * 0.17, world.w * (0.06 + (i / 8) * 0.88), world.h * (0.14 + (i % 2) * 0.28), i % 2 ? 'palm' : 'double', size * 1.2);
-  add(-7.5, world.w * 0.5, world.h * 0.32, 'crown', size * 1.65);
-  // and golden rain right across the sky
-  for (let i = 0; i < 5; i++) add(-8.3 - Math.abs(i - 2) * 0.12, world.w * (0.1 + i * 0.2), world.h * (0.15 + (i % 2) * 0.05), 'willow', size * 1.15);
-  S.jets = { t: 0 };
+  const at = (f) => world.w * f;
+  const high = (f) => world.h * f;
+  // one after another, then in pairs
+  [[0.3, 0.3, 'ball'], [0.72, 0.24, 'double'], [0.5, 0.36, 'ring'], [0.2, 0.2, 'star'], [0.8, 0.34, 'ball'], [0.46, 0.2, 'heart']]
+    .forEach(([x, y, kind], i) => add(-i * 0.72, at(x), high(y), kind, 1));
+  [['ball', 'ball'], ['ring', 'ring'], ['double', 'double']].forEach(([a, b], i) => {
+    add(-4.6 - i * 0.7, at(0.24 + i * 0.05), high(0.24 + i * 0.05), a, 0.95);
+    add(-4.6 - i * 0.7, at(0.76 - i * 0.05), high(0.24 + i * 0.05), b, 0.95);
+  });
+  // to finish: gold willows either side and a crown between
+  add(-7.2, at(0.18), high(0.22), 'willow', 1.1);
+  add(-7.2, at(0.82), high(0.22), 'willow', 1.1);
+  add(-7.45, at(0.5), high(0.3), 'crown', 1.5);
+  S.jets = { t: 0, bye: 0, kick: [0, 0, 0, 0] };
   return true;
 }
 
+// where the four launchers stand, and how big they are
+const padSize = (world) => Math.max(0.7, Math.min(1.15, world.w / 800));
+const padAt = (world, i) => ({ x: world.w * [0.1, 0.36, 0.64, 0.9][i], y: Math.min(world.h * 0.87, world.h - 118) });
+// the mouth of one of a launcher's three tubes, and the way it points
+function mouth(world, i, tube) {
+  const p = padAt(world, i);
+  const k = padSize(world);
+  const a = (tube - 1) * 0.34;
+  return { x: p.x + (tube - 1) * 9 * k + Math.sin(a) * 30 * k, y: p.y - 14 * k - Math.cos(a) * 30 * k, a };
+}
+
 function stepWorks(world, A, S, dt) {
-  if (S.jets && (S.jets.t += dt) > JETS) S.jets = null;
+  const j = S.jets;
+  if (j) {
+    j.t += dt;
+    j.kick = j.kick.map((v) => Math.max(0, v - dt));
+    if (j.t > SHOW && !S.works.length) j.bye += dt;
+  }
   for (const f of S.works) {
     f.t += dt;
     if (f.t >= 0 && !f.up) {
       f.up = true;
+      if (j) j.kick[f.pad] = 0.22;
       sound(world, 'whoosh', f.x);
     }
     if (f.t >= RISE && !f.bang) {
       f.bang = true;
       sound(world, 'boom', f.x);
-      if (f.size > 1.3 && world.onQuake) world.onQuake(f.kind !== 'crown');
+      if (f.kind === 'crown' && world.onQuake) world.onQuake(true);
     }
   }
   S.works = S.works.filter((f) => f.t < RISE + f.life);
+  if (j && j.bye > 0.5) S.jets = null;
 }
 
-// a four-pointed glint, added to the path being drawn
-function drawRocket(ctx, world, f) {
-  const at = (t) => [f.x + Math.sin(t * 17 + f.seed) * 5 * (1 - t / RISE), world.h + 10 + (f.y - world.h - 10) * ease(t / RISE)];
-  ctx.globalCompositeOperation = 'lighter';
-  // the flash it leaves the ground with
-  if (f.t < 0.22) glow(ctx, f.x, world.h - 4, 90, f.rgb, 1 - f.t / 0.22, 0.45);
-  // a comet's tail, thinning away behind
-  for (let i = 9; i >= 0; i--) {
-    const a = at(Math.max(0, f.t - (i + 1) * 0.032));
-    const b = at(Math.max(0, f.t - i * 0.032));
-    spark(ctx, a[0], a[1], b[0], b[1], 5.5 * (1 - i / 11), i < 3 ? '255, 236, 190' : f.rgb, 1 - i / 11);
-  }
-  // embers shed along the way, drifting down
-  for (let k = 0; k < 24; k++) {
-    const born = f.t - k * 0.022;
-    if (born < 0) break;
-    const age = k * 0.022;
-    const [x, y] = at(born);
-    glow(ctx, x + (hash(f.seed + k) - 0.5) * 70 * age, y + 80 * age * age + 12 * age, 5 * (1 - k / 25), k % 3 ? '255, 210, 120' : f.rgb2, 1 - k / 25);
-  }
-  const [x, y] = at(f.t);
-  glow(ctx, x, y, 34, f.rgb, 0.9);
-  glow(ctx, x, y, 11, '255, 255, 255', 1);
+// sparks, each a drop with its tail thinning away behind: all of one colour are filled at once
+function drops(ctx, list, rgb, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
   ctx.beginPath();
-  glint(ctx, x, y, 16);
-  ctx.strokeStyle = 'rgba(255, 255, 245, 0.9)';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
+  for (const [x0, y0, x1, y1, r] of list) {
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    if (d > 0.5) {
+      const nx = ((y0 - y1) / d) * r;
+      const ny = ((x1 - x0) / d) * r;
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1 + nx, y1 + ny);
+      ctx.lineTo(x1 - nx, y1 - ny);
+      ctx.closePath();
+    }
+    ctx.moveTo(x1 + r, y1);
+    ctx.arc(x1, y1, r, 0, TAU);
+  }
+  ctx.fill('nonzero');
 }
 
-function glint(ctx, x, y, r) {
-  ctx.moveTo(x - r, y);
-  ctx.lineTo(x + r, y);
-  ctx.moveTo(x, y - r);
-  ctx.lineTo(x, y + r);
+// a four-pointed twinkle
+function twinkle(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const d = i % 2 ? r * 0.22 : r;
+    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
-// fountains of sparks playing up from the ground
+// the launchers: a wooden crate on the ground with three painted tubes, and the little fountains that play from them
 function drawJets(ctx, world, j) {
-  const on = clamp01(j.t / 0.5) * clamp01((JETS - j.t) / 0.8);
-  if (on <= 0) return;
-  const base = world.h * 0.87;
-  const fit = Math.max(0.6, Math.min(1.15, world.w / 800));
+  const k = padSize(world);
+  const here = ease(j.t / 0.35) * (1 - clamp01(j.bye / 0.5));
+  if (here <= 0) return;
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.globalCompositeOperation = 'lighter';
-  [0.07, 0.29, 0.71, 0.93].forEach((place, i) => {
-    const x = world.w * place;
-    const rgb = COLOURS[(i * 2 + 1) % COLOURS.length];
-    const high = world.h * 0.34 * (0.75 + 0.25 * Math.sin(j.t * 2.6 + i * 1.9)) * on;
-    glow(ctx, x, base, 100 * fit * on, rgb, 0.65, 0.42);
-    glow(ctx, x, base - high * 0.3, 42 * fit * on, rgb, 0.5, 2.2);
-    glow(ctx, x, base - 8, 18 * fit * on, '255, 240, 200', 0.8);
-    const at = (k, p) => [x + (hash(k + i * 61) - 0.5) * 170 * fit * p, base - high * 1.15 * (2.5 * p - 1.8 * p * p) * (0.75 + 0.35 * hash(k + 7))];
-    const motes = [];
-    for (let k = 0; k < 54; k++) motes.push([k, frac(k / 54 + j.t * 0.95 + hash(k) * 0.05)]);
-    for (const [back, width, alpha] of [[0.13, 1.4, 0.35], [0.07, 2.6, 0.8]]) {
-      ctx.beginPath();
-      for (const [k, p] of motes) {
-        const a = at(k, Math.max(0, p - back));
-        const b = at(k, p);
-        ctx.moveTo(a[0], a[1]);
-        ctx.lineTo(b[0] + 0.1, b[1]);
+  ctx.lineJoin = 'round';
+  const inked = (fill) => {
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  };
+  for (let i = 0; i < 4; i++) {
+    const p = padAt(world, i);
+    // the fountain: two seconds on, two off, each launcher in its turn
+    const beat = (j.t + i * 1.0) % 4;
+    const on = j.t < SHOW ? clamp01(beat / 0.25) * clamp01((2 - beat) / 0.4) : 0;
+    if (on > 0) {
+      const m = mouth(world, i, 1);
+      const list = [];
+      for (let n = 0; n < 26; n++) {
+        const q = frac(n / 26 + j.t * 1.25 + hash(n + i * 40) * 0.05);
+        const vx = (hash(n + i * 61) - 0.5) * 62 * k;
+        const vy = (105 + 45 * hash(n + 7)) * k * on;
+        const at = (s) => [m.x + vx * s, m.y - vy * 2 * s + vy * 1.7 * s * s];
+        const a = at(Math.max(0, q - 0.09));
+        const b = at(q);
+        list.push([a[0], a[1], b[0], b[1], 2.1 * k * (1 - q * 0.5)]);
       }
-      ctx.strokeStyle = `rgba(${rgb}, ${alpha * on})`;
-      ctx.lineWidth = width * fit;
-      ctx.stroke();
+      glow(ctx, m.x, m.y, 26 * k, COLOURS[(i * 2 + 1) % COLOURS.length], 0.5 * on);
+      drops(ctx, list, COLOURS[(i * 2 + 1) % COLOURS.length], on);
+    }
+    const kick = Math.sin(clamp01(j.kick[i] / 0.22) * Math.PI) * 4 * k; // (it jumps as it fires)
+    ctx.save();
+    ctx.translate(p.x, p.y + kick);
+    ctx.scale(k * here, k * here);
+    glow(ctx, 0, 14, 34, '0, 0, 0', 0.35, 0.3);
+    for (let tube = 0; tube < 3; tube++) {
+      ctx.save();
+      ctx.translate((tube - 1) * 9, -14);
+      ctx.rotate((tube - 1) * 0.34);
+      ctx.beginPath();
+      ctx.roundRect(-6, -30, 12, 32, 3);
+      inked(['#4a86c8', '#e2453c', '#5f9f45'][tube]);
+      ctx.beginPath();
+      ctx.roundRect(-7, -31, 14, 7, 3);
+      inked('#ffc62e');
+      ctx.restore();
     }
     ctx.beginPath();
-    for (const [k, p] of motes) if (k % 4 === 0) {
-      const [px, py] = at(k, p);
-      glint(ctx, px, py, 6 * fit * Math.sin(Math.PI * p));
-    }
-    ctx.strokeStyle = `rgba(255, 255, 240, ${on})`;
-    ctx.lineWidth = 1.3;
+    ctx.roundRect(-21, -15, 42, 26, 5);
+    inked('#b9773f');
+    ctx.beginPath();
+    ctx.moveTo(-21, -2);
+    ctx.lineTo(21, -2);
+    ctx.moveTo(-13, -15);
+    ctx.lineTo(-13, 11);
+    ctx.moveTo(13, -15);
+    ctx.lineTo(13, 11);
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-  });
+    ctx.restore();
+  }
   ctx.restore();
 }
 
-// the night that falls for them: deep overhead, with stars, and lighter down where the fighting is
+// the evening that comes over the field for them, with a few stars
 function drawNight(ctx, world, night, clock) {
-  const g = ctx.createLinearGradient(0, 0, 0, world.h);
-  g.addColorStop(0, `rgba(6, 6, 30, ${0.93 * night})`);
-  g.addColorStop(0.55, `rgba(18, 14, 54, ${0.86 * night})`);
-  g.addColorStop(1, `rgba(36, 24, 76, ${0.62 * night})`);
-  ctx.fillStyle = g;
+  ctx.fillStyle = `rgba(22, 20, 52, ${0.7 * night})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  for (let i = 0; i < 90; i++) {
-    const x = hash(i + 300) * world.w;
-    const y = hash(i + 400) ** 1.4 * world.h * 0.7;
-    const see = night * (0.45 + 0.4 * Math.sin(clock * (0.8 + hash(i + 500)) + i * 2.1));
+  for (let i = 0; i < 40; i++) {
+    const see = night * (0.5 + 0.35 * Math.sin(clock * (0.8 + hash(i + 500)) + i * 2.1));
     ctx.fillStyle = `rgba(232, 236, 255, ${see})`;
     ctx.beginPath();
-    ctx.arc(x, y, 0.7 + 1.1 * hash(i + 600) ** 3, 0, TAU);
+    ctx.arc(hash(i + 300) * world.w, hash(i + 400) * world.h * 0.6, 0.8 + hash(i + 600), 0, TAU);
     ctx.fill();
-    if (i % 17 === 0) glow(ctx, x, y, 9, '190, 200, 255', see);
   }
 }
 
 // where each spark of a burst is headed, as parts of its full spread: [across, down, second colour]
 function spread(f) {
   const out = [];
-  const tilt = hash(f.seed + 9) * 2 - 1;
-  const ball = (n, r, two, ragged = 0) => {
+  const ball = (n, r, two) => {
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + hash(f.seed) * 6;
-      const far = r * (1 - ragged * hash(f.seed + i));
+      const a = (i / n) * TAU + f.seed;
+      const far = r * (i % 2 ? 1 : 0.86);
       out.push([Math.cos(a) * far, Math.sin(a) * far, two]);
     }
   };
@@ -929,22 +977,18 @@ function spread(f) {
     }
   };
   if (f.kind === 'double') {
-    ball(56, 1.05, false, 0.12);
-    ball(32, 0.6, true);
+    ball(30, 1.05, false);
+    ball(18, 0.58, true);
   } else if (f.kind === 'ring') {
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * TAU;
-      const x = Math.cos(a) * 1.15;
-      const y = Math.sin(a) * 0.34;
-      out.push([x * Math.cos(tilt * 0.6) - y * Math.sin(tilt * 0.6), x * Math.sin(tilt * 0.6) + y * Math.cos(tilt * 0.6), false]);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * TAU;
+      out.push([Math.cos(a) * 1.08, Math.sin(a) * 1.08, false]);
     }
-    ball(26, 0.4, true, 0.4);
+    ball(10, 0.34, true);
   } else if (f.kind === 'heart') {
-    for (const [r, two] of [[1, false], [0.55, true]]) {
-      for (let i = 0; i < 46; i++) {
-        const a = (i / 46) * TAU;
-        out.push([(r * 16 * Math.sin(a) ** 3) / 16, (-r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))) / 16, two]);
-      }
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * TAU;
+      out.push([Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16, false]);
     }
   } else if (f.kind === 'star') {
     const tips = [];
@@ -953,181 +997,90 @@ function spread(f) {
       const r = k % 2 ? 0.48 : 1.15;
       tips.push([Math.cos(a) * r, Math.sin(a) * r]);
     }
-    outline(tips, 6, false);
-    ball(18, 0.25, true);
-  } else if (f.kind === 'palm') {
-    // thick arms, like the fronds of a palm
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 11) * TAU + hash(f.seed) * 6;
-      for (const [r, off, two] of [[1.18, 0, true], [1.02, 0.05, false], [1.02, -0.05, false], [0.82, 0, false]]) out.push([Math.cos(a + off) * r, Math.sin(a + off) * r, two]);
-    }
-  } else if (f.kind === 'spiral') {
-    for (let k = 0; k < 4; k++) for (let j = 1; j <= 15; j++) {
-      const r = (j / 15) * 1.2;
-      const a = (k / 4) * TAU + r * 2.5;
-      out.push([Math.cos(a) * r, Math.sin(a) * r, k % 2 === 1]);
-    }
+    outline(tips, 4, false);
   } else if (f.kind === 'crown') {
-    outline([[-0.95, 0.55], [-1.1, -0.55], [-0.52, -0.05], [0, -0.9], [0.52, -0.05], [1.1, -0.55], [0.95, 0.55], [-0.95, 0.55]], 11, false);
-    outline([[-0.93, 0.34], [0.93, 0.34]], 20, false);
-    for (const [jx, jy] of [[-1.1, -0.68], [0, -1.05], [1.1, -0.68], [-0.45, 0.14], [0, 0.14], [0.45, 0.14]]) for (let i = 0; i < 7; i++) out.push([jx + Math.cos((i / 7) * TAU) * 0.07, jy + Math.sin((i / 7) * TAU) * 0.07, true]);
-  } else if (f.kind === 'multi') ball(11, 0.9, false);
-  else if (f.kind === 'willow') ball(68, 1.15, false, 0.45);
-  else {
-    ball(48, 1.05, false, 0.22);
-    ball(20, 0.62, true, 0.3);
-  }
-  // a bright heart to the plainer ones
-  if (f.kind === 'palm' || f.kind === 'multi' || f.kind === 'willow' || f.kind === 'spiral') ball(16, 0.3, true, 0.4);
+    outline([[-0.95, 0.55], [-1.1, -0.55], [-0.52, -0.05], [0, -0.9], [0.52, -0.05], [1.1, -0.55], [0.95, 0.55], [-0.95, 0.55]], 8, false);
+    outline([[-0.93, 0.3], [0.93, 0.3]], 14, false);
+    for (const [x, y] of [[-1.1, -0.72], [0, -1.08], [1.1, -0.72]]) out.push([x, y, true]);
+  } else ball(f.kind === 'willow' ? 34 : 36, 1, false);
   return out;
+}
+
+function drawRocket(ctx, world, f) {
+  const m = mouth(world, f.pad, f.tube);
+  // it leaves the tube the way the tube points, and bends to where it is going
+  const lead = world.h * 0.24;
+  const cx = m.x + Math.sin(m.a) * lead;
+  const cy = m.y - Math.cos(m.a) * lead;
+  const at = (t) => {
+    const u = ease(t / RISE);
+    const v = 1 - u;
+    return [v * v * m.x + 2 * v * u * cx + u * u * f.x, v * v * m.y + 2 * v * u * cy + u * u * f.y];
+  };
+  if (f.t < 0.18) glow(ctx, m.x, m.y, 20, '255, 220, 150', 1 - f.t / 0.18);
+  const list = [];
+  for (let i = 0; i < 6; i++) {
+    const a = at(Math.max(0, f.t - (i + 1) * 0.035));
+    const b = at(Math.max(0, f.t - i * 0.035));
+    list.push([a[0], a[1], b[0], b[1], 3.2 - i * 0.46]);
+  }
+  drops(ctx, list, f.rgb, 0.95);
+  const [x, y] = at(f.t);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(x, y, 2.2, 0, TAU);
+  ctx.fill();
 }
 
 function drawWork(ctx, world, f) {
   if (f.t < 0) return;
-  ctx.save();
-  ctx.lineCap = 'round';
   if (f.t < RISE) {
     drawRocket(ctx, world, f);
-    ctx.restore();
     return;
   }
   const e = f.t - RISE;
-  const R = 150 * f.size;
-  const fade = clamp01((f.life - e) / 0.9);
-  const flash = clamp01(1 - e / 0.45);
+  const R = 118 * f.size;
+  const fade = clamp01((f.life - e) / 0.7);
   const willow = f.kind === 'willow';
   const crown = f.kind === 'crown';
-  const palm = f.kind === 'palm';
-  // smoke left hanging, lit its colour
-  const smoke = clamp01(e / 0.25) * fade;
-  if (smoke > 0.05) for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * TAU + f.seed;
-    const far = R * (0.2 + 0.25 * hash(f.seed + i)) * (1 + e * 0.25);
-    glow(ctx, f.x + Math.cos(a) * far, f.y + Math.sin(a) * far * 0.7 + e * 10, R * (0.5 + 0.14 * e), i % 2 ? f.rgb : f.rgb2, 0.17 * smoke);
-  }
-  ctx.globalCompositeOperation = 'lighter';
-  // the sky and the field lit by it
-  if (flash > 0) {
-    glow(ctx, f.x, f.y, R * 1.8, f.rgb, 0.5 * flash);
-    glow(ctx, f.x, f.y, R * 0.34, '255, 255, 255', 0.75 * flash * flash);
-    glow(ctx, f.x, world.h, world.w * 0.6, f.rgb, 0.42 * flash, 0.4);
-    wave(ctx, f.x, f.y, R * (0.2 + 1.3 * ease(e / 0.45)), f.rgb, 0.55 * flash, 1, 0.14);
-    // long rays at the instant it goes
-    const ray = clamp01(1 - e / 0.22);
-    if (ray > 0) for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI + f.seed;
-      spark(ctx, f.x - Math.cos(a) * R * 1.3, f.y - Math.sin(a) * R * 1.3, f.x + Math.cos(a) * R * 1.3, f.y + Math.sin(a) * R * 1.3, 1.6, '255, 255, 240', ray);
-    }
-  }
-  // a glow that stays at the middle while the sparks fly
-  glow(ctx, f.x, f.y, R * 0.55, f.rgb, 0.4 * fade * clamp01(1 - e / 1.6));
-  const turn = f.kind === 'spiral' ? 1.5 : 0;
-  const drop = willow ? 54 : crown ? 4 : palm ? 26 : 19;
-  const lag = willow ? 0.85 : crown ? 0.1 : palm ? 0.6 : 0.48;
-  const fat = palm ? 1.45 : willow ? 0.85 : 1;
+  const drop = willow ? 48 : crown ? 5 : 20;
+  const lag = willow ? 0.5 : crown ? 0.07 : 0.27;
   const at = (v, t) => {
-    const out = 1 - Math.exp(-3.4 * t);
-    const c = Math.cos(turn * t);
-    const s = Math.sin(turn * t);
-    return [f.x + (v[0] * c - v[1] * s) * R * out, f.y + (v[0] * s + v[1] * c) * R * out + drop * t * t];
+    const out = 1 - Math.exp(-3.6 * t);
+    return [f.x + v[0] * R * out, f.y + v[1] * R * out + drop * t * t];
   };
-  if (crown) glow(ctx, f.x, f.y, R * 1.35, '255, 180, 40', 0.4 * fade * ease(e / 0.6), 0.8);
+  // one short flash, and a faint wash of its colour behind
+  if (e < 0.3) glow(ctx, f.x, f.y, R * (0.35 + e), '255, 250, 225', 0.8 * (1 - e / 0.3));
+  glow(ctx, f.x, f.y, R * 1.15, f.rgb, 0.16 * fade);
   const sparks = spread(f);
-  // (all the tails of one colour go down in a few strokes: there are hundreds of them)
+  const tips = [];
   for (const two of [false, true]) {
-    const mine = sparks.filter((v) => !!v[2] === two);
-    if (!mine.length) continue;
-    const rgb = two ? f.rgb2 : f.rgb;
-    const pts = mine.map((v) => [at(v, Math.max(0, e - lag)), at(v, Math.max(0, e - lag * 0.62)), at(v, Math.max(0, e - lag * 0.28)), at(v, e)]);
-    // (from, to: which of the four points along the tail each stroke runs between)
-    for (const [from, to, width, alpha] of [[0, 2, 1.6, 0.5], [2, 3, 3.6, 1]]) {
-      ctx.beginPath();
-      for (const p of pts) {
-        ctx.moveTo(p[from][0], p[from][1]);
-        for (let k = from + 1; k <= to; k++) ctx.lineTo(p[k][0] + 0.1, p[k][1]);
-      }
-      ctx.strokeStyle = `rgba(${rgb}, ${alpha * fade})`;
-      ctx.lineWidth = width * fat;
-      ctx.stroke();
+    const list = [];
+    for (const v of sparks) {
+      if (!!v[2] !== two) continue;
+      const a = at(v, Math.max(0, e - lag));
+      const b = at(v, e);
+      list.push([a[0], a[1], b[0], b[1], (crown ? 3.6 : 3) * (0.45 + 0.55 * fade)]);
+      tips.push(b);
     }
-    for (const p of pts) glow(ctx, p[3][0], p[3][1], willow ? 5 : 7, rgb, 0.85 * fade);
-    // they burn down to gold embers
-    const ember = clamp01((e - 1.2) / 0.7) * fade;
-    if (ember > 0) for (const p of pts) glow(ctx, p[3][0], p[3][1], 7, '255, 190, 80', ember);
-    ctx.fillStyle = `rgba(255, 255, 255, ${fade})`;
+    drops(ctx, list, two ? f.rgb2 : f.rgb, fade);
+  }
+  // white hot at the tips while they are fresh
+  if (e < 0.55) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${1 - e / 0.55})`;
     ctx.beginPath();
-    for (const p of pts) {
-      ctx.moveTo(p[3][0] + 1.6, p[3][1]);
-      ctx.arc(p[3][0], p[3][1], 1.6, 0, TAU);
+    for (const [x, y] of tips) {
+      ctx.moveTo(x + 1.5, y);
+      ctx.arc(x, y, 1.5, 0, TAU);
     }
     ctx.fill();
-    // glints swelling and dying on their tips, each in its own time
-    ctx.beginPath();
-    pts.forEach((p, i) => {
-      if (i % 3) return;
-      const r = 9 * Math.sin(e * 7 + i * 1.7) * fade;
-      if (r > 1) glint(ctx, p[3][0], p[3][1], r);
-    });
-    ctx.strokeStyle = `rgba(255, 255, 245, ${0.95 * fade})`;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
   }
-  // glitter left hanging, each grain brightening and dimming at its own slow pace
-  const after = clamp01((e - 0.8) / 0.4) * fade;
-  if (after > 0) {
-    ctx.beginPath();
-    for (let i = 0; i < 38; i++) {
-      const a = hash(f.seed + i) * TAU;
-      const far = R * 1.05 * Math.sqrt(hash(f.seed + i + 30));
-      const see = Math.max(0, Math.sin(e * 6 + hash(f.seed + i + 60) * TAU)) * after;
-      const x = f.x + Math.cos(a) * far;
-      const y = f.y + Math.sin(a) * far * 0.85 + e * 24;
-      glow(ctx, x, y, 7 * see, i % 2 ? '255, 244, 190' : f.rgb2, see);
-      if (see > 0.4) glint(ctx, x, y, 6 * see);
-    }
-    ctx.strokeStyle = `rgba(255, 250, 220, ${0.8 * after})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  // each arm of a many-headed one bursts again at its tip
-  if (f.kind === 'multi' && e > 0.45 && e < 1.55) {
-    const k = e - 0.45;
-    const far = 46 * f.size * (1 - Math.exp(-5 * k));
-    const see = clamp01((1.1 - k) / 0.6);
-    for (const two of [false, true]) {
-      const rgb = two ? f.rgb2 : f.rgb;
-      ctx.beginPath();
-      for (let i = two ? 1 : 0; i < sparks.length; i += 2) {
-        const [cx, cy] = at(sparks[i], 0.45);
-        glow(ctx, cx, cy, 34, rgb, see * see);
-        for (let j = 0; j < 12; j++) {
-          const a = (j / 12) * TAU + i;
-          ctx.moveTo(cx + Math.cos(a) * far * 0.55, cy + Math.sin(a) * far * 0.55 + 14 * k * k);
-          ctx.lineTo(cx + Math.cos(a) * far, cy + Math.sin(a) * far + 24 * k * k);
-        }
-      }
-      for (const [width, alpha] of [[8, 0.3], [2.6, 1]]) {
-        ctx.strokeStyle = `rgba(${rgb}, ${alpha * see})`;
-        ctx.lineWidth = width;
-        ctx.stroke();
-      }
-    }
-  }
-  // some go off a second time
-  const later = e - 0.7;
-  if (f.kind === 'crackle' && later > 0 && later < 0.8) crackle(ctx, f, sparks, at, later);
-  ctx.restore();
-}
-
-function crackle(ctx, f, sparks, at, later) {
-  for (let i = 0; i < sparks.length; i += 3) {
-    const [cx, cy] = at(sparks[i], 0.7);
-    const see = 1 - later / 0.8;
-    glow(ctx, cx, cy, 24, f.rgb2, see * see);
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * TAU + i;
-      const far = 26 * ease(later / 0.5);
-      spark(ctx, cx + Math.cos(a) * far * 0.4, cy + Math.sin(a) * far * 0.4, cx + Math.cos(a) * far, cy + Math.sin(a) * far + 20 * later * later, 1.8, k % 2 ? '255, 255, 220' : f.rgb2, see);
+  // a few twinkles left as it dies
+  if (e > 0.7) {
+    ctx.fillStyle = `rgba(255, 252, 230, ${fade})`;
+    for (let i = 3; i < tips.length; i += 7) {
+      const r = 6 * Math.sin(e * 7 + i);
+      if (r > 1) twinkle(ctx, tips[i][0], tips[i][1] + 6, r);
     }
   }
 }

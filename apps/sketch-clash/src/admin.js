@@ -1,13 +1,12 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=610';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=610';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=610';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=610';
-import { glow, spark } from './smoke.js?v=610';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=611';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=611';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=611';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=611';
 
-const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
+const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
   wizard: 'mage', zaur: 'mechazord', mecha: 'mechazord', dracula: 'kingdracula', gizard: 'gizard', snoozalot: 'snoozalot',
   gibbondore: 'gibbondore', flamer: 'flamethrower', pond: 'water', 'wizard tower': 'tower',
@@ -18,7 +17,7 @@ let names = null;
 function nameOf(text) {
   if (!names) {
     names = new Map(Object.entries(OTHER_NAMES));
-    for (const id of [...TABS.filter((t) => t.id !== 'secrets').flatMap((t) => t.items), ...SECRETS]) {
+    for (const id of [...TABS.filter((t) => t.id !== 'secrets').flatMap((t) => t.items), ...NAMED_SECRETS]) {
       names.set(id, id);
       if (SPECIES[id]) names.set(SPECIES[id].label.toLowerCase(), id);
     }
@@ -75,12 +74,9 @@ function wrapped(ctx, text, width) {
 }
 
 // ---------- the huge banner that says the admin is loose ----------
-// A lit-up sign let down on two ropes: a gold frame full of bulbs round a white board with the logo's coloured letters,
-// which drop into it one by one, a crown on top, red ribbon behind, and confetti when it lands. Then it is hauled away.
-const BIG = 5.6; // seconds it is up
-const LAND = 0.55; // when it hits the end of its ropes
-const LETTERS = ['#4a86c8', '#e0573f', '#d79a1e', '#5f9f45'];
-const PAPER = ['#4a86c8', '#e0573f', '#ffd23c', '#5f9f45', '#b45cf0', '#ff70d4'];
+// One red ribbon that unrolls from the middle, the words in plain white, a little gold crown on top and a single shine
+// across it; then it rolls up again.
+const BIG = 4.2; // seconds it is up
 const INK = '#26232c';
 let huge = null;
 export function bigBanner(text = 'ADMIN ABUSE!') {
@@ -89,10 +85,6 @@ export function bigBanner(text = 'ADMIN ABUSE!') {
 export function dropBanner() {
   huge = null;
 }
-const rnd = (i) => {
-  const v = Math.sin(i * 91.17 + 4.3) * 43758.5453;
-  return v - Math.floor(v);
-};
 // a filled shape with the game's dark outline
 function inked(ctx, fill, line = 3) {
   ctx.fillStyle = fill;
@@ -101,19 +93,7 @@ function inked(ctx, fill, line = 3) {
   ctx.strokeStyle = INK;
   ctx.stroke();
 }
-function box(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-}
-function star(ctx, x, y, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const d = i % 2 ? r * 0.3 : r;
-    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath();
-}
+const out = (q) => 1 - (1 - Math.min(1, Math.max(0, q))) ** 3;
 function drawBanner(ctx, w, h) {
   const age = (performance.now() - huge.at) / 1000;
   if (age > BIG) {
@@ -125,201 +105,98 @@ function drawBanner(ctx, w, h) {
   const lines = w <= 560 ? huge.text.split(' ') : [huge.text];
   ctx.font = font(100);
   const longest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-  const size = Math.min(84, h * 0.1, ((w - (narrow ? 92 : 170)) * 100) / longest);
+  const size = Math.min(76, h * 0.09, ((w - (narrow ? 110 : 200)) * 100) / longest);
   ctx.font = font(size);
-  const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size * 0.8;
-  const bh = lines.length * size * 1.08 + size * 0.5;
-  const rim = Math.max(14, size * 0.27); // the gold frame round the board
+  const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size * 1.1;
+  const bh = lines.length * size * 1.05 + size * 0.45;
   const cx = w / 2;
-  const cy = Math.max(narrow ? 196 : 130, h * 0.19) + bh / 2 + rim;
-  // it drops, bounces twice at the end of its ropes, and is hauled back up at the end
-  const above = cy + bh / 2 + rim + 80;
-  const gone = Math.max(0, (age - (BIG - 0.5)) / 0.5);
-  const since = age - LAND;
-  const drop = age < LAND ? -above * (1 - (age / LAND) ** 2) : -Math.abs(Math.sin((since * Math.PI) / 0.3)) * 46 * Math.exp(-since * 4.2);
-  const off = drop - above * gone ** 3;
-  const squash = since > 0 ? 0.09 * Math.exp(-since * 9) * Math.cos(since * 24) : 0;
-  const shown = Math.min(1, age / 0.25) * (1 - gone);
+  const cy = Math.max(narrow ? 196 : 132, h * 0.18) + bh / 2;
+  const gone = Math.min(1, Math.max(0, (age - (BIG - 0.35)) / 0.35));
+  const open = out(age / 0.38) * (1 - gone ** 2); // how far it has unrolled
+  const shown = Math.min(1, age / 0.2) * (1 - gone);
 
-  // the field dimmed a touch, and slow gold rays behind it
-  ctx.fillStyle = `rgba(30, 24, 48, ${0.22 * shown})`;
+  ctx.fillStyle = `rgba(24, 20, 40, ${0.16 * shown})`;
   ctx.fillRect(0, 0, w, h);
-  if (since > 0) {
-    const far = Math.max(bw, 360);
-    const g = ctx.createRadialGradient(cx, cy, bh * 0.3, cx, cy, far);
-    g.addColorStop(0, `rgba(255, 196, 40, ${0.45 * Math.min(1, since * 3) * (1 - gone)})`);
-    g.addColorStop(1, 'rgba(255, 196, 40, 0)');
-    ctx.fillStyle = g;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + age * 0.22;
+  ctx.globalAlpha = Math.min(1, age / 0.12) * (1 - gone ** 4);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.save();
+  ctx.translate(cx, cy);
+  const half = (bw / 2) * (0.06 + 0.94 * open);
+  const tail = Math.min(size * 0.85, (w - bw) / 2 - 6);
+  // the folded ends behind, each cut to a fork
+  if (tail > 10) for (const side of [-1, 1]) {
+    const x = side * (half - size * 0.45);
+    const end = side * (half + tail);
+    const top = -bh / 2 + bh * 0.2;
+    const low = bh / 2 + bh * 0.2;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(end, top);
+    ctx.lineTo(end - side * tail * 0.4, (top + low) / 2);
+    ctx.lineTo(end, low);
+    ctx.lineTo(x, low);
+    ctx.closePath();
+    inked(ctx, '#b7332c');
+  }
+  // the ribbon, with its hard shadow and two gold lines
+  ctx.beginPath();
+  ctx.roundRect(-half, -bh / 2 + 7, half * 2, bh, 10);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(-half, -bh / 2, half * 2, bh, 10);
+  inked(ctx, '#e2453c', 3.5);
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#ffc62e';
+  for (const y of [-bh / 2 + size * 0.11, bh / 2 - size * 0.18]) ctx.fillRect(-half, y, half * 2, Math.max(2.5, size * 0.07));
+  // the words, rising into place as it opens
+  ctx.font = font(size);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const rise = 1 - out((age - 0.16) / 0.34);
+  lines.forEach((line, row) => {
+    const y = (row - (lines.length - 1) / 2) * size * 1.05 + size * 0.03 + rise * bh;
+    ctx.fillStyle = INK;
+    ctx.fillText(line, 0, y + size * 0.08);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(line, 0, y);
+  });
+  // one shine passing over
+  const q = (age - 0.75) / 0.55;
+  if (q > 0 && q < 1) {
+    const x = -half - bh + q * (half * 2 + bh * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    for (const [dx, wide] of [[0, size * 0.55], [size * 0.75, size * 0.18]]) {
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, far, a - 0.09, a + 0.09);
+      ctx.moveTo(x + dx, -bh / 2);
+      ctx.lineTo(x + dx + wide, -bh / 2);
+      ctx.lineTo(x + dx + wide - bh * 0.5, bh / 2);
+      ctx.lineTo(x + dx - bh * 0.5, bh / 2);
       ctx.closePath();
       ctx.fill();
     }
   }
-
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  // the ropes it hangs by
-  for (const s of [-1, 1]) {
-    const x = cx + s * bw * 0.34;
-    ctx.beginPath();
-    ctx.moveTo(x, -10);
-    ctx.lineTo(x, cy - bh / 2 - rim + off + 4);
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = '#c99a5b';
-    ctx.stroke();
-  }
-
-  ctx.save();
-  ctx.translate(cx, cy + off);
-  // (it squashes as it lands, and springs back)
-  ctx.translate(0, bh / 2);
-  ctx.scale(1 + squash, 1 - squash);
-  ctx.translate(0, -bh / 2);
-  const fw = bw + rim * 2;
-  const fh = bh + rim * 2;
-  // red ribbon hanging out from behind each end
-  const tail = Math.min(size * 0.95, (w - fw) / 2 - 4);
-  if (tail > 14) for (const s of [-1, 1]) {
-    const x = s * (fw / 2 - 12);
-    const out = s * (fw / 2 + tail);
-    const top = fh * 0.06;
-    const low = fh * 0.46;
-    ctx.beginPath();
-    ctx.moveTo(x, top);
-    ctx.lineTo(out, top);
-    ctx.lineTo(out - s * tail * 0.42, (top + low) / 2);
-    ctx.lineTo(out, low);
-    ctx.lineTo(x, low);
-    ctx.closePath();
-    inked(ctx, '#e2453c');
-  }
-  // hard shadow, gold frame, white board
-  box(ctx, -fw / 2, -fh / 2 + 9, fw, fh, rim * 1.6);
-  ctx.fillStyle = INK;
-  ctx.fill();
-  box(ctx, -fw / 2, -fh / 2, fw, fh, rim * 1.6);
-  inked(ctx, '#ffc62e', 3.5);
-  box(ctx, -bw / 2, -bh / 2, bw, bh, rim * 0.8);
-  inked(ctx, '#ffffff', 3);
-  // bulbs all round the frame, lighting in turn as the light runs round
-  const gx = fw - rim;
-  const gy = fh - rim;
-  const round = 2 * (gx + gy);
-  const count = Math.max(16, Math.round(round / (rim * 1.5)));
-  for (let i = 0; i < count; i++) {
-    let d = (i / count) * round;
-    let x = -gx / 2;
-    let y = -gy / 2;
-    if (d < gx) x += d;
-    else if ((d -= gx) < gy) {
-      x += gx;
-      y += d;
-    } else if ((d -= gy) < gx) {
-      x += gx - d;
-      y += gy;
-    } else y += gy - (d - gx);
-    const lit = 0.5 + 0.5 * Math.sin(age * 7 - i * 0.9);
-    if (lit > 0.35) glow(ctx, x, y, rim * 1.05, '255, 250, 200', (lit - 0.35) * 1.5);
-    ctx.beginPath();
-    ctx.arc(x, y, rim * 0.27, 0, Math.PI * 2);
-    inked(ctx, `rgb(255, ${Math.round(214 + 41 * lit)}, ${Math.round(120 + 135 * lit)})`, 1.6);
-  }
-  // the words: each letter drops into the board in turn, and then they hop along in a wave
-  ctx.font = font(size);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  let n = 0;
-  let k = 0;
-  lines.forEach((line, row) => {
-    let x = -ctx.measureText(line).width / 2;
-    const y = (row - (lines.length - 1) / 2) * size * 1.08 + size * 0.04;
-    for (const c of line) {
-      const wide = ctx.measureText(c).width;
-      if (c !== ' ') {
-        const q = Math.min(1, Math.max(0, (age - LAND - k * 0.06) / 0.28)) - 1;
-        const pop = 1 + 3.2 * q * q * q + 2.2 * q * q; // 0 to 1, a little past on the way
-        const hop = age > LAND + 1.2 ? Math.max(0, Math.sin((age - LAND - 1.2) * 5 - k * 0.55)) ** 3 * size * 0.14 : 0;
-        const colour = LETTERS[n++ % LETTERS.length];
-        if (q > -1) {
-          ctx.save();
-          ctx.translate(x + wide / 2, y - hop);
-          ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop));
-          ctx.fillStyle = INK;
-          ctx.fillText(c, -wide / 2, size * 0.075);
-          ctx.fillStyle = colour;
-          ctx.fillText(c, -wide / 2, 0);
-          ctx.restore();
-        }
-        k++;
-      }
-      x += wide;
-    }
-  });
-  // the admin's crown, coming down on top of it just after
-  const c = Math.max(20, size * 0.46);
-  const late = Math.max(0, 1 - (age - LAND - 0.15) / 0.3);
-  if (age > LAND + 0.15) {
-    const base = -fh / 2 + 5 - late * late * c * 3;
+  ctx.restore();
+  // the crown, dropping on top
+  const late = 1 - out((age - 0.38) / 0.3);
+  if (age > 0.38 && !gone) {
+    const c = Math.max(18, size * 0.42);
+    const base = -bh / 2 + 4 - late * c * 2.6;
     ctx.beginPath();
     ctx.moveTo(-c, base);
-    ctx.lineTo(-c * 1.28, base - c * 1.25);
-    ctx.lineTo(-c * 0.5, base - c * 0.62);
-    ctx.lineTo(0, base - c * 1.55);
-    ctx.lineTo(c * 0.5, base - c * 0.62);
-    ctx.lineTo(c * 1.28, base - c * 1.25);
+    ctx.lineTo(-c * 1.25, base - c * 1.2);
+    ctx.lineTo(-c * 0.5, base - c * 0.6);
+    ctx.lineTo(0, base - c * 1.5);
+    ctx.lineTo(c * 0.5, base - c * 0.6);
+    ctx.lineTo(c * 1.25, base - c * 1.2);
     ctx.lineTo(c, base);
     ctx.closePath();
-    inked(ctx, '#ffd23c', 3);
-    for (const [x, y] of [[-c * 1.28, base - c * 1.25], [0, base - c * 1.55], [c * 1.28, base - c * 1.25]]) {
-      ctx.beginPath();
-      ctx.arc(x, y, c * 0.17, 0, Math.PI * 2);
-      inked(ctx, '#ffffff', 2);
-    }
-    for (const [x, colour] of [[-c * 0.55, '#4a86c8'], [0, '#e2453c'], [c * 0.55, '#5f9f45']]) {
-      ctx.beginPath();
-      ctx.arc(x, base - c * 0.27, c * 0.16, 0, Math.PI * 2);
-      inked(ctx, colour, 1.8);
-    }
+    inked(ctx, '#ffc62e', 3);
   }
   ctx.restore();
-
-  // confetti, shot up and out from both bottom corners as it lands
-  if (since > 0) {
-    const fade = Math.min(1, Math.max(0, (BIG - age) / 0.6));
-    ctx.globalAlpha = fade;
-    for (let i = 0; i < (narrow ? 90 : 160); i++) {
-      const s = i % 2 ? 1 : -1;
-      const vx = s * (30 + 330 * rnd(i)) * Math.min(1.2, w / 800) - s * 40;
-      const vy = -(180 + 520 * rnd(i + 200));
-      const drag = (1 - Math.exp(-2.1 * since)) / 2.1;
-      const x = cx + s * fw * 0.42 + vx * drag + Math.sin(since * 4 + i) * 7;
-      const y = cy + bh / 2 + vy * drag + 95 * since * (1 - Math.exp(-since * 1.6)) + 40 * rnd(i + 400) * since;
-      if (y > h + 10) continue;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(since * (rnd(i + 500) * 8 - 4) + i);
-      ctx.scale(Math.cos(since * (4 + 5 * rnd(i + 600)) + i), 1);
-      ctx.fillStyle = PAPER[i % PAPER.length];
-      ctx.fillRect(-4.5, -3, 9, 6);
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-    // glints winking round the sign
-    for (let i = 0; i < 9; i++) {
-      const r = Math.sin(since * 3.4 + i * 2.3) * size * 0.2 * (1 - gone);
-      if (r <= 2) continue;
-      const a = (i / 9) * Math.PI * 2 + 0.4;
-      star(ctx, cx + Math.cos(a) * (fw / 2 + 18), cy + off + Math.sin(a) * (fh / 2 + 20), r);
-      inked(ctx, '#fff6c2', 1.6);
-    }
-  }
+  ctx.globalAlpha = 1;
 }
 
 // ratio: device pixels to a screen pixel; w, h: the field in screen pixels
@@ -391,6 +268,7 @@ export const anyPower = (A) => !!A && [A.all, A.red, A.blue].some((t) => POWERS.
 
 export function setPower(world, target, power, on) {
   const A = adminOf(world);
+  if (on) openLamps(world);
   // (for everyone means for each team too, or switching it off for all would leave a team with it)
   for (const t of target === 'all' ? ['all', 'red', 'blue'] : [target]) {
     A[t][power] = on && (target !== 'all' || t === 'all');
@@ -418,7 +296,6 @@ export function killAll(world, target, kind) {
   world.smiting = true;
   for (const u of those) {
     if (u.dead) continue;
-    if (!kind && adminOf(world).fx.length < 60) fxAt(adminOf(world), 'doom', u.x, u.y + FEET);
     u.wardUntil = 0;
     u.soapShield = null;
     u.sandT = 0;
@@ -499,12 +376,21 @@ export function dropMeteor(world, x, y) {
   adminOf(world).meteors.push(meteorAt(x, y));
 }
 
+// the admin's doings shake a secret out of his lamp (the Gizard is put down in one), so that he takes what everyone does
+const openLamps = (world) => {
+  for (const u of world.units) if (SECRETS.has(u.species)) u.lamped = false;
+};
+
 // a great twister of wind (events.js), belonging to nobody, so it takes up everyone it comes across
-export const tornado = (world) => spinUp(world, adminOf(world));
+export const tornado = (world) => {
+  openLamps(world);
+  return spinUp(world, adminOf(world));
+};
 
 // the wilder things (abuse.js), by name; false if that one is still going on
 export function unleash(world, what) {
   const A = adminOf(world);
+  if (what !== 'fireworks' && what !== 'revive') openLamps(world);
   if (what === 'blackhole') return blackHole(world, A);
   if (what === 'lava') return eruption(world, A);
   if (what === 'zombie') return outbreak(world, A);

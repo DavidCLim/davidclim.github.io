@@ -1,34 +1,34 @@
-import { BESTIARY } from './bestiary.js?v=610';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=610';
-import { buildCreatureArt } from './creatures.js?v=610';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=610';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=610';
-import { drawWellUnit } from './gravity.js?v=610';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=610';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=610';
-import { WaterLayer } from './water.js?v=610';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=610';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=610';
-import { makeHistory, forgetHistory } from './history.js?v=610';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=610';
-import { Sfx } from './sfx.js?v=610';
-import { World } from './world.js?v=610';
-import { TREE_BURN } from './fire.js?v=610';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=610';
-import { buildUnitArt, drawDrop } from './art_units.js?v=610';
-import { drawGibbonHatWorn } from './gibbon.js?v=610';
-import { drawGatorHatWorn } from './gator.js?v=610';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=610';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=610';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=610';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=610';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=610';
-import { claimOwner, recallOwner, forgetOwner, isOwner, send, listen } from './broadcast.js?v=610';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=610';
-import { liftShots } from './lift.js?v=610';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=610';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=610';
-import { safeUnder } from './keysafe.js?v=610';
+import { BESTIARY } from './bestiary.js?v=611';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=611';
+import { buildCreatureArt } from './creatures.js?v=611';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=611';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=611';
+import { drawWellUnit } from './gravity.js?v=611';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=611';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=611';
+import { WaterLayer } from './water.js?v=611';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=611';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=611';
+import { makeHistory, forgetHistory } from './history.js?v=611';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=611';
+import { Sfx } from './sfx.js?v=611';
+import { World } from './world.js?v=611';
+import { TREE_BURN } from './fire.js?v=611';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=611';
+import { buildUnitArt, drawDrop } from './art_units.js?v=611';
+import { drawGibbonHatWorn } from './gibbon.js?v=611';
+import { drawGatorHatWorn } from './gator.js?v=611';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=611';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=611';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=611';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=611';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=611';
+import { claimOwner, recallOwner, forgetOwner, isOwner, send, listen } from './broadcast.js?v=611';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=611';
+import { liftShots } from './lift.js?v=611';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=611';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=611';
+import { safeUnder } from './keysafe.js?v=611';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -643,68 +643,67 @@ document.addEventListener('keydown', (e) => {
 });
 setBrush(brush);
 
-// ---------- Draggable palette ----------
-// Press and hold anywhere on the palette and move it around the screen.
+// ---------- Draggable palette and admin panel ----------
+// Press and hold anywhere on one and move it around the screen.
 // A press that doesn't travel is still a normal click on a tab or unit.
 const DRAG_THRESHOLD = 5;
-let drag = null;
-let dragMoved = false;
-
-palette.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const pr = palette.getBoundingClientRect();
-  const wr = wrap.getBoundingClientRect();
-  drag = {
-    id: e.pointerId,
-    sx: e.clientX,
-    sy: e.clientY,
-    left: pr.left - wr.left,
-    top: pr.top - wr.top,
-    w: pr.width,
-    h: pr.height,
-  };
-  dragMoved = false;
-  // Follow the pointer on the window, so a fast flick that leaves the
-  // palette between two events still drags it.
-  window.addEventListener('pointermove', onDragMove);
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
-});
-
-function onDragMove(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  const dx = e.clientX - drag.sx;
-  const dy = e.clientY - drag.sy;
-  if (!dragMoved) {
-    if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-    dragMoved = true;
-    palette.classList.add('dragging');
+// (`may(e)`: whether a press there can take hold of it)
+function draggable(el, may = () => true) {
+  let drag = null;
+  let moved = false;
+  const fixed = () => getComputedStyle(el).position === 'fixed';
+  function move(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx;
+    const dy = e.clientY - drag.sy;
+    if (!moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      moved = true;
+      el.classList.add('dragging');
+    }
+    const left = Math.max(0, Math.min(drag.room.width - drag.w, drag.left + dx));
+    const top = Math.max(0, Math.min(drag.room.height - drag.h, drag.top + dy));
+    el.style.transform = 'none';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    // (a taller page of the panel then scrolls rather than hanging off the bottom)
+    if (fixed()) el.style.maxHeight = `${Math.max(drag.h, drag.room.height - top - 10)}px`;
   }
-  const wr = wrap.getBoundingClientRect();
-  const left = Math.min(wr.width - drag.w, Math.max(0, drag.left + dx));
-  const top = Math.min(wr.height - drag.h, Math.max(0, drag.top + dy));
-  palette.style.transform = 'none';
-  palette.style.bottom = 'auto';
-  palette.style.left = `${left}px`;
-  palette.style.top = `${top}px`;
-}
-
-function endDrag(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  drag = null;
-  palette.classList.remove('dragging');
-  window.removeEventListener('pointermove', onDragMove);
-  window.removeEventListener('pointerup', endDrag);
-  window.removeEventListener('pointercancel', endDrag);
-}
-// A drag that ends over a button must not also click it.
-palette.addEventListener('click', (e) => {
-  if (dragMoved) {
+  function end(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    el.classList.remove('dragging');
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+  }
+  el.addEventListener('pointerdown', (e) => {
+    moved = false;
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !may(e)) return;
+    const own = el.getBoundingClientRect();
+    const room = fixed() ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight } : wrap.getBoundingClientRect();
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, left: own.left - room.left, top: own.top - room.top, w: own.width, h: own.height, room };
+    // Follow the pointer on the window, so a fast flick that leaves it between two events still drags it.
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+  // A drag that ends over a button must not also click it.
+  el.addEventListener('click', (e) => {
+    if (!moved) return;
     e.stopPropagation();
     e.preventDefault();
-    dragMoved = false;
-  }
-}, true);
+    moved = false;
+  }, true);
+}
+draggable(palette);
+// (not from the typing box; and on a touch screen, when the panel is too tall to fit and so scrolls, only by its title)
+draggable($('admin-panel'), (e) => {
+  const panel = e.currentTarget;
+  return !e.target.closest('input') && (e.pointerType === 'mouse' || !!e.target.closest('.mp-head') || panel.scrollHeight <= panel.clientHeight + 1);
+});
 
 // ---------- Controls ----------
 function reset() {
@@ -1210,7 +1209,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=610`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=611`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');

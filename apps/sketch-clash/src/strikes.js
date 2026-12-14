@@ -2,11 +2,11 @@
 // the nuke (a bomb down on the middle of the field, a breath drawn in, the white of it, a shock over the ground and a
 // mushroom cloud with fire in it). What they keep is on world.admin (admin.js). Every shape is worked out from its age,
 // so nothing flickers.
-import { FEET } from './config.js?v=610';
-import { drawScope, drawSight, drawMark } from './target.js?v=610';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=610';
-import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=610';
-import { puff, glow, wave, spark } from './smoke.js?v=610';
+import { FEET } from './config.js?v=611';
+import { drawScope, drawSight, drawMark } from './target.js?v=611';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=611';
+import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=611';
+import { puff, glow, wave, spark } from './smoke.js?v=611';
 
 export { meteorAt };
 
@@ -14,7 +14,7 @@ const DROP = 2.6; // when the bomb goes off
 const LAND = 2.15; // and when it reaches the ground: in between, everything is drawn in to where it lies
 const GONE = 7.5; // seconds after it goes off that the last of the cloud has cleared
 
-const cloudSize = (world) => Math.min(world.h * 0.1, world.w * 0.135); // how wide the head of the cloud grows
+const cloudSize = (world) => Math.min(world.h * 0.145, world.w * 0.195); // how wide the head of the cloud grows
 const headAt = (world, n, e) => n.y - cloudSize(world) * (0.35 + 2.25 * ease(e / 2.2)); // and how high it has climbed
 
 export function launchNuke(world, A) {

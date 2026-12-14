@@ -1083,6 +1083,7 @@ export const TABS = [
 // Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
 // still standing.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
