@@ -1228,7 +1228,10 @@ canvas {
   bottom: 80px;
   right: 14px;
   z-index: 25;
-  width: min(270px, calc(100vw - 28px));
+  width: min(280px, calc(100vw - 28px));
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px 14px;
   border: 3px solid #26232c;
   border-radius: 20px;
@@ -1241,4 +1244,18 @@ canvas {
 .admin-status { margin: 12px 0 0; font-size: 0.85rem; line-height: 1.35; text-align: center; color: #4b4e5a; }
 @media (max-width: 700px) {
   .admin { top: 132px; bottom: auto; right: 10px; }
+}
+.adm-head { margin: 8px 0 5px; font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: #8a8d99; }
+.adm-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.adm-row[hidden] { display: none; }
+#admin-targets { margin-top: 4px; }
+.adm-row button { padding: 5px 2px 6px; border: 2px solid #26232c; border-radius: 10px; background: #ffffff; font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 0.85rem; color: #26232c; cursor: pointer; }
+.adm-row button:hover { background: #f7f8fb; }
+.adm-row button[aria-pressed="true"] { background: #c4ee9e; }
+.adm-row button[data-cmd="kill"], .adm-row button[data-cmd="nuke"] { color: #c2261b; }
+.admin .mp-input { margin-bottom: 8px; padding: 7px 10px; }
+.admin .mp-btn { padding: 7px 10px; }
+.admin-status { margin-top: 10px; }
+@media (max-width: 700px) {
+  .admin { max-height: calc(100vh - 150px); }
 }

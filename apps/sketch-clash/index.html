@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=554">
+    <link rel="stylesheet" href="styles.css?v=556">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -106,9 +106,39 @@
         <h2 class="admin-title" id="admin-title">Admin Panel</h2>
         <button type="button" class="mp-round" id="admin-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="What should appear">
-      <button type="button" class="mp-btn mp-wide" id="admin-go">Make it appear</button>
-      <p class="admin-status" id="admin-status" role="status">Name a thing, like “20 soldiers”, and it appears. Anything else is announced.</p>
+      <div class="adm-row" id="admin-targets" role="group" aria-label="Who it falls on" hidden>
+        <button type="button" data-target="all">Everyone</button>
+        <button type="button" data-target="red">Red</button>
+        <button type="button" data-target="blue">Blue</button>
+      </div>
+      <p class="adm-head">Powers</p>
+      <div class="adm-row">
+        <button type="button" data-power="god">God mode</button>
+        <button type="button" data-power="freeze">Freeze</button>
+        <button type="button" data-power="fast">Speed</button>
+        <button type="button" data-power="strong">Strength</button>
+        <button type="button" data-power="giant">Giant</button>
+        <button type="button" data-power="tiny">Tiny</button>
+      </div>
+      <p class="adm-head">Actions</p>
+      <div class="adm-row">
+        <button type="button" data-cmd="heal">Heal</button>
+        <button type="button" data-cmd="kill">Kill</button>
+        <button type="button" data-cmd="random">Army</button>
+        <button type="button" data-cmd="meteors">Meteors</button>
+        <button type="button" data-cmd="nuke">Nuke</button>
+        <button type="button" data-cmd="reset">Reset</button>
+      </div>
+      <p class="adm-head">Time</p>
+      <div class="adm-row">
+        <button type="button" data-time="slow">Slow</button>
+        <button type="button" data-time="normal">Normal</button>
+        <button type="button" data-time="ff">Fast</button>
+      </div>
+      <p class="adm-head">Command bar</p>
+      <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="Command, thing or message">
+      <button type="button" class="mp-btn mp-wide" id="admin-go">Run</button>
+      <p class="admin-status" id="admin-status" role="status">Type a command (kill all), a thing (20 soldiers) or a message.</p>
     </div>
 
     <div class="settings" id="settings-panel" hidden>
@@ -181,6 +211,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=554"></script>
+    <script type="module" src="src/main.js?v=556"></script>
   </body>
 </html>
