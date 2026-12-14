@@ -1,12 +1,12 @@
-// Three of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them, and
-// TELEPORT CHAOS, which drops every fighter somewhere else, again and again.
-import { FEET } from './config.js?v=621';
-import { WALL, WATER } from './terrain.js?v=621';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=621';
-import { puff, glow, wave } from './smoke.js?v=621';
+// Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
+// TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
+import { FEET } from './config.js?v=622';
+import { WALL, WATER } from './terrain.js?v=622';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=622';
+import { puff, glow, wave } from './smoke.js?v=622';
 
 const INK = '#26232c';
-const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null });
+const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null });
 const around = (o) => !o.dead && !o.buried;
 // (whoever is held, floating, up a tower or in a lamp stays where they are)
 const movable = (o) => around(o) && !o.held && !o.bubble && !o.lofted && !o.lamped && o.popT == null && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -311,14 +311,146 @@ function drawJump(ctx, world, J) {
   }
 }
 
+// ================================================================ rolling boulders
+const STONES = 9;
+const EVERY = 0.42; // one sets off this often
+
+export function boulders(world) {
+  const H = of(world);
+  if (H.roll) return false;
+  const folk = world.units.filter(around);
+  const list = [];
+  for (let i = 0; i < STONES; i++) {
+    const r = 21 + Math.random() * 15;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    // (two in three are aimed along somebody's row, the rest anywhere)
+    const at = folk.length && i % 3 ? folk[(Math.random() * folk.length) | 0].y + FEET : world.h * (0.2 + 0.65 * Math.random());
+    list.push({ r, dir, x: dir > 0 ? -r - 8 : world.w + r + 8, y: at, z: 0, speed: 210 + Math.random() * 90, wait: i * EVERY, seed: (Math.random() * 90) | 0, gone: false, hit: new Set(), puff: 0 });
+  }
+  H.roll = { list, dust: [] };
+  return true;
+}
+
+function stepRoll(world, H, dt, spare) {
+  const B = H.roll;
+  for (const b of B.list) {
+    if (b.gone) continue;
+    if (b.wait > 0) {
+      b.wait -= dt;
+      if (b.wait <= 0) {
+        world.sfx?.('boom', b.dir > 0 ? 0 : world.w);
+        world.onQuake?.(true);
+      }
+      continue;
+    }
+    b.x += b.dir * b.speed * dt;
+    b.z = Math.abs(Math.sin(b.x * 0.028 + b.seed)) * b.r * 0.2; // (it hops as it goes)
+    b.puff -= dt;
+    if (b.puff <= 0 && B.dust.length < 140) {
+      b.puff = 0.055;
+      B.dust.push({ x: b.x - b.dir * b.r * 0.7, y: b.y - 3, age: 0, r: b.r * (0.3 + Math.random() * 0.25), seed: (Math.random() * 30) | 0 });
+    }
+    for (const o of [...world.units]) {
+      if (!around(o) || o.held || o.lofted || o.bubble || b.hit.has(o.id)) continue;
+      const dx = o.x - b.x;
+      const dy = o.y + FEET - b.y;
+      if (Math.abs(dx) > b.r * 0.95 || Math.abs(dy) > b.r * 0.7) continue;
+      b.hit.add(o.id);
+      if (spare(o)) continue;
+      world.trip?.(o, b.dir * 150, dy * 5);
+      world.hurt(o, Math.max(45, o.def.hp * 0.12), o.x, o.y, 'blast');
+    }
+    world.hitProps(b.x, b.y, b.r, 40 * dt * 10);
+    if (b.dir > 0 ? b.x > world.w + b.r + 20 : b.x < -b.r - 20) b.gone = true;
+  }
+  for (const d of B.dust) d.age += dt;
+  B.dust = B.dust.filter((d) => d.age < 0.65);
+  if (!B.dust.length && B.list.every((b) => b.gone)) H.roll = null;
+}
+
+function drawRollGround(ctx, B) {
+  for (const b of B.list) {
+    if (b.gone || b.wait > 0) continue;
+    glow(ctx, b.x, b.y, b.r * 1.35, '40, 28, 20', 0.6 - b.z / (b.r * 1.5), 0.32);
+  }
+}
+
+// a lumpy ball of stone, its pits and cracks turning as it rolls; the light on it stays put
+function drawStone(ctx, b) {
+  const { r, seed } = b;
+  const x = b.x;
+  const y = b.y - r - b.z;
+  const turn = b.x / r;
+  const edge = () => {
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = turn + (i / 16) * TAU;
+      const rr = r * (0.93 + 0.13 * hash(seed + i * 3));
+      ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  };
+  ctx.save();
+  edge();
+  ctx.fillStyle = '#8d8175';
+  ctx.fill();
+  ctx.clip();
+  // shade below, a shine above
+  ctx.fillStyle = '#6c6157';
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.3, 0, TAU);
+  ctx.arc(x - r * 0.22, y - r * 0.28, r * 1.04, 0, TAU, true);
+  ctx.fill();
+  ctx.fillStyle = '#ab9f90';
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.34, y - r * 0.44, r * 0.42, r * 0.27, -0.6, 0, TAU);
+  ctx.fill();
+  // pits
+  for (let i = 0; i < 4; i++) {
+    const a = turn + i * 1.7 + hash(seed + i);
+    const far = r * (0.28 + 0.42 * hash(seed + i + 20));
+    const size = r * (0.1 + 0.1 * hash(seed + i + 40));
+    ctx.fillStyle = '#5c534b';
+    ctx.beginPath();
+    ctx.ellipse(x + Math.cos(a) * far, y + Math.sin(a) * far, size, size * 0.8, a, 0, TAU);
+    ctx.fill();
+  }
+  // and a crack or two
+  ctx.strokeStyle = '#4d453f';
+  ctx.lineWidth = 1.6;
+  for (const k of [0, 3]) {
+    const a = turn + k + 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    ctx.lineTo(x + Math.cos(a + 0.25) * r * 0.6, y + Math.sin(a + 0.25) * r * 0.6);
+    ctx.lineTo(x + Math.cos(a - 0.05) * r * 0.34, y + Math.sin(a - 0.05) * r * 0.34);
+    ctx.stroke();
+  }
+  ctx.restore();
+  edge();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+function drawRoll(ctx, B) {
+  for (const d of B.dust) {
+    const p = d.age / 0.65;
+    puff(ctx, 'dust', d.seed % 4, d.x, d.y - 8 * p, d.r * (0.6 + 1.1 * ease(p)), 0.7 * (1 - p), d.seed + p);
+  }
+  // (the ones further down the field are in front)
+  for (const b of B.list.filter((s) => !s.gone && s.wait <= 0).sort((a, c) => a.y - c.y)) drawStone(ctx, b);
+}
+
 // ================================================================ the lot
-// `spare(o)`: who the quake cannot hurt
+// `spare(o)`: who the quake and the boulders cannot hurt
 export function stepHavoc(world, dt, spare) {
   const H = world.havoc;
   if (!H) return;
   if (H.quake) stepQuake(world, H, dt, spare);
   if (H.acid) stepAcid(world, H, dt);
   if (H.jump) stepJump(world, H, dt);
+  if (H.roll) stepRoll(world, H, dt, spare);
 }
 
 export function endHavoc(world) {
@@ -332,6 +464,7 @@ export function drawHavocGround(ctx, world) {
   if (H.quake) drawQuakeGround(ctx, world, H.quake);
   if (H.acid) drawAcidGround(ctx, world, H.acid);
   if (H.jump) drawJumpGround(ctx, world, H.jump);
+  if (H.roll) drawRollGround(ctx, H.roll);
 }
 
 export function drawHavoc(ctx, world) {
@@ -344,5 +477,6 @@ export function drawHavoc(ctx, world) {
   if (H.quake) drawQuake(ctx, world, H.quake);
   if (H.acid) drawAcid(ctx, world, H.acid);
   if (H.jump) drawJump(ctx, world, H.jump);
+  if (H.roll) drawRoll(ctx, H.roll);
   ctx.restore();
 }

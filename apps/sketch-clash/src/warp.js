@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
 // SNAP: a flash, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=621';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=621';
-import { puff, glow } from './smoke.js?v=621';
+import { FEET } from './config.js?v=622';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=622';
+import { puff, glow } from './smoke.js?v=622';
 
 export function forgetTricks(world) {
   world.upside = null;
@@ -140,22 +140,7 @@ export function endFlip(world) {
 export function drawFlip(ctx, world) {
   const F = world.upside;
   ctx.save();
-  ctx.lineCap = 'round';
-  // pencil strokes trailing those on the way down
-  ctx.strokeStyle = 'rgba(38, 35, 44, 0.5)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  for (const b of F.bodies) {
-    if (b.hit || b.wait > 0 || Math.abs(b.vy) < 180) continue;
-    const dir = Math.sign(b.vy);
-    for (const k of [-6, 0, 6]) {
-      const near = 17 - Math.abs(k) * 0.5;
-      ctx.moveTo(b.u.x + k, b.u.y - dir * near);
-      ctx.lineTo(b.u.x + k, b.u.y - dir * (near + Math.min(34, Math.abs(b.vy) * 0.05)));
-    }
-  }
-  ctx.stroke();
-  // and the dust where they land
+  // the dust where they land
   for (const p of F.puffs) {
     const q = p.age / 0.7;
     for (const side of [-1, 1]) puff(ctx, 'dust', p.seed + side + 1, p.x + side * p.r * (0.4 + 1.1 * ease(q)), p.y + 4, p.r * (0.5 + 0.7 * ease(q)), 0.75 * (1 - q), p.seed + q * side);
