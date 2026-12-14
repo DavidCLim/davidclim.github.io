@@ -1,10 +1,11 @@
 // The admin panel's two big strikes: meteors (a burning rock with a tail of fire and smoke, and the crater it leaves) and
 // the nuke (a bomb down on the middle of the field, the white of it, a shock over the ground and a mushroom cloud).
 // What they keep is on world.admin (admin.js). Every shape is worked out from its age, so nothing flickers.
-import { FEET } from './config.js?v=570';
-import { drawScope, drawSight, drawMark } from './target.js?v=570';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=570';
-import { TAU, INK, clamp01, ease, hash, rock } from './toon.js?v=570';
+import { FEET } from './config.js?v=574';
+import { drawScope, drawSight, drawMark } from './target.js?v=574';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=574';
+import { TAU, INK, clamp01, ease, hash, rock } from './toon.js?v=574';
+import { puff } from './smoke.js?v=574';
 
 export { meteorAt };
 
@@ -158,52 +159,6 @@ function drawBomb(ctx, x, y, s) {
   ctx.restore();
 }
 
-// ---------- smoke: the cloud is nothing but soft puffs of it, with no edge drawn anywhere ----------
-const sprites = new Map();
-// a ragged puff of one colour: soft blobs heaped up (the same way every time), lighter on top and darker underneath
-function wisp(name, [r, g, b], kind) {
-  const key = name + kind;
-  let c = sprites.get(key);
-  if (c) return c;
-  c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const q = c.getContext('2d');
-  const blob = (x, y, rad, lift, alpha) => {
-    const col = [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v + lift)))).join(', ');
-    const grad = q.createRadialGradient(x, y, 0, x, y, rad);
-    grad.addColorStop(0, `rgba(${col}, ${alpha})`);
-    grad.addColorStop(0.5, `rgba(${col}, ${alpha * 0.72})`);
-    grad.addColorStop(1, `rgba(${col}, 0)`);
-    q.fillStyle = grad;
-    q.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  };
-  blob(64, 64, 48, 0, 0.9);
-  for (let i = 0; i < 22; i++) {
-    const n = kind * 61 + i * 7;
-    const a = hash(n) * TAU;
-    const far = 14 + hash(n + 1) * 28;
-    const x = 64 + Math.cos(a) * far;
-    const y = 64 + Math.sin(a) * far;
-    blob(x, y, Math.min(9 + hash(n + 2) * 15, 63 - far), ((64 - y) / 42) * 30 + (hash(n + 3) - 0.5) * 30, 0.75);
-  }
-  sprites.set(key, c);
-  return c;
-}
-const TONES = {
-  ash: [86, 76, 80], smoke: [124, 111, 108], pale: [164, 150, 142], dust: [172, 147, 124],
-  red: [208, 66, 26], orange: [255, 138, 34], gold: [255, 208, 82],
-};
-function puff(ctx, tone, i, x, y, r, alpha, turn = 0) {
-  if (alpha <= 0.01 || r <= 0) return;
-  ctx.globalAlpha = Math.min(1, alpha);
-  const kind = i % 4;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(turn);
-  ctx.drawImage(wisp(tone, TONES[tone], kind), -r, -r, r * 2, r * 2);
-  ctx.restore();
-}
-
 function drawCloud(ctx, world, n, e) {
   const gx = n.x;
   const gy = n.y;
@@ -328,14 +283,9 @@ function drawFall(ctx, world, n) {
     puff(ctx, k < 2 ? 'orange' : k % 2 ? 'smoke' : 'pale', k, n.x + Math.sin(n.t * 3 + k * 2.1) * (2 + k) * s, y - (108 + k * 20) * s, (13 + k * 3.2) * s, 0.85 * (1 - k / 11), k + n.t);
   }
   ctx.globalAlpha = 1;
-  for (const [colour, wide, long] of [['#ef4a22', 12, 58], ['#ff922b', 8, 42], ['#ffe45c', 4.5, 26]]) {
-    const tip = long * (1 + 0.12 * Math.sin(n.t * 24 + wide));
-    ctx.fillStyle = colour;
-    ctx.beginPath();
-    ctx.moveTo(n.x - wide * s, y - 84 * s);
-    ctx.quadraticCurveTo(n.x - wide * s, y - (84 + tip * 0.55) * s, n.x, y - (84 + tip) * s);
-    ctx.quadraticCurveTo(n.x + wide * s, y - (84 + tip * 0.55) * s, n.x + wide * s, y - 84 * s);
-    ctx.fill();
+  for (let k = 11; k >= 0; k--) {
+    const p = (k / 12 + n.t * 3.1) % 1;
+    puff(ctx, p < 0.18 ? 'cream' : p < 0.4 ? 'gold' : p < 0.7 ? 'orange' : 'red', k, n.x + Math.sin(k * 2.3 + n.t * 9) * 4 * p * s, y - (86 + 56 * p) * s, (14 - 9 * p) * s, 1 - p * p, k + n.t * 6);
   }
   drawBomb(ctx, n.x, y, s);
 }
@@ -434,10 +384,6 @@ function drawDebris(ctx, world, n, e) {
     const [x, y, land] = where(i + 90, e);
     rock(ctx, x, y, 2.6 + 3 * hash(i + 950), Math.min(e, land) * 8 + i, i);
     ctx.fillStyle = '#4a302b';
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
