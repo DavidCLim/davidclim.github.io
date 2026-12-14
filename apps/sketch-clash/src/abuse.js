@@ -1,12 +1,12 @@
-// The admin's wildest doings: a black hole, lava from the ground, an ice age, a tidal wave, gravity switched off,
+// The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET } from './config.js?v=595';
-import { igniteTree } from './fire.js?v=595';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=595';
-import { puff, glow, wave, spark } from './smoke.js?v=595';
+import { FEET } from './config.js?v=599';
+import { igniteTree } from './fire.js?v=599';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=599';
+import { puff, glow, wave, spark } from './smoke.js?v=599';
 
-const fresh = () => ({ hole: null, lava: null, ice: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
+const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
 
 const free = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !o.held && !o.bubble && !o.lofted && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -332,170 +332,202 @@ function drawLava(ctx, world, L) {
   }
 }
 
-// ================================================================ the ice age
-const CHILL = 1.1; // the cold comes in
-const SPREAD = 1.3; // and the frost runs out over the field
-const CRACK = 6.4; // then it all shatters
+// ================================================================ the zombie outbreak
+// The bitten turn green, side with each other against everyone who hasn't, and pass it on; then a golden light cures them.
+const BEGIN = 1.2; // the fog gathers, and the first of them turn
+const OUTBREAK = 16; // then the cure comes down
+const CURE = 1.4;
+const HEALTHY = 0.3; // this much of the field is never taken, so there is always a fight
 
-export function iceAge(world, A) {
+const catches = (o) => !o.zombie && free(o) && !huge(o);
+
+export function outbreak(world, A) {
   const S = of(A);
-  if (S.ice) return false;
-  S.ice = { t: 0, x: world.w / 2, y: world.h * 0.52, held: [], shattered: false };
-  sound(world, 'whoosh', world.w / 2);
+  if (S.plague) return false;
+  S.plague = { t: 0, next: 0, puff: 0, spores: [], turns: [] };
+  sound(world, 'summon', world.w / 2);
   return true;
 }
 
-const frostAt = (world, I) => Math.hypot(world.w, world.h) * 0.62 * ease((I.t - CHILL) / SPREAD);
+function side(world, u, to) {
+  if (u.side === to) return;
+  if (!world.grids.has(to)) world.grids.set(to, world.makeCells());
+  u.side = to;
+  u.target = null;
+}
 
-function stepIce(world, A, S, dt) {
-  const I = S.ice;
-  const was = I.t;
-  I.t += dt;
-  if (was < CHILL && I.t >= CHILL) {
-    sound(world, 'magic', I.x);
-    if (world.onQuake) world.onQuake(true);
-  }
-  if (!I.shattered && I.t >= CRACK) {
-    I.shattered = true;
-    for (const c of I.held) {
-      const o = c.o;
-      if (!mine(o)) continue;
-      letGo(o);
-      world.hurt(o, 55, o.x, o.y, 'magic');
+function turnOne(world, P, o) {
+  o.zombie = true;
+  side(world, o, 'plague');
+  o.hp = o.def.hp;
+  P.turns.push({ x: o.x, y: o.y, age: 0, cured: false });
+  sound(world, 'bite', o.x);
+}
+
+function cureOne(world, o) {
+  o.zombie = false;
+  side(world, o, world.mode === 'team' ? o.team : o.def.faction || o.species);
+}
+
+function stepPlague(world, A, S, dt) {
+  const P = S.plague;
+  const was = P.t;
+  P.t += dt;
+  for (const k of P.turns) k.age += dt;
+  P.turns = P.turns.filter((k) => k.age < 0.7);
+  if (P.t >= OUTBREAK) {
+    if (was < OUTBREAK) {
+      P.spores = [];
+      sound(world, 'magic', world.w / 2);
     }
-    sound(world, 'smash', I.x);
-    sound(world, 'boom', I.x);
-    if (world.onQuake) world.onQuake();
-  }
-  if (I.shattered) {
-    if (I.t > CRACK + 1.5) S.ice = null;
+    const line = ((P.t - OUTBREAK) / CURE) * (world.h + 60);
+    for (const o of world.units) {
+      if (o.dead || !(o.zombie || o.side === 'plague') || (o.y > line && P.t < OUTBREAK + CURE)) continue;
+      cureOne(world, o);
+      P.turns.push({ x: o.x, y: o.y, age: 0, cured: true });
+    }
+    if (P.t > OUTBREAK + CURE + 0.6) S.plague = null;
     return;
   }
-  if (I.t < CHILL) return;
-  const r = frostAt(world, I);
-  for (const o of [...world.units]) {
-    if (!free(o) || huge(o) || Math.hypot(o.x - I.x, (o.y - I.y) / 0.8) > r) continue;
-    take(world, o);
-    o.burn = 0;
-    I.held.push({ o, at: I.t, x: o.x, y: o.y, size: Math.max(11, o.def.radius * 2), seed: 1 + Math.random() * 100 });
-    sound(world, 'clink', o.x);
+  const living = world.units.filter((o) => !o.dead);
+  // (whatever a zombie conjures up is on its side, and one of them)
+  for (const o of living) {
+    if (o.side === 'plague') o.zombie = true;
+    else if (o.zombie) side(world, o, 'plague');
+    // (the dead are hard to put down: they knit back together)
+    if (o.zombie) o.hp = Math.min(o.def.hp, o.hp + o.def.hp * 0.16 * dt);
   }
-  I.held = I.held.filter((c) => mine(c.o));
-}
-
-function drawIceGround(ctx, world, I) {
-  const fade = 1 - clamp01((I.t - CRACK) / 1.5);
-  if (I.t > CHILL) glow(ctx, I.x, I.y, frostAt(world, I) * 1.15, '190, 228, 255', 0.8 * fade, 0.8);
-}
-
-// a block of ice about someone: see-through, faceted, spiked along the top
-function iceBlock(ctx, c, t) {
-  const q = ease((t - c.at) / 0.25);
-  const wide = c.size * 1.12;
-  const tall = c.size * 3.2 * q;
-  const x = c.o.x;
-  const foot = c.o.y + FEET + 3;
-  const j = (i) => hash(c.seed + i) - 0.5;
-  const face = [[-wide, 0], [-wide * (1.1 + j(1) * 0.2), -tall * 0.6], [-wide * 0.6, -tall * (1.02 + j(2) * 0.2)], [-wide * 0.1, -tall * 0.85], [wide * 0.25, -tall * (1.2 + j(3) * 0.2)], [wide * 0.65, -tall * 0.9], [wide * (1.1 + j(4) * 0.2), -tall * 0.55], [wide, 0], [0, c.size * 0.45]];
-  const path = () => {
-    ctx.beginPath();
-    face.forEach(([dx, dy], i) => (i ? ctx.lineTo(x + dx, foot + dy) : ctx.moveTo(x + dx, foot + dy)));
-    ctx.closePath();
-  };
-  const g = ctx.createLinearGradient(x - wide, foot - tall, x + wide, foot);
-  g.addColorStop(0, 'rgba(235, 250, 255, 0.5)');
-  g.addColorStop(0.45, 'rgba(130, 200, 255, 0.12)');
-  g.addColorStop(1, 'rgba(60, 130, 225, 0.28)');
-  path();
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = '#2f6fb4';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(x - wide * 0.1, foot - tall * 0.85);
-  ctx.lineTo(x - wide * 0.3, foot - tall * 0.1);
-  ctx.moveTo(x + wide * 0.65, foot - tall * 0.9);
-  ctx.lineTo(x + wide * 0.45, foot - tall * 0.35);
-  ctx.moveTo(x - wide * 0.82, foot - tall * 0.58);
-  ctx.lineTo(x - wide * 0.72, foot - tall * 0.22);
-  ctx.stroke();
-  const glint = Math.max(0, Math.sin(t * 2.6 + c.seed));
-  glow(ctx, x - wide * 0.55, foot - tall * 0.8, 9 * glint ** 4 * q, '255, 255, 255', 1);
-}
-
-function drawIce(ctx, world, I) {
-  const after = clamp01((I.t - CRACK) / 1.5);
-  const cold = clamp01(I.t / CHILL) * (1 - after);
-  // the light gone blue, and frost creeping in from the edges
-  ctx.fillStyle = `rgba(90, 160, 235, ${0.2 * cold})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  const rim = ctx.createRadialGradient(world.w / 2, world.h / 2, Math.min(world.w, world.h) * 0.32, world.w / 2, world.h / 2, Math.hypot(world.w, world.h) * 0.54);
-  rim.addColorStop(0, 'rgba(230, 246, 255, 0)');
-  rim.addColorStop(0.7, `rgba(215, 240, 255, ${0.5 * cold})`);
-  rim.addColorStop(1, `rgba(250, 253, 255, ${0.95 * cold})`);
-  ctx.fillStyle = rim;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // the front of the frost, bristling with spikes
-  const p = (I.t - CHILL) / SPREAD;
-  if (p > 0 && p < 1) {
-    const r = frostAt(world, I);
-    wave(ctx, I.x, I.y, r, '165, 220, 255', 1 - p * 0.6, 0.8, 0.22);
-    for (let i = 0; i < 44; i++) {
-      const a = (i / 44) * TAU;
-      const long = 18 + 30 * hash(i + 3);
-      spark(ctx, I.x + Math.cos(a) * (r - long * 0.4), I.y + Math.sin(a) * (r - long * 0.4) * 0.8, I.x + Math.cos(a) * (r + long), I.y + Math.sin(a) * (r + long) * 0.8, 3, '190, 232, 255', 1 - p);
+  if (P.t < BEGIN) return;
+  const dead = living.filter((o) => o.zombie);
+  let room = Math.floor(living.length * (1 - HEALTHY)) - dead.length - P.spores.length;
+  if (was < BEGIN || (!dead.length && !P.spores.length)) {
+    // the first to turn, well apart from one another
+    const first = [];
+    const want = Math.max(1, Math.round(living.length * 0.1));
+    const can = living.filter(catches);
+    while (first.length < Math.min(want, can.length, Math.max(1, room))) {
+      let best = null;
+      let far = -1;
+      for (const o of can) {
+        if (first.includes(o)) continue;
+        const d = first.length ? Math.min(...first.map((p) => Math.hypot(p.x - o.x, p.y - o.y))) : Math.random();
+        if (d > far) {
+          far = d;
+          best = o;
+        }
+      }
+      first.push(best);
+    }
+    if (living.length > 1) for (const o of first) turnOne(world, P, o);
+    P.next = P.t + 0.9;
+    return;
+  }
+  // a touch is enough
+  for (const o of living) {
+    if (room <= 0) break;
+    if (catches(o) && Math.random() < dt * 2.5 && dead.some((z) => Math.hypot(z.x - o.x, z.y - o.y) < 26 + o.def.radius)) {
+      turnOne(world, P, o);
+      room--;
     }
   }
-  if (!I.shattered) for (const c of [...I.held].sort((a, b) => a.o.y - b.o.y)) iceBlock(ctx, c, I.t);
-  else {
-    const e = I.t - CRACK;
-    glow(ctx, I.x, I.y, Math.hypot(world.w, world.h) * 0.5, '220, 244, 255', 0.8 * clamp01(1 - e / 0.45));
-    // every block flying apart
-    for (const c of I.held) {
-      const see = 1 - clamp01(e / 1.1);
-      if (see <= 0) break;
-      const x0 = c.x;
-      const y0 = c.y + FEET - c.size * 2;
-      glow(ctx, x0, y0, c.size * (3 + 5 * e), '210, 240, 255', 0.8 * clamp01(1 - e / 0.4));
-      for (let i = 0; i < 9; i++) {
-        const a = hash(c.seed + i) * TAU;
-        const speed = 60 + 150 * hash(c.seed + i + 11);
-        const x = x0 + Math.cos(a) * speed * e;
-        const y = y0 + Math.sin(a) * speed * 0.6 * e - 110 * e + 300 * e * e;
-        const s = c.size * (0.35 + 0.55 * hash(c.seed + i + 22));
-        const turn = a + e * (6 + 6 * hash(i));
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(turn) * s * 1.5, y + Math.sin(turn) * s * 1.5);
-        ctx.lineTo(x + Math.cos(turn + 2.3) * s * 0.7, y + Math.sin(turn + 2.3) * s * 0.7);
-        ctx.lineTo(x + Math.cos(turn - 2.3) * s * 0.7, y + Math.sin(turn - 2.3) * s * 0.7);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(190, 232, 255, ${0.85 * see})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(47, 111, 180, ${see})`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
+  // and spores leap to whoever is nearest, faster and faster
+  if (P.t >= P.next && room > 0) {
+    P.next = P.t + Math.max(0.22, 0.9 - (P.t - BEGIN) * 0.07);
+    let pick = null;
+    let near = Infinity;
+    for (const o of living) {
+      if (!catches(o) || P.spores.some((s) => s.o === o)) continue;
+      for (const z of dead) {
+        const d = Math.hypot(z.x - o.x, z.y - o.y);
+        if (d < near) {
+          near = d;
+          pick = { o, x: z.x, y: z.y, k: 0 };
+        }
       }
     }
+    if (pick) P.spores.push(pick);
   }
-  // the blizzard
-  for (let i = 0; i < 34; i++) {
-    const x = frac(hash(i) + I.t * (0.45 + 0.35 * hash(i + 1))) * (world.w + 240) - 120;
-    const y = frac(hash(i + 2) + I.t * (0.14 + 0.12 * hash(i + 3))) * world.h;
-    spark(ctx, x, y, x + 24 + 30 * hash(i + 4), y + 9, 1.3, '240, 250, 255', 0.8 * cold);
+  P.spores = P.spores.filter((s) => {
+    s.k += dt / 0.45;
+    if (s.k < 1) return !s.o.dead;
+    if (catches(s.o)) turnOne(world, P, s.o);
+    return false;
+  });
+}
+
+const gloomOf = (P) => clamp01(P.t / BEGIN) * (1 - clamp01((P.t - OUTBREAK) / CURE));
+
+function drawPlagueGround(ctx, world, P) {
+  for (const o of world.units) {
+    if (o.dead || !o.zombie) continue;
+    const y = o.y + FEET;
+    glow(ctx, o.x, y, 26 + o.def.radius, '110, 230, 40', 0.75, 0.42);
+    for (let i = 0; i < 3; i++) {
+      const k = frac(P.t * 0.9 + i / 3 + o.id * 0.37);
+      glow(ctx, o.x + (hash(o.id + i) - 0.5) * 34, y + (hash(o.id + i + 9) - 0.5) * 8 - 6 * k, 5.5 * Math.sin(Math.PI * k), '170, 255, 80', 1);
+    }
   }
-  ctx.fillStyle = `rgba(255, 255, 255, ${0.95 * cold})`;
-  ctx.beginPath();
-  for (let i = 0; i < 190; i++) {
-    const x = frac(hash(i + 50) + I.t * (0.2 + 0.2 * hash(i + 51))) * (world.w + 120) - 60 + Math.sin(I.t * 3 + i) * 7;
-    const y = frac(hash(i + 52) + I.t * (0.16 + 0.18 * hash(i + 53))) * world.h;
-    const r = 1.1 + 2.4 * hash(i + 54) ** 2;
-    ctx.moveTo(x + r, y);
-    ctx.arc(x, y, r, 0, TAU);
+}
+
+function drawPlague(ctx, world, P) {
+  const gloom = gloomOf(P);
+  // a sick green dusk, thickest at the edges
+  ctx.fillStyle = `rgba(44, 96, 20, ${0.2 * gloom})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const rim = ctx.createRadialGradient(world.w / 2, world.h / 2, Math.min(world.w, world.h) * 0.3, world.w / 2, world.h / 2, Math.hypot(world.w, world.h) * 0.56);
+  rim.addColorStop(0, 'rgba(16, 40, 8, 0)');
+  rim.addColorStop(1, `rgba(16, 40, 8, ${0.72 * gloom})`);
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  // fog crawling along the ground
+  for (let i = 0; i < 26; i++) {
+    const x = frac(hash(i) + P.t * (0.018 + 0.022 * hash(i + 1)) * (i % 2 ? 1 : -1)) * (world.w + 260) - 130;
+    const y = world.h * (0.12 + 0.86 * hash(i + 2));
+    puff(ctx, i % 3 ? 'rot' : 'bile', i, x, y, 34 + 40 * hash(i + 3), 0.2 * gloom, i + P.t * 0.12);
   }
-  ctx.fill();
+  // the stink rising off each of them
+  for (const o of world.units) {
+    if (o.dead || !o.zombie) continue;
+    for (let i = 0; i < 3; i++) {
+      const k = frac(P.t * 0.75 + i / 3 + o.id * 0.29);
+      puff(ctx, 'bile', i, o.x + Math.sin(k * 6 + o.id + i) * 8, o.y - 18 - 26 * k, 3 + 5 * k, 0.75 * (1 - k), i + k * 3);
+    }
+  }
+  for (const s of P.spores) {
+    const at = (k) => [s.x + (s.o.x - s.x) * k, s.y + (s.o.y - s.y) * k - 46 * Math.sin(Math.PI * k) - 8];
+    for (let i = 5; i >= 0; i--) {
+      const [x, y] = at(Math.max(0, s.k - i * 0.06));
+      glow(ctx, x, y, 14 - i * 1.6, '130, 240, 50', 1 - i * 0.14);
+    }
+    const [x, y] = at(s.k);
+    glow(ctx, x, y, 6, '240, 255, 200', 1);
+  }
+  // a burst as each one turns, and a golden one as each is cured
+  for (const k of P.turns) {
+    const q = k.age / 0.7;
+    const rgb = k.cured ? '255, 224, 110' : '130, 240, 50';
+    wave(ctx, k.x, k.y + FEET, 12 + 42 * ease(q), rgb, 1 - q, 0.45, 0.35);
+    glow(ctx, k.x, k.y - 8, 34, rgb, 0.9 * (1 - q * 2.2));
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU;
+      puff(ctx, k.cured ? 'cream' : 'rot', i, k.x + Math.cos(a) * 26 * ease(q), k.y - 8 + Math.sin(a) * 15 * ease(q) - 12 * q, 7 * (1 - q) + 2, 1 - q, i + q * 3);
+    }
+  }
+  // the cure: a curtain of gold light coming down the field
+  if (P.t > OUTBREAK && P.t < OUTBREAK + CURE) {
+    const line = ((P.t - OUTBREAK) / CURE) * (world.h + 60);
+    const g = ctx.createLinearGradient(0, line - 150, 0, line + 14);
+    g.addColorStop(0, 'rgba(255, 214, 90, 0)');
+    g.addColorStop(0.85, 'rgba(255, 226, 120, 0.6)');
+    g.addColorStop(0.95, 'rgba(255, 255, 235, 0.95)');
+    g.addColorStop(1, 'rgba(255, 255, 235, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, line - 150, world.w + 2, 164);
+    for (let i = 0; i < 30; i++) {
+      const x = hash(i + 70) * world.w;
+      glow(ctx, x, line - 20 - 110 * frac(hash(i + 71) + P.t), 7, '255, 248, 200', 0.95);
+    }
+  }
 }
 
 // ================================================================ the tidal wave
@@ -931,7 +963,7 @@ function drawWork(ctx, world, f) {
 
 // ================================================================ the whole show
 // what happens, and when (seconds from the start)
-const SCRIPT = [[0, 'fireworks'], [3, 'lava'], [10.5, 'tsunami'], [16, 'revive'], [16.5, 'float'], [25, 'storm'], [25.4, 'tornado'], [36, 'blackhole'], [46, 'revive'], [46.5, 'iceage'], [54, 'meteors'], [64, 'nuke'], [74, 'revive'], [74.5, 'fireworks']];
+const SCRIPT = [[0, 'fireworks'], [3, 'lava'], [10.5, 'tsunami'], [16, 'revive'], [16.5, 'float'], [25, 'storm'], [25.4, 'tornado'], [36, 'blackhole'], [46, 'revive'], [46.5, 'zombie'], [54, 'meteors'], [64, 'nuke'], [74, 'revive'], [74.5, 'fireworks']];
 
 export function startShow(A) {
   const S = of(A);
@@ -953,7 +985,7 @@ export function stepAbuse(world, A, dt, act) {
   }
   if (S.hole) stepHole(world, A, S, dt);
   if (S.lava) stepLava(world, A, S, dt);
-  if (S.ice) stepIce(world, A, S, dt);
+  if (S.plague) stepPlague(world, A, S, dt);
   if (S.sea) stepSea(world, A, S, dt);
   if (S.float) stepFloat(world, A, S, dt);
   if (S.works.length || S.jets) stepWorks(world, A, S, dt);
@@ -966,7 +998,7 @@ export function drawAbuseGround(ctx, world, A) {
   if (!S) return;
   if (S.float) drawFloatGround(ctx, S.float);
   if (S.hole && !S.hole.burst) glow(ctx, S.hole.x, S.hole.y + FEET, core(world) * 3.4 * ease(S.hole.t), '40, 14, 70', 0.6, 0.55);
-  if (S.ice) drawIceGround(ctx, world, S.ice);
+  if (S.plague) drawPlagueGround(ctx, world, S.plague);
   if (S.lava) drawLavaGround(ctx, world, S.lava);
 }
 
@@ -985,11 +1017,12 @@ export function drawAbuse(ctx, world, A) {
   if (S.jets) drawJets(ctx, world, S.jets);
   for (const f of S.works) drawWork(ctx, world, f);
   if (S.lava) drawLava(ctx, world, S.lava);
-  if (S.ice) drawIce(ctx, world, S.ice);
+  if (S.plague) drawPlague(ctx, world, S.plague);
 }
 
 // called off: whoever is caught up in any of it is let go
 export function calmAbuse(world, A) {
   for (const o of world.units) if (o.swept === 'abuse') letGo(o);
+  for (const o of world.units) if (o.zombie || o.side === 'plague') cureOne(world, o);
   A.abuse = null;
 }

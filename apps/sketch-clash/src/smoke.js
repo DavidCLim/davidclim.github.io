@@ -1,13 +1,13 @@
 // Soft fire, smoke and light, shared by the admin's effects: nothing here draws an edge. Puffs are painted once and
 // stamped; glows and waves are gradients.
-import { TAU, hash } from './toon.js?v=595';
+import { TAU, hash } from './toon.js?v=599';
 
 export const TONES = {
   ash: [86, 76, 80], smoke: [124, 111, 108], pale: [164, 150, 142], dust: [172, 147, 124],
   red: [208, 66, 26], orange: [255, 138, 34], gold: [255, 208, 82], cream: [255, 244, 196],
   white: [240, 242, 250], mist: [186, 208, 236], slate: [128, 148, 188], deep: [92, 104, 146],
   storm: [74, 80, 112], lit: [122, 130, 166], violet: [170, 142, 236], lilac: [222, 210, 250],
-  gloom: [88, 58, 124], sea: [36, 118, 204], aqua: [78, 184, 232], foam: [236, 248, 255],
+  gloom: [88, 58, 124], rot: [92, 152, 52], bile: [172, 228, 86], sea: [36, 118, 204], aqua: [78, 184, 232], foam: [236, 248, 255],
 };
 
 const sprites = new Map();
