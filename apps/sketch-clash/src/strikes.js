@@ -2,11 +2,11 @@
 // the nuke (a bomb down on the middle of the field, a breath drawn in, the white of it, a shock over the ground and a
 // mushroom cloud with fire in it). What they keep is on world.admin (admin.js). Every shape is worked out from its age,
 // so nothing flickers.
-import { FEET } from './config.js?v=611';
-import { drawScope, drawSight, drawMark } from './target.js?v=611';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=611';
-import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=611';
-import { puff, glow, wave, spark } from './smoke.js?v=611';
+import { FEET } from './config.js?v=612';
+import { drawScope, drawSight } from './target.js?v=612';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=612';
+import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=612';
+import { puff, glow, wave, spark } from './smoke.js?v=612';
 
 export { meteorAt };
 
@@ -26,13 +26,30 @@ export function launchNuke(world, A) {
 
 export const clearStrikes = (A) => Object.assign(A, { meteors: [], craters: [], impacts: [], nuke: null, heat: 0 });
 
+// everyone within `radius` of (x, y) is hurt and thrown back, the worse the nearer
+function blast(world, x, y, radius, damage) {
+  for (const o of [...world.units]) {
+    if (o.dead || o.buried) continue;
+    const dist = Math.hypot(o.x - x, o.y - y);
+    if (dist > radius + o.def.radius) continue;
+    const f = Math.max(0.25, 1 - dist / (radius + o.def.radius));
+    o.kx += ((o.x - x) / (dist || 1)) * 300 * f;
+    o.ky += ((o.y - y) / (dist || 1)) * 300 * f;
+    world.hurt(o, damage * f, o.x, o.y, 'blast');
+  }
+}
+
 // `strike()` strikes down everyone on the field
 export function stepStrikes(world, A, dt, strike) {
   for (const m of A.meteors) {
     m.t += dt;
     if (m.t < fallTime(m)) continue;
-    // (no side of their own, so they fall on everyone alike; the burst is drawn by meteor.js)
-    world.explode({ x1: m.x, y1: m.y, radius: m.big ? 125 : 52, damage: m.big ? 900 : 220, side: 'admin', owner: null, quiet: true });
+    // they fall on everyone alike: explode() wrecks what stands there, but only looks for the enemies of a side, and these
+    // have none, so the fighters are done here (the burst is drawn by meteor.js)
+    const radius = m.big ? 125 : 52;
+    const damage = m.big ? 2200 : 550;
+    world.explode({ x1: m.x, y1: m.y, radius, damage, side: 'admin', owner: null, quiet: true });
+    blast(world, m.x, m.y, radius, damage);
     A.craters.push({ x: m.x, y: m.y + FEET, r: m.big ? 66 : 25, age: 0, life: m.big ? 15 : 9, seed: m.seed });
     A.impacts.push(impactAt(m));
     if (world.sfx) world.sfx(m.big ? 'nuke' : 'boom', m.x);
@@ -439,34 +456,6 @@ function drawHalo(ctx, world, n, e) {
   if (q > 0 && q < 1) wave(ctx, n.x, head - big * 0.55, big * (0.55 + 1.1 * ease(q)), '222, 214, 255', (1 - q) * 0.9, 0.25, 0.4);
 }
 
-// three bolts inside the smoke, one at a time, each holding its shape while it fades
-function drawArcs(ctx, world, n, e) {
-  const big = cloudSize(world);
-  const head = headAt(world, n, e);
-  [1.15, 1.95, 2.8].forEach((when, k) => {
-    const age = (e - when) / 0.32;
-    if (age < 0 || age >= 1) return;
-    const pts = [];
-    let x = n.x + (hash(k * 9 + 1) - 0.5) * big * 1.3;
-    let y = head - big * 0.3;
-    for (let i = 0; i < 7; i++) {
-      pts.push([x, y]);
-      x += (hash(k * 9 + i + 2) - 0.5) * big * 0.7;
-      y += big * 0.24;
-    }
-    glow(ctx, pts[3][0], pts[3][1], big * 0.8, '170, 140, 255', 0.75 * (1 - age));
-    ctx.globalAlpha = 1 - age * age;
-    for (const [colour, width] of [['rgba(150, 120, 255, 0.45)', 7], ['#d9ccff', 2.8], ['#ffffff', 1.2]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  });
-}
-
 // sparks and lumps of the ground thrown high, coming down all over the field
 function drawDebris(ctx, world, n, e) {
   if (e >= 3.8) return;
@@ -524,7 +513,6 @@ function drawNuke(ctx, world, n) {
   drawRays(ctx, n.x, n.y - big * 0.5, big, e);
   drawFading(ctx, world, n, e);
   drawHalo(ctx, world, n, e);
-  drawArcs(ctx, world, n, e);
   // the fireball it starts as, swelling out from the ground
   if (e < 1.3) {
     const r = 12 + big * 2 * ease(e / 0.8);
@@ -580,6 +568,5 @@ export function drawStrikes(ctx, dpr, world) {
   }
   for (const i of A.impacts) drawImpact(ctx, i);
   if (A.nuke) drawNuke(ctx, world, A.nuke);
-  for (const m of A.meteors) if (m.t >= 0) drawMark(ctx, m.x, m.y + FEET, clamp01(m.t / fallTime(m)), m.big ? 2.7 : 1);
   for (const m of A.meteors) if (m.t >= 0) drawMeteor(ctx, m);
 }

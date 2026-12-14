@@ -1,10 +1,10 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=611';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=611';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=611';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=611';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=612';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=612';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=612';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=612';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -355,7 +355,7 @@ export function smite(world, x, y) {
     if (o.dead) continue;
     const d = Math.hypot(o.x - x, o.y - y);
     if (d > 26 + o.def.radius) continue;
-    world.hurt(o, d < 12 + o.def.radius ? 260 : 90, o.x, o.y, 'zap');
+    world.hurt(o, d < 12 + o.def.radius ? 700 : 260, o.x, o.y, 'zap');
   }
   world.hitProps(x, y, 22, 120);
   for (let i = 0; i < 10; i++) {
