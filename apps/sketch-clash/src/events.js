@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { SECRETS, FEET } from './config.js?v=624';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=624';
-import { puff, glow, wave, spark } from './smoke.js?v=624';
+import { SECRETS, FEET } from './config.js?v=625';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=625';
+import { puff, glow, wave, spark } from './smoke.js?v=625';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
@@ -604,19 +604,36 @@ export function drawAuras(ctx, world, t, has, size) {
       glow(ctx, bx + 7 * k, by - 6 * k, (4 + Math.sin(t * 9 + phase * 20)) * k, '255, 170, 30', 1);
     }
     if (drain) {
-      // a red heart over the head, beating
-      const hx = x + wide * 0.55;
-      const hy = top - 2 * k;
-      const r = (4.2 + 0.7 * Math.sin(t * 6 + phase * 9)) * k;
+      // a heart with fangs over the head, beating
+      const hx = x + wide * 0.62;
+      const hy = top - 3 * k;
+      const r = (6 + 0.6 * Math.sin(t * 6 + phase * 9)) * k;
+      glow(ctx, hx, hy, r * 2.2, '255, 40, 70', 0.55);
       ctx.beginPath();
       ctx.moveTo(hx, hy + r);
       ctx.bezierCurveTo(hx - r * 1.6, hy - r * 0.2, hx - r * 0.6, hy - r * 1.3, hx, hy - r * 0.35);
       ctx.bezierCurveTo(hx + r * 0.6, hy - r * 1.3, hx + r * 1.6, hy - r * 0.2, hx, hy + r);
       ctx.closePath();
-      ctx.fillStyle = '#ff3d55';
+      ctx.fillStyle = '#d5102c';
       ctx.fill();
       ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
       ctx.strokeStyle = '#26232c';
+      ctx.stroke();
+      // its mouth, and the two fangs hanging from it
+      ctx.fillStyle = '#ffffff';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(hx + side * r * 0.62, hy - r * 0.08);
+        ctx.lineTo(hx + side * r * 0.14, hy - r * 0.08);
+        ctx.lineTo(hx + side * r * 0.4, hy + r * 0.56);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.moveTo(hx - r * 0.7, hy - r * 0.1);
+      ctx.lineTo(hx + r * 0.7, hy - r * 0.1);
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
     if (strong) {

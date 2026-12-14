@@ -1,10 +1,10 @@
-// The admin's smaller tricks: the blasts of those made EXPLOSIVE, the hearts of LIFESTEAL, the pair of PORTALS, and
+// The admin's smaller tricks: the blasts of those made EXPLOSIVE, the life LIFESTEAL draws out, the pair of PORTALS, and
 // CONVERT, which talks a fighter into changing sides. What is going on is kept on world.tricks.
-import { FEET } from './config.js?v=624';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=624';
-import { puff, glow } from './smoke.js?v=624';
+import { FEET } from './config.js?v=625';
+import { TAU, clamp01, ease, hash } from './toon.js?v=625';
+import { puff, glow } from './smoke.js?v=625';
 
-const of = (world) => world.tricks || (world.tricks = { pops: [], blasts: [], hearts: [], portals: [], clock: 0 });
+const of = (world) => world.tricks || (world.tricks = { pops: [], blasts: [], sips: [], swaps: [], portals: [], clock: 0 });
 
 // ================================================================ explosive
 const REACH = 40;
@@ -27,16 +27,21 @@ function explode(world, T, p) {
 }
 
 // ================================================================ lifesteal
-export function drain(world, src, dealt) {
+const SIP = 0.5; // how long the life takes to get across
+
+export function drain(world, src, dealt, from) {
   if (dealt <= 0 || src.hp >= src.def.hp) return;
   src.hp = Math.min(src.def.hp, src.hp + dealt * 0.6);
   const T = of(world);
-  if (T.clock - (src.drained || -9) < 0.45 || T.hearts.length >= 60) return;
+  if (T.clock - (src.drained || -9) < 0.4 || T.sips.length >= 60) return;
   src.drained = T.clock;
-  T.hearts.push({ x: src.x + (Math.random() - 0.5) * 8, y: src.y - src.def.radius * 2, age: 0 });
+  T.sips.push({ x: from.x, y: from.y - from.def.radius, to: src, bend: Math.random() < 0.5 ? 1 : -1, age: 0 });
 }
 
 // ================================================================ portals
+const WIDE = 24; // a portal's reach across the floor, and up and down it
+const DEEP = 13;
+
 export function placePortal(world, x, y) {
   const T = of(world);
   // (the third one takes the oldest's place)
@@ -90,7 +95,7 @@ export function convert(world, u) {
   // whoever was after them as a foe thinks again
   for (const o of world.units) if (o.target === u) o.target = null;
   const T = of(world);
-  T.hearts.push({ x: u.x, y: u.y - u.def.radius * 2, age: 0, swap: true });
+  T.swaps.push({ x: u.x, y: u.y - u.def.radius * 2, age: 0 });
   world.sfx?.('magic', u.x);
   return true;
 }
@@ -106,61 +111,99 @@ export function stepTricks(world, dt) {
   for (const p of due) explode(world, T, p);
   for (const b of T.blasts) b.age += dt;
   T.blasts = T.blasts.filter((b) => b.age < 0.6);
-  for (const h of T.hearts) h.age += dt;
-  T.hearts = T.hearts.filter((h) => h.age < 0.8);
+  for (const q of T.sips) q.age += dt;
+  T.sips = T.sips.filter((q) => q.age < SIP + 0.2);
+  for (const h of T.swaps) h.age += dt;
+  T.swaps = T.swaps.filter((h) => h.age < 0.8);
   stepPortals(world, T);
 }
 
-// each a swirl of light flat on the ground: the first violet, the second teal
+// two ovals of light flat on the floor, the first blue and the second orange
+const LOOKS = [
+  { rgb: '30, 150, 255', rim: '#1f9bff', deep: '#04204f', mid: '#0b57c2', pale: '#d8efff' },
+  { rgb: '255, 140, 20', rim: '#ff8c12', deep: '#4f1d00', mid: '#c25400', pale: '#ffe9cc' },
+];
+
 export function drawTricksGround(ctx, world) {
   const T = world.tricks;
   if (!T) return;
   ctx.save();
   ctx.lineCap = 'round';
   T.portals.forEach((p, i) => {
-    const [rgb, colour, pale] = i ? ['40, 220, 200', '#19c9b4', '#c6fff6'] : ['170, 90, 255', '#9448f0', '#e6d0ff'];
-    const k = ease((T.clock - p.born) / 0.35);
-    const rx = 24 * k;
-    const ry = rx * 0.55;
-    if (rx < 1) return;
-    glow(ctx, p.x, p.y, rx * 1.9, rgb, 0.8, 0.55);
+    const L = LOOKS[i];
+    const k = ease((T.clock - p.born) / 0.25);
+    if (k < 0.05) return;
+    const rx = WIDE * k;
+    const ry = DEEP * k;
+    glow(ctx, p.x, p.y, rx * 1.9, L.rgb, 0.65, 0.58);
+    // dark at the middle, lit toward the rim
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, L.deep);
+    g.addColorStop(0.55, L.deep);
+    g.addColorStop(1, L.mid);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, TAU);
+    ctx.fill();
+    ctx.restore();
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU);
-    ctx.fillStyle = '#1b1430';
-    ctx.fill();
-    ctx.lineWidth = 3.4;
-    ctx.strokeStyle = colour;
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = L.rim;
     ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = pale;
-    for (let a = 0; a < 3; a++) {
-      const turn = T.clock * 3.4 * (i ? -1 : 1) + (a * TAU) / 3;
-      for (const [far, sweep] of [[0.72, 1.3], [0.38, 1.1]]) {
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, rx * far, ry * far, 0, turn + far * 4, turn + far * 4 + sweep);
-        ctx.stroke();
-      }
-    }
-    // motes rising out of it
-    ctx.fillStyle = pale;
-    for (let m = 0; m < 7; m++) {
-      const q = frac(T.clock * 0.7 + hash(m + i * 9));
-      ctx.globalAlpha = 1 - q;
+    // a bright streak running round the rim
+    const turn = T.clock * 2.6 * (i ? -1 : 1);
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = L.pale;
+    for (const half of [0, Math.PI]) {
       ctx.beginPath();
-      ctx.arc(p.x + (hash(m * 3 + i) - 0.5) * rx * 1.6, p.y - q * 26, 1.6 * (1 - q) + 0.4, 0, TAU);
-      ctx.fill();
+      ctx.ellipse(p.x, p.y, rx, ry, 0, turn + half, turn + half + 1.1);
+      ctx.stroke();
     }
-    ctx.globalAlpha = 1;
   });
   ctx.restore();
 }
 
-function heart(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.moveTo(x, y + r);
-  ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.3, x, y - r * 0.35);
-  ctx.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r);
-  ctx.closePath();
+// life drawn out of one and into the other: two red streams that cross over to the thief
+function sip(ctx, q) {
+  const tx = q.to.x;
+  const ty = q.to.y - q.to.def.radius;
+  const dx = tx - q.x;
+  const dy = ty - q.y;
+  const far = Math.hypot(dx, dy) || 1;
+  const head = (q.age / SIP) ** 1.4 * 1.35;
+  // (close enough together to run as one ribbon, thinning away behind the head)
+  const step = Math.min(0.03, 1.6 / far);
+  for (const side of [q.bend, -q.bend * 0.55]) {
+    const bow = side * Math.min(26, 8 + far * 0.22);
+    const mx = q.x + dx / 2 - (dy / far) * bow;
+    const my = q.y + dy / 2 + (dx / far) * bow - 10;
+    const at = (s) => [(1 - s) * (1 - s) * q.x + 2 * (1 - s) * s * mx + s * s * tx, (1 - s) * (1 - s) * q.y + 2 * (1 - s) * s * my + s * s * ty];
+    ctx.strokeStyle = '#e0142f';
+    for (let j = 17; j >= 0; j--) {
+      const a = Math.max(0, head - (j + 1) * step);
+      const b = Math.min(1, head - j * step);
+      if (b <= a) continue;
+      ctx.lineWidth = 5.4 * (1 - j / 19) * (side === q.bend ? 1 : 0.65);
+      ctx.beginPath();
+      ctx.moveTo(...at(a));
+      ctx.lineTo(...at(b));
+      ctx.stroke();
+    }
+    if (head <= 1) {
+      const [x, y] = at(head);
+      glow(ctx, x, y, side === q.bend ? 9 : 6, '255, 40, 70', 0.9);
+      ctx.fillStyle = '#ff8a9b';
+      ctx.beginPath();
+      ctx.arc(x, y, side === q.bend ? 2.4 : 1.6, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // the thief glows as it arrives
+  if (head > 1) glow(ctx, tx, ty, 18, '255, 40, 70', 0.8 * clamp01(1 - (q.age - SIP * 0.82) / 0.28));
 }
 
 export function drawTricks(ctx, world) {
@@ -181,37 +224,29 @@ export function drawTricks(ctx, world) {
     }
     glow(ctx, b.x, b.y, REACH * 0.5, '255, 250, 220', clamp01(1 - p * 3));
   }
-  // hearts going up (and the pink turning arrows over one who has changed sides)
-  for (const h of T.hearts) {
+  for (const q of T.sips) sip(ctx, q);
+  // pink turning arrows over one who has changed sides
+  for (const h of T.swaps) {
     const p = h.age / 0.8;
     ctx.globalAlpha = 1 - p * p;
     const y = h.y - 18 * ease(p);
-    if (h.swap) {
-      ctx.strokeStyle = '#ff4fb0';
-      ctx.lineWidth = 3;
-      for (const half of [0, Math.PI]) {
-        const a = half + h.age * 7;
-        ctx.beginPath();
-        ctx.arc(h.x, y, 9, a, a + 2.3);
-        ctx.stroke();
-        const tip = a + 2.3;
-        const tx = h.x + Math.cos(tip) * 9;
-        const ty = y + Math.sin(tip) * 9;
-        ctx.fillStyle = '#ff4fb0';
-        ctx.beginPath();
-        ctx.moveTo(tx + Math.cos(tip + Math.PI / 2) * 5, ty + Math.sin(tip + Math.PI / 2) * 5);
-        ctx.lineTo(tx + Math.cos(tip) * 4, ty + Math.sin(tip) * 4);
-        ctx.lineTo(tx - Math.cos(tip) * 4, ty - Math.sin(tip) * 4);
-        ctx.closePath();
-        ctx.fill();
-      }
-    } else {
-      heart(ctx, h.x, y, 4.6);
-      ctx.fillStyle = '#ff4a5e';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#26232c';
+    ctx.strokeStyle = '#ff4fb0';
+    ctx.fillStyle = '#ff4fb0';
+    ctx.lineWidth = 3;
+    for (const half of [0, Math.PI]) {
+      const a = half + h.age * 7;
+      ctx.beginPath();
+      ctx.arc(h.x, y, 9, a, a + 2.3);
       ctx.stroke();
+      const tip = a + 2.3;
+      const tx = h.x + Math.cos(tip) * 9;
+      const ty = y + Math.sin(tip) * 9;
+      ctx.beginPath();
+      ctx.moveTo(tx + Math.cos(tip + Math.PI / 2) * 5, ty + Math.sin(tip + Math.PI / 2) * 5);
+      ctx.lineTo(tx + Math.cos(tip) * 4, ty + Math.sin(tip) * 4);
+      ctx.lineTo(tx - Math.cos(tip) * 4, ty - Math.sin(tip) * 4);
+      ctx.closePath();
+      ctx.fill();
     }
   }
   ctx.restore();

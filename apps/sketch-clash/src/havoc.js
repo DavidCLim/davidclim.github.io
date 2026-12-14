@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=624';
-import { WALL, WATER } from './terrain.js?v=624';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=624';
-import { puff, glow, wave } from './smoke.js?v=624';
+import { FEET } from './config.js?v=625';
+import { WALL, WATER } from './terrain.js?v=625';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=625';
+import { puff, glow, wave } from './smoke.js?v=625';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, disco: null, rage: null });
@@ -523,43 +523,71 @@ function endDisco(H) {
 
 const discoSee = (D) => clamp01(D.t / 0.6) * clamp01((DANCE - D.t) / 0.6);
 
-// where each light falls, wandering about the floor
-const beam = (world, D, i) => [
-  world.w * (0.5 + 0.42 * Math.sin(D.t * (0.7 + 0.13 * i) + i * 2.1)),
-  world.h * (0.56 + 0.28 * Math.sin(D.t * (0.9 + 0.11 * i) + i * 4.3)),
-];
+// the whole field turns into a dance floor: square lights with rings of colour rippling out over them
+const TILE = 56;
 
 function drawDiscoGround(ctx, world, D) {
   const see = discoSee(D);
-  LIGHTS.forEach((rgb, i) => {
-    const [x, y] = beam(world, D, i);
-    glow(ctx, x, y, 92, rgb, 0.85 * see, 0.45);
-  });
+  ctx.fillStyle = `rgba(20, 12, 40, ${0.95 * see})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const cx = world.w / 2;
+  const cy = world.h / 2;
+  const x0 = (cx % TILE) - TILE;
+  const y0 = (cy % TILE) - TILE;
+  for (let y = y0; y < world.h; y += TILE) {
+    for (let x = x0; x < world.w; x += TILE) {
+      const far = Math.hypot(x + TILE / 2 - cx, (y + TILE / 2 - cy) * 1.25);
+      const lit = (0.5 + 0.5 * Math.cos(far * 0.022 - D.t * 5.2)) ** 3;
+      const hue = (((far * 0.55 - D.t * 80) % 360) + 360) % 360;
+      ctx.fillStyle = `hsla(${hue}, 95%, 52%, ${see * (0.16 + 0.74 * lit)})`;
+      ctx.beginPath();
+      ctx.roundRect(x + 2.5, y + 2.5, TILE - 5, TILE - 5, 7);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 255, 255, ${see * 0.22 * lit})`;
+      ctx.beginPath();
+      ctx.roundRect(x + 11, y + 11, TILE - 22, TILE - 22, 5);
+      ctx.fill();
+    }
+  }
+  // a pool of light under every dancer
+  for (const u of D.dancers) if (around(u)) glow(ctx, u.x, u.y + FEET, 15, '255, 255, 255', 0.26 * see, 0.5);
 }
 
 function drawDisco(ctx, world, D) {
   const see = discoSee(D);
-  ctx.fillStyle = `rgba(20, 8, 48, ${0.5 * see})`;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   const bx = world.w / 2;
   const by = Math.max(84, world.h * 0.17) - (1 - ease(D.t / 0.7)) * 120;
+  // two big spotlights swinging from the top corners
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  LIGHTS.forEach((rgb, i) => {
-    const [x, y] = beam(world, D, i);
-    const top = world.w * ((i + 0.5) / LIGHTS.length);
+  for (const [rgb, side] of [['60, 210, 255', 0], ['255, 60, 190', 1]]) {
+    const top = side * world.w;
+    const x = world.w * (0.5 + 0.38 * Math.sin(D.t * 1.3 + side * Math.PI));
+    const y = world.h * (0.62 + 0.14 * Math.cos(D.t * 1.7 + side * 2));
     const g = ctx.createLinearGradient(top, 0, x, y);
-    g.addColorStop(0, `rgba(${rgb}, ${0.55 * see})`);
-    g.addColorStop(1, `rgba(${rgb}, ${0.08 * see})`);
+    g.addColorStop(0, `rgba(${rgb}, ${0.5 * see})`);
+    g.addColorStop(1, `rgba(${rgb}, ${0.1 * see})`);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(top - 5, -4);
-    ctx.lineTo(top + 5, -4);
-    ctx.lineTo(x + 64, y);
-    ctx.ellipse(x, y, 64, 24, 0, 0, Math.PI);
+    ctx.moveTo(top, -8);
+    ctx.lineTo(x + 78, y);
+    ctx.ellipse(x, y, 78, 30, 0, 0, Math.PI);
     ctx.closePath();
     ctx.fill();
-  });
+  }
+  // specks of light thrown round the room by the ball
+  ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * see})`;
+  const reach = Math.hypot(world.w, world.h) * 0.55;
+  ctx.beginPath();
+  for (let i = 0; i < 44; i++) {
+    const a = hash(i + 60) * TAU + D.t * 0.45;
+    const far = 60 + hash(i + 61) * reach;
+    const x = bx + Math.cos(a) * far;
+    const y = world.h * 0.52 + Math.sin(a) * far * 0.62;
+    ctx.moveTo(x + 4.5, y);
+    ctx.ellipse(x, y, 4.5, 2.8, 0, 0, TAU);
+  }
+  ctx.fill();
   ctx.restore();
   // the mirror ball, on its string
   const R = 30;
@@ -593,25 +621,6 @@ function drawDisco(ctx, world, D) {
   ctx.beginPath();
   ctx.arc(bx, by, R, 0, TAU);
   ctx.stroke();
-  // notes floating up from the floor
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 12; i++) {
-    const q = frac(D.t * 0.35 + hash(i + 60));
-    const x = world.w * hash(i + 61) + Math.sin(D.t * 2 + i) * 10;
-    const y = world.h * (0.35 + 0.55 * hash(i + 62)) - q * 70;
-    ctx.globalAlpha = see * Math.sin(q * Math.PI);
-    ctx.fillStyle = `rgb(${LIGHTS[i % LIGHTS.length]})`;
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 4.6, 3.4, -0.4, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y - 1);
-    ctx.lineTo(x + 4, y - 15);
-    ctx.lineTo(x + 10, y - 10);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
   ctx.strokeStyle = INK;
 }
 
