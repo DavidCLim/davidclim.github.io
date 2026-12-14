@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=613';
-import { igniteTree } from './fire.js?v=613';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=613';
-import { puff, glow, wave, spark } from './smoke.js?v=613';
+import { FEET, SECRETS } from './config.js?v=614';
+import { igniteTree } from './fire.js?v=614';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=614';
+import { puff, glow, wave, spark } from './smoke.js?v=614';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -190,30 +190,11 @@ function drawHole(ctx, world, h) {
   burstHole(ctx, world, h, x, y, R0);
 }
 
-// the end of it: one flash, a spike of light up and along, two crisp rings running out over the floor, and sparks
+// the end of it: two crisp rings running out over the floor and sparks like a firework's, with the flash, the waves and
+// the streaks over the top of them
 function burstHole(ctx, world, h, x, y, R0) {
   const e = h.t - HOLE;
   const big = Math.hypot(world.w, world.h);
-  glow(ctx, x, y, R0 * (2 + 7 * ease(e / 0.35)), '176, 110, 255', 0.9 * clamp01(1 - e / 0.8));
-  glow(ctx, x, y, R0 * (1.2 + 3 * ease(e / 0.25)), '255, 255, 255', clamp01(1 - e / 0.4));
-  // the spikes of light, thinning to nothing
-  const spike = clamp01(1 - e / 0.7);
-  if (spike > 0) {
-    const long = ease(e / 0.16);
-    const wide = R0 * 0.55 * spike * spike;
-    for (const [w, colour] of [[1, `rgba(176, 120, 255, ${0.85 * spike})`], [0.45, `rgba(255, 255, 255, ${spike})`]]) {
-      ctx.fillStyle = colour;
-      for (const [dx, dy, len] of [[1, 0, big * 0.55], [0, 1, world.h * 0.45]]) {
-        ctx.beginPath();
-        ctx.moveTo(x - dx * len * long, y - dy * len * long);
-        ctx.lineTo(x + dy * wide * w, y + dx * wide * w);
-        ctx.lineTo(x + dx * len * long, y + dy * len * long);
-        ctx.lineTo(x - dy * wide * w, y - dx * wide * w);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  }
   // the rings
   for (const [wait, rgb] of [[0, '186, 130, 255'], [0.18, '255, 184, 90']]) {
     const p = (e - wait) / 0.9;
@@ -252,6 +233,18 @@ function burstHole(ctx, world, h, x, y, R0) {
       const r = 9 * Math.sin((e - 0.45) * 6 + i * 2);
       if (r > 1) twinkle(ctx, x + Math.cos(a) * far, y + Math.sin(a) * far * 0.6, r);
     }
+  }
+  // over it all: the flash, three waves and a shower of streaks
+  glow(ctx, x, y, R0 * (2 + 9 * ease(e / 0.4)), '190, 130, 255', clamp01(1 - e / 0.9));
+  glow(ctx, x, y, R0 * (1 + 5 * ease(e / 0.3)), '255, 255, 255', clamp01(1 - e / 0.55));
+  for (let k = 0; k < 3; k++) {
+    const p = (e - k * 0.14) / 1.1;
+    if (p > 0 && p < 1) wave(ctx, x, y, 20 + big * 0.7 * ease(p), k === 1 ? '255, 170, 90' : '170, 120, 255', 1 - p, 0.6, 0.3);
+  }
+  for (let i = 0; i < 70; i++) {
+    const a = hash(i + 40) * TAU;
+    const far = R0 * (1 + 11 * hash(i + 41)) * ease(e / 0.9);
+    spark(ctx, x + Math.cos(a) * far * 0.82, y + Math.sin(a) * far * 0.55, x + Math.cos(a) * far, y + Math.sin(a) * far * 0.67, 2.4, i % 2 ? '255, 196, 110' : '190, 150, 255', clamp01(1 - e / 1.4));
   }
 }
 
