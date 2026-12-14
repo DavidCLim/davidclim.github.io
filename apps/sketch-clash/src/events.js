@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { FEET } from './config.js?v=578';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=578';
-import { puff, glow, wave, spark } from './smoke.js?v=578';
+import { FEET } from './config.js?v=579';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=579';
+import { puff, glow, wave, spark } from './smoke.js?v=579';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
@@ -11,13 +11,19 @@ export const fxAt = (A, kind, x, y, more = {}) => {
 const LASTS = { poof: 0.8, revive: 1.5, boss: 2.6, heal: 1.2, doom: 1.3, scorch: 3.5 };
 
 // ================================================================ the wind tornado
-const TALL = (world) => Math.min(world.h * 0.6, 270);
+const TALL = (world) => Math.min(world.h * 0.72, 520);
+// how broad it is built, for the size of the field
+const broad = (world) => Math.max(0.6, Math.min(1.1, Math.min(world.w, world.h) / 760));
 // half its width at height q (0 at the foot, 1 at the top)
-const girth = (q) => 11 + 16 * q + 60 * q ** 2.3;
+const girth = (q) => 17 + 30 * q + 112 * q ** 2.3;
+// (nearer the top of the field it stands shorter, so its head stays in sight)
+const standing = (world, w) => Math.max(TALL(world) * 0.55, Math.min(TALL(world), w.y + FEET - 62));
 
 export function spinUp(world, A) {
   const left = Math.random() < 0.5;
-  A.twisters.push({ x: left ? 40 : world.w - 40, y: world.h * (0.5 + Math.random() * 0.2), vx: left ? 60 : -60, vy: 0, age: 0, life: 11, held: [], think: 0, aim: null, hum: 0, scour: 0 });
+  const w = { x: left ? 40 : world.w - 40, y: world.h * (0.62 + Math.random() * 0.15), vx: left ? 60 : -60, vy: 0, age: 0, life: 11, held: [], think: 0, aim: null, hum: 0, scour: 0 };
+  w.tall = standing(world, w);
+  A.twisters.push(w);
 }
 
 const loose = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !(o.perch && o.perch.state !== 'walk');
@@ -42,7 +48,7 @@ export function stepTwisters(world, A, dt) {
       // off to where they are thickest
       w.think = 0.5;
       let best = 0;
-      w.aim = { x: world.w / 2, y: world.h * 0.6 };
+      w.aim = { x: world.w / 2, y: world.h * 0.65 };
       const up = world.units.filter((o) => loose(o) && !o.held);
       for (let i = 0; i < up.length; i += Math.max(1, Math.floor(up.length / 24))) {
         const near = up.filter((o) => Math.hypot(o.x - up[i].x, o.y - up[i].y) < 80).length;
@@ -59,7 +65,9 @@ export function stepTwisters(world, A, dt) {
     w.vx += ((dx / d) * speed - w.vx) * Math.min(1, dt * 1.4);
     w.vy += ((dy / d) * speed - w.vy) * Math.min(1, dt * 1.4);
     w.x = Math.max(30, Math.min(world.w - 30, w.x + w.vx * dt));
-    w.y = Math.max(world.h * 0.3, Math.min(world.h - 30, w.y + w.vy * dt));
+    w.y = Math.max(world.h * 0.4, Math.min(world.h - 30, w.y + w.vy * dt));
+    w.tall = standing(world, w);
+    const k = broad(world);
 
     if (!ending && w.age > 0.4) {
       for (const o of world.units) {
@@ -67,15 +75,15 @@ export function stepTwisters(world, A, dt) {
         const ox = w.x - o.x;
         const oy = w.y - o.y;
         const far = Math.hypot(ox, oy);
-        if (far > 190) continue;
+        if (far > 280 * k) continue;
         if (tooBig(o)) {
-          if (far < 60 + o.def.radius && !(o.windHit > A.clock)) {
+          if (far < 95 * k + o.def.radius && !(o.windHit > A.clock)) {
             o.windHit = A.clock + 0.5;
             world.hurt(o, 34, o.x, o.y, 'magic');
           }
           continue;
         }
-        if (far < 46 + o.def.radius && w.held.length < 34 && !(o.windProof > A.clock)) {
+        if (far < 72 * k + o.def.radius && w.held.length < 48 && !(o.windProof > A.clock)) {
           if (world.forget) world.forget(o);
           o.held = true;
           o.swept = w;
@@ -85,7 +93,7 @@ export function stepTwisters(world, A, dt) {
           w.held.push({ o, t: 0, tick: 0.5, a: Math.atan2(o.y - w.y, o.x - w.x), r: far, slot, up: 1.7 + (slot % 5) * 0.35 });
         } else if (far > 4) {
           // drawn in from further off
-          const step = Math.min(far, 135 * (1.1 - far / 200) * dt);
+          const step = Math.min(far, 150 * (1.15 - far / (290 * k)) * dt);
           o.x += (ox / far) * step;
           o.y += (oy / far) * step;
         }
@@ -96,12 +104,12 @@ export function stepTwisters(world, A, dt) {
       const o = h.o;
       if (o.dead || o.swept !== w) return false;
       h.t += dt;
-      h.a += dt * (7.5 - (h.slot % 3));
-      const q = Math.min(0.92, 0.12 + (h.t / h.up) * 0.7 + (h.slot % 4) * 0.04);
-      h.r += (girth(q) * 0.95 - h.r) * Math.min(1, dt * 5);
+      h.a += dt * (7 - (h.slot % 3));
+      const q = Math.min(0.9, 0.1 + (h.t / h.up) * 0.7 + (h.slot % 4) * 0.04);
+      h.r += (girth(q) * k - h.r) * Math.min(1, dt * 5);
       o.x = Math.max(8, Math.min(world.w - 8, w.x + Math.cos(h.a) * h.r));
       o.y = Math.max(14, Math.min(world.h - 10, w.y + Math.sin(h.a) * h.r * 0.3));
-      o.lift = q * TALL(world) * Math.min(1, h.t / 0.55);
+      o.lift = q * w.tall * Math.min(1, h.t / 0.55);
       o.roll = (o.roll || 0) + dt * 10;
       h.tick -= dt;
       if (h.tick <= 0) {
@@ -117,7 +125,7 @@ export function stepTwisters(world, A, dt) {
     w.scour -= dt;
     if (w.scour <= 0) {
       w.scour = 0.4;
-      world.hitProps(w.x, w.y, 40, 45);
+      world.hitProps(w.x, w.y, 70 * k, 45);
     }
     w.hum -= dt;
     if (w.hum <= 0 && !ending) {
@@ -129,16 +137,17 @@ export function stepTwisters(world, A, dt) {
 }
 
 // bits caught up in it: leaves, stones, splinters
-function bit(ctx, x, y, kind, turn) {
+function bit(ctx, x, y, kind, turn, size) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(turn);
+  ctx.scale(size, size);
   ctx.beginPath();
   if (kind === 1) {
     rock(ctx, 0, 0, 4, 0, turn > 0 ? 3 : 7);
-    ctx.fillStyle = '#8d7d78';
+    ctx.fillStyle = '#7d6c6a';
   } else if (kind === 2) {
-    ctx.rect(-6.5, -1.6, 13, 3.2);
+    ctx.rect(-7.5, -1.8, 15, 3.6);
     ctx.fillStyle = '#a06c40';
   } else {
     ctx.moveTo(-5.5, 0);
@@ -150,105 +159,197 @@ function bit(ctx, x, y, kind, turn) {
   ctx.restore();
 }
 
+// a streak of air: a blue haze with a white thread in it
+function gust(ctx, x, y, rx, ry, from, to, width, see) {
+  if (see <= 0.02) return;
+  for (const [colour, wide] of [[`rgba(122, 170, 250, ${0.34 * see})`, width * 3.6], [`rgba(255, 255, 255, ${0.95 * see})`, width]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, from, to);
+    ctx.stroke();
+  }
+}
+
+// a little whirl that runs round the foot of the big one
+function whirl(ctx, x, y, high, k, t, grown, seed) {
+  glow(ctx, x, y, 34 * k * grown, '40, 46, 80', 0.4 * grown, 0.4);
+  for (let i = 0; i < 15; i++) {
+    const q = i / 15;
+    const rx = (5 + 24 * q ** 1.7) * k;
+    const cx = x + Math.sin(t * 8 + q * 6 + seed) * 9 * q * k;
+    puff(ctx, q < 0.12 ? 'dust' : i % 2 ? 'mist' : 'slate', i + seed, cx, y - q * high, rx + 4 * k, 0.78 * grown, i + t * 9);
+    if (i % 4 === 2) gust(ctx, cx, y - q * high, rx * 1.15, rx * 0.34, 0.2 + Math.sin(t * 6 + i) * 0.3, 2.6, 1.4, grown);
+  }
+}
+
 export function drawTwister(ctx, world, w) {
-  const grown = ease(w.age / 0.8) * clamp01((w.life + 0.8 - w.age) / 0.8);
+  const grown = ease(w.age / 0.9) * clamp01((w.life + 0.8 - w.age) / 0.8);
   if (grown <= 0.02) return;
   const t = w.age;
-  const high = TALL(world) * grown;
+  const k = broad(world);
+  const high = w.tall * grown;
   const base = w.y + FEET;
-  const at = (q) => [w.x + Math.sin(t * 2.6 + q * 4.6) * 17 * q, base - q * high, girth(q) * grown];
+  const sway = (q) => (Math.sin(t * 2.1 + q * 4.6) * 24 + Math.sin(t * 0.9 + q * 2) * 16) * q * k;
+  const at = (q) => [w.x + sway(q), base - q * high, girth(q) * k * grown];
+  const [tx, ty, tr] = at(1);
+  ctx.lineCap = 'round';
 
-  glow(ctx, w.x, base, 96 * grown, '40, 46, 80', 0.5, 0.42);
+  // the sky darkening about it, and its shadow
+  glow(ctx, w.x, base - high * 0.62, high * 0.82, '40, 46, 92', 0.36 * grown);
+  glow(ctx, w.x, base, 175 * k * grown, '40, 46, 80', 0.55, 0.36);
+  // air racing in over the ground
+  for (let n = 0; n < 12; n++) {
+    const p = frac(n / 12 + t * 0.85);
+    const r = (235 - 175 * p) * k * grown;
+    const a = n * 2.39996 + t * 3 + p * 4;
+    gust(ctx, w.x, base, r, r * 0.34, a, a + 1.05, 1.7, Math.sin(Math.PI * p) * grown);
+  }
+
   const dust = [];
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * TAU + t * 3.6;
-    const far = (24 + 30 * hash(i)) * grown;
-    dust.push({ i, deep: Math.sin(a), x: w.x + Math.cos(a) * far, y: base + Math.sin(a) * far * 0.34 - 6, r: (11 + 9 * hash(i + 4)) * grown });
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * TAU + t * (i % 2 ? 3.8 : 2.6);
+    const far = (i % 2 ? 38 + 34 * hash(i) : 70 + 45 * hash(i)) * k * grown;
+    dust.push({ i, deep: Math.sin(a), x: w.x + Math.cos(a) * far, y: base + Math.sin(a) * far * 0.34 - 8, r: (13 + 13 * hash(i + 4)) * k * grown });
   }
   const bits = [];
-  for (let i = 0; i < 30; i++) {
-    const q = frac(hash(i + 11) + t * (0.12 + 0.1 * hash(i + 17)));
-    const a = hash(i + 23) * TAU + t * (6.5 - q * 2.5);
+  for (let i = 0; i < 48; i++) {
+    const q = frac(hash(i + 11) + t * (0.11 + 0.1 * hash(i + 17)));
+    const a = hash(i + 23) * TAU + t * (6 - q * 2.5);
     const [cx, cy, rx] = at(q);
-    bits.push({ x: cx + Math.cos(a) * rx * (1.1 + 0.4 * hash(i + 29)), y: cy + Math.sin(a) * rx * 0.3, front: Math.sin(a) >= 0, kind: i % 4, turn: t * 7 + i });
+    const wide = rx * (1.08 + 0.55 * hash(i + 29));
+    bits.push({ x: cx + Math.cos(a) * wide, y: cy + Math.sin(a) * wide * 0.3, px: cx + Math.cos(a - 0.42) * wide, py: cy + Math.sin(a - 0.42) * wide * 0.3, front: Math.sin(a) >= 0, kind: i % 4, turn: t * 7 + i, size: (1.1 + 0.8 * hash(i + 31)) * k });
   }
-  for (const p of dust) if (p.deep < 0) puff(ctx, 'dust', p.i, p.x, p.y, p.r, 0.8 * grown, p.i + t);
-  for (const b of bits) if (!b.front) bit(ctx, b.x, b.y, b.kind, b.turn);
+  const fling = (b) => {
+    spark(ctx, b.px, b.py, b.x, b.y, 1.3, '214, 230, 255', 0.6 * grown);
+    bit(ctx, b.x, b.y, b.kind, b.turn, b.size * grown);
+  };
+  const little = [0, 1].map((m) => {
+    const a = t * 2.3 + m * Math.PI;
+    return { deep: Math.sin(a), x: w.x + Math.cos(a) * 165 * k, y: base + Math.sin(a) * 52 * k, seed: m * 3 + 1 };
+  });
+  const run = (l) => whirl(ctx, l.x, l.y, 125 * k * grown, k, t, grown, l.seed);
+  for (const l of little) if (l.deep < 0) run(l);
+  for (const p of dust) if (p.deep < 0) puff(ctx, 'dust', p.i, p.x, p.y, p.r, 0.82 * grown, p.i + t);
+  for (const b of bits) if (!b.front) fling(b);
 
-  // the body of it: a haze, thickened with cloud going round and up
-  const skin = ctx.createLinearGradient(w.x - 80, 0, w.x + 80, 0);
-  skin.addColorStop(0, 'rgba(120, 146, 190, 0.34)');
-  skin.addColorStop(0.36, 'rgba(228, 242, 255, 0.55)');
-  skin.addColorStop(1, 'rgba(104, 126, 170, 0.34)');
+  // two bright ribbons of wind wound up it: the far side now, the near side once the body is on
+  const ribbon = (near) => {
+    for (const phase of [0, Math.PI]) {
+      const runs = [];
+      let part = null;
+      for (let i = 0; i <= 84; i++) {
+        const q = 0.04 + (i / 84) * 0.9;
+        const a = q * TAU * 3 - t * 7.5 + phase;
+        const [cx, cy, rx] = at(q);
+        if (Math.sin(a) >= 0 !== near) {
+          part = null;
+          continue;
+        }
+        if (!part) runs.push((part = []));
+        part.push([cx + Math.cos(a) * rx * 1.05, cy + Math.sin(a) * rx * 0.3]);
+      }
+      for (const [colour, width] of [[`rgba(120, 184, 255, ${(near ? 0.4 : 0.16) * grown})`, 15 * k], [`rgba(255, 255, 255, ${(near ? 0.96 : 0.4) * grown})`, 3.8 * k]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        for (const r of runs) {
+          ctx.beginPath();
+          r.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.stroke();
+        }
+      }
+    }
+  };
+  ribbon(false);
+
+  // the body of it: a haze, dark at its edges, thickened with cloud going round and up
+  const skin = ctx.createLinearGradient(w.x - tr * 0.75, 0, w.x + tr * 0.75, 0);
+  skin.addColorStop(0, 'rgba(62, 76, 124, 0.62)');
+  skin.addColorStop(0.36, 'rgba(216, 234, 255, 0.66)');
+  skin.addColorStop(0.64, 'rgba(128, 154, 204, 0.6)');
+  skin.addColorStop(1, 'rgba(50, 60, 104, 0.62)');
   ctx.beginPath();
-  for (let i = 0; i <= 16; i++) {
-    const [cx, cy, rx] = at(i / 16);
-    ctx[i ? 'lineTo' : 'moveTo'](cx - rx * 0.82, cy);
+  for (let i = 0; i <= 18; i++) {
+    const [cx, cy, rx] = at(i / 18);
+    ctx[i ? 'lineTo' : 'moveTo'](cx - rx * 0.84, cy);
   }
-  for (let i = 16; i >= 0; i--) {
-    const [cx, cy, rx] = at(i / 16);
-    ctx.lineTo(cx + rx * 0.82, cy);
+  for (let i = 18; i >= 0; i--) {
+    const [cx, cy, rx] = at(i / 18);
+    ctx.lineTo(cx + rx * 0.84, cy);
   }
   ctx.closePath();
   ctx.fillStyle = skin;
   ctx.fill();
   const swirl = [];
-  for (let i = 0; i < 130; i++) {
-    const q = frac(i / 130 + t * 0.17);
+  for (let i = 0; i < 170; i++) {
+    const q = frac(i / 170 + t * 0.16);
     const a = i * 2.39996 + t * (7 - 3.4 * q);
     const [cx, cy, rx] = at(q);
-    swirl.push({ i, q, deep: Math.sin(a), x: cx + Math.cos(a) * rx * 0.68, y: cy + Math.sin(a) * rx * 0.27, r: (rx * 0.46 + 7) * grown });
+    swirl.push({ i, q, deep: Math.sin(a), x: cx + Math.cos(a) * rx * 0.7, y: cy + Math.sin(a) * rx * 0.27, r: (rx * 0.4 + 8 * k) * grown });
   }
   swirl.sort((a, b) => a.deep - b.deep);
   for (const p of swirl) {
-    const tone = p.deep > 0.35 ? 'mist' : p.deep > -0.35 ? 'slate' : 'deep';
-    puff(ctx, tone, p.i, p.x, p.y, p.r, 0.6 * Math.min(1, (1 - p.q) * 6) * grown, p.i + t * 4);
+    const tone = p.q < 0.09 ? 'dust' : p.deep > 0.35 ? 'mist' : p.deep > -0.35 ? 'slate' : 'deep';
+    puff(ctx, tone, p.i, p.x, p.y, p.r, 0.55 * Math.min(1, (1 - p.q) * 6) * grown, p.i + t * 4);
   }
-  // streaks of air wound round it, climbing as they go
-  ctx.lineCap = 'round';
-  for (let n = 0; n < 22; n++) {
-    const q = frac(n / 22 + t * 0.3);
+  // shorter streaks climbing it
+  for (let n = 0; n < 24; n++) {
+    const q = frac(n / 24 + t * 0.34);
     const [cx, cy, rx] = at(q);
-    const a = frac(n * 0.381 + t * 1.5) * TAU - 1.4;
+    const a = frac(n * 0.381 + t * 1.6) * TAU - 1.4;
     const from = Math.max(a, 0.05);
-    const to = Math.min(a + 2.2, Math.PI - 0.05);
+    const to = Math.min(a + 1.9, Math.PI - 0.05);
     if (to - from < 0.25) continue;
-    const see = Math.min(1, (to - from) / 1.4) * Math.min(1, Math.sin(Math.PI * q) * 3);
-    for (const [colour, width] of [[`rgba(150, 196, 255, ${0.32 * see})`, 9 + 6 * q], [`rgba(255, 255, 255, ${0.92 * see})`, 1.6 + 2.6 * q]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx * 1.02, rx * 0.3, 0, from, to);
-      ctx.stroke();
-    }
+    gust(ctx, cx, cy, rx * 0.96, rx * 0.29, from, to, (1.3 + 2 * q) * k, Math.min(1, (to - from) / 1.2) * Math.min(1, Math.sin(Math.PI * q) * 3) * grown);
   }
-  // gusts flung wide of it
-  for (let n = 0; n < 9; n++) {
+  ribbon(true);
+  // and gusts flung wide of it
+  for (let n = 0; n < 11; n++) {
     const q = frac(hash(n + 41) + t * 0.2);
     const [cx, cy, rx] = at(q);
     const a = frac(hash(n + 47) + t * (1.1 + 0.3 * hash(n))) * TAU;
-    const r = rx * 1.55 + 14;
-    for (const [colour, width] of [['rgba(150, 190, 245, 0.25)', 7], ['rgba(255, 255, 255, 0.85)', 1.8]]) {
+    const r = rx * 1.55 + 20 * k;
+    gust(ctx, cx, cy, r, r * 0.26, a, a + 1.05, 1.9, 0.85 * grown);
+  }
+
+  // the great turning cloud it hangs from
+  const deck = [];
+  for (let i = 0; i < 62; i++) {
+    const a = i * 2.39996 + t * 1.15;
+    const far = Math.sqrt(hash(i + 5)) * 1.45;
+    deck.push({ i, deep: Math.sin(a), x: tx + Math.cos(a) * tr * far, y: ty - 8 + Math.sin(a) * tr * far * 0.25 - (1.45 - far) * 24 * k, r: (22 + 20 * hash(i + 9)) * k * grown });
+  }
+  deck.sort((a, b) => a.deep - b.deep);
+  for (const p of deck) puff(ctx, p.deep < -0.2 ? 'storm' : p.deep < 0.45 ? 'deep' : 'lit', p.i, p.x, p.y, p.r, 0.95 * grown, p.i + t * 0.6);
+  for (let n = 0; n < 6; n++) {
+    const r = tr * (0.55 + 0.17 * n);
+    const a = n * 1.9 + t * (2.6 - n * 0.2);
+    gust(ctx, tx, ty - 6 - (6 - n) * 3 * k, r, r * 0.24, a, a + 1.2, 1.6, 0.55 * grown);
+  }
+  // now and then it spits lightning: one bolt, holding its shape while it fades
+  const beat = Math.floor(t / 1.7);
+  const since = t - beat * 1.7;
+  if (beat > 0 && since < 0.4) {
+    if (!w.zap || w.zap.beat !== beat) {
+      const side = hash(beat + 3) < 0.5 ? -1 : 1;
+      w.zap = { beat, side, pts: jag([0, 0], [side * (30 + 70 * hash(beat)) * k, (120 + 110 * hash(beat + 1)) * k], 0.5, 4) };
+    }
+    const see = (1 - since / 0.4) * grown;
+    const ox = tx + w.zap.side * tr * 0.82;
+    glow(ctx, ox, ty, 70 * k, '176, 160, 255', 0.8 * see);
+    ctx.lineJoin = 'round';
+    for (const [colour, width] of [[`rgba(140, 116, 255, ${0.35 * see})`, 11], [`rgba(206, 196, 255, ${0.9 * see})`, 4], [`rgba(255, 255, 255, ${see})`, 1.6]]) {
       ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
+      ctx.lineWidth = width * k;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, r, r * 0.26, 0, a, a + 1.1);
+      w.zap.pts.forEach(([x, y], i) => (i ? ctx.lineTo(ox + x, ty + y) : ctx.moveTo(ox + x, ty + y)));
       ctx.stroke();
     }
   }
-  // the cloud it hangs from
-  const [tx, ty, tr] = at(1);
-  const cap = [];
-  for (let i = 0; i < 34; i++) {
-    const a = i * 2.39996 + t * 1.2;
-    const far = 0.35 + 0.75 * hash(i + 5);
-    cap.push({ i, deep: Math.sin(a), x: tx + Math.cos(a) * tr * far, y: ty - 8 + Math.sin(a) * tr * far * 0.3 - (1 - far) * 26, r: (19 + 13 * hash(i + 9)) * grown });
-  }
-  cap.sort((a, b) => a.deep - b.deep);
-  for (const p of cap) puff(ctx, p.deep < -0.2 ? 'storm' : p.deep < 0.4 ? 'deep' : 'lit', p.i, p.x, p.y, p.r, 0.95 * grown, p.i + t * 0.6);
 
-  for (const b of bits) if (b.front) bit(ctx, b.x, b.y, b.kind, b.turn);
-  for (const p of dust) if (p.deep >= 0) puff(ctx, 'dust', p.i, p.x, p.y, p.r, 0.8 * grown, p.i + t);
+  for (const b of bits) if (b.front) fling(b);
+  for (const p of dust) if (p.deep >= 0) puff(ctx, 'dust', p.i, p.x, p.y, p.r, 0.82 * grown, p.i + t);
+  for (const l of little) if (l.deep >= 0) run(l);
 }
 
 // ================================================================ the thunderstorm
