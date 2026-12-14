@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=556">
+    <link rel="stylesheet" href="styles.css?v=560">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -111,29 +111,48 @@
         <button type="button" data-target="red">Red</button>
         <button type="button" data-target="blue">Blue</button>
       </div>
-      <p class="adm-head">Powers</p>
-      <div class="adm-row">
-        <button type="button" data-power="god">God mode</button>
-        <button type="button" data-power="freeze">Freeze</button>
-        <button type="button" data-power="fast">Speed</button>
-        <button type="button" data-power="strong">Strength</button>
-        <button type="button" data-power="giant">Giant</button>
-        <button type="button" data-power="tiny">Tiny</button>
+      <div class="adm-row adm-tabs" role="group" aria-label="Pages">
+        <button type="button" data-page="powers">Powers</button>
+        <button type="button" data-page="events">Events</button>
+        <button type="button" data-page="tools">Tools</button>
       </div>
-      <p class="adm-head">Actions</p>
-      <div class="adm-row">
-        <button type="button" data-cmd="heal">Heal</button>
-        <button type="button" data-cmd="kill">Kill</button>
-        <button type="button" data-cmd="random">Army</button>
-        <button type="button" data-cmd="meteors">Meteors</button>
-        <button type="button" data-cmd="nuke">Nuke</button>
-        <button type="button" data-cmd="reset">Reset</button>
+      <div data-body="powers">
+        <div class="adm-row">
+          <button type="button" data-power="god">God mode</button>
+          <button type="button" data-power="freeze">Freeze</button>
+          <button type="button" data-power="fast">Speed</button>
+          <button type="button" data-power="strong">Strength</button>
+          <button type="button" data-power="giant">Giant</button>
+          <button type="button" data-power="tiny">Tiny</button>
+          <button type="button" data-cmd="heal">Heal</button>
+          <button type="button" data-cmd="kill">Kill</button>
+          <button type="button" data-cmd="reset">Reset</button>
+        </div>
+        <p class="adm-head">Time</p>
+        <div class="adm-row">
+          <button type="button" data-time="slow">Slow</button>
+          <button type="button" data-time="normal">Normal</button>
+          <button type="button" data-time="ff">Fast</button>
+        </div>
       </div>
-      <p class="adm-head">Time</p>
-      <div class="adm-row">
-        <button type="button" data-time="slow">Slow</button>
-        <button type="button" data-time="normal">Normal</button>
-        <button type="button" data-time="ff">Fast</button>
+      <div data-body="events" hidden>
+        <div class="adm-row adm-two">
+          <button type="button" data-cmd="boss">Boss fight</button>
+          <button type="button" data-cmd="tornado">Tornado</button>
+          <button type="button" data-cmd="storm">Lightning</button>
+          <button type="button" data-cmd="meteors">Meteors</button>
+          <button type="button" data-cmd="random">Army</button>
+          <button type="button" data-cmd="revive">Revive</button>
+          <button type="button" data-cmd="nuke">Nuke</button>
+        </div>
+      </div>
+      <div data-body="tools" hidden>
+        <div class="adm-row adm-two">
+          <button type="button" data-tool="smite">Smite</button>
+          <button type="button" data-tool="meteor">Meteor</button>
+          <button type="button" data-tool="grab">Grab</button>
+          <button type="button" data-tool="clone">Clone</button>
+        </div>
       </div>
       <p class="adm-head">Command bar</p>
       <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="Command, thing or message">
@@ -211,6 +230,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=556"></script>
+    <script type="module" src="src/main.js?v=560"></script>
   </body>
 </html>

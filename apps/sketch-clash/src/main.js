@@ -1,33 +1,33 @@
-import { BESTIARY } from './bestiary.js?v=556';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=556';
-import { buildCreatureArt } from './creatures.js?v=556';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=556';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=556';
-import { drawWellUnit } from './gravity.js?v=556';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=556';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=556';
-import { WaterLayer } from './water.js?v=556';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=556';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=556';
-import { makeHistory, forgetHistory } from './history.js?v=556';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=556';
-import { Sfx } from './sfx.js?v=556';
-import { World } from './world.js?v=556';
-import { TREE_BURN } from './fire.js?v=556';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=556';
-import { buildUnitArt, drawDrop } from './art_units.js?v=556';
-import { drawGibbonHatWorn } from './gibbon.js?v=556';
-import { drawGatorHatWorn } from './gator.js?v=556';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=556';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=556';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=556';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=556';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf } from './admin.js?v=556';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=556';
-import { liftShots } from './lift.js?v=556';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=556';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=556';
-import { safeUnder } from './keysafe.js?v=556';
+import { BESTIARY } from './bestiary.js?v=560';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=560';
+import { buildCreatureArt } from './creatures.js?v=560';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=560';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=560';
+import { drawWellUnit } from './gravity.js?v=560';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=560';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=560';
+import { WaterLayer } from './water.js?v=560';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=560';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=560';
+import { makeHistory, forgetHistory } from './history.js?v=560';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=560';
+import { Sfx } from './sfx.js?v=560';
+import { World } from './world.js?v=560';
+import { TREE_BURN } from './fire.js?v=560';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=560';
+import { buildUnitArt, drawDrop } from './art_units.js?v=560';
+import { drawGibbonHatWorn } from './gibbon.js?v=560';
+import { drawGatorHatWorn } from './gator.js?v=560';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=560';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=560';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=560';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=560';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, crownBoss, endBoss, revive } from './admin.js?v=560';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=560';
+import { liftShots } from './lift.js?v=560';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=560';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=560';
+import { safeUnder } from './keysafe.js?v=560';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -518,6 +518,16 @@ function paintSegment(x0, y0, x1, y1) {
 
 stageCanvas.addEventListener('pointerdown', (e) => {
   setPointer(e);
+  if (adminTool) {
+    ptr.inside = true;
+    try {
+      stageCanvas.setPointerCapture(e.pointerId);
+    } catch {
+      // (dragging still works without it)
+    }
+    adminTouch();
+    return;
+  }
   // (pressing the shut safe gets its hint, and puts nothing down)
   if (!erasing && safeUnder(world, ptr.x, ptr.y)) {
     $('safe-panel').hidden = false;
@@ -551,6 +561,10 @@ stageCanvas.addEventListener('pointerdown', (e) => {
 stageCanvas.addEventListener('pointermove', (e) => {
   setPointer(e);
   ptr.inside = true;
+  if (adminHand) {
+    carry(world, adminHand, ptr.x, ptr.y);
+    return;
+  }
   if (ptr.down && tstroke && canPaint()) {
     terrainMove(ptr.x, ptr.y);
     return;
@@ -580,6 +594,11 @@ stageCanvas.addEventListener('pointermove', (e) => {
 });
 
 function endPaint(e) {
+  if (adminHand) {
+    release(world, adminHand);
+    adminHand = null;
+    return;
+  }
   // a tap that never travelled still drops a patch
   if (ptr.down && stroke && !stroke.started && canPaint() && !erasing) dab(stroke.ox, stroke.oy);
   history.end();
@@ -608,7 +627,7 @@ brushInput.addEventListener('input', () => setBrush(Number(brushInput.value)));
 window.addEventListener(
   'wheel',
   (e) => {
-    if (e.target.closest && e.target.closest('.settings-card')) return;
+    if (e.target.closest && e.target.closest('.settings-card, .admin')) return;
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
     const d = Math.max(-150, Math.min(150, e.deltaY * unit));
@@ -1190,7 +1209,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=556`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=560`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1510,6 +1529,8 @@ try {
 }
 function openAdmin() {
   adminBtn.hidden = false;
+  if (onPhone() && adminTool) $('secret-toast').hidden = true;
+  if (onPhone()) setTool(null);
   adminPanel.hidden = false;
   showAdmin();
   try {
@@ -1563,14 +1584,64 @@ function adminSpawn({ thing, count, side }) {
   }
   return made;
 }
+// ---------- the admin's tools: while one is picked, pressing the field uses it instead of painting ----------
+let adminTool = null;
+let adminHand = null; // whoever is being carried about by Grab
+const TOOL_HINTS = { smite: 'Tap to strike with lightning.', meteor: 'Tap to drop a meteor.', grab: 'Drag someone, and flick to throw.', clone: 'Tap someone to make three more.' };
+const onPhone = () => window.matchMedia('(max-width: 700px)').matches;
+function setTool(tool) {
+  if (adminHand) release(world, adminHand);
+  adminHand = null;
+  adminTool = tool;
+  stageCanvas.style.cursor = tool ? 'crosshair' : '';
+  if (!adminPanel.hidden) showAdmin();
+}
+function adminTouch() {
+  world.adminUsed = true;
+  if (adminTool === 'smite') smite(world, ptr.x, ptr.y);
+  else if (adminTool === 'meteor') dropMeteor(world, ptr.x, ptr.y);
+  else if (adminTool === 'grab') adminHand = grab(world, ptr.x, ptr.y);
+  else if (adminTool === 'clone' && !(world.mode === 'team' && over)) {
+    const u = unitAt(world, ptr.x, ptr.y);
+    if (!u) return;
+    history.begin();
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + Math.random();
+      const r = u.def.radius + 10;
+      put(u.species, u.team, Math.max(14, Math.min(W - 14, u.x + Math.cos(a) * r)), Math.max(24, Math.min(H - 24, u.y + Math.sin(a) * r))).conjured = true;
+    }
+    history.end();
+    if (world.sfx) world.sfx('pop', u.x);
+  }
+}
+// a boss: one of the big ones, made bigger and far tougher
+function bossFight(side) {
+  const A = adminOf(world);
+  if (world.mode === 'team' && over) return 'Start a new battle first.';
+  if (A.bossOn) return 'There is a boss out already.';
+  // (with hardly anyone on the field, some challengers come too)
+  if (world.mode !== 'team' && world.units.filter((u) => !u.dead).length < 6) randomArmy(null);
+  const pool = ['mechazord', 'kingdracula', 'gizard', 'snoozalot', 'gibbondore'];
+  const thing = pool[(Math.random() * pool.length) | 0];
+  const team = world.mode === 'team' ? side || ((world.counts.red || 0) <= (world.counts.blue || 0) ? 'red' : 'blue') : null;
+  if (!adminSpawn({ thing, count: 1, side: team })) return 'No room for that there. Try again.';
+  crownBoss(world, world.units[world.units.length - 1]);
+  announce(`Boss fight: ${labelOf(thing)}`, 3.5);
+  return `${labelOf(thing)} is the boss.`;
+}
+
 // who the powers and strikes fall on: everyone, or (in a team battle) one team
 let adminTarget = 'all';
+let adminPage = 'powers';
 const POWER_NAMES = { god: 'God mode', freeze: 'Freeze', fast: 'Super speed', strong: 'Super strength', giant: 'Giant', tiny: 'Tiny' };
 function showAdmin() {
   const team = world.mode === 'team';
   $('admin-targets').hidden = !team;
   if (!team) adminTarget = 'all';
   const A = adminOf(world);
+  for (const b of adminPanel.querySelectorAll('[data-page]')) b.setAttribute('aria-pressed', b.dataset.page === adminPage);
+  for (const d of adminPanel.querySelectorAll('[data-body]')) d.hidden = d.dataset.body !== adminPage;
+  for (const b of adminPanel.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', b.dataset.tool === adminTool);
   for (const b of adminPanel.querySelectorAll('[data-target]')) b.setAttribute('aria-pressed', b.dataset.target === adminTarget);
   for (const b of adminPanel.querySelectorAll('[data-power]')) b.setAttribute('aria-pressed', !!A[adminTarget][b.dataset.power]);
   const times = { slow: 0.35, normal: 1, ff: 2.5 };
@@ -1600,9 +1671,31 @@ function adminDo(cmd, target = adminTarget, on = true) {
   }
   if (cmd === 'heal') return `Healed ${healAll(world, target)}.`;
   if (cmd === 'kill') return `Struck down ${killAll(world, target)}.`;
-  if (cmd === 'nuke') return `Nuked ${nuke(world, target)}.`;
+  if (cmd === 'nuke') {
+    announce('Nuke!', 3);
+    return `Nuked ${nuke(world, target)}.`;
+  }
+  if (cmd === 'tornado') {
+    tornado(world);
+    announce('Tornado!', 3);
+    return 'A tornado is loose.';
+  }
+  if (cmd === 'storm') {
+    storm(world);
+    announce('Lightning storm', 3);
+    return 'Here comes the storm.';
+  }
+  if (cmd === 'boss') return bossFight(target === 'all' ? null : target);
+  if (cmd === 'revive') {
+    if (world.mode === 'team' && over) return 'Start a new battle first.';
+    const back = revive(world);
+    if (!back) return 'Nobody has fallen yet.';
+    announce('Back from the dead', 3);
+    return `Brought back ${back}.`;
+  }
   if (cmd === 'meteors') {
     meteors(world);
+    announce('Meteor shower', 3);
     return 'Meteors incoming!';
   }
   if (cmd === 'random') {
@@ -1617,16 +1710,31 @@ function adminDo(cmd, target = adminTarget, on = true) {
   for (const power of ['god', 'freeze', 'fast', 'strong', 'giant', 'tiny']) setPower(world, 'all', power, false);
   A.time = 1;
   A.meteors = [];
+  A.storm = 0;
+  endBoss(world);
+  setTool(null);
   return 'All powers off.';
 }
 // (on a phone the panel would hide what has just happened)
 const tuckAdmin = () => {
-  if (window.matchMedia('(max-width: 700px)').matches) adminPanel.hidden = true;
+  if (onPhone()) adminPanel.hidden = true;
 };
 adminPanel.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-target], [data-power], [data-time], [data-cmd]');
+  const b = e.target.closest('[data-target], [data-power], [data-time], [data-cmd], [data-page], [data-tool]');
   if (!b) return;
-  if (b.dataset.target) adminTarget = b.dataset.target;
+  if (b.dataset.page) adminPage = b.dataset.page;
+  else if (b.dataset.tool) {
+    if (mp.role === 'joiner') adminStatus.textContent = 'In a group, only the host can use this.';
+    else {
+      setTool(adminTool === b.dataset.tool ? null : b.dataset.tool);
+      adminStatus.textContent = adminTool ? TOOL_HINTS[adminTool] : 'Tool put away.';
+      // (on a phone the panel makes way for the field, and says how to get on)
+      if (adminTool && onPhone()) {
+        adminPanel.hidden = true;
+        say('Admin:', ` ${TOOL_HINTS[adminTool]} Tap the crown to stop.`, 4);
+      }
+    }
+  } else if (b.dataset.target) adminTarget = b.dataset.target;
   else if (b.dataset.power) adminStatus.textContent = adminDo(b.dataset.power, adminTarget, b.getAttribute('aria-pressed') !== 'true');
   else {
     adminStatus.textContent = adminDo(b.dataset.time || b.dataset.cmd);
@@ -1665,10 +1773,14 @@ function adminSend() {
 }
 adminBtn.addEventListener('click', () => {
   if (adminPanel.hidden) openAdmin();
-  else adminPanel.hidden = true;
+  else {
+    adminPanel.hidden = true;
+    setTool(null);
+  }
 });
 $('admin-close').addEventListener('click', () => {
   adminPanel.hidden = true;
+  setTool(null);
 });
 $('admin-go').addEventListener('click', adminSend);
 // (typing here keeps the keys from picking units and tools in the game)
@@ -1676,6 +1788,12 @@ adminInput.addEventListener('keydown', (e) => {
   e.stopPropagation();
   if (e.key === 'Enter') adminSend();
   else if (e.key === 'Escape') adminPanel.hidden = true;
+});
+
+// picking something to paint with puts the admin's tool away, as does Escape
+for (const id of ['palette', 'eraser']) $(id).addEventListener('click', () => setTool(null), true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setTool(null);
 });
 
 // Enter code: a box for secret codes (so far one: the one that lets King Dracula in)
@@ -2509,6 +2627,7 @@ function syncUi() {
 let ringR = brush; // the drawn ring eases toward the brush size
 let ringShow = 0;
 function drawBrushRing() {
+  if (adminTool) return;
   ringR += (brush - ringR) * 0.4;
   if (ringShow > 0) ringShow -= 1 / 60;
   if (!ptr.inside) return;

@@ -1,7 +1,8 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS } from './config.js?v=556';
+import { SPECIES, TABS, FEET } from './config.js?v=560';
+import { castTornado } from './genie.js?v=560';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -44,8 +45,8 @@ export function readOrder(text) {
 const SECONDS = 6;
 let notice = null;
 
-export function announce(text) {
-  notice = { text: text.toUpperCase(), at: performance.now() };
+export function announce(text, seconds = SECONDS) {
+  notice = { text: text.toUpperCase(), at: performance.now(), seconds };
 }
 
 function wrapped(ctx, text, width) {
@@ -74,7 +75,7 @@ function wrapped(ctx, text, width) {
 export function drawAnnouncement(ctx, ratio, w, h) {
   if (!notice) return;
   const age = (performance.now() - notice.at) / 1000;
-  if (age > SECONDS) {
+  if (age > notice.seconds) {
     notice = null;
     return;
   }
@@ -91,7 +92,7 @@ export function drawAnnouncement(ctx, ratio, w, h) {
   // it pops in a touch past its size and settles, and fades at the end
   const q = Math.min(1, age / 0.3) - 1;
   const pop = 1 + 2.7 * q * q * q + 1.7 * q * q;
-  ctx.globalAlpha = Math.max(0, Math.min(1, (SECONDS - age) / 0.4));
+  ctx.globalAlpha = Math.max(0, Math.min(1, (notice.seconds - age) / 0.4));
   ctx.translate(w / 2, top + bh / 2);
   ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop);
   const card = (x, y, cw, ch, r, fill) => {
@@ -122,10 +123,11 @@ export const TINY = 0.55;
 
 // world.admin: which powers are on, for everyone and for each team, how fast time goes, and the meteors on their way
 export function adminOf(world) {
-  return world.admin || (world.admin = { all: {}, red: {}, blue: {}, time: 1, meteors: [], flashAt: -1e9 });
+  return world.admin || (world.admin = { all: {}, red: {}, blue: {}, time: 1, meteors: [], flashAt: -1e9, bolts: [], storm: 0, stormT: 0, thrown: [], bossOn: false });
 }
 export const has = (A, u, power) => !!(A.all[power] || (u.team && A[u.team][power]));
-export const sizeOf = (A, u) => (has(A, u, 'giant') ? GIANT : has(A, u, 'tiny') ? TINY : 1);
+export const BOSS = 2;
+export const sizeOf = (A, u) => (u.boss ? BOSS : has(A, u, 'giant') ? GIANT : has(A, u, 'tiny') ? TINY : 1);
 export const anyPower = (A) => !!A && [A.all, A.red, A.blue].some((t) => POWERS.some((p) => t[p]));
 
 export function setPower(world, target, power, on) {
@@ -191,20 +193,246 @@ export function meteors(world) {
 
 export function stepAdmin(world, dt) {
   const A = world.admin;
-  if (!A || !A.meteors.length) return;
+  if (!A) return;
   for (const m of A.meteors) {
     m.t += dt;
     // (no side of their own, so they fall on everyone alike)
     if (m.t >= FALL) world.explode({ x1: m.x, y1: m.y, radius: 38, damage: 170, side: 'admin', owner: null });
   }
-  A.meteors = A.meteors.filter((m) => m.t < FALL);
+  if (A.meteors.length) A.meteors = A.meteors.filter((m) => m.t < FALL);
+  if (A.storm > 0 && (A.stormT -= dt) <= 0) {
+    A.storm--;
+    A.stormT = 0.25 + Math.random() * 0.3;
+    // mostly at somebody, now and then at bare ground
+    const up = world.units.filter((u) => !u.dead && !u.buried);
+    const o = up.length && Math.random() < 0.75 ? up[(Math.random() * up.length) | 0] : null;
+    smite(world, o ? o.x : world.w * (0.08 + Math.random() * 0.84), o ? o.y : world.h * (0.2 + Math.random() * 0.62));
+  }
+  stepThrown(world, A, dt);
+  if (A.bossOn) stepBoss(world, A);
 }
 
-// the meteors on their way down, and the white of a nuke
+// a bolt out of the sky onto (x, y)
+export function smite(world, x, y) {
+  const A = adminOf(world);
+  // (its shape is settled once and held while it fades)
+  const pts = [[x, y + FEET]];
+  for (let h = y + FEET - 34; h > -30; h -= 34) pts.push([x + (Math.random() - 0.5) * 30 + (y - h) * 0.08, h]);
+  A.bolts.push({ pts, x, y, at: performance.now() });
+  if (A.bolts.length > 24) A.bolts.shift();
+  for (const o of [...world.units]) {
+    if (o.dead) continue;
+    const d = Math.hypot(o.x - x, o.y - y);
+    if (d > 26 + o.def.radius) continue;
+    world.hurt(o, d < 12 + o.def.radius ? 260 : 90, o.x, o.y, 'zap');
+  }
+  world.hitProps(x, y, 22, 120);
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 60 + Math.random() * 110;
+    world.sparks.push({ x, y: y + FEET - 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - 30, life: 0.25 + Math.random() * 0.2, max: 0.45 });
+  }
+  if (world.sfx) world.sfx('boom', x);
+}
+
+export function storm(world) {
+  const A = adminOf(world);
+  A.storm = 16;
+  A.stormT = 0;
+}
+
+export function dropMeteor(world, x, y) {
+  adminOf(world).meteors.push({ x, y, t: 0 });
+}
+
+// the Genie's kind of tornado, belonging to nobody, so it takes up everyone it comes across
+export function tornado(world) {
+  const left = Math.random() < 0.5;
+  const x = left ? 20 : world.w - 20;
+  const y = world.h * (0.35 + Math.random() * 0.3);
+  const spec = { ...SPECIES.gizard.def.storm, life: 8 };
+  const w = castTornado(world, { x, y, facing: left ? 1 : -1, side: 'admin' }, { x: world.w / 2, y: world.h / 2 }, spec);
+  w.owner = null;
+}
+
+// ---------- the hand: pick someone up, and set them down or throw them ----------
+const HELD = 16; // how high the hand holds them
+export function unitAt(world, x, y) {
+  const A = adminOf(world);
+  let best = null;
+  let near = Infinity;
+  for (const u of world.units) {
+    if (u.dead || u.buried) continue;
+    const k = sizeOf(A, u);
+    const d = Math.hypot(u.x - x, u.y + FEET * (1 - k) - y);
+    if (d < Math.max(14, u.def.radius * 1.6) * k && d < near) {
+      best = u;
+      near = d;
+    }
+  }
+  return best;
+}
+
+export function grab(world, x, y) {
+  const u = unitAt(world, x, y);
+  if (!u) return null;
+  const A = adminOf(world);
+  A.thrown = A.thrown.filter((t) => t.u !== u);
+  if (world.forget) world.forget(u);
+  u.held = true;
+  u.swept = 'hand'; // (nothing else takes hold of one in the hand)
+  u.mired = null;
+  u.lift = HELD;
+  u.kx = u.ky = 0;
+  return { u, x, y, vx: 0, vy: 0, at: performance.now() };
+}
+
+export function drag(world, hand, x, y) {
+  const now = performance.now();
+  const dt = Math.max(8, now - hand.at) / 1000;
+  hand.vx += ((x - hand.x) / dt - hand.vx) * 0.5;
+  hand.vy += ((y - hand.y) / dt - hand.vy) * 0.5;
+  hand.x = x;
+  hand.y = y;
+  hand.at = now;
+  hand.u.x = Math.max(10, Math.min(world.w - 10, x));
+  hand.u.y = Math.max(20, Math.min(world.h - 12, y + HELD));
+}
+
+function setDownUnit(u) {
+  u.held = false;
+  u.swept = null;
+  u.lift = 0;
+  u.roll = 0;
+}
+
+export function release(world, hand) {
+  const { u } = hand;
+  // (still for a moment before letting go: put down, not thrown)
+  const still = performance.now() - hand.at > 90;
+  const speed = still ? 0 : Math.hypot(hand.vx, hand.vy);
+  if (speed < 90) {
+    setDownUnit(u);
+    return;
+  }
+  const k = Math.min(1, 620 / speed);
+  adminOf(world).thrown.push({ u, vx: hand.vx * k, vy: hand.vy * k, z: HELD, vz: 60 + Math.min(150, speed * 0.3) });
+}
+
+function stepThrown(world, A, dt) {
+  A.thrown = A.thrown.filter((t) => {
+    const { u } = t;
+    if (u.dead || !u.held) return false;
+    u.x += t.vx * dt;
+    u.y += t.vy * dt;
+    // off the edges of the field they bounce
+    if (u.x < 10 || u.x > world.w - 10) t.vx = -t.vx * 0.6;
+    if (u.y < 20 || u.y > world.h - 12) t.vy = -t.vy * 0.6;
+    u.x = Math.max(10, Math.min(world.w - 10, u.x));
+    u.y = Math.max(20, Math.min(world.h - 12, u.y));
+    t.vz -= 430 * dt;
+    t.z += t.vz * dt;
+    u.lift = Math.max(0, t.z);
+    u.roll = (u.roll || 0) + (t.vx > 0 ? 9 : -9) * dt;
+    if (t.z > 0) return true;
+    // down they come: the harder they were thrown the worse for them, and for whoever they land on
+    setDownUnit(u);
+    const speed = Math.hypot(t.vx, t.vy);
+    for (const o of [...world.units]) {
+      if (o === u || o.dead || Math.hypot(o.x - u.x, o.y - u.y) > 16 + o.def.radius) continue;
+      if (world.trip) world.trip(o, t.vx * 0.3, t.vy * 0.3);
+      world.hurt(o, speed * 0.12, o.x, o.y, 'blast');
+    }
+    for (let i = 0; i < 6; i++) world.puffs.push({ x: u.x + (Math.random() - 0.5) * 18, y: u.y + FEET - Math.random() * 6, vx: (Math.random() - 0.5) * 36, vy: -4 - Math.random() * 12, age: 0, life: 0.5 + Math.random() * 0.3, size: 3 + Math.random() * 3, dust: true });
+    if (world.trip) world.trip(u, t.vx * 0.3, t.vy * 0.3);
+    world.hurt(u, speed * 0.2, u.x, u.y, 'blast');
+    if (world.sfx) world.sfx('knock', u.x);
+    return false;
+  });
+}
+
+// ---------- the boss: one enormous fighter, and (when everyone is for themselves) all the rest against it ----------
+function takeSide(world, u, side) {
+  if (u.side === side) return;
+  if (!world.grids.has(side)) world.grids.set(side, world.makeCells());
+  if (u.side0 === undefined) u.side0 = u.side;
+  u.side = side;
+  u.target = null;
+}
+
+export function crownBoss(world, boss) {
+  const A = adminOf(world);
+  boss.boss = true;
+  boss.lamped = false;
+  A.bossOn = true;
+}
+
+function stepBoss(world, A) {
+  const boss = world.units.find((u) => u.boss && !u.dead);
+  if (!boss) {
+    endBoss(world);
+    announce('The boss is down', 3);
+    return;
+  }
+  if (world.mode === 'team') return;
+  for (const u of world.units) takeSide(world, u, u.boss ? 'boss' : 'heroes');
+}
+
+export function endBoss(world) {
+  const A = adminOf(world);
+  A.bossOn = false;
+  for (const u of world.units) {
+    u.boss = false;
+    if (u.side0 === undefined) continue;
+    u.side = u.side0;
+    u.side0 = undefined;
+    u.target = null;
+  }
+}
+
+// ---------- the fallen, back on their feet ----------
+export function revive(world) {
+  const fallen = world.fallen || [];
+  world.fallen = [];
+  let back = 0;
+  for (const f of fallen) {
+    if (f.team && world.mode !== 'team') f.team = null;
+    if (!f.team && world.mode === 'team') continue;
+    const u = world.addUnit(f.species, f.team, f.x, f.y);
+    u.conjured = true;
+    u.lamped = false;
+    back++;
+    world.puffs.push({ x: u.x, y: u.y + FEET - 6, vx: 0, vy: -16, age: 0, life: 0.7, size: 8, white: true });
+  }
+  if (back && world.sfx) world.sfx('pop', world.w / 2);
+  return back;
+}
+
+// the meteors on their way down, the lightning, and the white of a nuke
 export function drawAdmin(ctx, dpr, world) {
   const A = world.admin;
   if (!A) return;
+  const now = performance.now();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  A.bolts = A.bolts.filter((b) => now - b.at < 450);
+  for (const b of A.bolts) {
+    const fade = 1 - (now - b.at) / 450;
+    ctx.fillStyle = `rgba(40, 32, 60, ${0.3 * fade})`;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + FEET, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = Math.min(1, fade * 1.6);
+    ctx.beginPath();
+    b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    for (const [colour, width] of [['#17141a', 7], ['#ffd83c', 5], ['#ffffff', 2]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width * (0.5 + 0.5 * fade);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const m of A.meteors) {
     if (m.t < 0) continue;
     const left = 1 - m.t / FALL;
@@ -229,7 +457,7 @@ export function drawAdmin(ctx, dpr, world) {
     ctx.fill();
     ctx.stroke();
   }
-  const white = 1 - (performance.now() - A.flashAt) / 1100;
+  const white = 1 - (now - A.flashAt) / 1100;
   if (white > 0) {
     // one white-out that fades, not a flicker
     ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, white)})`;
@@ -241,12 +469,13 @@ export function drawAdmin(ctx, dpr, world) {
 const COMMANDS = {
   god: 'god', godmode: 'god', freeze: 'freeze', speed: 'fast', superspeed: 'fast', strong: 'strong', strength: 'strong',
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
-  meteors: 'meteors', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
+  meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
+  lightningstorm: 'storm', boss: 'boss', bossfight: 'boss', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };
 export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
-    .replace(/\b(god|slow|fast|random|super) (mode|motion|forward|army|speed)\b/, '$1$2').split(/\s+/);
+    .replace(/\b(god|slow|fast|random|super|meteor|lightning|boss) (mode|motion|forward|army|speed|shower|storm|fight)\b/, '$1$2').split(/\s+/);
   let first = words.shift();
   let on = true;
   if (first === 'thaw') first = 'unfreeze';
