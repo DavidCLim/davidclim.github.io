@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=551">
+    <link rel="stylesheet" href="styles.css?v=554">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -22,6 +22,9 @@
       <h1 class="logo" aria-label="Sketch Clash"><span>S</span><span>k</span><span>e</span><span>t</span><span>c</span><span>h</span> <span>C</span><span>l</span><span>a</span><span>s</span><span>h</span></h1>
 
       <div class="history">
+        <button type="button" class="icon-btn" id="admin-btn" aria-label="Admin panel" title="Admin panel" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 3 7l5 4 4-6.5 4 6.5 5-4-1 10.5z"/><path d="M4.5 20.5h15"/></svg>
+        </button>
         <button type="button" class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
         </button>
@@ -98,6 +101,16 @@
 
     <div class="secret-toast" id="secret-toast" role="status" hidden><b>Secret unlocked!</b> King Dracula is now in the Secrets tab</div>
 
+    <div class="admin" id="admin-panel" role="dialog" aria-labelledby="admin-title" hidden>
+      <div class="mp-head">
+        <h2 class="admin-title" id="admin-title">Admin Panel</h2>
+        <button type="button" class="mp-round" id="admin-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="What should appear">
+      <button type="button" class="mp-btn mp-wide" id="admin-go">Make it appear</button>
+      <p class="admin-status" id="admin-status" role="status">Name a thing, like “20 soldiers”, and it appears. Anything else is announced.</p>
+    </div>
+
     <div class="settings" id="settings-panel" hidden>
       <div class="settings-card mp-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="mp-head">
@@ -168,6 +181,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=551"></script>
+    <script type="module" src="src/main.js?v=554"></script>
   </body>
 </html>

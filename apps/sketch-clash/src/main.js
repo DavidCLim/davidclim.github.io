@@ -1,32 +1,33 @@
-import { BESTIARY } from './bestiary.js?v=551';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=551';
-import { buildCreatureArt } from './creatures.js?v=551';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=551';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=551';
-import { drawWellUnit } from './gravity.js?v=551';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=551';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=551';
-import { WaterLayer } from './water.js?v=551';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=551';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=551';
-import { makeHistory, forgetHistory } from './history.js?v=551';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=551';
-import { Sfx } from './sfx.js?v=551';
-import { World } from './world.js?v=551';
-import { TREE_BURN } from './fire.js?v=551';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=551';
-import { buildUnitArt, drawDrop } from './art_units.js?v=551';
-import { drawGibbonHatWorn } from './gibbon.js?v=551';
-import { drawGatorHatWorn } from './gator.js?v=551';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=551';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=551';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=551';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=551';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=551';
-import { liftShots } from './lift.js?v=551';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=551';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=551';
-import { safeUnder } from './keysafe.js?v=551';
+import { BESTIARY } from './bestiary.js?v=554';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=554';
+import { buildCreatureArt } from './creatures.js?v=554';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=554';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=554';
+import { drawWellUnit } from './gravity.js?v=554';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=554';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=554';
+import { WaterLayer } from './water.js?v=554';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=554';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=554';
+import { makeHistory, forgetHistory } from './history.js?v=554';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=554';
+import { Sfx } from './sfx.js?v=554';
+import { World } from './world.js?v=554';
+import { TREE_BURN } from './fire.js?v=554';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=554';
+import { buildUnitArt, drawDrop } from './art_units.js?v=554';
+import { drawGibbonHatWorn } from './gibbon.js?v=554';
+import { drawGatorHatWorn } from './gator.js?v=554';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=554';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=554';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=554';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=554';
+import { readOrder, announce, drawAnnouncement } from './admin.js?v=554';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=554';
+import { liftShots } from './lift.js?v=554';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=554';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=554';
+import { safeUnder } from './keysafe.js?v=554';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1189,7 +1190,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=551`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=554`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1496,6 +1497,109 @@ safePanel.addEventListener('pointerdown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') safePanel.hidden = true;
 });
+// ---------- the admin panel (the code "Admin_C0DE"; admin.js) ----------
+const ADMIN_KEY = 'sketch-clash-admin';
+const adminBtn = $('admin-btn');
+const adminPanel = $('admin-panel');
+const adminInput = $('admin-input');
+const adminStatus = $('admin-status');
+try {
+  adminBtn.hidden = localStorage.getItem(ADMIN_KEY) !== '1';
+} catch {
+  /* nothing kept: the code brings it back */
+}
+function openAdmin() {
+  adminBtn.hidden = false;
+  adminPanel.hidden = false;
+  try {
+    localStorage.setItem(ADMIN_KEY, '1');
+  } catch {
+    /* not kept, then */
+  }
+  adminInput.focus();
+}
+// puts the things ordered on the field, in a huddle somewhere in sight (on their side's half, in a team battle). How many
+// it managed is the answer
+function adminSpawn({ thing, count, side }) {
+  const team = world.mode === 'team' ? side || (Math.random() < 0.5 ? 'red' : 'blue') : null;
+  const x = W * (team === 'red' ? 0.18 + Math.random() * 0.18 : team === 'blue' ? 0.64 + Math.random() * 0.18 : 0.25 + Math.random() * 0.5);
+  const y = H * (0.36 + Math.random() * 0.28);
+  const fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  let made = 0;
+  history.begin();
+  if (DISCRETE[thing]) {
+    const { room, off } = DISCRETE[thing];
+    for (let i = 0; i < count * 30 && made < count; i++) {
+      const a = Math.random() * TAU;
+      const r = i ? Math.sqrt(Math.random()) * room * (1 + Math.sqrt(count)) : 0;
+      if (putProp(thing, x + Math.cos(a) * r, y - off + Math.sin(a) * r)) made++;
+    }
+  } else if (TERRAIN_SET.has(thing)) {
+    for (made = 0; made < Math.min(count, 12); made++) {
+      const px = made ? W * (0.15 + Math.random() * 0.7) : x;
+      const py = made ? H * (0.3 + Math.random() * 0.4) : y;
+      let st;
+      if (thing === 'wall') {
+        st = world.terrain.begin(thing, px - 40, py, STROKE_BASE.wall);
+        for (let d = -37; d <= 40; d += 3) world.terrain.extend(st, px + d, py);
+      } else st = world.terrain.oval(thing, px, py, 38, 24);
+      history.stroke(st);
+    }
+  } else {
+    const apart = (LATTICE[thing] || LATTICE.default)[1] * 0.8;
+    for (; made < count; made++) {
+      const a = made * 2.4;
+      const r = apart * Math.sqrt(made);
+      put(thing, team, fit(x + Math.cos(a) * r, team === 'blue' ? W / 2 + 16 : 16, team === 'red' ? W / 2 - 16 : W - 16), fit(y + Math.sin(a) * r, 40, H - 40)).conjured = true;
+    }
+  }
+  history.end();
+  if (made) {
+    for (let i = 0; i < 14; i++) {
+      world.puffs.push({ x: x + (Math.random() - 0.5) * 34, y: y + FEET - Math.random() * 12, vx: (Math.random() - 0.5) * 40, vy: -4 - Math.random() * 18, age: 0, life: 0.5 + Math.random() * 0.4, size: 3 + Math.random() * 4, white: true });
+    }
+    if (world.sfx) world.sfx('pop', x);
+  }
+  return made;
+}
+function adminSend() {
+  const text = adminInput.value.trim();
+  if (!text) return;
+  if (mp.role === 'joiner') {
+    adminStatus.textContent = 'In a group, only the host can use this.';
+    return;
+  }
+  const order = readOrder(text);
+  if (!order) {
+    announce(text);
+    adminStatus.textContent = 'Announced.';
+  } else if (world.mode === 'team' && over) {
+    adminStatus.textContent = 'Start a new battle first.';
+    return;
+  } else {
+    const made = adminSpawn(order);
+    const label = labelOf(order.thing);
+    adminStatus.textContent = made ? `Made ${made} × ${label}.` : 'No room for that there. Try again.';
+  }
+  adminInput.value = '';
+  // (on a phone the panel would hide what has just appeared)
+  if (window.matchMedia('(max-width: 700px)').matches) adminPanel.hidden = true;
+}
+adminBtn.addEventListener('click', () => {
+  if (adminPanel.hidden) openAdmin();
+  else adminPanel.hidden = true;
+});
+$('admin-close').addEventListener('click', () => {
+  adminPanel.hidden = true;
+});
+$('admin-go').addEventListener('click', adminSend);
+// (typing here keeps the keys from picking units and tools in the game)
+adminInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') adminSend();
+  else if (e.key === 'Escape') adminPanel.hidden = true;
+});
+
 // Enter code: a box for secret codes (so far one: the one that lets King Dracula in)
 const codePanel = $('code-panel');
 const codeInput = $('code-input');
@@ -1512,6 +1616,12 @@ function openCode() {
 function submitCode() {
   const code = codeInput.value.trim().toLowerCase();
   if (!code) return;
+  // "Admin_C0DE" hands out the admin panel
+  if (code === 'admin_c0de') {
+    codePanel.hidden = true;
+    openAdmin();
+    return;
+  }
   // "safe" brings the safe (safe.js)
   if (code === 'safe' && SAFE_ON) {
     if (summonSafe(world)) codePanel.hidden = true;
@@ -3541,6 +3651,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
 
+  drawAnnouncement(ctx, ratio, W * Z, H * ZY);
   drawBrushRing();
 }
 

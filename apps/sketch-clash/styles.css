@@ -1219,3 +1219,26 @@ canvas {
 .preset-link:focus-visible { outline: 3px solid #cfd2dc; outline-offset: 2px; }
 .preset-status { grid-column: 1 / -1; margin: 0; }
 .preset-status:empty { display: none; }
+
+/* ---------- the admin panel (the code Admin_C0DE) ---------- */
+.icon-btn[hidden] { display: none; }
+/* it floats at the side and leaves the field in use, so what appears can be watched */
+.admin {
+  position: fixed;
+  bottom: 80px;
+  right: 14px;
+  z-index: 25;
+  width: min(270px, calc(100vw - 28px));
+  padding: 12px 14px 14px;
+  border: 3px solid #26232c;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 5px 0 #26232c;
+}
+.admin[hidden] { display: none; }
+.admin-title { flex: 1; margin: 0; font-family: 'Lilita One', 'Arial Black', Impact, sans-serif; font-size: 1.35rem; font-weight: 400; color: #e2453c; }
+.admin .mp-input { margin: 4px 0 10px; font-size: 1.05rem; }
+.admin-status { margin: 12px 0 0; font-size: 0.85rem; line-height: 1.35; text-align: center; color: #4b4e5a; }
+@media (max-width: 700px) {
+  .admin { top: 132px; bottom: auto; right: 10px; }
+}
