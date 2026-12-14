@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=614';
-import { igniteTree } from './fire.js?v=614';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=614';
-import { puff, glow, wave, spark } from './smoke.js?v=614';
+import { FEET, SECRETS } from './config.js?v=615';
+import { igniteTree } from './fire.js?v=615';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=615';
+import { puff, glow, wave, spark } from './smoke.js?v=615';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -548,10 +548,13 @@ const gloomOf = (P) => clamp01(P.t / BEGIN) * (1 - clamp01((P.t - OUTBREAK) / CU
 function drawPlagueGround(ctx, world, P) {
   const gloom = gloomOf(P);
   // fog crawling along the ground, under everyone's feet
-  for (let i = 0; i < 26; i++) {
+  ctx.fillStyle = `rgba(86, 176, 34, ${0.2 * gloom})`;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  const thick = Math.max(40, Math.min(100, Math.round((world.w * world.h) / 9000)));
+  for (let i = 0; i < thick; i++) {
     const x = frac(hash(i) + P.t * (0.018 + 0.022 * hash(i + 1)) * (i % 2 ? 1 : -1)) * (world.w + 260) - 130;
-    const y = world.h * (0.12 + 0.86 * hash(i + 2));
-    puff(ctx, i % 3 ? 'rot' : 'bile', i, x, y, 34 + 40 * hash(i + 3), 0.2 * gloom, i + P.t * 0.12);
+    const y = world.h * (0.08 + 0.92 * hash(i + 2));
+    puff(ctx, i % 3 ? 'rot' : 'bile', i, x, y, 46 + 50 * hash(i + 3), 0.38 * gloom, i + P.t * 0.12);
   }
   for (const o of world.units) {
     if (o.dead || !o.zombie) continue;
@@ -621,6 +624,12 @@ function drawPlague(ctx, world, P) {
   rim.addColorStop(1, `rgba(16, 40, 8, ${0.6 * gloom})`);
   ctx.fillStyle = rim;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  // and wisps of it drifting over their heads, thin enough to see who is who
+  for (let i = 0; i < 22; i++) {
+    const x = frac(hash(i + 70) + P.t * (0.03 + 0.03 * hash(i + 71)) * (i % 2 ? 1 : -1)) * (world.w + 300) - 150;
+    const y = world.h * (0.15 + 0.85 * hash(i + 72)) + Math.sin(P.t * 0.7 + i) * 8;
+    puff(ctx, i % 2 ? 'rot' : 'bile', i + 3, x, y, 52 + 46 * hash(i + 73), 0.17 * gloom, i - P.t * 0.1);
+  }
   // a burst as each one turns, and a golden one as each is cured
   for (const k of P.turns) {
     const q = k.age / 0.7;

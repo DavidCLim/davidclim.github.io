@@ -1,33 +1,34 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=614';
-import { airLift } from './lift.js?v=614';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=614';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=614';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=614';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=614';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=614';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=614';
-import { installBeasts } from './beasts.js?v=614';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=614';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=614';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=614';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=614';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=614';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=614';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=614';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=614';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=614';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=614';
-import { resetGizardFx } from './gizard_moves.js?v=614';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=614';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=614';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=614';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=614';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=614';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=614';
-import { stepZombie } from './abuse.js?v=614';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=614';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=614';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=614';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=615';
+import { airLift } from './lift.js?v=615';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=615';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=615';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=615';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=615';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=615';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=615';
+import { installBeasts } from './beasts.js?v=615';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=615';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=615';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=615';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=615';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=615';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=615';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=615';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=615';
+import { remember, forgetTime, stepRewind } from './warp.js?v=615';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=615';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=615';
+import { resetGizardFx } from './gizard_moves.js?v=615';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=615';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=615';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=615';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=615';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=615';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=615';
+import { stepZombie } from './abuse.js?v=615';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=615';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=615';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=615';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -493,16 +494,8 @@ export class World {
     return u;
   }
 
-  clear() {
-    if (this.admin) this.admin.meteors = [];
-    this.adminUsed = false;
-    this.fallen = [];
-    if (this.admin) Object.assign(this.admin, { thrown: [], bolts: [], storm: 0, bossOn: false, craters: [], impacts: [], nuke: null, twisters: [], fx: [], gloom: 0, heat: 0, abuse: null });
-    resetSafe(this);
-    this.pillows = [];
-    this.stats = null;
-    this.time = 0;
-    this.units = [];
+  // everything in the air or lying about, and every effect still going
+  clearFlight() {
     this.bullets = [];
     this.sparks = [];
     this.ghosts = [];
@@ -516,7 +509,6 @@ export class World {
     this.blasts = [];
     this.debris = [];
     this.corpses = [];
-    this.props = [];
     this.orbs = [];
     this.bursts = [];
     this.arcs = [];
@@ -541,6 +533,21 @@ export class World {
     resetBardFx(this);
     resetVampireFx(this);
     resetBubbleFx(this);
+  }
+
+  clear() {
+    if (this.admin) this.admin.meteors = [];
+    this.adminUsed = false;
+    this.fallen = [];
+    if (this.admin) Object.assign(this.admin, { thrown: [], bolts: [], storm: 0, bossOn: false, craters: [], impacts: [], nuke: null, twisters: [], fx: [], gloom: 0, heat: 0, abuse: null });
+    resetSafe(this);
+    this.pillows = [];
+    this.stats = null;
+    this.time = 0;
+    this.units = [];
+    this.props = [];
+    this.clearFlight();
+    forgetTime(this);
     this.terrain.clear();
     this.groups = [];
     this.started = false;
@@ -974,7 +981,7 @@ export class World {
       // (for the admin panel's Revive)
       if (!u.def.becomes && u.species !== 'deckhand' && u.species !== 'magicdouble') {
         const fallen = this.fallen || (this.fallen = []);
-        fallen.push({ species: u.species, team: u.team, x: u.x, y: u.y });
+        fallen.push({ id: u.id, species: u.species, team: u.team, x: u.x, y: u.y });
         if (fallen.length > 300) fallen.shift();
       }
       if (u.def.magnet) scatterScrap(this, u);
@@ -2520,6 +2527,10 @@ export class World {
   }
 
   update(dt) {
+    // time running backwards (the admin's Rewind): nothing else happens while it does
+    if (this.warp) {
+      if (stepRewind(this, dt)) return;
+    } else remember(this, dt);
     this.rebuild();
     this.centroidT -= dt;
     if (this.centroidT <= 0) {
