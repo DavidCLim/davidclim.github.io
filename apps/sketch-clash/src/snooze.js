@@ -3,11 +3,11 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, FEET, SPECIES, secretFound } from './config.js?v=546';
-import { WATER, WALL } from './terrain.js?v=546';
-import { drawSnores, drawZ } from './art_snooze.js?v=546';
-import { drawLayer } from './sprites.js?v=546';
-import { airLift } from './lift.js?v=546';
+import { TAU, K, FEET, SPECIES, secretFound } from './config.js?v=547';
+import { WATER, WALL } from './terrain.js?v=547';
+import { drawSnores, drawZ } from './art_snooze.js?v=547';
+import { drawLayer } from './sprites.js?v=547';
+import { airLift } from './lift.js?v=547';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -174,38 +174,203 @@ export function stepDoze(world, u, dt) {
 }
 
 // ---- the pillow
+// He winds it up behind his head and hurls it, and from there on it is its own: gravity and the air on something big and
+// soft, tumbling as it goes, thumping into whoever is in the way, squashing and bouncing where it comes down, and sliding
+// to lie there while the feathers it shook out come fluttering down
+const G = 330;
+const DRAG = 0.9;
+const HAND = [18, -28]; // where it leaves his hand (art px from his middle)
+
+// where the pillow is in his hand t seconds into the throw, and how it is turned
+export function pillowInHand(t, at) {
+  const ease = (k) => k * k * (3 - 2 * k);
+  const mix = (a, b, k) => a + (b - a) * k;
+  const ready = at * 0.3;
+  const back = at * 0.76;
+  if (t < ready) {
+    const k = ease(t / ready);
+    return { x: mix(-14, -30, k), y: mix(12, -2, k), turn: mix(0, -0.5, k) };
+  }
+  if (t < back) {
+    const k = ease((t - ready) / (back - ready));
+    return { x: mix(-30, -20, k), y: mix(-2, -36, k), turn: mix(-0.5, -1.4, k) };
+  }
+  // and over the top, faster all the way
+  const k = Math.min(1, (t - back) / (at - back)) ** 1.6;
+  return { x: mix(-20, HAND[0], k), y: mix(-36, HAND[1], k) - Math.sin(Math.PI * k) * 12, turn: mix(-1.4, 0.5, k) };
+}
+// how far he leans (forward is positive): back to wind up, forward with the throw, and upright again
+export function pillowLean(t, at, dur) {
+  const back = at * 0.76;
+  if (t < back) return -0.26 * Math.sin((Math.PI / 2) * (t / back));
+  if (t < at) return -0.26 + 0.62 * ((t - back) / (at - back));
+  return 0.36 * (1 - Math.min(1, (t - at) / (dur - at))) ** 2;
+}
+
 function stepToss(world, u, t, dt) {
   const p = u.def.toss;
   const before = u.toss;
   u.toss += dt;
   u.pose = 1;
-  if (t && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
-  if (before < p.at && u.toss >= p.at) {
-    const at = t && !t.dead ? t : null;
-    const tx = at ? at.x : u.x + u.facing * p.min;
-    const ty = at ? at.y : u.y;
-    (world.pillows ||= []).push({ from: u, x0: u.x, y0: u.y - 22, tx, ty, hi: at ? airLift(at) : 0, age: 0 });
-  }
+  if (before < p.at * 0.7 && t && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
+  if (before < p.at && u.toss >= p.at) launch(world, u, t);
   if (u.toss >= p.dur) u.toss = 0;
 }
 
-const BURST = 0.9; // how long the feathers hang about
-export function stepPillows(world, dt) {
-  if (!world.pillows || !world.pillows.length) return;
-  for (const q of world.pillows) {
-    const p = q.from.def.toss;
-    const before = q.age;
-    q.age += dt;
-    if (before < p.fly && q.age >= p.fly) {
-      bowl(world, q.from, q.tx, q.ty, p.blast, p.damage, 160);
-      if (world.sfx) world.sfx('hit', q.tx);
-    }
-  }
-  world.pillows = world.pillows.filter((q) => q.age < q.from.def.toss.fly + BURST);
+// thrown so as to come down on them
+function launch(world, u, t) {
+  const size = u.def.size;
+  const at = t && !t.dead ? t : null;
+  const x = u.x + u.facing * HAND[0] * K * size;
+  const y = u.y;
+  const z = size * (FEET - HAND[1] * K) - 4;
+  const tx = at ? at.x : u.x + u.facing * u.def.toss.min;
+  const ty = at ? at.y : u.y;
+  const tz = at ? airLift(at) + 5 : 0;
+  const T = clamp(Math.hypot(tx - x, ty - y) / 230, 0.38, 0.85);
+  const e = (1 - Math.exp(-DRAG * T)) / DRAG;
+  (world.pillows ||= []).push({
+    from: u, x, y, z,
+    vx: (tx - x) / e,
+    vy: (ty - y) / e,
+    vz: (tz - z + (G * T) / DRAG) / e - G / DRAG,
+    angle: 0.5 * u.facing, spin: u.facing * rand(9, 13),
+    squash: 0, sv: 0, struck: false, resting: false, still: 0, age: 0, feathers: [],
+  });
+  if (world.sfx) world.sfx('pop', u.x);
 }
 
-// Over everything: the Z's of those asleep, his yawn going out, and his pillows and their feathers
-export function drawSlumber(ctx, dpr, sprites, world) {
+// the first thing it meets gets the blow, and out fly the feathers
+function thump(world, q) {
+  const p = q.from.def.toss;
+  q.struck = true;
+  q.sv += 6;
+  bowl(world, q.from, q.x, q.y, p.blast, p.damage, 160);
+  for (let i = 0; i < 18; i++) {
+    const a = rand(0, TAU);
+    const s = rand(20, 75);
+    q.feathers.push({ x: q.x, y: q.y, z: q.z + 3, vx: Math.cos(a) * s + q.vx * 0.3, vy: Math.sin(a) * s * 0.5 + q.vy * 0.3, vz: rand(30, 120), a: rand(0, TAU), va: rand(-5, 5), ph: rand(0, TAU), age: 0 });
+  }
+  if (world.sfx) world.sfx('hit', q.x);
+}
+
+function stepPillow(world, q, dt) {
+  q.age += dt;
+  // (the stuffing: a squash that springs back and wobbles out)
+  q.sv += (-430 * q.squash - 15 * q.sv) * dt;
+  q.squash = clamp(q.squash + q.sv * dt, -0.35, 0.45);
+  for (const f of q.feathers) {
+    f.age += dt;
+    if (f.z <= 0) continue;
+    const drag = Math.exp(-3.2 * dt);
+    f.vx *= drag;
+    f.vy *= drag;
+    f.vz = f.vz * drag - 110 * dt;
+    // rocking from side to side on the way down
+    f.x += (f.vx + Math.sin(f.age * 5 + f.ph) * 15) * dt;
+    f.y += f.vy * dt;
+    f.z = Math.max(0, f.z + f.vz * dt);
+    f.a += f.va * dt;
+  }
+  if (q.resting) {
+    q.still += dt;
+    const grip = Math.exp(-7 * dt);
+    q.vx *= grip;
+    q.vy *= grip;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.angle += (Math.round(q.angle / Math.PI) * Math.PI - q.angle) * Math.min(1, dt * 11);
+    return;
+  }
+  const drag = Math.exp(-DRAG * dt);
+  q.vx *= drag;
+  q.vy *= drag;
+  q.vz = q.vz * drag - G * dt;
+  q.x += q.vx * dt;
+  q.y += q.vy * dt;
+  q.z += q.vz * dt;
+  q.angle += q.spin * dt;
+  // off a wall
+  if (q.z < 14 && world.terrain.at(q.x, q.y + FEET) & WALL) {
+    q.x -= q.vx * dt;
+    q.y -= q.vy * dt;
+    if (!q.struck) thump(world, q);
+    q.vx *= -0.3;
+    q.vy *= -0.3;
+    q.spin *= -0.5;
+  }
+  // into someone on the way
+  if (!q.struck) {
+    let hit = null;
+    world.eachEnemyNear(q.from.side, q.x, q.y, 40, (o) => {
+      if (!hit && !o.dead && !o.buried && Math.hypot(o.x - q.x, o.y - q.y) < o.def.radius + 7 && Math.abs(q.z - airLift(o) - 7) < 7 + o.def.radius) hit = o;
+    });
+    if (hit) {
+      thump(world, q);
+      // it stops against them and drops
+      q.vx *= -0.18;
+      q.vy *= -0.18;
+      q.vz = 65;
+      q.spin *= -0.55;
+    }
+  }
+  if (q.z <= 0 && q.vz < 0) {
+    const fall = -q.vz;
+    q.z = 0;
+    if (!q.struck) thump(world, q);
+    q.sv += Math.min(8, fall * 0.032);
+    q.vz = fall * 0.36;
+    q.vx *= 0.55;
+    q.vy *= 0.55;
+    q.spin = q.spin * 0.4 + q.vx * 0.04;
+    if (q.vz < 30) {
+      q.vz = 0;
+      q.resting = true;
+    }
+    if (fall > 70) dust(world, q.x, q.y, 6, 30);
+  }
+}
+
+export function stepPillows(world, dt) {
+  if (!world.pillows || !world.pillows.length) return;
+  for (const q of world.pillows) stepPillow(world, q, dt);
+  world.pillows = world.pillows.filter((q) => q.still < 1.7 && q.age < 9);
+}
+
+// a pillow on the loose, with its shadow and its feathers
+export function drawThrownPillow(ctx, dpr, sprites, q) {
+  const size = q.from.def.size;
+  const fade = q.still > 1.2 ? Math.max(0, 1 - (q.still - 1.2) / 0.5) : 1;
+  const h = 1 / (1 + q.z / 32);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.2 * h})`;
+  ctx.beginPath();
+  ctx.ellipse(q.x, q.y + FEET, 3 + 7 * h, 0.8 + 1.8 * h, 0, 0, TAU);
+  ctx.fill();
+  ctx.translate(q.x, q.y + FEET - 4 - q.z);
+  ctx.scale(size * (1 + q.squash), size * (1 - q.squash));
+  ctx.rotate(q.angle);
+  drawLayer(ctx, sprites.snoozalot.pillow);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const f of q.feathers) {
+    ctx.save();
+    ctx.translate(f.x, f.y + FEET - f.z);
+    ctx.rotate(f.z > 0 ? f.a + Math.sin(f.age * 5 + f.ph) * 0.7 : f.a * 0.15);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3.2, 1.2, 0, 0, TAU);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#17141a';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Over everything: the Z's of those asleep, and his yawn going out
+export function drawSlumber(ctx, dpr, world) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const u of world.units) {
     if (u.dead) continue;
@@ -219,44 +384,6 @@ export function drawSlumber(ctx, dpr, sprites, world) {
         drawZ(ctx, u.x + Math.cos(a) * r, u.y - 4 + Math.sin(a) * r * 0.7, 3 + q * 4, 1 - q * q);
       }
     }
-  }
-  for (const q of world.pillows || []) {
-    const p = q.from.def.toss;
-    const k = q.age / p.fly;
-    if (k < 1) {
-      const x = q.x0 + (q.tx - q.x0) * k;
-      const y = q.y0 + (q.ty - q.hi - q.y0) * k - Math.sin(Math.PI * k) * 30;
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      ctx.beginPath();
-      ctx.ellipse(x, q.y0 + 22 + (q.ty - q.y0 - 22) * k + FEET, 6, 2, 0, 0, TAU);
-      ctx.fill();
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(k * TAU * 1.5 * (q.tx < q.x0 ? -1 : 1));
-      drawLayer(ctx, sprites.snoozalot.pillow);
-      ctx.restore();
-      continue;
-    }
-    // burst: feathers flung out, then drifting down
-    const b = (q.age - p.fly) / BURST;
-    const out = 1 - (1 - b) ** 3;
-    ctx.globalAlpha = b < 0.6 ? 1 : Math.max(0, (1 - b) / 0.4);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + (i % 3) * 0.2;
-      const far = (12 + (i % 4) * 7) * out;
-      ctx.save();
-      ctx.translate(q.tx + Math.cos(a) * far + Math.sin(b * 6 + i) * 2, q.ty - q.hi + Math.sin(a) * far * 0.6 - 10 * out + 16 * b * b);
-      ctx.rotate(i + Math.sin(b * 5 + i) * 0.8);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 3.4, 1.3, 0, 0, TAU);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#17141a';
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
   }
 }
 
