@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=628';
-import { WALL, WATER } from './terrain.js?v=628';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=628';
-import { puff, glow, wave } from './smoke.js?v=628';
+import { FEET } from './config.js?v=629';
+import { WALL, WATER } from './terrain.js?v=629';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=629';
+import { puff, glow, wave } from './smoke.js?v=629';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, disco: null, rage: null });
@@ -523,48 +523,45 @@ function endDisco(H) {
 
 const discoSee = (D) => clamp01(D.t / 0.6) * clamp01((DANCE - D.t) / 0.6);
 
-// the lights go down: concert lamps along the front swing their beams about, and a mirror ball drops in
+// the lights go down: spotlights hung along the top swing over the floor, and a mirror ball drops in
 
-// each lamp: where it stands across the field, its colour, and how its swinging is timed
+// each lamp: where it hangs across the field, its colour, and how its swinging is timed
 const LAMPS = [0.07, 0.21, 0.35, 0.65, 0.79, 0.93].map((at, i) => ({ at, rgb: LIGHTS[i], late: i * 0.9 }));
+const HUNG = 116; // how far down from the top they hang
 
-// where a lamp's head is, and which way it points just now
+// where a lamp's head is, the spot on the floor it is lighting just now, and the way there
 function aim(world, D, L) {
   const x = world.w * L.at;
-  const y = world.h - 118;
-  // (all together they open into a fan and close again; each also wanders on its own)
-  const fan = (L.at - 0.5) * 1.5 * Math.sin(D.t * 0.8);
-  const a = -Math.PI / 2 + fan + 0.55 * Math.sin(D.t * 1.7 + L.late);
-  return { x, y, a };
+  const y = HUNG;
+  // (they sweep in toward the middle and out again together; each wanders on its own as well)
+  const tx = x + (0.5 - L.at) * world.w * 0.55 * (0.5 + 0.5 * Math.sin(D.t * 0.9)) + world.w * 0.13 * Math.sin(D.t * 1.6 + L.late);
+  const ty = world.h * (0.6 + 0.2 * Math.sin(D.t * 1.15 + L.late * 1.7));
+  return { x, y, tx, ty, a: Math.atan2(ty - y, tx - x) };
 }
 
+// a spotlight: a cone of its colour from the lens down to a round pool on the floor
 function drawBeam(ctx, world, D, L, see) {
-  const { x, y, a } = aim(world, D, L);
-  const long = world.h * 1.15;
-  const dx = Math.cos(a);
-  const dy = Math.sin(a);
-  const x0 = x + dx * 18;
-  const y0 = y + dy * 18;
-  const x1 = x0 + dx * long;
-  const y1 = y0 + dy * long;
-  // three cones one inside the other: haze round the outside, a hot core down the middle
-  for (const [near, far, alpha, rgb] of [[9, 74, 0.34, L.rgb], [6, 40, 0.45, L.rgb], [3, 11, 0.55, '255, 255, 255']]) {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, `rgba(${rgb}, ${alpha * 1.6 * see})`);
-    g.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.65 * see})`);
-    g.addColorStop(1, `rgba(${rgb}, 0)`);
+  const { x, y, tx, ty, a } = aim(world, D, L);
+  const x0 = x + Math.cos(a) * 18;
+  const y0 = y + Math.sin(a) * 18;
+  for (const [near, wide, alpha] of [[8, 62, 0.34], [4, 34, 0.3]]) {
+    const g = ctx.createLinearGradient(x0, y0, tx, ty);
+    g.addColorStop(0, `rgba(${L.rgb}, ${alpha * 2 * see})`);
+    g.addColorStop(1, `rgba(${L.rgb}, ${alpha * 0.7 * see})`);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(x0 - dy * near, y0 + dx * near);
-    ctx.lineTo(x1 - dy * far, y1 + dx * far);
-    ctx.lineTo(x1 + dy * far, y1 - dx * far);
-    ctx.lineTo(x0 + dy * near, y0 - dx * near);
+    ctx.moveTo(x0 - near, y0);
+    ctx.lineTo(tx - wide, ty);
+    ctx.ellipse(tx, ty, wide, wide * 0.4, 0, Math.PI, 0, true);
+    ctx.lineTo(x0 + near, y0);
     ctx.closePath();
     ctx.fill();
   }
+  glow(ctx, tx, ty, 88, L.rgb, 0.85 * see, 0.42);
+  glow(ctx, tx, ty, 34, '255, 255, 255', 0.45 * see, 0.42);
 }
 
-// a moving-head lamp: a box on the floor, two arms, and the drum that turns with its beam
+// a moving-head lamp hung from above: its box, two arms, and the drum that turns with its beam
 function drawLamp(ctx, world, D, L, see) {
   const { x, y, a } = aim(world, D, L);
   ctx.save();
@@ -575,13 +572,13 @@ function drawLamp(ctx, world, D, L, see) {
   ctx.strokeStyle = INK;
   ctx.fillStyle = '#6d6886';
   ctx.beginPath();
-  ctx.roundRect(-13, 10, 26, 10, 3);
+  ctx.roundRect(-13, -21, 26, 10, 3);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(-12, 0);
-  ctx.lineTo(-12, 8);
-  ctx.quadraticCurveTo(0, 14, 12, 8);
+  ctx.lineTo(-12, -9);
+  ctx.quadraticCurveTo(0, -15, 12, -9);
   ctx.lineTo(12, 0);
   ctx.lineWidth = 6;
   ctx.stroke();
@@ -609,9 +606,9 @@ function drawLamp(ctx, world, D, L, see) {
 
 function drawDiscoGround(ctx, world, D) {
   const see = discoSee(D);
-  ctx.fillStyle = `rgba(14, 8, 34, ${0.92 * see})`;
+  ctx.fillStyle = `rgba(14, 8, 34, ${0.88 * see})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  // (under the fighters, so that they stay crisp against it)
+  // (under the fighters, so that they stay crisp in the light)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const L of LAMPS) drawBeam(ctx, world, D, L, see);
@@ -619,10 +616,10 @@ function drawDiscoGround(ctx, world, D) {
   for (const L of LAMPS) drawLamp(ctx, world, D, L, see);
 }
 
-// ---------- the mirror ball, drawn as in a sketch: ink lines round a white globe, some squares scratched in
+// ---------- the mirror ball: little mirrors, silver and coloured, on a globe seen a little from above
 const BALL = 40;
-const BANDS = [-90, -54, -27, 0, 27, 54, 90].map((d) => (d * Math.PI) / 180);
-const COLUMNS = 11;
+const BANDS = [-90, -64, -42, -21, 0, 21, 42, 64, 90].map((d) => (d * Math.PI) / 180);
+const COLUMNS = 14;
 
 // a spot on the globe to where it shows (seen a little from above); z is how much it faces us
 function onBall(lat, lon) {
@@ -632,20 +629,6 @@ function onBall(lat, lon) {
   const c = Math.cos(0.34);
   const n = Math.sin(0.34);
   return { x: x * BALL, y: -(y * c - z * n) * BALL, z: y * n + z * c };
-}
-
-// a line over the globe, only as far as it is on the near side
-function trace(ctx, spot) {
-  let down = false;
-  for (let i = 0; i <= 28; i++) {
-    const p = spot(i / 28);
-    if (p.z < -0.02) down = false;
-    else if (down) ctx.lineTo(p.x, p.y);
-    else {
-      ctx.moveTo(p.x, p.y);
-      down = true;
-    }
-  }
 }
 
 function sparkle(ctx, x, y, r) {
@@ -680,36 +663,35 @@ function drawDisco(ctx, world, D) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(0, 0, BALL, 0, TAU);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#5d6786';
   ctx.fill();
   ctx.clip();
   ctx.rotate(-0.2);
   const turn = D.t * 0.8;
   const step = TAU / COLUMNS;
-  ctx.strokeStyle = INK;
-  // the scratched-in squares, every other one
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
   for (let row = 0; row < BANDS.length - 1; row++) {
     for (let k = 0; k < COLUMNS; k++) {
-      if ((row + k) % 2) continue;
       const at = (u, v) => onBall(BANDS[row] + (BANDS[row + 1] - BANDS[row]) * v, turn + (k + u) * step);
-      if (at(0.5, 0.5).z < 0.25) continue;
-      for (const [u0, v0, u1, v1] of [[0.16, 0.5, 0.46, 0.84], [0.3, 0.24, 0.72, 0.72], [0.6, 0.18, 0.84, 0.46]]) {
-        const a = at(u0, v0);
-        const b = at(u1, v1);
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+      if (at(0.5, 0.5).z < 0.02) continue;
+      const shade = (k + row * 2) % 4;
+      ctx.fillStyle = shade === 0 ? '#ffffff' : shade === 2 ? '#c9d2e4' : `rgb(${LIGHTS[(k + row * 3) % LIGHTS.length]})`;
+      ctx.beginPath();
+      for (const [u, v] of [[0.09, 0.1], [0.91, 0.1], [0.91, 0.9], [0.09, 0.9]]) {
+        const p = at(u, v);
+        ctx.lineTo(p.x, p.y);
       }
+      ctx.closePath();
+      ctx.fill();
     }
   }
-  ctx.stroke();
-  // the lines round it and down it
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  for (let row = 1; row < BANDS.length - 1; row++) trace(ctx, (q) => onBall(BANDS[row], q * TAU));
-  for (let k = 0; k < COLUMNS; k++) trace(ctx, (q) => onBall(-Math.PI / 2 + q * Math.PI, turn + k * step));
-  ctx.stroke();
+  ctx.rotate(0.2);
+  // round and shining: dark at the lower edge, a bright patch above
+  glow(ctx, -BALL * 0.35, -BALL * 0.4, BALL * 0.7, '255, 255, 255', 0.8 * see);
+  const round = ctx.createRadialGradient(-BALL * 0.3, -BALL * 0.35, BALL * 0.4, 0, 0, BALL * 1.05);
+  round.addColorStop(0, 'rgba(20, 14, 50, 0)');
+  round.addColorStop(1, 'rgba(20, 14, 50, 0.55)');
+  ctx.fillStyle = round;
+  ctx.fillRect(-BALL, -BALL, BALL * 2, BALL * 2);
   ctx.restore();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.4;

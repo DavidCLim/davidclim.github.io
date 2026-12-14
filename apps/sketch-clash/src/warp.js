@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
-// SNAP: one of them is given the gauntlet, a beam comes down on him, he snaps, and half of everyone (him too) goes to ash.
-import { FEET } from './config.js?v=628';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=628';
-import { puff, glow, wave } from './smoke.js?v=628';
+// SNAP: the gauntlet drops onto one of them, he raises it and snaps, and half of everyone (him too) goes to ash.
+import { FEET } from './config.js?v=629';
+import { TAU, clamp01, ease, hash } from './toon.js?v=629';
+import { puff, glow, wave } from './smoke.js?v=629';
 
 export function forgetTricks(world) {
   world.upside = null;
@@ -154,9 +154,9 @@ export function drawFlip(ctx, world) {
 // Those it takes come apart where they stand: the edge of them breaks up into grey ash, eating across the body, and the
 // grit and the dust of it drift up and away.
 const CRUMBLE = 1.25; // seconds from the first flake to nothing left
-const GET = 0.95; // the gauntlet lands on him
-const CALL = 1.3; // the beam comes down
-const SNAP = 3.1; // and the fingers go
+const GET = 0.9; // the gauntlet lands on him
+const RAISE = 1.25; // up it goes
+const SNAP = 2.6; // and the fingers go
 // the six stones in it
 const BLUE = '#2a86ff';
 const PURPLE = '#a646f2';
@@ -268,20 +268,15 @@ export function stepSnap(world, dt) {
   const was = P.t;
   P.t += dt;
   if (!h.dead && world.units.includes(h)) {
-    P.at = { x: h.x, y: h.y, r: h.def.radius, big: h.big || 1, lift: h.lift || 0, facing: h.facing || 1 };
+    P.at = { x: h.x, y: h.y, r: h.def.radius, big: h.big || 1, facing: h.facing || 1 };
     h.breath += dt;
     h.flash = h.hit = 0;
-    h.lift = 16 * ease((P.t - CALL) / 1.2);
-    P.at.lift = h.lift;
   } else if (!P.snapped) {
     // (cleared away before he could do it)
     endSnap(world);
     return;
   }
-  if (was < CALL && P.t >= CALL) {
-    world.onQuake?.(false);
-    world.sfx?.('boom', h.x);
-  }
+  if (was < GET && P.t >= GET) world.sfx?.('magic', h.x);
   if (!P.snapped && P.t >= SNAP) snapNow(world, P);
   for (const d of P.doomed) {
     const u = d.u;
@@ -314,7 +309,6 @@ export function endSnap(world) {
   if (P?.hero) {
     P.hero.held = P.hero.wielder = false;
     P.hero.swept = null;
-    P.hero.lift = 0;
   }
   for (const { u } of P?.doomed || []) {
     u.held = false;
@@ -324,201 +318,155 @@ export function endSnap(world) {
   world.snapping = null;
 }
 
-// ---------- the gauntlet: gold, with a stone on each knuckle, one on the thumb and the big one on its back
+// ---------- the gauntlet: the left hand, seen from the back, so the thumb is to the right. Gold armour in three joints to a
+// finger and two to the thumb, a flared guard up the arm, a stone on each knuckle, one on the thumb and the big one in the
+// middle of the back of the hand. Drawn from the wrist, fingers upward.
 const mix = (a, b, q) => a + (b - a) * q;
-// where each finger's tip is: open, ready (middle finger pressed to the thumb) and snapped
-const TIPS = [
-  [[-15, -13], [-11.5, -18], [-13, -17]], // thumb
-  [[-7.5, -23], [-6.5, -20], [-6, -17]],
-  [[-2.5, -26], [-10, -19.5], [-6.5, -5]], // the one that snaps
-  [[2.5, -25], [2.5, -23], [2.5, -18]],
-  [[7.5, -21], [8, -20], [7.5, -16]],
+// every finger's joints, knuckle to tip: at rest (open), wound up to snap, and snapped
+const FINGERS = [
+  { w: 3.7, poses: [ // little
+    [[-6.6, -13], [-7.5, -17.4], [-8.2, -20.8], [-8.8, -23.8]],
+    [[-6.6, -13], [-7.4, -17], [-6.2, -16.4], [-5.4, -13.4]],
+    [[-6.6, -13], [-7.4, -17], [-6.2, -16.4], [-5.4, -13.4]] ] },
+  { w: 4.2, poses: [ // ring
+    [[-2.3, -14.8], [-2.7, -20.2], [-3, -24.4], [-3.2, -28]],
+    [[-2.3, -14.8], [-2.8, -19.6], [-1.6, -18.8], [-1, -15.6]],
+    [[-2.3, -14.8], [-2.8, -19.6], [-1.6, -18.8], [-1, -15.6]] ] },
+  { w: 4.3, poses: [ // index
+    [[6.4, -14], [7.1, -19.2], [7.6, -23.4], [8, -26.8]],
+    [[6.4, -14], [7.2, -19.2], [7.9, -23.2], [8.8, -26.2]],
+    [[6.4, -14], [7.1, -19.2], [7.6, -23.6], [8.1, -27.2]] ] },
+  { w: 4.4, poses: [ // middle: the one that snaps, so it lies over the others
+    [[2.1, -15.4], [2.2, -21.2], [2.3, -25.8], [2.4, -29.6]],
+    [[2.1, -15.4], [4.6, -21], [8.4, -21.8], [11.6, -19.6]],
+    [[2.1, -15.4], [4.6, -18.6], [6.8, -14.2], [7.8, -9.6]] ] },
 ];
-const ROOTS = [[-8, -2], [-6.8, -10], [-2.3, -11], [2.3, -11], [6.8, -10]];
+const THUMB = { w: 5, poses: [
+  [[6.6, -4.6], [11.6, -9.4], [13.8, -16.4]],
+  [[6.6, -4.6], [12.6, -11.6], [11.8, -19.4]],
+  [[6.6, -4.6], [12.2, -10.6], [15.4, -17.6]] ] };
+const GOLD = '#e2a52c';
+const BRIGHT = '#ffd873';
+const DEEP = '#b07a17';
 
-// `pose` from 0 (open) through 1 (ready) to 2 (snapped)
+// `pose` from 0 (open) through 1 (wound up) to 2 (snapped)
 function gauntlet(ctx, pose) {
   const a = pose <= 1 ? 0 : 1;
   const q = pose - a;
+  const line = 1.3;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const finger = (i) => {
-    const [rx, ry] = ROOTS[i];
-    const x = mix(TIPS[i][a][0], TIPS[i][a + 1][0], q);
-    const y = mix(TIPS[i][a][1], TIPS[i][a + 1][1], q);
-    // (bowed a little at the knuckle, away from the palm)
-    const mx = (rx + x) / 2 + (i === 0 ? -1.5 : 0);
-    const my = (ry + y) / 2 - (i === 0 ? 0 : 2);
-    for (const [colour, width] of [[INK, (i === 0 ? 5.6 : 4.6) + 2.4], ['#f4b530', i === 0 ? 5.6 : 4.6]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.quadraticCurveTo(mx, my, x, y);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#ffe28a';
-    ctx.lineWidth = 1.3;
+  const joints = (f) => f.poses[a].map(([x, y], i) => [mix(x, f.poses[a + 1][i][0], q), mix(y, f.poses[a + 1][i][1], q)]);
+  const stroke = (pts, colour, width) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
     ctx.beginPath();
-    ctx.moveTo(mix(rx, mx, 0.6) - 0.9, mix(ry, my, 0.6));
-    ctx.lineTo(mix(mx, x, 0.5) - 0.9, mix(my, y, 0.5));
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.stroke();
   };
-  const plate = (points, fill) => {
+  const finger = (f) => {
+    const pts = joints(f);
+    // (thinner toward the tip)
+    for (let i = 0; i < pts.length - 1; i++) stroke([pts[i], pts[i + 1]], INK, f.w * (1 - i * 0.09) + line * 2);
+    for (let i = 0; i < pts.length - 1; i++) stroke([pts[i], pts[i + 1]], GOLD, f.w * (1 - i * 0.09));
+    // where the plates meet, and the light along them
+    for (let i = 1; i < pts.length - 1; i++) {
+      const dx = pts[i + 1][0] - pts[i - 1][0];
+      const dy = pts[i + 1][1] - pts[i - 1][1];
+      const l = Math.hypot(dx, dy) || 1;
+      const h = (f.w * (1 - i * 0.09)) / 2;
+      stroke([[pts[i][0] - (dy / l) * h, pts[i][1] + (dx / l) * h], [pts[i][0] + (dy / l) * h, pts[i][1] - (dx / l) * h]], INK, 0.8);
+    }
+    stroke(pts.map(([x, y]) => [x - 0.8, y]), BRIGHT, 0.9);
+    return pts;
+  };
+  const plate = (pts, fill, width = line) => {
     ctx.beginPath();
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = width;
     ctx.stroke();
   };
-  for (const i of [1, 3, 4]) finger(i);
-  // the flared cuff, and the back of the hand over it
-  plate([[-9, 1], [9, 1], [12, 16], [0, 13], [-12, 16]], '#d9951e');
-  plate([[-9.5, 2], [9.5, 2], [10, 6.5], [-10, 6.5]], '#f4b530');
-  ctx.beginPath();
-  ctx.roundRect(-9.5, -13, 19, 17, 5);
-  ctx.fillStyle = '#f4b530';
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = '#ffe28a';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-7, -2);
-  ctx.quadraticCurveTo(-7.5, -9, -4, -10.5);
-  ctx.stroke();
-  finger(2);
-  finger(0);
-  for (const [x, y, r, colour] of [[-6.8, -9.6, 2.2, BLUE], [-2.3, -10.4, 2.2, PURPLE], [2.3, -10.4, 2.2, RED], [6.8, -9.6, 2.2, ORANGE], [0, -3, 3.8, YELLOW], [-10.2, -6, 2, GREEN]]) {
+  FINGERS.slice(0, 2).forEach(finger);
+  finger(FINGERS[2]);
+  // the guard over the forearm, flaring toward the elbow, with its ridges and rim
+  plate([[-6.8, -1], [6.8, -1], [8.4, 5], [10.8, 17.5], [5, 15.4], [0, 18], [-5, 15.4], [-10.8, 17.5], [-8.4, 5]], DEEP);
+  plate([[-4.6, 1.5], [4.6, 1.5], [6, 13.6], [0, 11.6], [-6, 13.6]], GOLD, 0.9);
+  stroke([[0, 3], [0, 11]], BRIGHT, 1.1);
+  stroke([[-8.2, 7], [-9.6, 15.2]], BRIGHT, 1);
+  plate([[-7.6, -2.6], [7.6, -2.6], [7.9, 1.8], [-7.9, 1.8]], GOLD);
+  // the back of the hand
+  plate([[-6.8, -2], [-8.8, -9], [-8.6, -13], [-5.4, -15.4], [-1.6, -16.8], [2.6, -17.2], [7.2, -15.6], [8.8, -12.6], [8.8, -7], [6.8, -2]], GOLD);
+  stroke([[-7, -6], [-7, -11.6], [-4.6, -13]], BRIGHT, 1);
+  // the raised lines running up to the knuckles
+  for (const [x, y] of [[-6.2, -12.4], [-2.2, -13.8], [2.1, -14.4], [6.2, -13]]) stroke([[x * 0.45, -3.4], [x * 0.75, -9], [x, y]], DEEP, 0.8);
+  finger(FINGERS[3]);
+  const thumb = finger(THUMB);
+  // the stones: power, space, reality, soul along the knuckles, time on the thumb, mind in the middle
+  const stone = (x, y, r, colour) => {
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
+    ctx.ellipse(x, y, r, r * 1.14, 0, 0, TAU);
     ctx.fillStyle = colour;
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 0.8;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.34, 0, TAU);
+    ctx.arc(x - r * 0.3, y - r * 0.4, r * 0.32, 0, TAU);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-  }
+  };
+  stone(6.2, -13.4, 1.8, PURPLE);
+  stone(2.1, -14.8, 1.8, BLUE);
+  stone(-2.2, -14.2, 1.75, RED);
+  stone(-6.3, -12.6, 1.6, ORANGE);
+  stone((thumb[0][0] + thumb[1][0]) / 2 + 0.4, (thumb[0][1] + thumb[1][1]) / 2, 1.55, GREEN);
+  plate([[0, -11.8], [3.9, -7.6], [0, -3.4], [-3.9, -7.6]], DEEP, 0.9);
+  stone(0, -7.6, 2.5, YELLOW);
 }
 
-// where it is just now: dropping to him, on his arm, raised over his head, and at last falling from him
-function wear(world, P) {
+// where it is just now: dropping to him, on his hand, held up, and at last falling from him. Always the size of him.
+function wear(P) {
   const h = P.at;
-  const k = Math.max(0.85, Math.min(1.6, h.r / 10)) * h.big;
+  const s = Math.max(0.85, Math.min(2.2, h.r / 8)) * 0.36 * h.big;
+  const side = h.x - h.facing * (h.r + 4) * h.big;
   const feet = h.y + FEET;
-  const worn = { x: h.x + h.facing * 12 * k, y: h.y - h.lift, s: 0.7 * k };
-  const up = { x: h.x + h.facing * 4, y: Math.max(62, h.y - h.lift - h.r * 2.2 * h.big - 26), s: 1.7 * k };
+  const low = h.y + 1;
   const t = P.t;
   if (t < GET) {
     const q = (t / GET) ** 2;
-    return { x: worn.x, y: mix(-40, worn.y, q), s: mix(1.6, worn.s, q), turn: (1 - q) * 5, pose: 0, see: 1 };
+    return { x: side, y: mix(-30, low, q), s, turn: (1 - q) * TAU, pose: 0, see: 1 };
   }
-  const rise = ease((t - CALL - 0.4) / 0.8);
-  const at = { x: mix(worn.x, up.x, rise), y: mix(worn.y, up.y, rise), s: mix(worn.s, up.s, rise), turn: 0, pose: rise, see: 1 };
+  const rise = ease((t - RAISE) / 0.7);
+  const at = { x: side, y: mix(low, h.y - h.r * 0.9 * h.big, rise), s, turn: 0, pose: rise, see: 1 };
   if (t >= SNAP) at.pose = 1 + clamp01((t - SNAP) / 0.07);
   const gone = t - SNAP - 1;
   if (gone > 0) {
-    const q = clamp01(gone / 0.6);
-    at.y = mix(at.y, feet - 6, q * q);
-    at.s = mix(at.s, 0.9 * k, q);
-    at.turn = q * 1.9;
+    const q = clamp01(gone / 0.5);
+    at.y = mix(at.y, feet - 2, q * q);
+    at.turn = -h.facing * q * 1.6;
     at.see = 1 - clamp01((gone - 0.8) / 0.4);
   }
   return at;
 }
 
-// the beam's strength and width
-function beamNow(P) {
-  const t = P.t - CALL;
-  if (t < 0 || !P.at) return null;
-  const fade = 1 - clamp01((P.t - SNAP - 0.7) / 0.8);
-  if (fade <= 0) return null;
-  const wide = (44 + P.at.r * 1.4 * P.at.big) * ease(t / 0.22) * (0.45 + 0.55 * fade);
-  return { t, fade, wide, x: P.at.x, foot: P.at.y + FEET };
-}
-
-// six ribbons of the stones' colours winding up the beam; `front` draws the half of each turn on our side
-function ribbons(ctx, B, front) {
-  ctx.lineCap = 'round';
-  [BLUE, PURPLE, RED, YELLOW, ORANGE, GREEN].forEach((colour, i) => {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = front ? 3 : 1.8;
-    ctx.globalAlpha = B.fade * (front ? 0.95 : 0.55);
-    ctx.beginPath();
-    let down = false;
-    for (let up = 0; up <= 420; up += 7) {
-      const turn = up * 0.034 - B.t * 6 + (i / 6) * TAU;
-      if ((Math.cos(turn) >= 0) !== front) {
-        down = false;
-        continue;
-      }
-      const x = B.x + Math.sin(turn) * B.wide * (0.72 + up / 900);
-      const y = B.foot - up;
-      if (down) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      down = true;
-    }
-    ctx.stroke();
-  });
-  ctx.globalAlpha = 1;
-}
-
-// under the fighters: the day going dark, the column of light and the rings it throws out over the ground
+// under the fighters: the day going dark
 export function drawSnapGround(ctx, world) {
   const P = world.snapping;
   if (!P) return;
-  ctx.save();
   const see = clamp01(P.t / 0.4) * (1 - clamp01((P.t - SNAP - 1.1) / 0.8));
-  ctx.fillStyle = `rgba(18, 10, 38, ${0.8 * see})`;
+  ctx.fillStyle = `rgba(18, 10, 38, ${0.64 * see})`;
   ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  const B = beamNow(P);
-  if (B) {
-    for (const [w, rgb, a] of [[B.wide * 2, '255, 178, 40', 0.55], [B.wide, '255, 232, 140', 0.85], [B.wide * 0.45, '255, 255, 255', 1]]) {
-      const g = ctx.createLinearGradient(B.x - w, 0, B.x + w, 0);
-      g.addColorStop(0, `rgba(${rgb}, 0)`);
-      g.addColorStop(0.5, `rgba(${rgb}, ${a * B.fade})`);
-      g.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.fillStyle = g;
-      // (rounded off where it meets the ground)
-      ctx.beginPath();
-      ctx.moveTo(B.x - w, -200);
-      ctx.lineTo(B.x - w, B.foot);
-      ctx.ellipse(B.x, B.foot, w, w * 0.36, 0, Math.PI, 0, true);
-      ctx.lineTo(B.x + w, -200);
-      ctx.fill();
-    }
-    glow(ctx, B.x, B.foot, B.wide * 2.6, '255, 220, 110', 0.95 * B.fade, 0.36);
-    for (let i = 0; i < 3; i++) {
-      const p = frac(B.t * 0.9 + i / 3);
-      wave(ctx, B.x, B.foot, B.wide * (0.6 + 3 * p), '255, 205, 70', (1 - p) * B.fade, 0.36, 0.2);
-    }
-    ribbons(ctx, B, false);
-  }
-  ctx.restore();
+  // (a little light left about the one who has it)
+  if (P.at) glow(ctx, P.at.x, P.at.y + FEET, 46 * P.at.big, '255, 214, 120', 0.8 * see, 0.5);
 }
 
 export function drawSnap(ctx, world) {
   const P = world.snapping;
   ctx.save();
-  const B = beamNow(P);
-  if (B) {
-    ribbons(ctx, B, true);
-    // motes going up the light
-    ctx.fillStyle = '#fff6c8';
-    for (let i = 0; i < 26; i++) {
-      const p = frac(B.t * (0.55 + 0.4 * hash(i)) + hash(i + 7));
-      ctx.globalAlpha = B.fade * Math.sin(p * Math.PI);
-      ctx.beginPath();
-      ctx.arc(B.x + (hash(i + 3) - 0.5) * B.wide * 1.7, B.foot - p * 260, 1 + 1.8 * hash(i + 5), 0, TAU);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
   // the grit, all of one grey filled at once, and the soft dust hanging among it
   const paths = ASH.map(() => []);
   for (const f of P.flakes) {
@@ -544,42 +492,30 @@ export function drawSnap(ctx, world) {
     }
     ctx.fill();
   });
-  if (P.at) {
-    const G = wear(world, P);
-    if (G.see > 0) {
-      ctx.save();
-      ctx.globalAlpha = G.see;
-      glow(ctx, G.x, G.y - 6 * G.s, 26 * G.s, '255, 210, 70', 0.75 * G.see);
-      ctx.translate(G.x, G.y);
-      ctx.rotate(G.turn);
-      ctx.scale(G.s, G.s);
-      gauntlet(ctx, G.pose);
-      ctx.restore();
-    }
+  const G = P.at && wear(P);
+  if (G && G.see > 0) {
+    ctx.save();
+    ctx.globalAlpha = G.see;
+    const lit = P.t > RAISE ? 0.7 : 0.45;
+    glow(ctx, G.x, G.y - 9 * G.s, 30 * G.s, '255, 210, 80', lit * G.see);
+    ctx.translate(G.x, G.y);
+    ctx.rotate(G.turn);
+    ctx.scale(G.s, G.s);
+    gauntlet(ctx, G.pose);
+    ctx.restore();
     // the stones flare as it lands on him
     const land = P.t - GET;
-    if (land > 0 && land < 0.5) {
-      const p = land / 0.5;
-      wave(ctx, G.x, G.y - 6, 8 + 40 * ease(p), '255, 220, 100', 1 - p, 1, 0.25);
-      [BLUE, PURPLE, RED, YELLOW, ORANGE, GREEN].forEach((colour, i) => {
-        const a = (i / 6) * TAU - 1.2;
-        const far = 10 + 30 * ease(p);
-        ctx.globalAlpha = 1 - p;
-        ctx.fillStyle = colour;
-        ctx.beginPath();
-        ctx.arc(G.x + Math.cos(a) * far, G.y - 6 + Math.sin(a) * far, 3.2 * (1 - p) + 0.6, 0, TAU);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
+    if (land > 0 && land < 0.45) {
+      const p = land / 0.45;
+      wave(ctx, G.x, G.y - 9 * G.s, 5 + 22 * ease(p), '255, 220, 100', 1 - p, 1, 0.25);
     }
   }
-  // the snap itself: a burst from his fingers and one white flash over everything
+  // the snap itself: a ring from his fingers and one white flash over everything
   const since = P.t - SNAP;
   if (since >= 0 && since < 0.7) {
     const p = since / 0.7;
-    const G = P.at && wear(world, P);
-    if (G) wave(ctx, G.x, G.y - 8 * G.s, 20 + Math.hypot(world.w, world.h) * ease(p), '255, 240, 190', 1 - p, 1, 0.12);
-    ctx.fillStyle = `rgba(255, 252, 240, ${0.95 * (1 - clamp01(since / 0.55))})`;
+    if (G) wave(ctx, G.x, G.y - 20 * G.s, 8 + Math.hypot(world.w, world.h) * ease(p), '255, 240, 190', 1 - p, 1, 0.12);
+    ctx.fillStyle = `rgba(255, 252, 240, ${0.9 * (1 - clamp01(since / 0.55))})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   ctx.restore();
