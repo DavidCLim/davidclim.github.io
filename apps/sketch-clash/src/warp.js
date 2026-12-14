@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // SUPERNOVA: a star swells over the field, falls in on itself to a point, and blows.
-// SNAP: a ring goes out, then a rainbow line crosses the field, and half of those it passes crumble to ash.
-import { FEET } from './config.js?v=618';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=618';
-import { puff, glow, wave } from './smoke.js?v=618';
+// SNAP: a ring goes out, then a many-coloured line crosses the field, and half of those it passes crumble to ash.
+import { FEET } from './config.js?v=619';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=619';
+import { puff, glow, wave } from './smoke.js?v=619';
 
 export function forgetTricks(world) {
   world.nova = null;
@@ -387,27 +387,17 @@ function drawRing(ctx, world, p) {
   }
 }
 
-// the line across the screen: the six colours side by side, led by a white edge, their light trailing behind
+// the line across the screen: one line, its colour running through all six from the top to the bottom
 function drawLine(ctx, world, q) {
-  if (q <= -0.05 || q >= 1.4) return;
+  if (q <= -0.02 || q >= 1.02) return;
   const x = q * world.w;
-  const wide = 108;
-  const g = ctx.createLinearGradient(x - wide, 0, x + 10, 0);
-  const at = (d) => (d + wide) / (wide + 10); // (d: how far behind or ahead of the leading edge)
-  g.addColorStop(0, `rgba(${SIX[5]}, 0)`);
-  for (let i = 0; i < 6; i++) g.addColorStop(at(-9 - i * 15), `rgba(${SIX[i]}, ${0.95 - i * 0.07})`);
-  g.addColorStop(at(0), 'rgba(255, 255, 255, 1)');
-  g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x - wide, 0, wide + 10, world.h + 2);
-  // a fainter light ahead of it and behind, and the bright thread down its edge
-  for (const [from, to, rgb, a] of [[x, x + 46, SIX[0], 0.45], [x - wide - 70, x - wide + 14, SIX[5], 0.3]]) {
-    const h = ctx.createLinearGradient(from, 0, to, 0);
-    h.addColorStop(0, `rgba(${rgb}, ${from === x ? a : 0})`);
-    h.addColorStop(1, `rgba(${rgb}, ${from === x ? 0 : a})`);
-    ctx.fillStyle = h;
-    ctx.fillRect(from, 0, to - from, world.h + 2);
-  }
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(x - 2.5, 0, 4, world.h + 2);
+  const g = ctx.createLinearGradient(0, 0, 0, world.h);
+  SIX.forEach((rgb, i) => g.addColorStop(i / (SIX.length - 1), `rgb(${rgb})`));
+  ctx.strokeStyle = g;
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(x, -2);
+  ctx.lineTo(x, world.h + 2);
+  ctx.lineWidth = 6;
+  ctx.stroke();
 }

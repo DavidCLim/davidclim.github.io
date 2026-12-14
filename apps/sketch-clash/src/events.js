@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { SECRETS, FEET } from './config.js?v=618';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=618';
-import { puff, glow, wave, spark } from './smoke.js?v=618';
+import { SECRETS, FEET } from './config.js?v=619';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=619';
+import { puff, glow, wave, spark } from './smoke.js?v=619';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
