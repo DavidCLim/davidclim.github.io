@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { FEET } from './config.js?v=576';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=576';
-import { puff, glow, wave, spark } from './smoke.js?v=576';
+import { FEET } from './config.js?v=578';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=578';
+import { puff, glow, wave, spark } from './smoke.js?v=578';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
@@ -252,23 +252,47 @@ export function drawTwister(ctx, world, w) {
 }
 
 // ================================================================ the thunderstorm
+const BOLT = 0.75; // seconds a bolt lasts
+const LEAD = 0.07; // of which this long is spent reaching down
+const SKY = 40; // where a storm's bolts come from, up inside its clouds
+
+// a jagged way from `a` to `b`: halved again and again, each halfway point knocked to one side
+function jag(a, b, rough, times) {
+  let pts = [a, b];
+  for (let n = 0; n < times; n++) {
+    const next = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = pts[i - 1];
+      const [qx, qy] = pts[i];
+      const off = (Math.random() - 0.5) * rough;
+      next.push([(px + qx) / 2 - (qy - py) * off, (py + qy) / 2 + (qx - px) * off], pts[i]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+// the shape is settled once, as it strikes, and holds while it fades
 export function boltAt(world, x, y, storming) {
   const foot = y + FEET;
-  const top = Math.max(34, foot - 210);
-  const pts = [];
-  for (let i = 0; i <= 7; i++) {
-    const q = i / 7;
-    pts.push([x + (i === 7 ? 0 : (Math.random() - 0.5) * 34 + (1 - q) * 18), top + (foot - top) * q]);
+  const top = storming ? Math.min(SKY, foot - 60) : Math.max(56, foot - 230);
+  const tall = foot - top;
+  const pts = jag([x + (Math.random() - 0.5) * 80, top], [x, foot], 0.42, 5);
+  const forks = [];
+  for (let i = 0; i < 5; i++) {
+    const from = pts[4 + i * 5 + ((Math.random() * 3) | 0)];
+    const dir = i % 2 ? 1 : -1;
+    const a = dir * (0.55 + Math.random() * 0.6);
+    const long = tall * (0.12 + Math.random() * 0.2);
+    const fork = jag(from, [from[0] + Math.sin(a) * long, Math.min(foot - 10, from[1] + Math.cos(a) * long)], 0.5, 4);
+    forks.push(fork);
+    if (i % 2 === 0) forks.push(jag(fork[7], [fork[7][0] + dir * long * 0.4, Math.min(foot - 8, fork[7][1] + long * 0.2)], 0.5, 3));
   }
-  const forks = [2, 4].map((k) => {
-    const dir = Math.random() < 0.5 ? -1 : 1;
-    const [fx, fy] = pts[k];
-    return [pts[k], [fx + dir * (16 + Math.random() * 14), fy + 14], [fx + dir * (20 + Math.random() * 26), fy + 36 + Math.random() * 18]];
-  });
   return { x, y: foot, top, pts, forks, age: 0, seed: 1 + Math.random() * 100, storming };
 }
 
-const BOLT = 0.6;
+// how brightly it burns: full as it lands, then dying away
+const burning = (b) => 1 - clamp01((b.age - LEAD - 0.1) / (BOLT - LEAD - 0.1));
 
 // a heap of thundercloud
 function cloud(ctx, x, y, size, seed, alpha = 1) {
@@ -276,49 +300,96 @@ function cloud(ctx, x, y, size, seed, alpha = 1) {
   for (let i = 0; i < 16; i++) {
     const across = (hash(seed * 7 + i) - 0.5) * 2;
     const down = hash(seed * 7 + i + 30) - 0.5;
-    const tone = down > 0.18 ? 'lit' : down > -0.15 ? 'deep' : 'storm';
+    const tone = down > 0.18 ? 'storm' : down > -0.15 ? 'deep' : 'lit';
     puff(ctx, tone, i, x + across * 46 * size, y + down * 26 * size - (1 - across * across) * 8 * size, (19 + 12 * hash(seed + i)) * size, 0.95 * alpha, i + seed);
   }
 }
 
-export function drawBolt(ctx, b) {
-  const q = b.age / BOLT;
-  const fade = 1 - q;
-  // a lone bolt brings its own little cloud (in a storm the sky is full of them already)
-  if (!b.storming) cloud(ctx, b.x + 18, b.top - 6, ease(q * 4), b.seed, clamp01((1 - q) * 2.5));
-  glow(ctx, b.x + 18, b.top, 70, '190, 180, 255', 0.8 * clamp01(1 - q * 2));
-  // where it lands
-  if (q < 0.6) {
-    const s = 1 - q / 0.6;
-    glow(ctx, b.x, b.y - 4, 78, '255, 232, 130', 0.95 * s);
-    glow(ctx, b.x, b.y - 4, 30, '255, 255, 255', s);
-    wave(ctx, b.x, b.y, 16 + 78 * ease(q / 0.6), '190, 180, 255', s, 0.42, 0.4);
+// the first `upTo` (0 to 1) of a path
+const upto = (pts, upTo) => Math.max(2, Math.ceil(pts.length * upTo));
+function trace(ctx, pts, upTo) {
+  ctx.beginPath();
+  for (let i = 0, n = upto(pts, upTo); i < n; i++) ctx[i ? 'lineTo' : 'moveTo'](pts[i][0], pts[i][1]);
+}
+// the white heart of it, thick where it leaves the cloud and fine towards its end
+function taper(ctx, pts, upTo, wide, fine) {
+  for (let i = 1, n = upto(pts, upTo); i < n; i++) {
+    ctx.lineWidth = wide + (fine - wide) * (i / (pts.length - 1));
+    ctx.beginPath();
+    ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
+    ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
   }
-  for (let i = 0; i < 4; i++) puff(ctx, 'smoke', i, b.x + (i - 1.5) * 9, b.y - 6 - q * 22 - (i % 2) * 6, 6 + 13 * q, 0.7 * fade, i + q * 3);
-  if (q < 0.7) {
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    const thin = 1 - q * 0.9;
-    const trace = (list) => {
-      ctx.beginPath();
-      list.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    };
-    for (const [colour, width] of [['rgba(150, 130, 255, 0.2)', 24], ['rgba(170, 160, 255, 0.45)', 12], ['#cfd4ff', 5.6], ['#ffffff', 2.4]]) {
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width * thin;
-      trace(b.pts);
+}
+
+function drawBolt(ctx, b) {
+  const see = burning(b);
+  if (see <= 0) return;
+  const reach = clamp01(b.age / LEAD);
+  const since = b.age - LEAD;
+  const swell = since < 0 ? 0.5 : 0.35 + 0.65 * see + 0.75 * clamp01(1 - since / 0.14);
+  // a dusk behind it, so that the white stands out even on a clear day
+  if (!b.storming) glow(ctx, b.x, (b.top + b.y) / 2, (b.y - b.top) * 0.36, '40, 34, 96', 0.3 * see, 1.7);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const [colour, width] of [[`rgba(88, 118, 255, ${0.17 * see})`, 30], [`rgba(136, 100, 255, ${0.36 * see})`, 15], [`rgba(190, 176, 255, ${0.9 * see})`, 7.5]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * swell;
+    trace(ctx, b.pts, reach);
+    ctx.stroke();
+    ctx.lineWidth = width * swell * 0.42;
+    for (const f of b.forks) {
+      trace(ctx, f, reach);
       ctx.stroke();
-      ctx.lineWidth = width * thin * 0.5;
-      for (const f of b.forks) {
-        trace(f);
+    }
+  }
+  ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, see * 1.4)})`;
+  taper(ctx, b.pts, reach, 5.2 * swell, 2.6 * swell);
+  for (const f of b.forks) taper(ctx, f, reach, 2.2 * swell, 0.5 * swell);
+  // light gathered at its kinks
+  for (let i = 4; i < b.pts.length * reach; i += 4) glow(ctx, b.pts[i][0], b.pts[i][1], 13 * swell, '214, 204, 255', 0.65 * see);
+  if (since < 0) {
+    const tip = b.pts[upto(b.pts, reach) - 1];
+    glow(ctx, tip[0], tip[1], 20, '255, 255, 255', 1);
+    return;
+  }
+  // where it lands: a burst of white, a ring running out, and little arcs leaping off the ground
+  const s = clamp01(1 - since / 0.42);
+  if (s > 0) {
+    glow(ctx, b.x, b.y - 4, 100, '150, 170, 255', 0.85 * s);
+    glow(ctx, b.x, b.y - 4, 46, '255, 255, 255', s);
+    wave(ctx, b.x, b.y, 14 + 100 * ease(since / 0.42), '150, 160, 255', s, 0.42, 0.4);
+    ctx.fillStyle = `rgba(255, 255, 255, ${s})`;
+    star(ctx, b.x, b.y - 6, 9, 20 + 24 * s, 7 * s, b.seed, b.seed, 0.7);
+    ctx.fill();
+  }
+  const hop = since / 0.34;
+  if (hop < 1) {
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1;
+      const from = b.x + side * (6 + 4 * i);
+      const to = from + side * (14 + 30 * ease(hop) + 12 * hash(b.seed + i));
+      const high = 14 + 30 * hash(b.seed + i + 5);
+      const arc = [];
+      for (let k = 0; k <= 6; k++) {
+        const u = k / 6;
+        const rough = k && k < 6 ? 9 : 0;
+        arc.push([from + (to - from) * u + (hash(b.seed + i * 9 + k) - 0.5) * rough, b.y - Math.sin(Math.PI * u) * high + (hash(b.seed + i * 9 + k + 3) - 0.5) * rough]);
+      }
+      for (const [colour, width] of [[`rgba(130, 120, 255, ${0.45 * (1 - hop)})`, 5], [`rgba(240, 240, 255, ${1 - hop})`, 1.6]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        trace(ctx, arc, 1);
         ctx.stroke();
       }
     }
   }
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * TAU + b.seed;
-    const r = 12 + 60 * ease(q) * (0.5 + 0.8 * hash(b.seed + i));
-    spark(ctx, b.x + Math.cos(a) * r * 0.7, b.y - 4 + Math.sin(a) * r * 0.38, b.x + Math.cos(a) * r, b.y - 4 + Math.sin(a) * r * 0.55, 1.6, '255, 214, 70', fade);
+  const q = since / (BOLT - LEAD);
+  for (let i = 0; i < 4; i++) puff(ctx, 'smoke', i, b.x + (i - 1.5) * 9, b.y - 6 - q * 24 - (i % 2) * 6, 6 + 13 * q, 0.7 * (1 - q), i + q * 3);
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * TAU + b.seed;
+    const r = 12 + 72 * ease(q * 1.3) * (0.5 + 0.8 * hash(b.seed + i));
+    spark(ctx, b.x + Math.cos(a) * r * 0.7, b.y - 4 + Math.sin(a) * r * 0.38, b.x + Math.cos(a) * r, b.y - 4 + Math.sin(a) * r * 0.55, 1.6, i % 3 ? '196, 190, 255' : '255, 226, 110', 1 - q);
   }
 }
 
@@ -327,31 +398,45 @@ export const stepBolts = (A, dt) => {
   if (A.bolts.length) A.bolts = A.bolts.filter((b) => b.age < BOLT);
 };
 
-// the gloom, the rain and the clouds gathered along the top: `g` is how far the storm has closed in (0 to 1)
-export function drawStorm(ctx, world, g, t) {
-  if (g <= 0.01) return;
-  const sky = ctx.createLinearGradient(0, 0, 0, world.h);
-  sky.addColorStop(0, `rgba(20, 22, 58, ${0.55 * g})`);
-  sky.addColorStop(1, `rgba(34, 44, 76, ${0.26 * g})`);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
-  ctx.strokeStyle = `rgba(176, 204, 250, ${0.7 * g})`;
-  ctx.lineWidth = 1.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  const drops = Math.min(190, Math.round((world.w * world.h) / 2200));
-  for (let i = 0; i < drops; i++) {
-    const x = frac(hash(i) - t * (0.16 + 0.05 * hash(i + 5))) * (world.w + 40) - 20;
-    const y = frac(hash(i + 200) + t * (1.25 + 0.5 * hash(i + 7))) * (world.h + 40) - 20;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 3.2, y + 13);
+// the gloom and the rain, the lightning, and then the clouds over the top of it, so that it comes out from under them:
+// `g` is how far the storm has closed in (0 to 1)
+export function drawStorm(ctx, world, g, t, bolts) {
+  const storm = g > 0.01;
+  if (storm) {
+    const sky = ctx.createLinearGradient(0, 0, 0, world.h);
+    sky.addColorStop(0, `rgba(20, 22, 58, ${0.55 * g})`);
+    sky.addColorStop(1, `rgba(34, 44, 76, ${0.26 * g})`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+    ctx.strokeStyle = `rgba(176, 204, 250, ${0.7 * g})`;
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const drops = Math.min(190, Math.round((world.w * world.h) / 2200));
+    for (let i = 0; i < drops; i++) {
+      const x = frac(hash(i) - t * (0.16 + 0.05 * hash(i + 5))) * (world.w + 40) - 20;
+      const y = frac(hash(i + 200) + t * (1.25 + 0.5 * hash(i + 7))) * (world.h + 40) - 20;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3.2, y + 13);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
-  const n = Math.ceil(world.w / 92) + 1;
-  for (let i = 0; i < n; i++) {
-    const x = (i * world.w) / (n - 1) + Math.sin(t * 0.5 + i * 2) * 16;
-    const y = -52 + 82 * ease(g) + (i % 2) * 17 + Math.sin(t * 1.1 + i) * 3;
-    cloud(ctx, x, y, 1.5 + 0.35 * hash(i + 3), i + 1, g);
+  for (const b of bolts) drawBolt(ctx, b);
+  if (storm) {
+    const n = Math.ceil(world.w / 92) + 1;
+    for (let i = 0; i < n; i++) {
+      const x = (i * world.w) / (n - 1) + Math.sin(t * 0.5 + i * 2) * 16;
+      const y = -52 + 82 * ease(g) + (i % 2) * 17 + Math.sin(t * 1.1 + i) * 3;
+      cloud(ctx, x, y, 1.5 + 0.35 * hash(i + 3), i + 1, g);
+    }
+  }
+  // a lone bolt brings its own cloud
+  for (const b of bolts) if (!b.storming) cloud(ctx, b.pts[0][0], b.top - 6, 1.3 * ease((b.age / BOLT) * 5), b.seed, clamp01((1 - b.age / BOLT) * 2.5));
+  // and the cloud is lit from inside where each one comes out of it
+  for (const b of bolts) {
+    const see = burning(b);
+    glow(ctx, b.pts[0][0], b.top + 6, 92, '164, 150, 255', 0.75 * see, 0.6);
+    glow(ctx, b.pts[0][0], b.top + 18, 34, '255, 255, 255', 0.85 * see * clamp01(1 - (b.age - LEAD) / 0.25), 0.6);
   }
 }
 
