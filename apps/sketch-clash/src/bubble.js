@@ -1,5 +1,5 @@
-import { TAU, FEET, K } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
+import { TAU, FEET, K } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
 
 // The Bubble Witch. She blows a bubble that drifts to an enemy and shuts them in: it floats them up, pops, and the fall
 // hurts them. Now and then she blows a huge one that scoops up everyone standing close together, and sets them down
@@ -42,7 +42,7 @@ function pickCatch(world, u, reach) {
   let best = null;
   let bd = reach;
   for (const o of world.units) {
-    if (o.side === u.side || !soon(o, u.def) || (o.wanted > world.clock && u.prey !== o)) continue;
+    if (o.side === u.side || o.cloaked || !soon(o, u.def) || (o.wanted > world.clock && u.prey !== o)) continue;
     const dist = Math.hypot(o.x - u.x, o.y - u.y);
     if (dist < bd) {
       bd = dist;
@@ -57,7 +57,7 @@ function pickKnot(world, u) {
   const d = u.def;
   let best = null;
   for (const o of world.units) {
-    if (o.side === u.side || !soon(o, d) || Math.hypot(o.x - u.x, o.y - u.y) > d.range) continue;
+    if (o.side === u.side || o.cloaked || !soon(o, d) || Math.hypot(o.x - u.x, o.y - u.y) > d.range) continue;
     let n = 0;
     let x = 0;
     let y = 0;
@@ -381,7 +381,7 @@ function nextMark(world, b, from, reach) {
   let best = null;
   let score = Infinity;
   for (const o of world.units) {
-    if (o.side === b.side || o === from || !loose(o)) continue;
+    if (o.side === b.side || o.cloaked || o === from || !loose(o)) continue;
     const dist = Math.hypot(o.x - b.x, o.y - 2 - b.y);
     if (dist > reach) continue;
     const s = dist + (b.done.has(o) ? 1000 : 0);

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=623">
+    <link rel="stylesheet" href="styles.css?v=624">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -127,15 +127,19 @@
           <button type="button" data-power="strong">Strength</button>
           <button type="button" data-power="giant">Giant</button>
           <button type="button" data-power="tiny">Tiny</button>
+          <button type="button" data-power="boom">Explosive</button>
+          <button type="button" data-power="drain">Lifesteal</button>
+          <button type="button" data-power="ghost">Invisible</button>
           <button type="button" data-cmd="heal">Heal</button>
           <button type="button" data-cmd="kill">Kill</button>
           <button type="button" data-cmd="reset">Reset</button>
         </div>
         <p class="adm-head">Time</p>
-        <div class="adm-row">
+        <div class="adm-row adm-four">
           <button type="button" data-time="slow">Slow</button>
           <button type="button" data-time="normal">Normal</button>
           <button type="button" data-time="ff">Fast</button>
+          <button type="button" data-time="stop">Stop</button>
         </div>
       </div>
       <div data-body="events" hidden>
@@ -150,6 +154,8 @@
           <button type="button" data-cmd="acid">Acid rain</button>
           <button type="button" data-cmd="teleport">Teleport</button>
           <button type="button" data-cmd="boulders">Boulders</button>
+          <button type="button" data-cmd="disco">Disco</button>
+          <button type="button" data-cmd="rage">Rage</button>
         </div>
       </div>
       <div data-body="abuse" hidden>
@@ -171,6 +177,8 @@
           <button type="button" data-tool="meteor">Meteor</button>
           <button type="button" data-tool="grab">Grab</button>
           <button type="button" data-tool="clone">Clone</button>
+          <button type="button" data-tool="portal">Portals</button>
+          <button type="button" data-tool="convert">Convert</button>
         </div>
       </div>
       <p class="adm-head">Command bar</p>
@@ -249,6 +257,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=623"></script>
+    <script type="module" src="src/main.js?v=624"></script>
   </body>
 </html>

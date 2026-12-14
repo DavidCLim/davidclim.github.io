@@ -1,34 +1,35 @@
-import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=623';
-import { airLift } from './lift.js?v=623';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=623';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=623';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=623';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=623';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=623';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=623';
-import { installBeasts } from './beasts.js?v=623';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=623';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=623';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=623';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=623';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=623';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=623';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=623';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=623';
-import { forgetTricks } from './warp.js?v=623';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=623';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=623';
-import { resetGizardFx } from './gizard_moves.js?v=623';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=623';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=623';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=623';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=623';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=623';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=623';
-import { stepZombie } from './abuse.js?v=623';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=623';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=623';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=623';
+import { SPECIES, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=624';
+import { airLift } from './lift.js?v=624';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=624';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=624';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=624';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=624';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=624';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=624';
+import { installBeasts } from './beasts.js?v=624';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=624';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=624';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=624';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=624';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=624';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=624';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=624';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=624';
+import { forgetTricks } from './warp.js?v=624';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=624';
+import { queueBlowUp, drain } from './tricks.js?v=624';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=624';
+import { resetGizardFx } from './gizard_moves.js?v=624';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=624';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=624';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=624';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=624';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=624';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=624';
+import { stepZombie } from './abuse.js?v=624';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=624';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=624';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=624';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -606,7 +607,7 @@ export class World {
   computeCentroids() {
     const sum = new Map();
     for (const u of this.units) {
-      if (u.dead || u.buried) continue;
+      if (u.dead || u.buried || u.cloaked) continue;
       let s = sum.get(u.side);
       if (!s) sum.set(u.side, (s = { x: 0, y: 0, n: 0 }));
       s.x += u.x;
@@ -641,7 +642,7 @@ export class World {
             const cell = enemy[g][cy * this.cols + cx];
             for (let i = 0; i < cell.length; i++) {
               const o = cell[i];
-              if (o.dead || o.buried) continue;
+              if (o.dead || o.buried || o.cloaked) continue;
               const dx = o.x - u.x;
               const dy = o.y - u.y;
               const d2 = dx * dx + dy * dy;
@@ -662,7 +663,7 @@ export class World {
     let best = null;
     let bestD2 = Infinity;
     for (const o of this.units) {
-      if (o.side === u.side || o.dead || o.buried) continue;
+      if (o.side === u.side || o.dead || o.buried || o.cloaked) continue;
       const dx = o.x - u.x;
       const dy = o.y - u.y;
       const d2 = dx * dx + dy * dy;
@@ -949,6 +950,7 @@ export class World {
       if (adminHas(A, u, 'giant')) dmg /= 3;
       else if (adminHas(A, u, 'tiny')) dmg *= 2;
       if (src && adminHas(A, src, 'strong')) dmg *= 6;
+      if (src && src.rage) dmg *= 1.7;
     }
     if (u.sandT > 0) {
       dmg = sandSoak(this, u, dmg, x, y, kind);
@@ -963,6 +965,8 @@ export class World {
     if (u.zombie) dmg *= 0.4; // (the admin's zombies are hard to put down)
     if (u.def.magnet) dmg = magnetSoak(this, u, dmg, x, kind, src);
     u.hp -= dmg;
+    // Lifesteal: what they took off somebody, they get back some of
+    if (src && src !== u && !src.dead && this.admin && adminHas(this.admin, src, 'drain')) drain(this, src, dmg + Math.min(0, u.hp));
     // a bullet or a blast flashes the body white; burning and poison just tint it
     if (kind !== 'burn' && kind !== 'poison' && kind !== 'drown') u.hit = 0.2;
     if (kind !== 'burn' && kind !== 'poison' && kind !== 'drown') {
@@ -979,6 +983,7 @@ export class World {
       }
       u.dead = true;
       this.anyDead = true;
+      if (this.admin && adminHas(this.admin, u, 'boom')) queueBlowUp(this, u);
       // (for the admin panel's Revive)
       if (!u.def.becomes && u.species !== 'deckhand' && u.species !== 'magicdouble') {
         const fallen = this.fallen || (this.fallen = []);
@@ -1468,7 +1473,7 @@ export class World {
         for (let g = 0; g < enemy.length; g++) {
           const cell = enemy[g][gy * this.cols + gx];
           for (let i = 0; i < cell.length; i++) {
-            if (!cell[i].dead) fn(cell[i]);
+            if (!cell[i].dead && !cell[i].cloaked) fn(cell[i]);
           }
         }
       }
@@ -2527,8 +2532,32 @@ export class World {
     this.rebuild();
   }
 
+  // the admin's Time stop: only those with God mode move; all else hangs where it is, shots too, until time goes on
+  updateStopped(dt) {
+    const A = this.admin;
+    for (const u of this.units) {
+      if (u.dead) continue;
+      u.big = sizeOf(A, u);
+      if (adminHas(A, u, 'god') && !adminHas(A, u, 'freeze')) this.stepUnit(u, dt);
+      else {
+        u.moving = false;
+        u.hit = Math.max(0, u.hit - dt);
+        u.flash = Math.max(0, (u.flash || 0) - dt);
+      }
+    }
+    stepAdmin(this, dt);
+    if (this.anyDead) {
+      this.units = this.units.filter((u) => !u.dead);
+      this.anyDead = false;
+    }
+  }
+
   update(dt) {
     this.rebuild();
+    if (this.admin?.stopped) {
+      this.updateStopped(dt);
+      return;
+    }
     this.centroidT -= dt;
     if (this.centroidT <= 0) {
       this.centroidT = 0.5;
@@ -2547,8 +2576,11 @@ export class World {
       }
       u.big = sizeOf(A, u);
       u.chill = adminHas(A, u, 'freeze'); // (drawn a little bluer: draw_units.js)
+      u.cloaked = adminHas(A, u, 'ghost'); // (Invisible: seen through, and nobody can pick them out)
+      if (u.target?.cloaked) u.target = null;
+      if (u.marchTarget?.cloaked) u.marchTarget = null;
       if (adminHas(A, u, 'freeze')) u.moving = false;
-      else this.stepUnit(u, adminHas(A, u, 'fast') ? dt * 2.5 : dt);
+      else this.stepUnit(u, adminHas(A, u, 'fast') ? dt * 2.5 : u.rage ? dt * 1.6 : dt);
     }
     this.stepFuses(dt);
     this.clock += dt;

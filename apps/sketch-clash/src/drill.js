@@ -2,8 +2,8 @@
 // Trooper), drills down into the ground, tunnels there where nothing can touch him, and bursts up behind them, throwing
 // whoever is close onto their backs. Then he drills whoever is in front of him while the drill cools off, before he can
 // dig again. He can't tunnel under water.
-import { TAU, FEET } from './config.js?v=623';
-import { WATER, WALL } from './terrain.js?v=623';
+import { TAU, FEET } from './config.js?v=624';
+import { WATER, WALL } from './terrain.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -61,7 +61,7 @@ function pickPrey(world, u) {
   let best = null;
   let bestScore = Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o)) continue;
+    if (o.side === u.side || o.cloaked || !reachable(o)) continue;
     const dist = Math.hypot(o.x - u.x, o.y - u.y);
     if (dist < u.def.dig.minDist || dist > u.def.sight) continue;
     let score = dist;

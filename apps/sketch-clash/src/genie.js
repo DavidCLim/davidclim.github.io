@@ -6,10 +6,10 @@
 //   the sand ring  when someone gets close or he is hit: sand whirls round him, stopping shots outright, softening
 //                  everything else and shoving off whoever is near
 // The very big are too heavy to be lifted or held: the tornado and the quicksand only scour them.
-import { TAU, K, FEET } from './config.js?v=623';
-import { WALL } from './terrain.js?v=623';
-import { strikePlaced } from './gizard.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
+import { TAU, K, FEET } from './config.js?v=624';
+import { WALL } from './terrain.js?v=624';
+import { strikePlaced } from './gizard.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -107,7 +107,7 @@ export function crowd(world, side, from, reach, far = Infinity) {
   let spot = null;
   let best = 0;
   for (const o of world.units) {
-    if (o.side === side || o.dead || o.buried || Math.hypot(o.x - from.x, o.y - from.y) > far) continue;
+    if (o.side === side || o.cloaked || o.dead || o.buried || Math.hypot(o.x - from.x, o.y - from.y) > far) continue;
     let n = 0;
     let x = 0;
     let y = 0;
@@ -129,7 +129,7 @@ export function crowd(world, side, from, reach, far = Infinity) {
 const nearestFoe = (world, u) => {
   let best = Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || o.dead || o.buried) continue;
+    if (o.side === u.side || o.cloaked || o.dead || o.buried) continue;
     best = Math.min(best, Math.hypot(o.x - u.x, o.y - u.y));
   }
   return best;

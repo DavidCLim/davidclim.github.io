@@ -1,8 +1,8 @@
 // The look of the admin's other doings: the wind tornado (and what it does), the thunderstorm, and the flourishes for
 // arrivals, the boss, the fallen getting up, healing, striking down and the powers. All soft light and billowing smoke.
-import { SECRETS, FEET } from './config.js?v=623';
-import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=623';
-import { puff, glow, wave, spark } from './smoke.js?v=623';
+import { SECRETS, FEET } from './config.js?v=624';
+import { TAU, clamp01, ease, frac, hash, star, rock } from './toon.js?v=624';
+import { puff, glow, wave, spark } from './smoke.js?v=624';
 
 export const fxAt = (A, kind, x, y, more = {}) => {
   A.fx.push({ kind, x, y, age: 0, seed: 1 + Math.random() * 100, ...more });
@@ -575,7 +575,9 @@ export function drawAuras(ctx, world, t, has, size) {
     const freeze = has(u, 'freeze');
     const fast = has(u, 'fast');
     const strong = has(u, 'strong');
-    if (!(god || freeze || fast || strong || u.boss)) continue;
+    const boom = has(u, 'boom');
+    const drain = has(u, 'drain');
+    if (!(god || freeze || fast || strong || boom || drain || u.boss)) continue;
     const k = size(u);
     const tall = (u.def.radius * 2.1 + 8) * k;
     const wide = (u.def.radius * 1.25 + 4) * k;
@@ -583,6 +585,40 @@ export function drawAuras(ctx, world, t, has, size) {
     const feet = u.y + FEET - (u.lift || 0);
     const top = feet - tall;
     const phase = (u.x + u.y) * 0.01; // (so that a crowd does not move as one)
+    if (boom) {
+      // a little bomb over the head, its fuse spitting
+      const bx = x - wide * 0.55;
+      const by = top - 2 * k;
+      ctx.beginPath();
+      ctx.arc(bx, by, 4.2 * k, 0, TAU);
+      ctx.fillStyle = '#34303c';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#16141a';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx + 2 * k, by - 3.4 * k);
+      ctx.quadraticCurveTo(bx + 4 * k, by - 7 * k, bx + 7 * k, by - 6 * k);
+      ctx.strokeStyle = '#8a6b45';
+      ctx.stroke();
+      glow(ctx, bx + 7 * k, by - 6 * k, (4 + Math.sin(t * 9 + phase * 20)) * k, '255, 170, 30', 1);
+    }
+    if (drain) {
+      // a red heart over the head, beating
+      const hx = x + wide * 0.55;
+      const hy = top - 2 * k;
+      const r = (4.2 + 0.7 * Math.sin(t * 6 + phase * 9)) * k;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + r);
+      ctx.bezierCurveTo(hx - r * 1.6, hy - r * 0.2, hx - r * 0.6, hy - r * 1.3, hx, hy - r * 0.35);
+      ctx.bezierCurveTo(hx + r * 0.6, hy - r * 1.3, hx + r * 1.6, hy - r * 0.2, hx, hy + r);
+      ctx.closePath();
+      ctx.fillStyle = '#ff3d55';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#26232c';
+      ctx.stroke();
+    }
     if (strong) {
       glow(ctx, x, feet, wide * 1.6, '255, 70, 30', 0.6, 0.45);
       for (let i = 0; i < 6; i++) {

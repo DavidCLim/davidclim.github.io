@@ -17,10 +17,10 @@
 //  He keeps hold of things: what he throws he hauls back, and he only lets go when he has finished with them.
 //  - Arrows, stars, bombs and rockets stop in mid-air and go back. (Bullets he cannot take hold of.)
 // Fire, magic and poison go straight past the metal.
-import { TAU, FEET, K } from './config.js?v=623';
-import { drawLayer } from './sprites.js?v=623';
-import { drawGatlingBarrels } from './art_units.js?v=623';
-import { interrupt } from './bubble.js?v=623';
+import { TAU, FEET, K } from './config.js?v=624';
+import { drawLayer } from './sprites.js?v=624';
+import { drawGatlingBarrels } from './art_units.js?v=624';
+import { interrupt } from './bubble.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -331,7 +331,7 @@ export function scatterScrap(world, u) {
 function pickMark(world, u, p, range) {
   const o = p.owner;
   // its owner first
-  if (o && !o.dead && !o.buried && o.side !== u.side && (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= range * range) return o;
+  if (o && !o.dead && !o.buried && !o.cloaked && o.side !== u.side && (o.x - u.x) ** 2 + (o.y - u.y) ** 2 <= range * range) return o;
   let best = null;
   let score = Infinity;
   world.eachEnemyNear(u.side, p.x, p.y, range, (e) => {

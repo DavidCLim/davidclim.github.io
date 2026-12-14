@@ -4,11 +4,11 @@
 //   the tune      a catchy one: notes fly out to a crowd of them, and whoever a note reaches can't help but dance. While
 //                 they are dancing they can't attack (though anyone can still shoot them)
 // The very big pay the tune no mind.
-import { TAU, K, FEET } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
-import { popLamp } from './genie.js?v=623';
-import { shieldCross, shieldHit } from './shield.js?v=623';
+import { TAU, K, FEET } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
+import { popLamp } from './genie.js?v=624';
+import { shieldCross, shieldHit } from './shield.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -42,7 +42,7 @@ function crowd(world, u, reach, far) {
   let spot = null;
   let best = -Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || !hears(o) || tooHeavy(o) || tired(world, o, u) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
+    if (o.side === u.side || o.cloaked || !hears(o) || tooHeavy(o) || tired(world, o, u) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
     let n = 0;
     let x = 0;
     let y = 0;

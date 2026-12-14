@@ -4,10 +4,10 @@
 //                still shoot them: all bunched up as they are, that is a gift to whoever else is fighting)
 //   it slams     down it comes, and them with it, hard; whoever stands close by is caught by the blow too
 // The very big are too heavy to be shifted: the orb only crushes at them.
-import { TAU, K, FEET } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
-import { popLamp } from './genie.js?v=623';
+import { TAU, K, FEET } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
+import { popLamp } from './genie.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -42,7 +42,7 @@ function crowd(world, u, reach, far) {
   let spot = null;
   let best = -Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || !loose(o) || resting(world, o, u) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
+    if (o.side === u.side || o.cloaked || !loose(o) || resting(world, o, u) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
     let n = 0;
     let x = 0;
     let y = 0;

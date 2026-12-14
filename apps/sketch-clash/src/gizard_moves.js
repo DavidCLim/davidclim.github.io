@@ -5,12 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
-import { airLift } from './lift.js?v=623';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
-import { shape } from './gizard.js?v=623';
+import { TAU, FEET } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
+import { airLift } from './lift.js?v=624';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
+import { shape } from './gizard.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -63,7 +63,7 @@ function victim(world, u, t, reach, light) {
   let best = null;
   let most = 0;
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || (light && tooHeavy(o)) || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
+    if (o.side === u.side || o.cloaked || !reachable(o) || (light && tooHeavy(o)) || Math.hypot(o.x - u.x, o.y - u.y) > reach) continue;
     const worth = o.hp + (world.gzHands.some((h) => h.o === o) ? -1e6 : 0);
     if (!best || worth > most) {
       most = worth;
@@ -263,7 +263,7 @@ function mark(world, h) {
   let best = null;
   let most = 0;
   for (const p of world.units) {
-    if (p.side === h.side || p === h.o || p.dead || p.buried || p.swept) continue;
+    if (p.side === h.side || p.cloaked || p === h.o || p.dead || p.buried || p.swept) continue;
     const far = Math.hypot(p.x - h.x, p.y - h.y);
     if (far < 34 || far > 210) continue;
     let n = 1;
@@ -994,7 +994,7 @@ export function drawMove(ctx, dpr, d) {
 // with someone right on top of him, he runs for it; otherwise, every so often, he either moves somewhere new or goes in,
 // coming up beside the thickest of them to strike. While he is sand nothing can see him, aim at him or hurt him
 const wet = (world, x, y) => !!(world.terrain.at(x, y + FEET) & (WALL | WATER));
-const meltable = (o, u) => o.side !== u.side && !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !(o.perch && o.perch.state !== 'walk');
+const meltable = (o, u) => o.side !== u.side && !o.cloaked && !o.dead && !o.buried && !o.lamped && !o.swept && o.popT == null && !(o.perch && o.perch.state !== 'walk');
 const nearest = (list, x, y) => list.reduce((best, o) => (!best || Math.hypot(o.x - x, o.y - y) < Math.hypot(best.x - x, best.y - y) ? o : best), null);
 
 // the ground next to someone, on the side he comes from if it will have him

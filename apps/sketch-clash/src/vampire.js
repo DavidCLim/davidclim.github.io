@@ -9,11 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
-import { popLamp } from './genie.js?v=623';
-import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=623';
+import { TAU, K, FEET } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
+import { popLamp } from './genie.js?v=624';
+import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -55,7 +55,7 @@ function pickPrey(world, u, far) {
   let best = null;
   let score = -Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || !prey(o)) continue;
+    if (o.side === u.side || o.cloaked || !prey(o)) continue;
     const dist = Math.hypot(o.x - u.x, o.y - u.y);
     if (dist > far) continue;
     let by = 0;
@@ -310,7 +310,7 @@ function pickCarry(world, u) {
   const m = u.def.carry;
   const near = [];
   for (const o of world.units) {
-    if (o.side === u.side || !liftable(o) || o.vmCarried > world.clock) continue;
+    if (o.side === u.side || o.cloaked || !liftable(o) || o.vmCarried > world.clock) continue;
     const far = Math.hypot(o.x - u.x, o.y - u.y);
     if (far <= m.range) near.push({ o, far });
   }

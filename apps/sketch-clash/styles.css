@@ -1266,6 +1266,7 @@ canvas {
 [data-body][hidden] { display: none; }
 [data-body] { margin-top: 8px; }
 .adm-row.adm-two { grid-template-columns: 1fr 1fr; }
+.adm-row.adm-four { grid-template-columns: repeat(4, 1fr); }
 .adm-tabs { margin-top: 8px; padding-bottom: 8px; border-bottom: 2px solid #e7e7e7; }
 .adm-tabs button[aria-pressed="true"] { background: #26232c; color: #ffffff; }
 /* (translate, not transform: the joiner's view is placed with transform) */

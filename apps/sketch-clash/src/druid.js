@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=623';
-import { WALL, WATER } from './terrain.js?v=623';
-import { interrupt, tooHeavy } from './bubble.js?v=623';
-import { popLamp } from './genie.js?v=623';
+import { TAU, K, FEET } from './config.js?v=624';
+import { WALL, WATER } from './terrain.js?v=624';
+import { interrupt, tooHeavy } from './bubble.js?v=624';
+import { popLamp } from './genie.js?v=624';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -54,7 +54,7 @@ function crowd(world, u, reach, far) {
   let spot = null;
   let best = 0;
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || o.vined || !soil(world, o.x, o.y) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
+    if (o.side === u.side || o.cloaked || !reachable(o) || o.vined || !soil(world, o.x, o.y) || Math.hypot(o.x - u.x, o.y - u.y) > far) continue;
     let n = 0;
     let x = 0;
     let y = 0;
@@ -76,7 +76,7 @@ function crowd(world, u, reach, far) {
 const nearestFoe = (world, u) => {
   let best = Infinity;
   for (const o of world.units) {
-    if (o.side === u.side || o.dead || o.buried) continue;
+    if (o.side === u.side || o.cloaked || o.dead || o.buried) continue;
     best = Math.min(best, Math.hypot(o.x - u.x, o.y - u.y));
   }
   return best;
@@ -87,7 +87,7 @@ const nearestFoe = (world, u) => {
 function inReach(world, u, far) {
   const near = [];
   for (const o of world.units) {
-    if (o.side === u.side || !reachable(o) || !soil(world, o.x, o.y)) continue;
+    if (o.side === u.side || o.cloaked || !reachable(o) || !soil(world, o.x, o.y)) continue;
     const dist = Math.hypot(o.x - u.x, o.y - u.y);
     if (dist <= far) near.push({ o, dist });
   }

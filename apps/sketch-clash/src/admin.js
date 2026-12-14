@@ -1,12 +1,13 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=623';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=623';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=623';
-import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=623';
-import { earthquake, acidRain, teleport, boulders, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=623';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=623';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=624';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=624';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=624';
+import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=624';
+import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=624';
+import { earthquake, acidRain, teleport, boulders, disco, rage, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=624';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=624';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -261,7 +262,7 @@ export function drawAnnouncement(ctx, ratio, w, h, turn = 0) {
   ctx.restore();
 }
 // ---------- powers, strikes and commands ----------
-export const POWERS = ['god', 'freeze', 'fast', 'strong', 'giant', 'tiny'];
+export const POWERS = ['god', 'freeze', 'fast', 'strong', 'giant', 'tiny', 'boom', 'drain', 'ghost'];
 export const GIANT = 1.7;
 export const TINY = 0.55;
 
@@ -355,6 +356,7 @@ export function stepAdmin(world, dt) {
   if (world.snapping) stepSnap(world, dt);
   if (world.upside) stepFlip(world, dt);
   stepHavoc(world, dt, (u) => has(A, u, 'god'));
+  stepTricks(world, dt);
   if (A.storm > 0 || A.gloom > 0.3) douse(world, A, dt);
 }
 
@@ -410,6 +412,8 @@ export function unleash(world, what) {
   if (what === 'acid') return acidRain(world);
   if (what === 'teleport') return teleport(world);
   if (what === 'boulders') return boulders(world);
+  if (what === 'disco') return disco(world);
+  if (what === 'rage') return rage(world);
   if (what === 'blackhole') return blackHole(world, A);
   if (what === 'lava') return eruption(world, A);
   if (what === 'zombie') return outbreak(world, A);
@@ -466,6 +470,8 @@ export function calm(world) {
   endSnap(world);
   endFlip(world);
   endHavoc(world);
+  world.tricks = null;
+  A.stopped = false;
 }
 
 // someone arriving out of nowhere
@@ -634,6 +640,7 @@ export function drawAdminGround(ctx, dpr, world) {
   drawFxGround(ctx, world, A);
   drawAbuseGround(ctx, world, A);
   drawHavocGround(ctx, world);
+  drawTricksGround(ctx, world);
   drawBossRings(ctx, world, A.clock);
 }
 
@@ -652,6 +659,7 @@ export function drawAdmin(ctx, dpr, world) {
   ctx.lineJoin = 'round';
   drawStrikes(ctx, dpr, world);
   drawHavoc(ctx, world);
+  drawTricks(ctx, world);
   if (world.snapping) drawSnap(ctx, world);
   if (world.upside) drawFlip(ctx, world);
 }
@@ -663,7 +671,7 @@ const COMMANDS = {
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
   blackhole: 'blackhole', lava: 'lava', eruption: 'lava', volcano: 'lava', outbreak: 'zombie', plague: 'zombie', zombie: 'zombie', zombies: 'zombie', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
-  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', flip: 'flip', worldflip: 'flip', upsidedown: 'flip', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport', boulders: 'boulders', boulder: 'boulders', rockslide: 'boulders',
+  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', flip: 'flip', worldflip: 'flip', upsidedown: 'flip', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport', boulders: 'boulders', boulder: 'boulders', disco: 'disco', party: 'disco', rage: 'rage', timestop: 'stop', explosive: 'boom', explode: 'boom', lifesteal: 'drain', invisible: 'ghost', rockslide: 'boulders',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };
@@ -671,6 +679,7 @@ export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
     .replace(/\bblack hole\b/, 'blackhole').replace(/\banti[- ]?gravity\b/, 'float').replace(/\badmin abuse\b/, 'abuse')
     .replace(/\bearth quake\b/, 'quake').replace(/\bacid rain\b/, 'acid').replace(/\bteleport chaos\b/, 'teleport').replace(/\brolling boulders?\b/, 'boulders')
+    .replace(/\btime stop\b|\bstop time\b/, 'timestop').replace(/\blife steal\b/, 'lifesteal')
     .replace(/\bworld flip\b/, 'flip').replace(/\bupside down\b/, 'upsidedown')
     .replace(/\btidal wave\b/, 'tsunami').replace(/\blava eruption\b/, 'lava').replace(/\bzombie (outbreak|apocalypse)\b/, 'zombie')
     .replace(/\b(god|slow|fast|random|super|meteor|lightning) (mode|motion|forward|army|speed|shower|storm)\b/, '$1$2').split(/\s+/);
