@@ -2,11 +2,11 @@
 // the nuke (a bomb down on the middle of the field, a breath drawn in, the white of it, a shock over the ground and a
 // mushroom cloud with fire in it). What they keep is on world.admin (admin.js). Every shape is worked out from its age,
 // so nothing flickers.
-import { FEET } from './config.js?v=583';
-import { drawScope, drawSight, drawMark } from './target.js?v=583';
-import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=583';
-import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=583';
-import { puff, glow, wave, spark } from './smoke.js?v=583';
+import { FEET } from './config.js?v=588';
+import { drawScope, drawSight, drawMark } from './target.js?v=588';
+import { meteorAt, fallTime, drawMeteor, impactAt, impactLife, drawImpact, drawCrater } from './meteor.js?v=588';
+import { TAU, INK, clamp01, ease, frac, hash, rock } from './toon.js?v=588';
+import { puff, glow, wave, spark } from './smoke.js?v=588';
 
 export { meteorAt };
 
@@ -102,61 +102,137 @@ export function drawStrikesGround(ctx, dpr, world) {
 }
 
 // ---------------------------------------------------------------- the nuke
-// the bomb itself, its nose at (0, 0) and pointing down
-function drawBomb(ctx, x, y, s) {
+// the bomb itself, its nose at (0, 0) and pointing down: black steel, a red-hot nose, a green heart, rings about it
+function drawBomb(ctx, x, y, s, t) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const pulse = 0.85 + 0.15 * Math.sin(t * 9);
+  glow(ctx, 0, -44, 84 * pulse, '120, 255, 80', 0.5);
+  // the two rings of power about it, a bead running round each: the far half first, the near half last
+  const rings = (near) => {
+    for (const [lean, turn] of [[-0.42, 6], [0.42, -7.4]]) {
+      ctx.save();
+      ctx.translate(0, -44);
+      ctx.rotate(lean);
+      for (const [colour, width] of [['rgba(130, 255, 90, 0.35)', 7], ['rgba(230, 255, 210, 0.95)', 2]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 40, 12, 0, near ? 0 : Math.PI, near ? Math.PI : TAU);
+        ctx.stroke();
+      }
+      const a = frac((t * turn) / TAU) * TAU;
+      if (Math.sin(a) >= 0 === near) {
+        glow(ctx, Math.cos(a) * 40, Math.sin(a) * 12, 13, '170, 255, 120', 1);
+        glow(ctx, Math.cos(a) * 40, Math.sin(a) * 12, 4.5, '255, 255, 255', 1);
+      }
+      ctx.restore();
+    }
+  };
+  rings(false);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  // the tail fins
-  ctx.fillStyle = '#4a5240';
+  ctx.lineWidth = 2.2;
+  // swept fins, and the mouth the fire comes from
+  ctx.fillStyle = '#d93a2b';
   for (const d of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(d * 6, -52);
-    ctx.lineTo(d * 22, -76);
-    ctx.lineTo(d * 22, -92);
-    ctx.lineTo(d * 7, -82);
+    ctx.moveTo(d * 11, -56);
+    ctx.lineTo(d * 29, -80);
+    ctx.lineTo(d * 27, -100);
+    ctx.lineTo(d * 9, -82);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
-  ctx.fillRect(-7, -86, 14, 30);
-  ctx.strokeRect(-7, -86, 14, 30);
-  // the body
+  ctx.fillStyle = '#2b2f3a';
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(20, -4, 22, -40, 12, -60);
-  ctx.quadraticCurveTo(7, -68, 0, -68);
-  ctx.quadraticCurveTo(-7, -68, -12, -60);
-  ctx.bezierCurveTo(-22, -40, -20, -4, 0, 0);
-  ctx.fillStyle = '#626b50';
+  ctx.moveTo(-9, -70);
+  ctx.lineTo(9, -70);
+  ctx.lineTo(12, -86);
+  ctx.lineTo(-12, -86);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // the body
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.bezierCurveTo(14, -5, 18, -22, 17, -42);
+    ctx.bezierCurveTo(16, -62, 11, -72, 0, -73);
+    ctx.bezierCurveTo(-11, -72, -16, -62, -17, -42);
+    ctx.bezierCurveTo(-18, -22, -14, -5, 0, 2);
+    ctx.closePath();
+  };
+  const steel = ctx.createLinearGradient(-18, 0, 18, 0);
+  steel.addColorStop(0, '#171a22');
+  steel.addColorStop(0.3, '#8e97ad');
+  steel.addColorStop(0.45, '#4a5166');
+  steel.addColorStop(1, '#14161d');
+  body();
+  ctx.fillStyle = steel;
   ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = '#7c8664';
-  ctx.fillRect(-20, -70, 13, 72);
+  // warning stripes going round it, which shows it spinning
   ctx.fillStyle = '#ffd23c';
-  ctx.fillRect(-24, -44, 48, 22);
-  ctx.restore();
-  ctx.stroke();
-  // the sign for it
+  ctx.fillRect(-20, -64, 40, 11);
   ctx.fillStyle = INK;
-  for (let i = 0; i < 3; i++) {
-    const a = -Math.PI / 2 + (i / 3) * TAU;
+  for (let i = -4; i < 5; i++) {
+    const at = i * 11 + frac(t * 3) * 11;
     ctx.beginPath();
-    ctx.moveTo(0, -33);
-    ctx.arc(0, -33, 8.5, a - 0.52, a + 0.52);
+    ctx.moveTo(at, -64);
+    ctx.lineTo(at + 5.5, -64);
+    ctx.lineTo(at - 0.5, -53);
+    ctx.lineTo(at - 6, -53);
     ctx.fill();
   }
-  ctx.fillStyle = '#ffd23c';
+  // the nose, hot from the fall
+  const hot = ctx.createLinearGradient(0, -20, 0, 2);
+  hot.addColorStop(0, 'rgba(200, 40, 20, 0)');
+  hot.addColorStop(0.45, '#e2391f');
+  hot.addColorStop(0.8, '#ffb02e');
+  hot.addColorStop(1, '#fff7d0');
+  ctx.fillStyle = hot;
+  ctx.fillRect(-20, -20, 40, 24);
+  ctx.restore();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = INK;
+  body();
+  ctx.stroke();
+  // the window on its heart, with the sign for it
+  const heart = ctx.createRadialGradient(0, -36, 0, 0, -36, 11);
+  heart.addColorStop(0, '#f4ffe0');
+  heart.addColorStop(0.55, '#8dff4e');
+  heart.addColorStop(1, '#2c9a2a');
+  ctx.fillStyle = heart;
   ctx.beginPath();
-  ctx.arc(0, -33, 3.2, 0, TAU);
+  ctx.arc(0, -36, 11, 0, TAU);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = INK;
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i / 3) * TAU + t * 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -36);
+    ctx.arc(0, -36, 8, a - 0.5, a + 0.5);
+    ctx.fill();
+  }
   ctx.beginPath();
-  ctx.arc(0, -33, 1.8, 0, TAU);
+  ctx.arc(0, -36, 2, 0, TAU);
   ctx.fill();
+  glow(ctx, 0, -36, 24 * pulse, '150, 255, 100', 0.6);
+  // the air heaped up ahead of its nose
+  for (const [colour, width] of [['rgba(255, 130, 40, 0.3)', 11], ['rgba(255, 196, 90, 0.75)', 4.5], ['rgba(255, 255, 240, 0.95)', 1.6]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 25, 26, 0, 0.16 * Math.PI, 0.84 * Math.PI);
+    ctx.stroke();
+  }
+  rings(true);
   ctx.restore();
 }
 
@@ -316,7 +392,7 @@ function drawFall(ctx, world, n) {
     const p = frac(k / 12 + n.t * 3.1);
     puff(ctx, p < 0.18 ? 'cream' : p < 0.4 ? 'gold' : p < 0.7 ? 'orange' : 'red', k, n.x + Math.sin(k * 2.3 + n.t * 9) * 4 * p * s, y - (86 + 56 * p) * s, (14 - 9 * p) * s, 1 - p * p, k + n.t * 6);
   }
-  drawBomb(ctx, n.x, y, s);
+  drawBomb(ctx, n.x, y, s, n.t);
 }
 
 // it lies where it fell and draws the light in: streaks and a ring closing on a point that grows whiter

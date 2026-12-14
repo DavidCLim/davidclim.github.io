@@ -1,10 +1,11 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SPECIES, TABS, FEET } from './config.js?v=583';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=583';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=583';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, saucers, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=583';
+import { SPECIES, TABS, FEET } from './config.js?v=588';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=588';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=588';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, saucers, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=588';
+import { glow, spark } from './smoke.js?v=588';
 
 const SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -73,8 +74,104 @@ function wrapped(ctx, text, width) {
   return lines;
 }
 
+// ---------- the huge banner that says the admin is loose ----------
+const BIG = 4.6; // seconds it is up
+let huge = null;
+export function bigBanner(text = 'ADMIN ABUSE!') {
+  huge = { text, at: performance.now() };
+}
+
+// a band of red right across the screen with the words large on it (flat, level letters: only light round them)
+function drawBanner(ctx, w, h) {
+  const age = (performance.now() - huge.at) / 1000;
+  if (age > BIG) {
+    huge = null;
+    return;
+  }
+  const inn = Math.min(1, age / 0.35);
+  const out = Math.max(0, Math.min(1, (BIG - age) / 0.45));
+  const open = (1 - (1 - inn) ** 3) * out;
+  const font = (px) => `${px}px 'Lilita One', 'Arial Black', Impact, sans-serif`;
+  ctx.font = font(100);
+  const size = Math.min(128, h * 0.13, (w * 0.88 * 100) / ctx.measureText(huge.text).width);
+  const y = h * 0.3;
+  const tall = size * 1.75 * open;
+  // the screen dimming behind it, with a red light and slow rays
+  ctx.fillStyle = `rgba(30, 0, 6, ${0.42 * open})`;
+  ctx.fillRect(0, 0, w, h);
+  glow(ctx, w / 2, y, Math.max(w, h) * 0.6, '255, 40, 30', 0.6 * open, 0.7);
+  ctx.fillStyle = `rgba(255, 180, 70, ${0.13 * open})`;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + age * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, y);
+    ctx.arc(w / 2, y, Math.hypot(w, h), a - 0.07, a + 0.07);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // the band, with gold edges
+  ctx.fillStyle = '#c9201c';
+  ctx.fillRect(0, y - tall / 2, w, tall);
+  ctx.fillStyle = '#8d0f16';
+  ctx.fillRect(0, y + tall * 0.34, w, tall * 0.16);
+  for (const edge of [y - tall / 2, y + tall / 2]) {
+    ctx.fillStyle = 'rgba(255, 200, 40, 0.35)';
+    ctx.fillRect(0, edge - 9, w, 18);
+    ctx.fillStyle = '#ffd23c';
+    ctx.fillRect(0, edge - 3, w, 6);
+    for (let i = 0; i < 6; i++) {
+      const p = (age * 0.55 + i / 6 + (edge > y ? 0.08 : 0)) % 1;
+      glow(ctx, edge > y ? w * (1 - p) : w * p, edge, 34 * open, '255, 236, 150', 0.95);
+    }
+  }
+  // the words slam in from large
+  const slam = 1 + Math.max(0, 1 - age / 0.28) ** 2 * 1.4 + Math.sin(Math.min(1, Math.max(0, (age - 0.28) / 0.3)) * Math.PI) * 0.08;
+  ctx.save();
+  ctx.translate(w / 2, y);
+  ctx.scale(slam, slam * Math.max(0.01, out));
+  ctx.globalAlpha = Math.min(1, inn * 2) * out;
+  ctx.font = font(size);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = '#4a0508';
+  ctx.fillText(huge.text, 0, size * 0.09);
+  ctx.shadowColor = '#ffd23c';
+  ctx.shadowBlur = size * 0.35;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(huge.text, 0, 0);
+  ctx.restore();
+  // a crown over it
+  const c = size * 0.42 * open;
+  const top = y - tall / 2 - c * 0.35;
+  glow(ctx, w / 2, top - c * 0.5, c * 2.4, '255, 200, 50', 0.8 * open);
+  ctx.fillStyle = '#ffd23c';
+  ctx.strokeStyle = '#4a0508';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (const [dx, dy] of [[-1, 0], [-1.12, -0.95], [-0.52, -0.45], [0, -1.25], [0.52, -0.45], [1.12, -0.95], [1, 0]]) ctx.lineTo(w / 2 + dx * c, top + dy * c);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // sparks thrown off as it lands
+  if (age < 0.9) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.39996;
+      const far = (w * 0.18 + ((i * 53) % 100) * w * 0.004) * (age / 0.9) ** 0.5;
+      spark(ctx, w / 2 + Math.cos(a) * far * 1.6, y + Math.sin(a) * far * 0.8, w / 2 + Math.cos(a) * (far + 14) * 1.6, y + Math.sin(a) * (far + 14) * 0.8, 2.6, i % 2 ? '255, 214, 60' : '255, 255, 230', 1 - age / 0.9);
+    }
+  }
+}
+
 // ratio: device pixels to a screen pixel; w, h: the field in screen pixels
 export function drawAnnouncement(ctx, ratio, w, h) {
+  if (huge) {
+    ctx.save();
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawBanner(ctx, w, h);
+    ctx.restore();
+  }
   if (!notice) return;
   const age = (performance.now() - notice.at) / 1000;
   if (age > notice.seconds) {
@@ -492,7 +589,7 @@ const COMMANDS = {
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
   blackhole: 'blackhole', ufo: 'ufo', ufos: 'ufo', aliens: 'ufo', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
-  clone: 'clone', fireworks: 'fireworks', abuse: 'abuse', chaos: 'abuse',
+  clone: 'clone', fireworks: 'fireworks', abuse: 'abuse', chaos: 'show',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };

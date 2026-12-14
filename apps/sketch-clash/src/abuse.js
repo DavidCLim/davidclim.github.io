@@ -1,11 +1,11 @@
 // The admin's wildest doings: a black hole, flying saucers, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET } from './config.js?v=583';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=583';
-import { puff, glow, wave, spark } from './smoke.js?v=583';
+import { FEET } from './config.js?v=588';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=588';
+import { puff, glow, wave, spark } from './smoke.js?v=588';
 
-const fresh = () => ({ hole: null, ufos: [], sea: null, float: null, works: [], show: null, t: 0 });
+const fresh = () => ({ hole: null, ufos: [], ship: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
 
 const free = (o) => !o.dead && !o.buried && !o.lamped && o.popT == null && !o.soapShield && !o.held && !o.bubble && !o.lofted && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -213,22 +213,30 @@ function drawHole(ctx, world, h) {
   }
 }
 
-// ================================================================ the flying saucers
+// ================================================================ the flying saucers, and the mothership they come out of
 const HIGH = 165; // how far up they hang
 const ARRIVE = 1.3;
 const BEAM = 3.6;
 const LEAVE = 1.2;
+const FIRST = 0.9; // the mothership is there before the first of them leaves it
 
 export function saucers(world, A) {
   const S = of(A);
-  if (S.ufos.length) return false;
-  for (let i = 0; i < 5; i++) {
-    S.ufos.push({ t: -i * 0.45, i, x: 0, y: 0, fromX: world.w * (i % 2 ? 1.15 : -0.15), held: [], aimed: false, hum: 0 });
-  }
+  if (S.ufos.length || S.ship) return false;
+  S.ship = { t: 0, away: 0, fit: Math.max(0.64, Math.min(1, world.w / 820)), x: world.w / 2, y: Math.max(108, world.h * 0.15), w: Math.min(world.w * 0.66, 480) };
+  for (let i = 0; i < 5; i++) S.ufos.push({ t: -FIRST - i * 0.4, i, x: 0, y: 0, held: [], aimed: false, hum: 0 });
+  sound(world, 'summon', world.w / 2);
   return true;
 }
 
 function stepSaucers(world, A, S, dt) {
+  S.ship.t += dt;
+  if (!S.ufos.length) {
+    if (!S.ship.away) sound(world, 'magic', S.ship.x);
+    S.ship.away += dt;
+    if (S.ship.away > 1.1) S.ship = null;
+    return;
+  }
   for (const u of S.ufos) {
     u.t += dt;
     if (u.t < 0) continue;
@@ -236,7 +244,7 @@ function stepSaucers(world, A, S, dt) {
       u.aimed = true;
       const at = apart(world, S.ufos.filter((o) => o !== u && o.aimed));
       u.x = at.x;
-      u.y = Math.max(world.h * 0.3, at.y);
+      u.y = Math.max(world.h * 0.4, at.y);
       sound(world, 'magic', u.x);
     }
     if (u.t > ARRIVE && u.t < ARRIVE + BEAM) {
@@ -247,7 +255,7 @@ function stepSaucers(world, A, S, dt) {
       }
       for (const o of world.units) {
         if (u.held.length >= 9) break;
-        if (!free(o) || huge(o) || Math.hypot(o.x - u.x, o.y - u.y) > 62) continue;
+        if (!free(o) || huge(o) || Math.hypot(o.x - u.x, o.y - u.y) > 66 * S.ship.fit) continue;
         take(world, o);
         u.held.push({ o, k: 0 });
       }
@@ -276,84 +284,241 @@ function stepSaucers(world, A, S, dt) {
   });
 }
 
-// where a saucer is: swooping in, hanging, and away
-function place(u) {
-  const hang = [u.x + Math.sin(u.t * 2.2 + u.i) * 7, u.y + FEET - HIGH + Math.sin(u.t * 3.1 + u.i * 2) * 4];
-  if (u.t < ARRIVE) {
-    const q = ease(u.t / ARRIVE);
-    return [u.fromX + (hang[0] - u.fromX) * q, -90 + (hang[1] + 90) * q, (1 - q) * (u.fromX < u.x ? 0.45 : -0.45), 1];
-  }
-  const away = clamp01((u.t - ARRIVE - BEAM) / LEAVE);
-  if (away > 0) return [hang[0] + away * away * (u.i % 2 ? -520 : 520), hang[1] - away * away * 620, (u.i % 2 ? -0.5 : 0.5) * away, 1 - away * 0.5];
-  return [hang[0], hang[1], Math.sin(u.t * 2) * 0.05, 1];
+// where the mothership is: down out of the sky, hanging, and gone in a streak
+function shipAt(s) {
+  const q = ease(s.t / 0.9);
+  const up = clamp01((s.away - 0.45) / 0.45);
+  return [s.x + Math.sin(s.t * 0.9) * 6, -170 + (s.y + 170) * q + Math.sin(s.t * 1.7) * 4 - up * up * up * (s.y + 320)];
 }
 
-function drawSaucer(ctx, u) {
-  if (u.t < 0 || !u.aimed) return;
-  const [x, y, tilt, size] = place(u);
-  const on = clamp01((u.t - ARRIVE + 0.25) / 0.4) * clamp01((ARRIVE + BEAM + 0.15 - u.t) / 0.35);
-  // the beam down to the ground, rings of it riding up
-  if (on > 0) {
-    const foot = u.y + FEET;
-    const g = ctx.createLinearGradient(0, y, 0, foot);
-    g.addColorStop(0, `rgba(190, 255, 200, ${0.8 * on})`);
-    g.addColorStop(1, `rgba(90, 240, 150, ${0.16 * on})`);
-    for (const [top, low] of [[20, 66], [10, 36]]) {
-      ctx.fillStyle = g;
+// where a saucer is: out of the mothership, hanging over its people, and back into it
+function place(u, ship, t = u.t) {
+  const [mx, my] = shipAt(ship);
+  const hang = [u.x + Math.sin(t * 2.2 + u.i) * 7, u.y + FEET - HIGH + Math.sin(t * 3.1 + u.i * 2) * 4];
+  if (t < ARRIVE) {
+    const q = ease(t / ARRIVE);
+    return [mx + (hang[0] - mx) * q + Math.sin(Math.PI * q) * (u.i - 2) * 46, my + 26 + (hang[1] - my - 26) * q, (1 - q) * (hang[0] > mx ? 0.45 : -0.45), (0.3 + 0.9 * q) * ship.fit];
+  }
+  const back = clamp01((t - ARRIVE - BEAM) / LEAVE);
+  if (back > 0) {
+    const q = back * back;
+    return [hang[0] + (mx - hang[0]) * q, hang[1] + (my + 22 - hang[1]) * q, (mx > hang[0] ? 0.5 : -0.5) * Math.sin(Math.PI * back), (1.2 - 0.95 * q) * ship.fit];
+  }
+  return [hang[0], hang[1], Math.sin(t * 2) * 0.06, 1.2 * ship.fit];
+}
+
+const LAMPS = ['255, 226, 90', '120, 255, 170', '255, 120, 210', '110, 200, 255'];
+function lamp(ctx, x, y, rgb, r) {
+  glow(ctx, x, y, r, rgb, 1);
+  glow(ctx, x, y, r * 0.36, '255, 255, 255', 1);
+}
+
+function drawShip(ctx, world, S) {
+  const s = S.ship;
+  const [x, y] = shipAt(s);
+  const w = s.w / 2;
+  const warp = clamp01((s.away - 0.3) / 0.6);
+  // the sky going strange about it
+  const here = ease(s.t / 0.9) * (1 - warp);
+  const sky = ctx.createLinearGradient(0, 0, 0, world.h);
+  sky.addColorStop(0, `rgba(10, 40, 46, ${0.55 * here})`);
+  sky.addColorStop(1, `rgba(16, 24, 56, ${0.2 * here})`);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  if (warp >= 1) {
+    const flash = clamp01((s.away - 0.9) / 0.2);
+    glow(ctx, x, s.y * 0.3, 130 * (1 - flash) + 20, '190, 255, 235', 1 - flash);
+    wave(ctx, x, s.y * 0.3, 30 + 220 * ease(flash), '150, 255, 220', 1 - flash, 0.4, 0.3);
+    return;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1 - 0.6 * warp, 1 + 1.6 * warp);
+  glow(ctx, 0, w * 0.18, w * 1.15, '90, 255, 200', 0.55, 0.42);
+  ctx.strokeStyle = '#17141a';
+  ctx.lineWidth = 2.2;
+  // the tower and its glass
+  const glass = ctx.createRadialGradient(-w * 0.07, -w * 0.25, 2, 0, -w * 0.18, w * 0.25);
+  glass.addColorStop(0, '#effffd');
+  glass.addColorStop(0.5, '#6fe6d6');
+  glass.addColorStop(1, '#1f6f86');
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.ellipse(0, -w * 0.11, w * 0.2, w * 0.17, 0, Math.PI, TAU);
+  ctx.fill();
+  ctx.stroke();
+  // the upper deck and the great dish under it
+  for (const [cy, rx, ry, top, low] of [[-w * 0.07, w * 0.46, w * 0.1, '#c9d0e4', '#59607c'], [w * 0.02, w, w * 0.17, '#9aa2bc', '#23273c']]) {
+    const hull = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
+    hull.addColorStop(0, top);
+    hull.addColorStop(1, low);
+    ctx.fillStyle = hull;
+    ctx.beginPath();
+    ctx.ellipse(0, cy, rx, ry, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // rows of lit windows, and lamps travelling round the rim
+  for (let i = -5; i <= 5; i++) glow(ctx, i * w * 0.07, -w * 0.045 + (i * i) * w * -0.0006, w * 0.026, '150, 240, 255', 1);
+  for (let i = 0; i < 22; i++) {
+    const a = frac(i / 22 + s.t * 0.11) * TAU;
+    if (Math.sin(a) < -0.1) continue;
+    lamp(ctx, Math.cos(a) * w * 0.91, Math.sin(a) * w * 0.12 + w * 0.02, LAMPS[i % 4], w * 0.052);
+  }
+  // the belly: a turning ring about a heart of light
+  ctx.fillStyle = '#1b1e30';
+  ctx.beginPath();
+  ctx.ellipse(0, w * 0.14, w * 0.36, w * 0.07, 0, 0, TAU);
+  ctx.fill();
+  const beat = 0.85 + 0.15 * Math.sin(s.t * 5);
+  glow(ctx, 0, w * 0.16, w * 0.34 * beat, '110, 255, 200', 1, 0.42);
+  glow(ctx, 0, w * 0.16, w * 0.14 * beat, '255, 255, 255', 1, 0.45);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = s.t * 2.4 + (i / 5) * TAU;
+    for (const [colour, width] of [['rgba(110, 255, 200, 0.35)', 7], ['rgba(230, 255, 250, 0.95)', 2]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
       ctx.beginPath();
-      ctx.moveTo(x - top, y + 6);
-      ctx.lineTo(x + top, y + 6);
-      ctx.lineTo(u.x + low, foot);
-      ctx.lineTo(u.x - low, foot);
-      ctx.closePath();
-      ctx.fill();
+      ctx.ellipse(0, w * 0.15, w * 0.27, w * 0.055, 0, a, a + 0.6);
+      ctx.stroke();
     }
-    glow(ctx, u.x, foot, 76, '120, 255, 160', 0.7 * on, 0.36);
-    for (let i = 0; i < 4; i++) {
-      const p = frac(u.t * 0.85 + i / 4);
-      wave(ctx, x + (u.x - x) * (1 - p), foot + (y - foot) * p, 62 - 42 * p, '150, 255, 180', on * Math.sin(Math.PI * p), 0.3, 0.3);
+  }
+  ctx.restore();
+  if (warp > 0) for (let i = 0; i < 16; i++) {
+    const sx = x + (hash(i) - 0.5) * s.w * (1 - 0.6 * warp);
+    spark(ctx, sx, y + 20, sx, y + 30 + 260 * warp * hash(i + 3), 2.4, '170, 255, 230', warp);
+  }
+}
+
+function drawBeam(ctx, u, x, y, on, f) {
+  const foot = u.y + FEET;
+  const g = ctx.createLinearGradient(0, y, 0, foot);
+  g.addColorStop(0, `rgba(196, 255, 214, ${0.85 * on})`);
+  g.addColorStop(1, `rgba(80, 240, 160, ${0.14 * on})`);
+  for (const [top, low] of [[24 * f, 72 * f], [11 * f, 38 * f]]) {
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - top, y + 8);
+    ctx.lineTo(x + top, y + 8);
+    ctx.lineTo(u.x + low, foot);
+    ctx.lineTo(u.x - low, foot);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) spark(ctx, x + side * 24 * f, y + 8, u.x + side * 72 * f, foot, 1.6, '190, 255, 220', 0.85 * on);
+  // two strings of motes winding up it, and rings riding with them
+  for (let i = 0; i < 16; i++) {
+    const p = frac(u.t * 0.6 + Math.floor(i / 2) / 8);
+    const a = p * 11 - u.t * 5 + (i % 2) * Math.PI;
+    const wide = (62 - 44 * p) * f;
+    const px = x + (u.x - x) * (1 - p) + Math.cos(a) * wide;
+    const py = foot + (y - foot) * p + Math.sin(a) * wide * 0.22;
+    glow(ctx, px, py, 8 * on * (0.6 + 0.4 * Math.sin(a)), i % 2 ? '190, 255, 210' : '190, 230, 255', 1);
+  }
+  for (let i = 0; i < 4; i++) {
+    const p = frac(u.t * 0.85 + i / 4);
+    const see = on * Math.sin(Math.PI * p);
+    const r = (68 - 46 * p) * f;
+    ctx.beginPath();
+    ctx.ellipse(x + (u.x - x) * (1 - p), foot + (y - foot) * p, r, r * 0.3, 0, 0, TAU);
+    for (const [colour, width] of [[`rgba(150, 255, 180, ${0.3 * see})`, 7], [`rgba(235, 255, 242, ${0.85 * see})`, 1.8]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+  }
+  // the marks it burns on the ground, turning against one another
+  glow(ctx, u.x, foot, 92 * f, '110, 255, 160', 0.75 * on, 0.36);
+  for (const [r, turn, parts] of [[76 * f, 1.6, 6], [52 * f, -2.4, 4]]) {
+    for (let i = 0; i < parts; i++) {
+      const a = u.t * turn + (i / parts) * TAU;
+      for (const [colour, width] of [[`rgba(80, 240, 160, ${0.35 * on})`, 8], [`rgba(225, 255, 235, ${0.95 * on})`, 2]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.ellipse(u.x, foot, r, r * 0.34, 0, a, a + (TAU / parts) * 0.6);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawSaucer(ctx, u, ship) {
+  if (u.t < 0 || !u.aimed) return;
+  const [x, y, tilt, size] = place(u, ship);
+  const on = clamp01((u.t - ARRIVE + 0.25) / 0.4) * clamp01((ARRIVE + BEAM + 0.15 - u.t) / 0.35);
+  if (on > 0) drawBeam(ctx, u, x, y, on, ship.fit);
+  // the light it leaves behind it while it is on the move
+  if (u.t < ARRIVE || u.t > ARRIVE + BEAM) {
+    for (let i = 4; i >= 1; i--) {
+      const [px, py] = place(u, ship, Math.max(0, u.t - i * 0.045));
+      glow(ctx, px, py, 36 * size * (1 - i * 0.16), '120, 255, 210', 0.7 * (1 - i * 0.2), 0.45);
     }
   }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(size, size);
-  glow(ctx, 0, 10, 62, '110, 255, 170', 0.65, 0.55);
+  glow(ctx, 0, 12, 76, '110, 255, 170', 0.7, 0.55);
   ctx.strokeStyle = '#17141a';
   ctx.lineWidth = 1.8;
-  // the glass on top
-  const glass = ctx.createRadialGradient(-7, -20, 2, 0, -10, 24);
-  glass.addColorStop(0, '#eaffff');
-  glass.addColorStop(0.55, '#7fe0ee');
-  glass.addColorStop(1, '#3a8fb8');
+  // an aerial with a light on it
+  ctx.beginPath();
+  ctx.moveTo(8, -24);
+  ctx.lineTo(13, -37);
+  ctx.stroke();
+  lamp(ctx, 13, -38, '255, 90, 90', 8);
+  // the one flying it
+  ctx.fillStyle = '#8fdc5a';
+  ctx.beginPath();
+  ctx.ellipse(0, -13, 11, 12, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = '#17141a';
+    ctx.beginPath();
+    ctx.ellipse(side * 4.6, -14, 3.4, 4.6, side * -0.45, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(side * 4.6 - 1, -16, 1.2, 0, TAU);
+    ctx.fill();
+  }
+  // the glass over them
+  const glass = ctx.createRadialGradient(-7, -20, 2, 0, -12, 25);
+  glass.addColorStop(0, 'rgba(236, 255, 255, 0.75)');
+  glass.addColorStop(0.45, 'rgba(127, 224, 238, 0.3)');
+  glass.addColorStop(1, 'rgba(58, 143, 184, 0.6)');
   ctx.fillStyle = glass;
   ctx.beginPath();
-  ctx.ellipse(0, -6, 21, 20, 0, Math.PI, TAU);
+  ctx.ellipse(0, -6, 21, 22, 0, Math.PI, TAU);
   ctx.fill();
   ctx.stroke();
-  // the dish
-  const hull = ctx.createLinearGradient(0, -12, 0, 14);
-  hull.addColorStop(0, '#f2f4fa');
-  hull.addColorStop(0.5, '#aab2c8');
-  hull.addColorStop(1, '#4e5670');
+  // the dish: bright above, dark below, a band of trim between
+  const hull = ctx.createLinearGradient(0, -13, 0, 15);
+  hull.addColorStop(0, '#f6f8ff');
+  hull.addColorStop(0.45, '#a7afc9');
+  hull.addColorStop(1, '#3b4260');
   ctx.fillStyle = hull;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 52, 14, 0, 0, TAU);
+  ctx.ellipse(0, 0, 54, 15, 0, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#3c4258';
+  ctx.strokeStyle = '#7a3fd0';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.ellipse(0, 8, 24, 6, 0, 0, TAU);
+  ctx.ellipse(0, -1, 37, 9, 0, 0.12, Math.PI - 0.12);
+  ctx.stroke();
+  ctx.fillStyle = '#2e3350';
+  ctx.beginPath();
+  ctx.ellipse(0, 9, 26, 7, 0, 0, TAU);
   ctx.fill();
-  // lamps going round its rim (they travel, they do not blink)
-  for (let i = 0; i < 9; i++) {
-    const a = frac(i / 9 + u.t * 0.35) * TAU;
-    if (Math.sin(a) < -0.15) continue;
-    const lx = Math.cos(a) * 44;
-    const ly = Math.sin(a) * 8 + 1;
-    const rgb = i % 3 === 0 ? '255, 226, 90' : i % 3 === 1 ? '120, 255, 170' : '255, 120, 210';
-    glow(ctx, lx, ly, 9, rgb, 1);
-    glow(ctx, lx, ly, 3, '255, 255, 255', 1);
+  glow(ctx, 0, 12, 24, '190, 255, 220', 1, 0.4);
+  for (let i = 0; i < 12; i++) {
+    const a = frac(i / 12 + u.t * 0.45) * TAU;
+    if (Math.sin(a) >= -0.15) lamp(ctx, Math.cos(a) * 46, Math.sin(a) * 9 + 1, LAMPS[i % 4], 9);
   }
   ctx.restore();
 }
@@ -522,16 +687,22 @@ function drawFloatGround(ctx, f) {
 }
 
 // ================================================================ fireworks
-const COLOURS = ['255, 82, 108', '255, 188, 52', '92, 222, 128', '70, 176, 255', '184, 112, 255', '255, 112, 214'];
+const COLOURS = ['255, 82, 108', '255, 188, 52', '92, 222, 128', '70, 176, 255', '184, 112, 255', '255, 112, 214', '80, 236, 230'];
 const RISE = 0.85;
-const BURST = 1.7;
+const BURST = 2.1;
+const KINDS = ['double', 'ring', 'heart', 'willow', 'star', 'crackle'];
 
 export function fireworks(world, A) {
   const S = of(A);
-  if (S.works.length > 30) return false;
-  for (let i = 0; i < 26; i++) {
-    S.works.push({ t: -i * 0.24 - Math.random() * 0.2, x: world.w * (0.08 + Math.random() * 0.84), y: world.h * (0.12 + Math.random() * 0.38), rgb: COLOURS[(i + ((Math.random() * 3) | 0)) % COLOURS.length], seed: 1 + Math.random() * 100, up: false, bang: false });
-  }
+  if (S.works.length > 34) return false;
+  const add = (t, x, y, kind, size) => {
+    const c = (Math.random() * COLOURS.length) | 0;
+    S.works.push({ t, x, y, kind, size, rgb: kind === 'willow' ? '255, 196, 70' : kind === 'heart' ? '255, 82, 130' : COLOURS[c], rgb2: COLOURS[(c + 3) % COLOURS.length], seed: 1 + Math.random() * 100, up: false, bang: false });
+  };
+  const size = Math.max(0.65, Math.min(1.2, world.w / 800));
+  for (let i = 0; i < 22; i++) add(-i * 0.27 - Math.random() * 0.15, world.w * (0.12 + Math.random() * 0.76), world.h * (0.16 + Math.random() * 0.36), KINDS[i % KINDS.length], size * (0.85 + Math.random() * 0.35));
+  // and to finish, a great many at once
+  for (let i = 0; i < 7; i++) add(-6.5 - (i % 3) * 0.14, world.w * (0.1 + (i / 6) * 0.8), world.h * (0.2 + (i % 2) * 0.14), i % 2 ? 'willow' : 'double', size * (i === 3 ? 1.75 : 1.25));
   return true;
 }
 
@@ -545,32 +716,127 @@ function stepWorks(world, A, S, dt) {
     if (f.t >= RISE && !f.bang) {
       f.bang = true;
       sound(world, 'boom', f.x);
+      if (f.size > 1.6 && world.onQuake) world.onQuake(true);
     }
   }
   S.works = S.works.filter((f) => f.t < RISE + BURST);
 }
 
+// where each spark of a burst is headed, as parts of its full spread: [across, down, second colour]
+function spread(f) {
+  const out = [];
+  const tilt = hash(f.seed + 9) * 2 - 1;
+  const ball = (n, r, two, ragged = 0) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + hash(f.seed) * 6;
+      const far = r * (1 - ragged * hash(f.seed + i));
+      out.push([Math.cos(a) * far, Math.sin(a) * far, two]);
+    }
+  };
+  if (f.kind === 'double') {
+    ball(46, 1, false, 0.12);
+    ball(28, 0.55, true);
+  } else if (f.kind === 'ring') {
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * TAU;
+      const x = Math.cos(a) * 1.1;
+      const y = Math.sin(a) * 0.34;
+      out.push([x * Math.cos(tilt * 0.6) - y * Math.sin(tilt * 0.6), x * Math.sin(tilt * 0.6) + y * Math.cos(tilt * 0.6), false]);
+    }
+    ball(24, 0.36, true, 0.4);
+  } else if (f.kind === 'heart') {
+    for (let i = 0; i < 52; i++) {
+      const a = (i / 52) * TAU;
+      out.push([(16 * Math.sin(a) ** 3) / 16, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16, false]);
+    }
+  } else if (f.kind === 'star') {
+    const tip = (k) => {
+      const a = -Math.PI / 2 + (k / 10) * TAU;
+      const r = k % 2 ? 0.45 : 1.1;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    };
+    for (let k = 0; k < 10; k++) {
+      const p = tip(k);
+      const q = tip(k + 1);
+      for (let j = 0; j < 6; j++) out.push([p[0] + (q[0] - p[0]) * (j / 6), p[1] + (q[1] - p[1]) * (j / 6), false]);
+    }
+  } else if (f.kind === 'willow') ball(52, 1.05, false, 0.45);
+  else ball(36, 0.95, false, 0.3);
+  return out;
+}
+
 function drawWork(ctx, world, f) {
   if (f.t < 0) return;
   if (f.t < RISE) {
-    const at = (t) => world.h + 10 + (f.y - world.h - 10) * ease(t / RISE);
-    spark(ctx, f.x, at(Math.max(0, f.t - 0.12)), f.x, at(f.t), 3, f.rgb, 0.9);
-    glow(ctx, f.x, at(f.t), 13, '255, 246, 210', 1);
+    const at = (t) => [f.x + Math.sin(t * 19 + f.seed) * 4 * (1 - t / RISE), world.h + 10 + (f.y - world.h - 10) * ease(t / RISE)];
+    for (let i = 3; i >= 1; i--) spark(ctx, ...at(Math.max(0, f.t - i * 0.06)), ...at(Math.max(0, f.t - (i - 1) * 0.06)), 5 - i, f.rgb, 1 - i * 0.22);
+    const [x, y] = at(f.t);
+    glow(ctx, x, y, 18, '255, 230, 170', 1);
+    glow(ctx, x, y, 5, '255, 255, 255', 1);
+    for (let i = 0; i < 6; i++) {
+      const p = frac(f.t * 3.4 + i / 6);
+      glow(ctx, x + (hash(f.seed + i) - 0.5) * 22 * p, y + 14 + 34 * p, 4 * (1 - p), '255, 200, 90', 1 - p);
+    }
     return;
   }
   const e = f.t - RISE;
-  const fade = clamp01(1 - e / BURST);
-  glow(ctx, f.x, f.y, 130, f.rgb, 0.7 * clamp01(1 - e / 0.45));
-  const at = (i, t) => {
-    const a = (i / 44) * TAU + hash(f.seed) * 6;
-    const far = (i % 3 === 0 ? 46 : 86 + 22 * hash(f.seed + i)) * ease(t / 0.75);
-    return [f.x + Math.cos(a) * far, f.y + Math.sin(a) * far + 46 * t * t];
+  const R = 126 * f.size;
+  const fade = clamp01((BURST - e) / 0.8);
+  const flash = clamp01(1 - e / 0.45);
+  // the sky and the field lit by it
+  if (flash > 0) {
+    glow(ctx, f.x, f.y, R * 1.7, f.rgb, 0.8 * flash);
+    glow(ctx, f.x, f.y, R * 0.55, '255, 255, 255', flash);
+    glow(ctx, f.x, world.h, world.w * 0.55, f.rgb, 0.3 * flash, 0.4);
+    wave(ctx, f.x, f.y, R * (0.2 + 1.1 * ease(e / 0.45)), f.rgb, flash, 1, 0.2);
+  }
+  for (let i = 0; i < 5; i++) puff(ctx, 'deep', i, f.x + (hash(f.seed + i + 2) - 0.5) * R, f.y + (hash(f.seed + i + 5) - 0.5) * R * 0.7 + e * 8, R * (0.2 + 0.1 * e), 0.18 * clamp01(e * 2) * fade, i + e * 0.3);
+  const willow = f.kind === 'willow';
+  const drop = willow ? 52 : 17;
+  const lag = willow ? 0.45 : 0.22;
+  const at = (v, t) => {
+    const out = 1 - Math.exp(-3.4 * t);
+    return [f.x + v[0] * R * out, f.y + v[1] * R * out + drop * t * t];
   };
-  for (let i = 0; i < 44; i++) {
-    const [x, y] = at(i, e);
-    spark(ctx, ...at(i, Math.max(0, e - 0.1)), x + 0.1, y, 2.4, f.rgb, fade);
-    glow(ctx, x, y, 6, f.rgb, fade);
-    if (i % 2 === 0) glow(ctx, x, y, 2.2, '255, 255, 255', fade);
+  const sparks = spread(f);
+  // (all the tails of one colour go down in a single stroke: there are hundreds of them)
+  ctx.lineCap = 'round';
+  for (const two of [false, true]) {
+    const mine = sparks.filter((v) => !!v[2] === two);
+    if (!mine.length) continue;
+    const rgb = two ? f.rgb2 : f.rgb;
+    const pts = mine.map((v) => [at(v, Math.max(0, e - lag)), at(v, Math.max(0, e - lag / 2)), at(v, e)]);
+    for (const [from, width, alpha] of [[0, 1.6, 0.55], [1, 8, 0.28], [1, 2.8, 1]]) {
+      ctx.beginPath();
+      for (const p of pts) {
+        ctx.moveTo(p[from][0], p[from][1]);
+        ctx.lineTo(p[from + 1][0] + 0.1, p[from + 1][1]);
+      }
+      ctx.strokeStyle = `rgba(${rgb}, ${alpha * fade})`;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    for (const p of pts) glow(ctx, p[2][0], p[2][1], willow ? 6 : 9, rgb, fade);
+    ctx.fillStyle = `rgba(255, 255, 255, ${fade})`;
+    ctx.beginPath();
+    for (const p of pts) {
+      ctx.moveTo(p[2][0] + 1.5, p[2][1]);
+      ctx.arc(p[2][0], p[2][1], 1.5, 0, TAU);
+    }
+    ctx.fill();
+  }
+  // some go off a second time
+  const later = e - 0.7;
+  if (f.kind !== 'crackle' || later <= 0 || later >= 0.8) return;
+  for (let i = 0; i < sparks.length; i += 3) {
+    const [cx, cy] = at(sparks[i], 0.7);
+    const see = 1 - later / 0.8;
+    glow(ctx, cx, cy, 24, f.rgb2, see * see);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * TAU + i;
+      const far = 26 * ease(later / 0.5);
+      spark(ctx, cx + Math.cos(a) * far * 0.4, cy + Math.sin(a) * far * 0.4, cx + Math.cos(a) * far, cy + Math.sin(a) * far + 20 * later * later, 1.8, k % 2 ? '255, 255, 220' : f.rgb2, see);
+    }
   }
 }
 
@@ -597,7 +863,7 @@ export function stepAbuse(world, A, dt, act) {
     if (show.next >= SCRIPT.length) S.show = null;
   }
   if (S.hole) stepHole(world, A, S, dt);
-  if (S.ufos.length) stepSaucers(world, A, S, dt);
+  if (S.ship) stepSaucers(world, A, S, dt);
   if (S.sea) stepSea(world, A, S, dt);
   if (S.float) stepFloat(world, A, S, dt);
   if (S.works.length) stepWorks(world, A, S, dt);
@@ -621,9 +887,12 @@ export function drawAbuse(ctx, world, A) {
   if (S.sea) drawSea(ctx, world, S.sea);
   if (S.float) drawFloat(ctx, world, S.float);
   if (S.hole) drawHole(ctx, world, S.hole);
-  for (const u of S.ufos) drawSaucer(ctx, u);
+  if (S.ship) {
+    drawShip(ctx, world, S);
+    for (const u of S.ufos) drawSaucer(ctx, u, S.ship);
+  }
   if (S.night > 0.02) {
-    ctx.fillStyle = `rgba(22, 16, 58, ${0.55 * S.night})`;
+    ctx.fillStyle = `rgba(22, 16, 58, ${0.72 * S.night})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   for (const f of S.works) drawWork(ctx, world, f);
