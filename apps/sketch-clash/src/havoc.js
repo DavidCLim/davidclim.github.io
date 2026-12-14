@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=631';
-import { WALL, WATER } from './terrain.js?v=631';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=631';
-import { puff, glow, wave } from './smoke.js?v=631';
+import { FEET } from './config.js?v=632';
+import { WALL, WATER } from './terrain.js?v=632';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=632';
+import { puff, glow, wave } from './smoke.js?v=632';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, paint: null });
@@ -627,46 +627,87 @@ function drawPaint(ctx, P) {
   }
   // a flash of the colour as one goes off
   for (const s of P.splats) if (s.age < 0.22) glow(ctx, s.x, s.y - 6, 30 + 160 * s.age, PAINTS[s.paint][0], 1 - s.age / 0.22);
-  // the bombs: fat round bags of paint with a knot on top, stretched by their fall
   for (const b of P.bombs) {
     const q = (P.t - b.at) / DROP;
     if (q <= 0) continue;
-    const [rgb, edge] = PAINTS[b.paint];
-    const y = b.y - 8 - (1 - q * q) * (b.y + 30);
-    const long = 1 + 0.28 * q;
-    ctx.fillStyle = `rgb(${rgb})`;
-    for (let i = 1; i <= 3; i++) {
-      ctx.globalAlpha = 1 - i * 0.27;
-      ctx.beginPath();
-      ctx.arc(b.x + Math.sin(b.seed + i * 2) * 3, y - 14 * long - i * 11 * q, 3.6 - i * 0.7, 0, TAU);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(b.x - 4, y - 11 * long - 5);
-    ctx.lineTo(b.x + 4, y - 11 * long - 5);
-    ctx.lineTo(b.x, y - 11 * long + 1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(b.x, y, 12 / Math.sqrt(long), 12 * long, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.ellipse(b.x, y, 7, 7.5 * long, 0, 3.4, 4.5);
-    ctx.stroke();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.ellipse(b.x, y, 7.6, 8.4 * long, 0, 0.3, 1.5);
-    ctx.stroke();
+    const y = b.y - 12 - (1 - q * q) * (b.y + 30);
+    ctx.save();
+    ctx.translate(b.x, y);
+    // (it tumbles over as it comes)
+    ctx.rotate((b.seed % 2 ? 1 : -1) * (q * 2.4 - 1));
+    paintBomb(ctx, PAINTS[b.paint], q);
+    ctx.restore();
   }
   ctx.restore();
+}
+
+// an iron bomb with a lit fuse, its paint slopping over the top and running down
+function paintBomb(ctx, [rgb, edge], q) {
+  const R = 13;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, TAU);
+  ctx.fillStyle = '#413d52';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // the paint: all over the top, with three long runs
+  ctx.beginPath();
+  ctx.moveTo(-R - 2, -R - 2);
+  ctx.lineTo(R + 2, -R - 2);
+  ctx.lineTo(R + 2, -2);
+  ctx.quadraticCurveTo(10, 0, 8.5, -3);
+  ctx.bezierCurveTo(7, -3, 7.5, 5, 5, 5);
+  ctx.bezierCurveTo(2.5, 5, 3.5, -3, 1, -2);
+  ctx.bezierCurveTo(-1, -1, 0, 9, -3, 9);
+  ctx.bezierCurveTo(-6, 9, -4, -2, -6.5, -2.5);
+  ctx.bezierCurveTo(-8.5, -3, -8, 3, -10, 3);
+  ctx.quadraticCurveTo(-12, 3, -R - 2, -3);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(${rgb})`;
+  ctx.fill();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = edge;
+  ctx.stroke();
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.66, 3.5, 4.5);
+  ctx.stroke();
+  // the collar, the fuse and its spark
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#8c87a6';
+  ctx.beginPath();
+  ctx.roundRect(-4.5, -R - 4.5, 9, 6, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -R - 4.5);
+  ctx.quadraticCurveTo(0.5, -R - 11, 7, -R - 10);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.6;
+  ctx.stroke();
+  ctx.strokeStyle = '#d9b77a';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  glow(ctx, 7, -R - 10, 10, '255, 170, 40', 0.95);
+  // (the spark turns over as the fuse burns)
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + q * 7;
+    const r = i % 2 ? 1.8 : 5;
+    ctx.lineTo(7 + Math.cos(a) * r, -R - 10 + Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffe45c';
+  ctx.fill();
 }
 
 // ================================================================ rage

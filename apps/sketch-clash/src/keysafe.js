@@ -1,7 +1,7 @@
 // The key to the safe (safe.js). While the safe is standing there, the first Wizard to get up a wizard tower finds it: it
 // pops out of the roof like a coin, he comes down, carries it over and unlocks the door, and out comes a lamp (gizard.js).
-import { TAU, K, FEET } from './config.js?v=631';
-import { releaseLamp, shape, glint, GOLD } from './gizard.js?v=631';
+import { TAU, K, FEET } from './config.js?v=632';
+import { releaseLamp, shape, glint, GOLD } from './gizard.js?v=632';
 
 const POP = 1.15; // seconds: the key jumping out of the tower
 const UNLOCK = 1.2; // and going into the lock and turning
