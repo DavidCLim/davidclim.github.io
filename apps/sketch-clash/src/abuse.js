@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=616';
-import { igniteTree } from './fire.js?v=616';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=616';
-import { puff, glow, wave, spark } from './smoke.js?v=616';
+import { FEET, SECRETS } from './config.js?v=617';
+import { igniteTree } from './fire.js?v=617';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=617';
+import { puff, glow, wave, spark } from './smoke.js?v=617';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -1107,7 +1107,9 @@ function drawWork(ctx, world, f) {
   };
   // one short flash, and a faint wash of its colour behind
   if (e < 0.3) glow(ctx, f.x, f.y, R * (0.35 + e), '255, 250, 225', 0.8 * (1 - e / 0.3));
-  glow(ctx, f.x, f.y, R * 1.25, f.rgb, 0.3 * fade);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter'; // (light on light, so that it shines out of the dusk)
+  glow(ctx, f.x, f.y, R * 1.4, f.rgb, 0.42 * fade);
   const sparks = spread(f);
   const tips = [];
   for (const two of [false, true]) {
@@ -1119,8 +1121,11 @@ function drawWork(ctx, world, f) {
       list.push([a[0], a[1], b[0], b[1], (crown ? 3.6 : 3) * (0.45 + 0.55 * fade)]);
       tips.push(b);
     }
-    drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 2.4]), two ? f.rgb2 : f.rgb, 0.22 * fade); // (a light round each)
+    // (a light round each, wide and faint and then close and bright)
+    drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 3.6]), two ? f.rgb2 : f.rgb, 0.17 * fade);
+    drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 2]), two ? f.rgb2 : f.rgb, 0.34 * fade);
     drops(ctx, list, two ? f.rgb2 : f.rgb, fade);
+    for (const t of list) glow(ctx, t[2], t[3], 9 * f.size, two ? f.rgb2 : f.rgb, 0.75 * fade);
   }
   // white hot at the tips while they are fresh
   if (e < 0.55) {
@@ -1140,6 +1145,7 @@ function drawWork(ctx, world, f) {
       if (r > 1) twinkle(ctx, tips[i][0], tips[i][1] + 6, r);
     }
   }
+  ctx.restore();
 }
 
 // ================================================================ the whole show

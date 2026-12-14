@@ -1,11 +1,12 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=616';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=616';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=616';
-import { startRewind, endRewind, drawRewind, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=616';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=616';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=617';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=617';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=617';
+import { startRewind, endRewind, drawRewind, startSnap, stepSnap, endSnap, drawSnap } from './warp.js?v=617';
+import { earthquake, acidRain, teleport, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=617';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=617';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -344,6 +345,7 @@ export function stepAdmin(world, dt) {
   if (A.bossOn) stepBoss(world, A);
   stepAbuse(world, A, dt, (what) => unleash(world, what));
   if (world.snapping) stepSnap(world, dt);
+  stepHavoc(world, dt, (u) => has(A, u, 'god'));
   if (A.storm > 0 || A.gloom > 0.3) douse(world, A, dt);
 }
 
@@ -401,6 +403,9 @@ export function unleash(world, what) {
     return startRewind(world);
   }
   if (what === 'snap') return startSnap(world, (u) => has(A, u, 'god'));
+  if (what === 'quake') return earthquake(world);
+  if (what === 'acid') return acidRain(world);
+  if (what === 'teleport') return teleport(world);
   if (what === 'blackhole') return blackHole(world, A);
   if (what === 'lava') return eruption(world, A);
   if (what === 'zombie') return outbreak(world, A);
@@ -456,6 +461,7 @@ export function calm(world) {
   calmAbuse(world, A);
   endSnap(world);
   endRewind(world);
+  endHavoc(world);
 }
 
 // someone arriving out of nowhere
@@ -623,6 +629,7 @@ export function drawAdminGround(ctx, dpr, world) {
   drawStrikesGround(ctx, dpr, world);
   drawFxGround(ctx, world, A);
   drawAbuseGround(ctx, world, A);
+  drawHavocGround(ctx, world);
   drawBossRings(ctx, world, A.clock);
 }
 
@@ -640,6 +647,7 @@ export function drawAdmin(ctx, dpr, world) {
   drawStorm(ctx, world, A.gloom, A.clock, A.bolts);
   ctx.lineJoin = 'round';
   drawStrikes(ctx, dpr, world);
+  drawHavoc(ctx, world);
   if (world.snapping) drawSnap(ctx, world);
   if (world.warp) drawRewind(ctx, world);
 }
@@ -651,13 +659,14 @@ const COMMANDS = {
   giant: 'giant', big: 'giant', tiny: 'tiny', small: 'tiny', heal: 'heal', kill: 'kill', nuke: 'nuke', meteor: 'meteors',
   meteors: 'meteors', meteorshower: 'meteors', tornado: 'tornado', storm: 'storm', lightning: 'storm',
   blackhole: 'blackhole', lava: 'lava', eruption: 'lava', volcano: 'lava', outbreak: 'zombie', plague: 'zombie', zombie: 'zombie', zombies: 'zombie', tsunami: 'tsunami', wave: 'tsunami', float: 'float', gravity: 'float',
-  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', rewind: 'rewind',
+  fireworks: 'fireworks', abuse: 'abuse', chaos: 'show', snap: 'snap', rewind: 'rewind', quake: 'quake', earthquake: 'quake', acid: 'acid', acidrain: 'acid', teleport: 'teleport',
   lightningstorm: 'storm', revive: 'revive', random: 'random', randomarmy: 'random', slow: 'slow', slowmo: 'slow', slowmotion: 'slow',
   fastforward: 'ff', normal: 'normal', reset: 'reset',
 };
 export function readCommand(text) {
   const words = text.toLowerCase().replace(/^[;:/!]+/, '').replace(/[!.?,]+/g, ' ').trim()
     .replace(/\bblack hole\b/, 'blackhole').replace(/\banti[- ]?gravity\b/, 'float').replace(/\badmin abuse\b/, 'abuse')
+    .replace(/\bearth quake\b/, 'quake').replace(/\bacid rain\b/, 'acid').replace(/\bteleport chaos\b/, 'teleport')
     .replace(/\btidal wave\b/, 'tsunami').replace(/\blava eruption\b/, 'lava').replace(/\bzombie (outbreak|apocalypse)\b/, 'zombie')
     .replace(/\b(god|slow|fast|random|super|meteor|lightning) (mode|motion|forward|army|speed|shower|storm)\b/, '$1$2').split(/\s+/);
   let first = words.shift();
