@@ -1,8 +1,8 @@
 // The admin's meteors: a burning rock in a stream of soft fire and smoke, the fireball where it lands, and the crater it
 // leaves. All of it glows and billows; every shape is worked out from its age.
-import { FEET } from './config.js?v=603';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=603';
-import { puff, glow, wave, spark } from './smoke.js?v=603';
+import { FEET } from './config.js?v=604';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=604';
+import { puff, glow, wave, spark } from './smoke.js?v=604';
 
 export const meteorAt = (x, y, wait = 0, big = false) => ({ x, y, t: -wait, seed: 1 + Math.random() * 100, big });
 export const fallTime = (m) => (m.big ? 2.2 : 1.15); // seconds it takes to come down

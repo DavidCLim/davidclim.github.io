@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, ZOMBIE } from './config.js?v=603';
-import { igniteTree } from './fire.js?v=603';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=603';
-import { puff, glow, wave, spark } from './smoke.js?v=603';
+import { FEET, ZOMBIE } from './config.js?v=604';
+import { igniteTree } from './fire.js?v=604';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=604';
+import { puff, glow, wave, spark } from './smoke.js?v=604';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -352,7 +352,7 @@ const catches = (o) => !o.zombie && o.bitten === undefined && free(o) && !huge(o
 export function outbreak(world, A) {
   const S = of(A);
   if (S.plague) return false;
-  S.plague = { t: 0, turns: [], bites: [] };
+  S.plague = { t: 0, turns: [] };
   sound(world, 'summon', world.w / 2);
   return true;
 }
@@ -409,7 +409,6 @@ export function zombieBite(world, o) {
   if (living.filter((u) => u.zombie || u.bitten !== undefined).length >= Math.floor(living.length * (1 - HEALTHY))) return false;
   o.bitten = TURNING;
   o.hit = 0.2;
-  P.bites.push({ o, age: 0 });
   sound(world, 'bite', o.x);
   return true;
 }
@@ -420,11 +419,8 @@ function stepPlague(world, A, S, dt) {
   P.t += dt;
   for (const k of P.turns) k.age += dt;
   P.turns = P.turns.filter((k) => k.age < 0.7);
-  for (const k of P.bites) k.age += dt;
-  P.bites = P.bites.filter((k) => k.age < TURNING && !k.o.dead);
   if (P.t >= OUTBREAK) {
     if (was < OUTBREAK) {
-      P.bites = [];
       for (const o of world.units) o.bitten = undefined;
       sound(world, 'magic', world.w / 2);
     }
@@ -499,43 +495,6 @@ function drawPlague(ctx, world, P) {
       const k = frac(P.t * 0.75 + i / 3 + o.id * 0.29);
       puff(ctx, 'bile', i, o.x + Math.sin(k * 6 + o.id + i) * 8, o.y - 20 - 22 * k, 2.5 + 3.5 * k, 0.7 * (1 - k), i + k * 3);
     }
-  }
-  // the bite: two rows of teeth snapping shut on them
-  for (const k of P.bites) {
-    const shut = ease(clamp01(k.age / 0.14));
-    const fade = 1 - clamp01((k.age - 0.4) / 0.3);
-    if (fade <= 0) continue;
-    ctx.globalAlpha = fade;
-    for (const up of [-1, 1]) {
-      const y = k.o.y - 4 + up * (9 + 13 * (1 - shut));
-      // the gum, curving round, and a row of teeth pointing in from it
-      const gum = () => {
-        ctx.beginPath();
-        ctx.moveTo(k.o.x - 15, y - up * 4);
-        ctx.quadraticCurveTo(k.o.x, y + up * 7, k.o.x + 15, y - up * 4);
-      };
-      for (const [width, colour] of [[8, '#26232c'], [5, '#b23a48']]) {
-        gum();
-        ctx.lineWidth = width;
-        ctx.strokeStyle = colour;
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#26232c';
-      ctx.lineWidth = 1.2;
-      for (let i = -2; i <= 2; i++) {
-        const x = k.o.x + i * 5.6;
-        const base = y + up * (1.5 - i * i * 1.1);
-        ctx.beginPath();
-        ctx.moveTo(x - 2.6, base);
-        ctx.lineTo(x, base - up * 7);
-        ctx.lineTo(x + 2.6, base);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
   }
   // a burst as each one turns, and a golden one as each is cured
   for (const k of P.turns) {
