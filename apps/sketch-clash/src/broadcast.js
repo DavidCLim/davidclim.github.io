@@ -3,7 +3,7 @@
 // makes the signing key, and only its public half is written here, so nothing unsigned by the owner is obeyed.
 const RELAY = 'https://ntfy.sh';
 const TOPIC = 'sketch-clash-world-20e22521f4ccfc8f';
-const PUBLIC_KEY = '0aWm0JEtfL8Iic3kRDYv3OC0S1BaGgXcqV46M6i2DGk';
+const PUBLIC_KEY = 'zj0CAjN8Yk2fku763SOBkWOp6PxBkUiegzLCwT0YdUc';
 const KEEP = 'sketch-clash-owner';
 const LATE = 120000; // an order older than this (or that far in the future) is left alone
 
