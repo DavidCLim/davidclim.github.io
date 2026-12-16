@@ -26,6 +26,16 @@ async function keyFrom(code) {
 
 export const isOwner = () => !!signer;
 
+// whether this browser is able to sign at all (older ones are not)
+export async function canSign() {
+  try {
+    await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // true if `code` is the owner's: from then on this browser may send orders (and remembers it)
 export async function claimOwner(code) {
   try {
