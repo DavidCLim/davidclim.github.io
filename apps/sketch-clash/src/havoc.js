@@ -1,12 +1,12 @@
-// Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
-// TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=645';
-import { WALL, WATER } from './terrain.js?v=645';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=645';
-import { puff, glow, wave } from './smoke.js?v=645';
+// The admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
+// TELEPORT CHAOS, which drops every fighter somewhere else, again and again, ROLLING BOULDERS that flatten them, RAGE, and a GIANT TNT.
+import { FEET } from './config.js?v=647';
+import { WALL, WATER } from './terrain.js?v=647';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=647';
+import { puff, glow, wave } from './smoke.js?v=647';
 
 const INK = '#26232c';
-const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null });
+const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, tnt: null });
 const around = (o) => !o.dead && !o.buried;
 // (whoever is held, floating, up a tower or in a lamp stays where they are)
 const movable = (o) => around(o) && !o.held && !o.bubble && !o.lofted && !o.lamped && o.popT == null && !o.isSafe && !o.isLamp && !(o.perch && o.perch.state !== 'walk');
@@ -443,6 +443,298 @@ function drawRoll(ctx, B) {
   for (const b of B.list.filter((s) => !s.gone && s.wait <= 0).sort((a, c) => a.y - c.y)) drawStone(ctx, b);
 }
 
+// ================================================================ giant TNT
+// A block of it as big as a house drops in the middle, its fuse burns down (3, 2, 1) and it takes the whole field
+const FALL = 0.85;
+const FUSE = 3;
+const BOOM = FALL + FUSE;
+const AFTER = 2.6;
+const FIRE = ['#ffffff', '#fff1a8', '#ffc22e', '#ff7a18', '#e23b14', '#6b625c', '#97908a'];
+// our own block letters and numbers, a row of squares at a time
+const GLYPHS = {
+  T: ['111', '010', '010', '010', '010'],
+  N: ['10001', '11001', '10101', '10011', '10001'],
+  1: ['010', '110', '010', '010', '111'],
+  2: ['111', '001', '111', '100', '111'],
+  3: ['111', '001', '011', '001', '111'],
+};
+
+export function giantTnt(world) {
+  const H = of(world);
+  if (H.tnt) return false;
+  const size = Math.min(180, world.w * 0.3, world.h * 0.32);
+  H.tnt = { t: 0, x: world.w / 2, y: world.h * 0.62, size, landed: false, blown: false, sparks: [], spark: 0, bits: [], smoke: [], dust: [] };
+  return true;
+}
+
+function stepTnt(world, H, dt, spare) {
+  const B = H.tnt;
+  const S = B.size;
+  B.t += dt;
+  if (!B.landed && B.t >= FALL) {
+    B.landed = true;
+    world.onQuake?.();
+    world.sfx?.('boom', B.x);
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * TAU;
+      B.dust.push({ x: B.x + Math.cos(a) * S * 0.6, y: B.y + Math.sin(a) * S * 0.32, vx: Math.cos(a) * 90, vy: Math.sin(a) * 46, age: 0, r: S * (0.1 + Math.random() * 0.08), seed: (Math.random() * 30) | 0 });
+    }
+    // whoever it would have come down on is knocked out from under it
+    for (const o of [...world.units]) {
+      if (!movable(o)) continue;
+      const dx = o.x - B.x;
+      const dy = o.y + FEET - B.y;
+      if (Math.abs(dx) < S * 0.62 && Math.abs(dy) < S * 0.36) world.trip?.(o, (dx < 0 ? -1 : 1) * 190, dy * 4);
+    }
+  }
+  // the spark at the end of the fuse spits
+  if (B.landed && !B.blown) {
+    B.spark -= dt;
+    if (B.spark <= 0) {
+      B.spark = 0.04;
+      const tip = fuseTip(B);
+      const a = -Math.PI * Math.random();
+      const go = 40 + Math.random() * 90;
+      B.sparks.push({ x: tip.x, y: tip.y, vx: Math.cos(a) * go, vy: Math.sin(a) * go, age: 0 });
+    }
+  }
+  if (!B.blown && B.t >= BOOM) {
+    B.blown = true;
+    world.onQuake?.();
+    for (const at of [B.x, 0, world.w]) world.sfx?.('boom', at);
+    for (const o of [...world.units]) {
+      if (!around(o) || o.held || o.bubble || spare(o)) continue;
+      const dx = o.x - B.x;
+      const dy = o.y + FEET - B.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (movable(o)) world.trip?.(o, (dx / d) * 320, (dy / d) * 200);
+      const near = Math.hypot(dx, dy * 1.5) < S * 1.8;
+      world.hurt(o, near ? Math.max(260, o.def.hp * 0.5) : Math.max(90, o.def.hp * 0.2), o.x, o.y, 'blast');
+    }
+    world.hitProps(B.x, B.y, Math.max(world.w, world.h), 260);
+    const far = Math.max(world.w, world.h);
+    // square gobs of fire and smoke, and the block itself in pieces
+    for (let i = 0; i < 110; i++) {
+      const a = Math.random() * TAU;
+      const go = far * (0.15 + Math.random() * 0.75);
+      B.bits.push({ x: B.x, y: B.y - S * 0.4, z: 0, vx: Math.cos(a) * go, vy: Math.sin(a) * go * 0.62, vz: 0, size: S * (i < 40 ? 0.14 + Math.random() * 0.14 : 0.05 + Math.random() * 0.11), life: 0.5 + Math.random() * 0.8, age: 0, colour: FIRE[(Math.random() * FIRE.length) | 0], solid: false });
+    }
+    for (let i = 0; i < 34; i++) {
+      const a = Math.random() * TAU;
+      const go = 70 + Math.random() * 280;
+      B.bits.push({ x: B.x + (Math.random() - 0.5) * S, y: B.y + (Math.random() - 0.5) * S * 0.4, z: Math.random() * S * 0.8, vx: Math.cos(a) * go, vy: Math.sin(a) * go * 0.6, vz: 160 + Math.random() * 340, size: S * (0.035 + Math.random() * 0.05), life: 1.6 + Math.random() * 0.8, age: 0, colour: ['#d8321f', '#a81f14', '#ffd21f', '#4a4650'][i % 4], solid: true });
+    }
+    for (let i = 0; i < 26; i++) {
+      B.smoke.push({ x: B.x + (Math.random() - 0.5) * S * 1.3, y: B.y - Math.random() * S * 0.4, rise: 30 + Math.random() * 120, drift: (Math.random() - 0.5) * 60, r: S * (0.2 + Math.random() * 0.28), wait: Math.random() * 0.35, seed: (Math.random() * 30) | 0 });
+    }
+  }
+  for (const s of B.sparks) {
+    s.age += dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 220 * dt;
+  }
+  B.sparks = B.sparks.filter((s) => s.age < 0.35);
+  for (const d of B.dust) {
+    d.age += dt;
+    d.x += d.vx * dt * (1 - clamp01(d.age));
+    d.y += d.vy * dt * (1 - clamp01(d.age));
+  }
+  B.dust = B.dust.filter((d) => d.age < 0.8);
+  for (const b of B.bits) {
+    b.age += dt;
+    if (b.solid) {
+      if (b.z <= 0 && b.vz < 0) continue; // (lies where it fell)
+      b.vz -= 700 * dt;
+      b.z = Math.max(0, b.z + b.vz * dt);
+    } else {
+      const drag = Math.exp(-2.2 * dt);
+      b.vx *= drag;
+      b.vy *= drag;
+    }
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+  B.bits = B.bits.filter((b) => b.age < b.life);
+  if (B.t >= BOOM + AFTER) H.tnt = null;
+}
+
+// how far the block still is above the ground
+const height = (B) => (B.t < FALL ? (1 - (B.t / FALL) ** 2) * B.y * 1.25 : 0);
+// the fuse: a curl of rope out of the middle of the lid, shorter as it burns
+function fuseAt(B, p) {
+  const S = B.size;
+  const x0 = B.x;
+  const y0 = B.y - S * 0.75 - height(B);
+  const q = 1 - p;
+  return { x: x0 * q * q + (x0 - S * 0.04) * 2 * q * p + (x0 + S * 0.26) * p * p, y: y0 * q * q + (y0 - S * 0.46) * 2 * q * p + (y0 - S * 0.3) * p * p };
+}
+const fuseTip = (B) => fuseAt(B, 1 - 0.85 * clamp01((B.t - FALL) / FUSE));
+
+function letters(ctx, word, cx, top, px) {
+  const wide = [...word].reduce((n, c) => n + GLYPHS[c][0].length + 1, -1);
+  let x = cx - (wide * px) / 2;
+  for (const c of word) {
+    GLYPHS[c].forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) if (row[i] === '1') ctx.fillRect(x + i * px, top + j * px, px + 0.4, px + 0.4);
+    });
+    x += (GLYPHS[c][0].length + 1) * px;
+  }
+}
+
+// sticks of dynamite packed into a cube, in big square dots, with iron corners and a yellow plate
+function drawBlock(ctx, B) {
+  const S = B.size;
+  const px = S / 16;
+  const left = B.x - S / 2;
+  const front = B.y + S * 0.25 - height(B); // its near edge on the ground
+  const top = front - S * 0.75;
+  const back = top - S * 0.5;
+  // the near side: four squares to a stick, lit down one side and dark down the other
+  for (let i = 0; i < 16; i++) {
+    for (let j = 0; j < 12; j++) {
+      const n = hash(i * 31 + j * 7);
+      ctx.fillStyle = [n > 0.8 ? '#ff7a5c' : '#f4533a', '#dc3220', n > 0.82 ? '#e8452f' : '#c9271a', '#8f170f'][i % 4];
+      ctx.fillRect(left + i * px, top + j * px, px + 0.4, px + 0.4);
+    }
+  }
+  // the lid: the ends of the sticks
+  ctx.fillStyle = '#b9251a';
+  ctx.fillRect(left, back, S, S * 0.5);
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 2; j++) {
+      const cx = left + (i * 4 + 2) * px;
+      const cy = back + (j * 4 + 2) * px;
+      ctx.fillStyle = '#ef4a32';
+      ctx.fillRect(cx - px * 1.5, cy - px * 1.5, px * 3, px * 3);
+      ctx.fillStyle = '#f0c48a';
+      ctx.fillRect(cx - px, cy - px, px * 2, px * 2);
+      ctx.fillStyle = '#7a4a26';
+      ctx.fillRect(cx - px * 0.4, cy - px * 0.4, px * 0.8, px * 0.8);
+    }
+  }
+  // the plate
+  ctx.fillStyle = '#ffd21f';
+  ctx.fillRect(left + px, top + px * 2.5, px * 14, px * 7);
+  ctx.fillStyle = INK;
+  letters(ctx, 'TNT', B.x, top + px * 3.5, px);
+  // iron corners, with a rivet each
+  for (const [x, y] of [[left, top], [left + S - px * 2, top], [left, front - px * 2], [left + S - px * 2, front - px * 2], [left, back], [left + S - px * 2, back]]) {
+    ctx.fillStyle = '#4a4650';
+    ctx.fillRect(x, y, px * 2, px * 2);
+    ctx.fillStyle = '#b7b2bd';
+    ctx.fillRect(x + px * 0.65, y + px * 0.65, px * 0.7, px * 0.7);
+  }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.strokeRect(left, back, S, S * 1.25);
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.lineTo(left + S, top);
+  ctx.stroke();
+}
+
+function drawTntGround(ctx, B) {
+  const S = B.size;
+  if (!B.blown) {
+    const near = 1 - clamp01(height(B) / B.y);
+    glow(ctx, B.x, B.y + S * 0.1, S * (0.5 + 0.45 * near), '30, 20, 18', 0.25 + 0.4 * near, 0.45);
+    return;
+  }
+  const left = 1 - clamp01((B.t - BOOM) / AFTER);
+  glow(ctx, B.x, B.y, S * 1.6, '38, 26, 22', Math.min(1, left * 2) * 0.8, 0.45);
+  glow(ctx, B.x, B.y, S * 1.1, '255, 110, 20', left * left, 0.45);
+}
+
+function drawTnt(ctx, world, B) {
+  const S = B.size;
+  for (const d of B.dust) {
+    const p = d.age / 0.8;
+    puff(ctx, 'dust', d.seed % 4, d.x, d.y - 10 * p, d.r * (1 + p), 0.75 * (1 - p), d.seed + p);
+  }
+  if (!B.blown) {
+    const lit = Math.max(0, B.t - FALL);
+    const beat = frac(lit);
+    // one soft flash of white at each count, and it swells as the fuse gets short
+    const flash = B.landed ? Math.max(0, 1 - beat / 0.45) : 0;
+    const grow = 1 + 0.05 * (lit / FUSE) + 0.035 * flash;
+    glow(ctx, B.x, B.y - S * 0.4, S * 1.15, '255, 120, 30', (0.55 * lit) / FUSE);
+    ctx.save();
+    ctx.translate(B.x, B.y + S * 0.25);
+    ctx.scale(grow, grow);
+    ctx.translate(-B.x, -B.y - S * 0.25);
+    drawBlock(ctx, B);
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * flash * flash})`;
+    ctx.fillRect(B.x - S / 2, B.y - S - height(B), S, S * 1.25);
+    // the fuse
+    ctx.lineCap = 'round';
+    const tip = 1 - 0.85 * clamp01(lit / FUSE);
+    for (const [colour, width] of [[INK, S * 0.055], ['#d9c49a', S * 0.03]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) {
+        const q = fuseAt(B, (tip * i) / 12);
+        ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (B.landed) {
+      const q = fuseTip(B);
+      glow(ctx, q.x, q.y, S * 0.2, '255, 170, 30', 1);
+      glow(ctx, q.x, q.y, S * 0.08, '255, 255, 210', 1);
+      for (const s of B.sparks) {
+        ctx.fillStyle = s.age < 0.15 ? '#ffd21f' : '#ff7a18';
+        const w = S * 0.028 * (1 - s.age / 0.35);
+        ctx.fillRect(s.x - w / 2, s.y - w / 2, w, w);
+      }
+      const left = Math.max(1, Math.ceil(FUSE - lit));
+      const px = (S / 17) * (1 + 0.25 * flash);
+      const at = Math.max(4, B.y - S * 1.45);
+      glow(ctx, B.x, at + px * 2.5, px * 6, '255, 205, 40', 0.9);
+      ctx.fillStyle = '#d4230f';
+      letters(ctx, String(left), B.x, at, px);
+    }
+    return;
+  }
+  const t = B.t - BOOM;
+  const far = Math.max(world.w, world.h);
+  for (const s of B.smoke) {
+    const p = clamp01((t - s.wait) / (AFTER - s.wait));
+    if (t < s.wait || p >= 1) continue;
+    const up = ease(p);
+    puff(ctx, 'dust', s.seed % 4, s.x + s.drift * up, s.y - s.rise * up * 1.6, s.r * (0.6 + up), 0.85 * (1 - p) * clamp01(p * 6), s.seed + p);
+  }
+  const ball = clamp01(t / 0.9);
+  if (ball < 1) {
+    const r = S * 0.8 + far * 0.5 * ease(ball);
+    glow(ctx, B.x, B.y - S * 0.4, r, '255, 110, 20', 1 - ball);
+    glow(ctx, B.x, B.y - S * 0.4, r * 0.82, '232, 52, 12', 1 - ball);
+    glow(ctx, B.x, B.y - S * 0.4, r * 0.62, '255, 200, 50', 1 - ball);
+    glow(ctx, B.x, B.y - S * 0.4, r * 0.32, '255, 255, 225', 1 - ball);
+    wave(ctx, B.x, B.y, far * 0.85 * ease(ball), '255, 160, 50', 1 - ball, 0.55);
+  }
+  for (const b of B.bits) {
+    const p = b.age / b.life;
+    const side = b.size * (b.solid ? 1 : 1 - 0.7 * p);
+    ctx.globalAlpha = clamp01((1 - p) * 2.2);
+    ctx.fillStyle = b.colour;
+    ctx.fillRect(b.x - side / 2, b.y - b.z - side / 2, side, side);
+    if (b.solid) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(b.x - side / 2, b.y - b.z - side / 2, side, side);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // and for a moment there is nothing but the flash
+  if (t < 0.26) {
+    ctx.fillStyle = `rgba(255, 250, 225, ${1 - t / 0.26})`;
+    ctx.fillRect(0, 0, world.w + 2, world.h + 2);
+  }
+}
+
 // ================================================================ rage
 const FURY = 10;
 
@@ -536,6 +828,7 @@ export function stepHavoc(world, dt, spare) {
   if (H.jump) stepJump(world, H, dt);
   if (H.roll) stepRoll(world, H, dt, spare);
   if (H.rage) stepRage(world, H, dt);
+  if (H.tnt) stepTnt(world, H, dt, spare);
 }
 
 export function endHavoc(world) {
@@ -550,6 +843,7 @@ export function drawHavocGround(ctx, world) {
   if (H.acid) drawAcidGround(ctx, world, H.acid);
   if (H.jump) drawJumpGround(ctx, world, H.jump);
   if (H.roll) drawRollGround(ctx, H.roll);
+  if (H.tnt) drawTntGround(ctx, H.tnt);
 }
 
 export function drawHavoc(ctx, world) {
@@ -564,5 +858,6 @@ export function drawHavoc(ctx, world) {
   if (H.jump) drawJump(ctx, world, H.jump);
   if (H.roll) drawRoll(ctx, H.roll);
   if (H.rage) drawRage(ctx, world, H.rage);
+  if (H.tnt) drawTnt(ctx, world, H.tnt);
   ctx.restore();
 }
