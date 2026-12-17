@@ -1,9 +1,9 @@
 // The admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, ROLLING BOULDERS that flatten them, RAGE, and a GIANT TNT.
-import { FEET } from './config.js?v=647';
-import { WALL, WATER } from './terrain.js?v=647';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=647';
-import { puff, glow, wave } from './smoke.js?v=647';
+import { FEET } from './config.js?v=648';
+import { WALL, WATER } from './terrain.js?v=648';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=648';
+import { puff, glow, wave } from './smoke.js?v=648';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, tnt: null });
@@ -320,7 +320,7 @@ export function boulders(world) {
     const at = folk.length && i % 3 ? folk[(Math.random() * folk.length) | 0].y + FEET : world.h * (0.2 + 0.65 * Math.random());
     list.push({ r, dir, x: dir > 0 ? -r - 8 : world.w + r + 8, y: at, speed: 210 + Math.random() * 90, wait: i * EVERY, gone: false, hit: new Set(), puff: 0, seed: i * 13 + 2, hops: null });
   }
-  H.roll = { list, fire: [], scorch: [], dust: [], shake: 0 };
+  H.roll = { list, dust: [], shake: 0 };
   return true;
 }
 
@@ -339,11 +339,9 @@ function stepRoll(world, H, dt, spare) {
     }
     b.x += b.dir * b.speed * dt;
     b.puff -= dt;
-    // flames pour off the back of it and it leaves the ground glowing where it has been
-    if (b.puff <= 0) {
-      b.puff = 0.05;
-      if (B.fire.length < 160) B.fire.push({ x: b.x - b.dir * b.r * (0.5 + Math.random() * 0.4), y: b.y - b.r - hop(b) + (Math.random() - 0.5) * b.r, age: 0, r: b.r * (0.55 + Math.random() * 0.45) });
-      if (B.scorch.length < 200) B.scorch.push({ x: b.x, y: b.y, age: 0, r: b.r * 0.8 });
+    if (b.puff <= 0 && B.dust.length < 140) {
+      b.puff = 0.11;
+      B.dust.push({ x: b.x - b.dir * b.r * 0.7, y: b.y - 3, age: 0, r: b.r * (0.3 + Math.random() * 0.25), seed: (Math.random() * 30) | 0 });
     }
     // every time it comes down off a bounce it throws up dust and shakes the field
     const hops = Math.floor(b.x / (b.r * BOUND));
@@ -362,7 +360,7 @@ function stepRoll(world, H, dt, spare) {
       const dy = o.y + FEET - b.y;
       if (Math.abs(dx) > b.r * 0.95 || Math.abs(dy) > b.r * 0.7) continue;
       b.hit.add(o.id);
-      B.fire.push({ x: o.x, y: o.y, age: 0, r: b.r * 1.5 });
+      B.dust.push({ x: o.x, y: o.y, age: 0, r: b.r * 0.6, seed: (Math.random() * 30) | 0 });
       if (spare(o)) continue;
       world.trip?.(o, b.dir * 150, dy * 5);
       world.hurt(o, Math.max(45, o.def.hp * 0.12), o.x, o.y, 'blast');
@@ -372,54 +370,53 @@ function stepRoll(world, H, dt, spare) {
   }
   for (const d of B.dust) d.age += dt;
   B.dust = B.dust.filter((d) => d.age < 0.65);
-  for (const f of B.fire) f.age += dt;
-  B.fire = B.fire.filter((f) => f.age < 0.4);
-  for (const c of B.scorch) c.age += dt;
-  B.scorch = B.scorch.filter((c) => c.age < 1.6);
-  if (!B.dust.length && !B.fire.length && !B.scorch.length && B.list.every((b) => b.gone)) H.roll = null;
+  if (!B.dust.length && B.list.every((b) => b.gone)) H.roll = null;
 }
 
 function drawRollGround(ctx, B) {
-  for (const c of B.scorch) {
-    const left = 1 - c.age / 1.6;
-    glow(ctx, c.x, c.y, c.r, '214, 82, 22', 0.55 * left, 0.34);
-  }
   for (const b of B.list) {
     if (b.gone || b.wait > 0) continue;
-    glow(ctx, b.x, b.y, b.r * 2, '255, 140, 30', 0.5, 0.36);
-    glow(ctx, b.x, b.y, b.r * 1.35, '40, 28, 20', 0.55, 0.32);
+    // (the shadow draws in as it leaves the ground)
+    glow(ctx, b.x, b.y, b.r * (1.35 - (0.35 * hop(b)) / (b.r * 0.75)), '40, 28, 20', 0.55, 0.32);
   }
 }
 
-// a molten rock: dark and craggy, split with seams that glow, bounding along as it turns
+// a craggy lump of stone, bounding along as it turns
 const BOUND = 3.4; // how far one bounce carries it, in its own radii
 const hop = (b) => Math.abs(Math.sin((b.x / (b.r * BOUND)) * Math.PI)) * b.r * 0.75;
-// the seams, as turns round it and how far out from the middle
-const SEAMS = [[[0, 0.05], [0.25, 0.45], [-0.1, 0.72], [0.15, 1.2]], [[2.2, 0.08], [1.95, 0.5], [2.4, 0.85], [2.2, 1.2]], [[4.1, 0.1], [4.45, 0.42], [4.15, 0.7], [4.35, 1.2]]];
+// its cracks, as turns round it and how far out from the middle
+const SEAMS = [[[0.25, 0.45], [-0.1, 0.72], [0.15, 1.2]], [[2.4, 0.55], [2.05, 0.82], [2.25, 1.2]], [[4.45, 0.62], [4.2, 0.85], [4.35, 1.2]]];
 
 function drawStone(ctx, b) {
   const { r, x } = b;
   const y = b.y - r - hop(b);
   const turn = b.x / r;
-  glow(ctx, x, y, r * 1.9, '255, 110, 20', 0.85);
   ctx.save();
   rock(ctx, x, y, r, turn, b.seed);
-  ctx.fillStyle = '#4b3733';
+  ctx.fillStyle = '#9a8f84';
   ctx.fill();
   ctx.clip();
-  glow(ctx, x - r * 0.3, y - r * 0.35, r * 0.9, '150, 105, 92', 0.8);
+  // the side away from the light
+  ctx.fillStyle = '#7d7369';
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.3, -0.25, Math.PI * 0.85);
+  ctx.quadraticCurveTo(x + r * 0.45, y + r * 0.45, x + Math.cos(-0.25) * r * 1.3, y + Math.sin(-0.25) * r * 1.3);
+  ctx.fill();
+  ctx.strokeStyle = '#5f574f';
+  ctx.lineWidth = r * 0.07;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const [colour, width] of [['#ff6a12', 0.24], ['#ffe27a', 0.09]]) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = r * width;
-    for (const seam of SEAMS) {
-      ctx.beginPath();
-      for (const [a, far] of seam) ctx.lineTo(x + Math.cos(turn + a) * r * far, y + Math.sin(turn + a) * r * far);
-      ctx.stroke();
-    }
+  for (const seam of SEAMS) {
+    ctx.beginPath();
+    for (const [a, far] of seam) ctx.lineTo(x + Math.cos(turn + a) * r * far, y + Math.sin(turn + a) * r * far);
+    ctx.stroke();
   }
-  glow(ctx, x, y, r * 0.55, '255, 190, 60', 0.9);
+  ctx.fillStyle = '#6a6159';
+  for (const [at, far, size] of [[1.1, 0.4, 0.14], [3.5, 0.45, 0.1]]) {
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(turn + at) * r * far, y + Math.sin(turn + at) * r * far, r * size, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
   rock(ctx, x, y, r, turn, b.seed);
   ctx.lineWidth = 2.2;
@@ -432,12 +429,6 @@ function drawRoll(ctx, B) {
   for (const d of B.dust) {
     const p = d.age / 0.65;
     puff(ctx, 'dust', d.seed % 4, d.x, d.y - 8 * p, d.r * (0.6 + 1.1 * ease(p)), 0.7 * (1 - p), d.seed + p);
-  }
-  for (const f of B.fire) {
-    const p = f.age / 0.4;
-    const y = f.y - 14 * p;
-    glow(ctx, f.x, y, f.r * (1 - 0.5 * p), '255, 96, 18', 0.95 * (1 - p));
-    glow(ctx, f.x, y, f.r * 0.55 * (1 - p), '255, 226, 110', 1 - p);
   }
   // (the ones further down the field are in front)
   for (const b of B.list.filter((s) => !s.gone && s.wait <= 0).sort((a, c) => a.y - c.y)) drawStone(ctx, b);
