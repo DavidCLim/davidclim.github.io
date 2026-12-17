@@ -5,12 +5,12 @@
 //   the swat:  the same hand, huge, rears up and comes down flat on a whole group
 //   the throw: it takes someone and hurls them into the thickest of the others
 // All of it is made as the Genie's sand is: soft, with no hard edges, and a few grains about it
-import { TAU, FEET } from './config.js?v=649';
-import { WALL, WATER } from './terrain.js?v=649';
-import { airLift } from './lift.js?v=649';
-import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=649';
-import { interrupt, tooHeavy } from './bubble.js?v=649';
-import { shape } from './gizard.js?v=649';
+import { TAU, FEET } from './config.js?v=650';
+import { WALL, WATER } from './terrain.js?v=650';
+import { airLift } from './lift.js?v=650';
+import { dust, spray, crowd, castPit, cloud, paintPit, SAND, TONES } from './genie.js?v=650';
+import { interrupt, tooHeavy } from './bubble.js?v=650';
+import { shape } from './gizard.js?v=650';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
