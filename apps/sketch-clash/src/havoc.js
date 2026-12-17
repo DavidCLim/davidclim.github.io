@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=639';
-import { WALL, WATER } from './terrain.js?v=639';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=639';
-import { puff, glow, wave } from './smoke.js?v=639';
+import { FEET } from './config.js?v=640';
+import { WALL, WATER } from './terrain.js?v=640';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=640';
+import { puff, glow, wave } from './smoke.js?v=640';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, paint: null });
@@ -110,7 +110,7 @@ function stepAcid(world, H, dt) {
       if (!around(o)) continue;
       o.acid = true;
       o.burn = 0; // (it puts fires out, at least)
-      if (bite) world.hurt(o, Math.max(2.6, o.def.hp * 0.018), o.x, o.y, 'poison');
+      if (bite) world.hurt(o, Math.max(8, o.def.hp * 0.055), o.x, o.y, 'poison');
     }
     if (bite && Math.random() < 0.6) world.sfx?.('whoosh', world.w * Math.random());
   }

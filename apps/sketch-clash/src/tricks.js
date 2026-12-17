@@ -1,8 +1,8 @@
 // The admin's smaller tricks: the blasts of those made EXPLOSIVE, the life LIFESTEAL draws out, the pair of PORTALS, and
 // CONVERT, which talks a fighter into changing sides. What is going on is kept on world.tricks.
-import { FEET } from './config.js?v=639';
-import { TAU, clamp01, ease, hash } from './toon.js?v=639';
-import { puff, glow } from './smoke.js?v=639';
+import { FEET } from './config.js?v=640';
+import { TAU, clamp01, ease, hash } from './toon.js?v=640';
+import { puff, glow } from './smoke.js?v=640';
 
 const of = (world) => world.tricks || (world.tricks = { pops: [], blasts: [], sips: [], swaps: [], portals: [], clock: 0 });
 
