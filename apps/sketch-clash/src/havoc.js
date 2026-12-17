@@ -1,9 +1,9 @@
 // The admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, ROLLING BOULDERS that flatten them, RAGE, and a GIANT TNT.
-import { FEET } from './config.js?v=648';
-import { WALL, WATER } from './terrain.js?v=648';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=648';
-import { puff, glow, wave } from './smoke.js?v=648';
+import { FEET } from './config.js?v=649';
+import { WALL, WATER } from './terrain.js?v=649';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=649';
+import { puff, glow, wave } from './smoke.js?v=649';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, tnt: null });
@@ -387,12 +387,29 @@ const hop = (b) => Math.abs(Math.sin((b.x / (b.r * BOUND)) * Math.PI)) * b.r * 0
 // its cracks, as turns round it and how far out from the middle
 const SEAMS = [[[0.25, 0.45], [-0.1, 0.72], [0.15, 1.2]], [[2.4, 0.55], [2.05, 0.82], [2.25, 1.2]], [[4.45, 0.62], [4.2, 0.85], [4.35, 1.2]]];
 
+// the same lumpy outline as a rough rock, with the corners worn round
+function lump(ctx, x, y, r, turn, seed) {
+  const at = (i) => {
+    const a = turn + ((i % 9) / 9) * TAU;
+    const far = r * (0.78 + 0.34 * hash(seed + (i % 9) * 3));
+    return [x + Math.cos(a) * far, y + Math.sin(a) * far];
+  };
+  const toward = ([ax, ay], [bx, by]) => [ax + (bx - ax) * 0.45, ay + (by - ay) * 0.45];
+  ctx.beginPath();
+  for (let i = 1; i <= 9; i++) {
+    const here = at(i);
+    ctx.lineTo(...toward(here, at(i + 8)));
+    ctx.quadraticCurveTo(...here, ...toward(here, at(i + 1)));
+  }
+  ctx.closePath();
+}
+
 function drawStone(ctx, b) {
   const { r, x } = b;
   const y = b.y - r - hop(b);
   const turn = b.x / r;
   ctx.save();
-  rock(ctx, x, y, r, turn, b.seed);
+  lump(ctx, x, y, r, turn, b.seed);
   ctx.fillStyle = '#9a8f84';
   ctx.fill();
   ctx.clip();
@@ -418,7 +435,7 @@ function drawStone(ctx, b) {
     ctx.fill();
   }
   ctx.restore();
-  rock(ctx, x, y, r, turn, b.seed);
+  lump(ctx, x, y, r, turn, b.seed);
   ctx.lineWidth = 2.2;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = INK;
