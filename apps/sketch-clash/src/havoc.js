@@ -1,9 +1,9 @@
 // Four of the admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, and ROLLING BOULDERS that flatten them.
-import { FEET } from './config.js?v=640';
-import { WALL, WATER } from './terrain.js?v=640';
-import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=640';
-import { puff, glow, wave } from './smoke.js?v=640';
+import { FEET } from './config.js?v=641';
+import { WALL, WATER } from './terrain.js?v=641';
+import { TAU, clamp01, ease, frac, hash, rock } from './toon.js?v=641';
+import { puff, glow, wave } from './smoke.js?v=641';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, paint: null });
@@ -655,14 +655,37 @@ export function rage(world) {
 }
 
 // (world.js quickens them and lets them hit harder; draw_units.js turns them red)
+// While it lasts it is everyone for themselves. Who is a foe goes by "side", so each gets a side of their own; `clan` keeps
+// the real one, which the counters and the team score go on using.
+const OWN = 'rage#';
+const rethink = (u) => {
+  u.target = u.marchTarget = null;
+  u.retargetT = 0;
+};
+
 function stepRage(world, H, dt) {
   H.rage.t += dt;
-  for (const u of world.units) u.rage = !u.dead;
+  for (const u of world.units) {
+    u.rage = !u.dead;
+    if (u.dead || u.side === OWN + u.id) continue;
+    if (!String(u.side).startsWith(OWN)) u.clan = u.side;
+    if (!world.grids.has(OWN + u.id)) world.grids.set(OWN + u.id, world.makeCells());
+    u.side = OWN + u.id;
+    u.form = null; // (no holding ranks now)
+    rethink(u);
+  }
   if (H.rage.t >= FURY) endRage(world, H);
 }
 
 function endRage(world, H) {
-  for (const u of world.units) u.rage = false;
+  for (const u of world.units) {
+    u.rage = false;
+    if (u.clan === undefined) continue;
+    u.side = u.clan;
+    u.clan = undefined;
+    rethink(u);
+  }
+  for (const side of world.grids.keys()) if (String(side).startsWith(OWN)) world.grids.delete(side);
   H.rage = null;
 }
 
