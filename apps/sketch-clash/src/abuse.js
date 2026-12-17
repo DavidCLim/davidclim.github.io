@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=650';
-import { igniteTree } from './fire.js?v=650';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=650';
-import { puff, glow, wave, spark } from './smoke.js?v=650';
+import { FEET, SECRETS } from './config.js?v=652';
+import { igniteTree } from './fire.js?v=652';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=652';
+import { puff, glow, wave, spark } from './smoke.js?v=652';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());
@@ -830,7 +830,7 @@ function drawFloatGround(ctx, f) {
 const COLOURS = ['255, 82, 108', '255, 196, 60', '92, 222, 128', '80, 176, 255', '184, 120, 255', '255, 118, 210'];
 const RISE = 0.85;
 const BURST = 2;
-const SHOW = 8.5; // seconds the launchers go on spraying for
+const SHOW = 10; // seconds the launchers go on spraying for
 const INK = '#26232c';
 
 export function fireworks(world, A) {
@@ -842,7 +842,8 @@ export function fireworks(world, A) {
     const c = (Math.random() * COLOURS.length) | 0;
     const gold = kind === 'willow' || kind === 'crown';
     S.works.push({
-      t, x, y, kind, size: size * big, pad: Math.min(3, Math.floor((x / world.w) * 4)), tube: n++ % 3, seed: 1 + Math.random() * 100, up: false, bang: false,
+      t, x, y, kind, size: size * big, lite: big < 0.95, // (the small ones are drawn more cheaply: there are a lot of them)
+      pad: Math.min(3, Math.floor((x / world.w) * 4)), tube: n++ % 3, seed: 1 + Math.random() * 100, up: false, bang: false,
       life: kind === 'crown' || kind === 'willow' ? 2.7 : BURST,
       rgb: gold ? '255, 196, 60' : kind === 'heart' ? '255, 82, 130' : COLOURS[c],
       rgb2: gold ? '255, 240, 190' : COLOURS[(c + 2) % COLOURS.length],
@@ -850,17 +851,24 @@ export function fireworks(world, A) {
   };
   const at = (f) => world.w * f;
   const high = (f) => world.h * f;
-  // one after another, then in pairs
+  // one after another, with a smaller one between each
   [[0.3, 0.3, 'ball'], [0.72, 0.24, 'double'], [0.5, 0.36, 'ring'], [0.2, 0.2, 'star'], [0.8, 0.34, 'ball'], [0.46, 0.2, 'heart']]
     .forEach(([x, y, kind], i) => add(-i * 0.72, at(x), high(y), kind, 1));
-  [['ball', 'ball'], ['ring', 'ring'], ['double', 'double']].forEach(([a, b], i) => {
-    add(-4.6 - i * 0.7, at(0.24 + i * 0.05), high(0.24 + i * 0.05), a, 0.95);
-    add(-4.6 - i * 0.7, at(0.76 - i * 0.05), high(0.24 + i * 0.05), b, 0.95);
+  [[0.6, 0.44, 'ring'], [0.12, 0.36, 'ball'], [0.9, 0.18, 'double'], [0.38, 0.14, 'ball'], [0.64, 0.42, 'star'], [0.26, 0.42, 'heart']]
+    .forEach(([x, y, kind], i) => add(-0.36 - i * 0.72, at(x), high(y), kind, 0.75));
+  // then in threes
+  [['ball', 'ball', 'star'], ['ring', 'ring', 'heart'], ['double', 'double', 'ball']].forEach(([a, b, c], i) => {
+    add(-4.4 - i * 0.7, at(0.22 + i * 0.05), high(0.24 + i * 0.05), a, 0.95);
+    add(-4.4 - i * 0.7, at(0.78 - i * 0.05), high(0.24 + i * 0.05), b, 0.95);
+    add(-4.7 - i * 0.7, at(0.5), high(0.14 + i * 0.09), c, 0.85);
   });
+  // a barrage, all over the sky
+  [0.12, 0.62, 0.34, 0.86, 0.5, 0.22, 0.74, 0.44, 0.92, 0.08, 0.68, 0.3, 0.56, 0.82]
+    .forEach((x, i) => add(-6.6 - i * 0.14, at(x), high(0.14 + 0.32 * frac(i * 0.618)), ['ball', 'ring', 'double', 'star'][i % 4], 0.7 + 0.25 * frac(i * 0.382)));
   // to finish: gold willows either side and a crown between
-  add(-7.2, at(0.18), high(0.22), 'willow', 1.1);
-  add(-7.2, at(0.82), high(0.22), 'willow', 1.1);
-  add(-7.45, at(0.5), high(0.3), 'crown', 1.5);
+  add(-8.7, at(0.18), high(0.22), 'willow', 1.1);
+  add(-8.7, at(0.82), high(0.22), 'willow', 1.1);
+  add(-8.95, at(0.5), high(0.3), 'crown', 1.5);
   S.jets = { t: 0, bye: 0, kick: [0, 0, 0, 0] };
   return true;
 }
@@ -1150,10 +1158,10 @@ function drawWork(ctx, world, f) {
       tips.push(b);
     }
     // (a light round each, wide and faint and then close and bright)
-    drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 3.6]), two ? f.rgb2 : f.rgb, 0.17 * fade);
+    if (!f.lite) drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 3.6]), two ? f.rgb2 : f.rgb, 0.17 * fade);
     drops(ctx, list.map(([a, b, c, d, r]) => [a, b, c, d, r * 2]), two ? f.rgb2 : f.rgb, 0.34 * fade);
     drops(ctx, list, two ? f.rgb2 : f.rgb, fade);
-    for (const t of list) glow(ctx, t[2], t[3], 9 * f.size, two ? f.rgb2 : f.rgb, 0.75 * fade);
+    for (let i = 0; i < list.length; i += f.lite ? 3 : 1) glow(ctx, list[i][2], list[i][3], (f.lite ? 13 : 9) * f.size, two ? f.rgb2 : f.rgb, 0.75 * fade);
   }
   // white hot at the tips while they are fresh
   if (e < 0.55) {
