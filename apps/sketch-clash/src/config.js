@@ -1013,6 +1013,13 @@ export const SNOOZALOT = {
   pivot: { x: 4 * K, y: 12 * K },
 };
 
+// Pantheon: a secret given only by his code (Enter Code). A towering armoured egg, half as big again as King Dracula.
+// No attacks yet: he walks up to whoever is nearest and stands over them
+export const PANTHEON = {
+  kind: 'pantheon', hp: 8000, radius: 11.4, sep: 17, speed: 40, sight: 600, holdDist: 44, size: 2.2, ring: 2.2, egg: true,
+  reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'pantheon', pivot: { x: 4 * K, y: 12 * K },
+};
+
 export const SPECIES = {
   soldier: { id: 'soldier', label: 'Soldier', def: SOLDIER },
   flamethrower: { id: 'flamethrower', label: 'Flamethrower', def: FLAMETHROWER },
@@ -1054,6 +1061,7 @@ export const SPECIES = {
   vampire: { id: 'vampire', label: 'Vampire', def: VAMPIRE },
   kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
   saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
+  pantheon: { id: 'pantheon', label: 'Pantheon', def: PANTHEON },
   moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
@@ -1083,18 +1091,20 @@ export const TABS = [
 // Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
 // still standing.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
-export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman']);
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
 export const KING_CODE = 'night-ruler-7';
 export const SALT_CODE = 'salty-sea-9';
+export const PANTHEON_CODE = 'pantheon_worldadmin'; // (typed codes are compared in small letters)
 const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   gizard: { key: 'sketch-clash-gizard', code: null, param: null, found: false }, // (won by letting him out of the lamp)
   snoozalot: { key: 'sketch-clash-snooze', code: null, param: null, found: false }, // (won by getting him across the field asleep)
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
   moneyman: { key: 'sketch-clash-moneyman', code: null, param: null, found: false }, // (won only by opening his safe)
+  pantheon: { key: 'sketch-clash-pantheon', code: PANTHEON_CODE, param: null, found: false }, // (his code, and nothing else)
 };
 // Captain Saltbeard is switched off (his code, art and attacks are all kept, in saltbeard.js and art_salt.js): set this to
 // true to bring him back as a secret.
@@ -1103,7 +1113,10 @@ export const SALT_ON = false;
 export const MONEY_ON = false;
 // the safe itself, which a Wizard unlocks with a key from a wizard tower (safe.js, keysafe.js)
 export const SAFE_ON = true;
-const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON));
+// Pantheon, the towering armoured egg (art_pantheon.js, and the rest kept), is switched off the same way: true brings him back,
+// opened by the code Pantheon_WorldADMIN
+export const PANTHEON_ON = false;
+const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON) && (id !== 'pantheon' || PANTHEON_ON));
 function showSecrets() {
   SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);
   if (SECRETS_TAB.items.length && !TABS.includes(SECRETS_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, SECRETS_TAB);
@@ -1170,7 +1183,7 @@ export function secretOfCode(code) {
       // (nor there)
     }
     // opened from a link made by someone who has it
-    if (q && m.code && q.get(m.param) === m.code) {
+    if (q && m.code && m.param && q.get(m.param) === m.code) {
       found = true;
       q.delete(m.param);
       linked = true;
@@ -1192,4 +1205,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'barrel', 'tree', 'tower'];

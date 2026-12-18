@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=653';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=656';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -14,6 +14,16 @@ let ART = SCALE * K; // canvas pixels per art pixel
 export function withArtScale(scale, build) {
   const was = ART;
   ART = scale * K;
+  try {
+    return build();
+  } finally {
+    ART = was;
+  }
+}
+// the same, so many times finer than whatever is being built just now (for one who is drawn bigger than the rest)
+export function withArtFiner(times, build) {
+  const was = ART;
+  ART *= times;
   try {
     return build();
   } finally {

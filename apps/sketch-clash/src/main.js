@@ -1,36 +1,36 @@
-import { BESTIARY } from './bestiary.js?v=653';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, SAFE_ON } from './config.js?v=653';
-import { buildCreatureArt } from './creatures.js?v=653';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=653';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=653';
-import { drawWellUnit } from './gravity.js?v=653';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=653';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=653';
-import { WaterLayer } from './water.js?v=653';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=653';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=653';
-import { makeHistory, forgetHistory } from './history.js?v=653';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=653';
-import { Sfx } from './sfx.js?v=653';
-import { World } from './world.js?v=653';
-import { TREE_BURN } from './fire.js?v=653';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=653';
-import { buildUnitArt, drawDrop } from './art_units.js?v=653';
-import { drawGibbonHatWorn } from './gibbon.js?v=653';
-import { drawGatorHatWorn } from './gator.js?v=653';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=653';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=653';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=653';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=653';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=653';
-import { ashClip } from './warp.js?v=653';
-import { placePortal, convert } from './tricks.js?v=653';
-import { claimOwner, recallOwner, isOwner, canSign, send, listen } from './broadcast.js?v=653';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=653';
-import { liftShots } from './lift.js?v=653';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=653';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=653';
-import { safeUnder } from './keysafe.js?v=653';
+import { BESTIARY } from './bestiary.js?v=656';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, PANTHEON_ON, SAFE_ON } from './config.js?v=656';
+import { buildCreatureArt } from './creatures.js?v=656';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=656';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=656';
+import { drawWellUnit } from './gravity.js?v=656';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=656';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=656';
+import { WaterLayer } from './water.js?v=656';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=656';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=656';
+import { makeHistory, forgetHistory } from './history.js?v=656';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=656';
+import { Sfx } from './sfx.js?v=656';
+import { World } from './world.js?v=656';
+import { TREE_BURN } from './fire.js?v=656';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=656';
+import { buildUnitArt, drawDrop } from './art_units.js?v=656';
+import { drawGibbonHatWorn } from './gibbon.js?v=656';
+import { drawGatorHatWorn } from './gator.js?v=656';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=656';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=656';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=656';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=656';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=656';
+import { ashClip } from './warp.js?v=656';
+import { placePortal, convert } from './tricks.js?v=656';
+import { claimOwner, recallOwner, isOwner, canSign, send, listen } from './broadcast.js?v=656';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=656';
+import { liftShots } from './lift.js?v=656';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=656';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=656';
+import { safeUnder } from './keysafe.js?v=656';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -308,6 +308,7 @@ const LATTICE = {
   genie: [18, 15, true],
   gizard: [22, 18, true],
   snoozalot: [34, 28, true],
+  pantheon: [52, 40, true],
   gibbondore: [34, 28, true],
   gandalligator: [48, 32, true],
   chimera: [132, 94, true],
@@ -1237,7 +1238,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=653`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=656`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -1546,6 +1547,24 @@ document.addEventListener('keydown', (e) => {
 });
 // ---------- the admin panel (the code "Admin_C0DE"; admin.js) ----------
 const ADMIN_KEY = 'sketch-clash-admin';
+// "Pantheon_ADMIN_C0DE" makes an admin who goes by the Pantheon: a blue tag on what is said, and no ADMIN ABUSE. It is kept
+// by this browser until "Admin_C0DE" or the owner's code is given again.
+const PERSONA_KEY = 'sketch-clash-persona';
+let pantheon = false;
+try {
+  pantheon = localStorage.getItem(PERSONA_KEY) === 'pantheon';
+} catch {
+  /* nothing kept */
+}
+function setPantheon(on) {
+  pantheon = on;
+  try {
+    if (on) localStorage.setItem(PERSONA_KEY, 'pantheon');
+    else localStorage.removeItem(PERSONA_KEY);
+  } catch {
+    /* not kept, then */
+  }
+}
 const adminBtn = $('admin-btn');
 const adminPanel = $('admin-panel');
 const adminInput = $('admin-input');
@@ -1670,8 +1689,9 @@ let adminPage = 'powers';
 const POWER_NAMES = { god: 'God mode', freeze: 'Freeze', fast: 'Super speed', strong: 'Super strength', giant: 'Giant', tiny: 'Tiny', boom: 'Explosive', drain: 'Lifesteal', ghost: 'Invisible' };
 function showAdmin() {
   // (the title says whether this browser is still signed in as the owner)
-  $('admin-title').textContent = worldWide ? 'World Admin' : isOwner() ? 'Owner Panel' : 'Admin Panel';
+  $('admin-title').textContent = pantheon ? 'Pantheon' : worldWide ? 'World Admin' : isOwner() ? 'Owner Panel' : 'Admin Panel';
   const mega = adminPanel.querySelector('.adm-mega');
+  mega.hidden = pantheon; // (the Pantheon cannot start it)
   mega.setAttribute('aria-pressed', abusing);
   mega.textContent = abusing ? 'END ADMIN ABUSE' : 'ADMIN ABUSE';
   const team = world.mode === 'team';
@@ -1725,6 +1745,7 @@ function abuseBanner() {
   if (world.onQuake) world.onQuake();
 }
 function goAbuse() {
+  if (pantheon) return "The Pantheon can't start ADMIN ABUSE.";
   if (mp.role === 'joiner') return 'In a group, only the host can use this.';
   if (abusing) return endAbuse();
   abusing = true;
@@ -1876,7 +1897,7 @@ function adminSend() {
     shout({ k: 'cmd', cmd: command.cmd, target: command.target || adminTarget, on: command.on !== false });
     showAdmin();
   } else if (!order) {
-    announce(said ? said[1] : text, isOwner());
+    announce(said ? said[1] : text, pantheon ? 'pantheon' : isOwner() ? 'world' : 'admin');
     shout({ k: 'say', text: said ? said[1] : text });
     adminStatus.textContent = 'Announced.';
   } else if (world.mode === 'team' && over) {
@@ -1929,7 +1950,7 @@ const shout = (order) => {
 function obey(o) {
   if (mp.role === 'joiner') return; // (the host's copy does it, and this one shows the host's)
   if (o.k === 'cmd') adminDo(o.cmd, o.target, o.on);
-  else if (o.k === 'say') announce(String(o.text).slice(0, 80), true);
+  else if (o.k === 'say') announce(String(o.text).slice(0, 80), 'world');
   else if (o.k === 'abuse') abuseBanner();
   else if (o.k === 'make' && (SPECIES[o.thing] || DISCRETE[o.thing] || TERRAIN_SET.has(o.thing)) && !(world.mode === 'team' && over)) {
     world.adminUsed = true;
@@ -1966,13 +1987,14 @@ function openCode() {
   codeInput.focus();
 }
 function submitCode() {
-  const code = codeInput.value.trim().toLowerCase();
+  const code = codeInput.value.trim().toLowerCase().replace(/:$/, ''); // (a colon after it is forgiven)
   if (!code) return;
   // "Admin_C0DE" hands out the admin panel
   // the owner's own code: an admin panel whose orders reach everyone who has the game open
   if (code.startsWith('owner-')) {
     claimOwner(code).then(async (yes) => {
       if (yes) {
+        setPantheon(false);
         codePanel.hidden = true;
         openAdmin();
         adminStatus.textContent = 'Signed in as the owner. Press ADMIN ABUSE to reach every game.';
@@ -1987,8 +2009,18 @@ function submitCode() {
   if (code === 'admin_c0de') {
     // (an owner stays signed in: nothing goes anywhere until ADMIN ABUSE is pressed)
     stopAbuse();
+    setPantheon(false);
     codePanel.hidden = true;
     openAdmin();
+    return;
+  }
+  // the Pantheon: an admin who goes by that name, and cannot start ADMIN ABUSE
+  if (code === 'pantheon_admin_c0de') {
+    stopAbuse();
+    setPantheon(true);
+    codePanel.hidden = true;
+    openAdmin();
+    adminStatus.textContent = 'You are the Pantheon. What you say shows in blue.';
     return;
   }
   // "safe" brings the safe (safe.js)
@@ -2136,10 +2168,12 @@ const SECRET_CARDS_ALL = [
   { id: 'gizard', hidden: 'lamp', name: 'Gobling Gizard', unlisted: true, found: () => secretFound('gizard') },
   { id: 'snoozalot', hidden: 'snooze', name: 'Sir Snoozalot', unlisted: true, found: () => secretFound('snoozalot') },
   { id: 'saltbeard', hidden: 'salt', name: 'Captain Saltbeard', hint: SALT_HINT, found: () => saltUnlocked() },
+  // (not listed until his code has been given)
+  { id: 'pantheon', hidden: 'pantheon-locked', name: 'Pantheon', unlisted: true, found: () => secretFound('pantheon') },
   // (Mr Moneyman is not listed at all until his safe has been opened: meeting it is the only clue)
   { id: 'moneyman', hidden: 'money', name: 'Mr Moneyman', unlisted: true, found: () => secretFound('moneyman') },
 ];
-const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => (c.id !== 'saltbeard' || SALT_ON) && (c.id !== 'moneyman' || MONEY_ON));
+const SECRET_CARDS = SECRET_CARDS_ALL.filter((c) => (c.id !== 'saltbeard' || SALT_ON) && (c.id !== 'moneyman' || MONEY_ON) && (c.id !== 'pantheon' || PANTHEON_ON));
 const beastClass = (id) => TABS.find((t) => t.items.includes(id)).label;
 
 // how the list can be put in order: by type (the groups the toolbar has), A to Z, or by a number (a second tap on the same one turns it round)
@@ -3531,6 +3565,7 @@ const HALO_BOXES = {
   kingdracula: { half: 62, up: 90, down: 52 },
   moneyman: { half: 62, up: 90, down: 52 },
   snoozalot: { half: 62, up: 80, down: 52 },
+  pantheon: { half: 100, up: 120, down: 70 },
   saltbeard: { half: 52, up: 76, down: 50 },
   deckhand: { half: 36, up: 50, down: 34 },
 };

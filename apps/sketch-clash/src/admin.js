@@ -1,13 +1,13 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=653';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=653';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=653';
-import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=653';
-import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=653';
-import { earthquake, acidRain, teleport, boulders, rage, giantTnt, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=653';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=653';
+import { SECRETS, SPECIES, TABS, FEET } from './config.js?v=656';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=656';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=656';
+import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=656';
+import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=656';
+import { earthquake, acidRain, teleport, boulders, rage, giantTnt, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=656';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=656';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot'];
 const OTHER_NAMES = {
@@ -50,9 +50,11 @@ export function readOrder(text) {
 const SECONDS = 6;
 let notice = null;
 
-// (`owner`: it is the game owner speaking, and the tag on the card says so)
-export function announce(text, owner = false, seconds = SECONDS) {
-  notice = { text: text.toUpperCase(), at: performance.now(), seconds, tag: owner ? 'WORLD ADMIN' : 'ADMIN' };
+// `who`: whose words they are, which the tag on the card says: 'admin' (red), 'world' (the game owner, red) or 'pantheon' (blue)
+const TAGS = { admin: ['ADMIN', '#e2453c'], world: ['WORLD ADMIN', '#e2453c'], pantheon: ['PANTHEON', '#2f7de0'] };
+export function announce(text, who = 'admin', seconds = SECONDS) {
+  const [tag, colour] = TAGS[who] || TAGS.admin;
+  notice = { text: text.toUpperCase(), at: performance.now(), seconds, tag, colour };
 }
 
 function wrapped(ctx, text, width) {
@@ -257,7 +259,7 @@ export function drawAnnouncement(ctx, ratio, w, h, turn = 0) {
   // the tag sitting on its top edge
   ctx.font = `16px 'Lilita One', 'Arial Black', Impact, sans-serif`;
   const tw = Math.max(88, ctx.measureText(notice.tag).width + 32);
-  card(-tw / 2, -bh / 2 - 13, tw, 26, 13, '#e2453c');
+  card(-tw / 2, -bh / 2 - 13, tw, 26, 13, notice.colour);
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.fillText(notice.tag, 0, -bh / 2 + 1);
