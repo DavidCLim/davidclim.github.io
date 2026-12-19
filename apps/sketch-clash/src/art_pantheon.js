@@ -1,10 +1,10 @@
-// Pantheon's looks (an original design): a tall tribal hunter, built the way MechaZaur is: a broad egg for his body with a
-// black cat-pelt hood, a necklace of fangs, a belt hung with tusks and a fur kilt, and long legs and heavy arms painted live so
+// Pantheon's looks (an original design): a tall tribal beast, built the way MechaZaur is, seen from the side: a broad egg for
+// his body, with the long head of a snarling black cat reaching out in front (its jaw hinged, so that it can open), a mane of
+// black fur, a necklace of fangs, a belt hung with tusks and a fur kilt, and long legs, heavy arms and a tail painted live so
 // that they can move. (Art units: the body egg is centred on the origin, y down, facing +x. He is drawn PANTHEON.size
 // times the size, so his lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, K, PANTHEON } from './config.js?v=664';
-import { OUT } from './sprites.js?v=664';
-import { bigEyes } from './art_units.js?v=664';
+import { TAU, K, PANTHEON } from './config.js?v=667';
+import { OUT } from './sprites.js?v=667';
 
 export const PANTHEON_LIFT = 16; // how much higher his legs carry his body
 const W = (w) => w / PANTHEON.size; // a line as wide as the other units' lines come out
@@ -36,20 +36,38 @@ const ink = (g, fill, width = 1.5) => {
   g.stroke();
 };
 
-// ---------------------------------------------------------------- the body
-// (the body, hood and kilt; the arms and legs are drawn live, below)
-export function drawPantheonTorso(g, gz) {
-  const cx = 4.6;
+// ---------------------------------------------------------------- the body and the head
+export const PANTHEON_NECK = [8, 4]; // where the head turns
+export const PANTHEON_JAW = [19, 2]; // the hinge of his lower jaw
+
+// the black fur of the pelt, with the light along it
+const pelt = (g, top, bottom) => {
+  const gr = g.createLinearGradient(0, top, 0, bottom);
+  gr.addColorStop(0, FUR_LIGHT);
+  gr.addColorStop(1, FUR);
+  return gr;
+};
+// shapes drawn so that the line goes round the whole of them and not between them
+function union(g, fill, lw, shapes) {
+  g.lineWidth = W(lw) * 2;
+  g.strokeStyle = OUT;
+  g.lineJoin = 'round';
+  for (const make of shapes) {
+    make();
+    g.stroke();
+  }
+  g.fillStyle = fill;
+  for (const make of shapes) {
+    make();
+    g.fill();
+  }
+}
+
+// his body, seen from the side: a broad brown egg with a mane of black fur over the shoulders, a belt hung with tusks, a fur
+// kilt and a necklace of fangs. (His head, jaw, arms, legs and tail are separate: they move.)
+export function drawPantheonBody(g) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // the ears of the pelt, behind the head
-  for (const side of [-1, 1]) {
-    path(g, [[cx + side * 6, -21], [cx + side * 10.5, -35], [cx + side * 19.5, -16]]);
-    ink(g, FUR, 1.6);
-    path(g, [[cx + side * 9, -22], [cx + side * 11.4, -30], [cx + side * 16, -18.4]]);
-    ink(g, '#6e5472', 0.7);
-  }
-  // the body
   const skin = g.createLinearGradient(0, -26, 0, 26);
   skin.addColorStop(0, SKIN_LIGHT);
   skin.addColorStop(1, SKIN_DARK);
@@ -60,112 +78,221 @@ export function drawPantheonTorso(g, gz) {
   g.lineWidth = W(1.8);
   g.strokeStyle = OUT;
   g.stroke();
-  // the muscles of his chest and belly
+  // the muscle of his chest
   g.strokeStyle = SKIN_DARK;
   g.lineWidth = W(0.9);
   g.beginPath();
-  for (const side of [-1, 1]) {
-    g.moveTo(cx * 0.4 + side * 1, 8);
-    g.quadraticCurveTo(cx * 0.4 + side * 9, 14, cx * 0.4 + side * 15, 9);
-  }
-  g.moveTo(cx * 0.4, 9);
-  g.lineTo(cx * 0.4, 15);
+  g.moveTo(-3, 10.6);
+  g.quadraticCurveTo(7, 15.6, 17, 11);
+  g.moveTo(7, 12.8);
+  g.lineTo(7, 17);
   g.stroke();
-
-  // the belt, with a tusk hung from each side
+  // the belt
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 21.5, 26, 0, 0, TAU);
   g.clip();
   g.beginPath();
-  g.rect(-26, 15.4, 52, 5);
+  g.rect(-26, 16.4, 52, 4.6);
   ink(g, LEATHER, 1.1);
   g.fillStyle = BONE;
-  for (const x of [-16, -8, 8, 16]) {
+  for (const x of [-14, -6, 12, 18]) {
     g.beginPath();
-    g.arc(x, 17.9, 1.1, 0, TAU);
+    g.arc(x, 18.7, 1, 0, TAU);
     g.fill();
   }
   g.restore();
-  for (const side of [-1, 1]) {
-    const x = side * 9.5;
-    g.beginPath();
-    g.moveTo(x - 2.2, 19);
-    g.quadraticCurveTo(x + side * 6.2, 23.4, x + side * 1.6, 30);
-    g.quadraticCurveTo(x + side * 1.6, 25.4, x + 2.2, 19);
-    g.closePath();
-    ink(g, BONE, 1.1);
-  }
-  // the fur kilt
-  path(g, [[-10, 19], [10, 19], [12, 24.4], [9.4, 23.6], [7.6, 29.6], [3.6, 25.2], [0, 30.4], [-3.6, 25.2], [-7.6, 29.6], [-9.4, 23.6], [-12, 24.4]]);
+  // the fur kilt, and a tusk hung from each side of the belt
+  path(g, [[-12, 20], [14, 20], [15, 25.4], [11, 24.6], [9, 30], [4, 26], [0, 30.6], [-4, 26], [-9, 30], [-11, 24.6], [-14, 25.4]]);
   ink(g, FUR, 1.4);
-
-  // the face, with the pelt hood over his head and drawn down over his shoulders
-  const cap = () => {
+  for (const x of [-8, 11]) {
     g.beginPath();
-    g.ellipse(0, 0, 23.5, 27.5, 0, Math.PI - 0.0728, TAU + 0.0728);
-    for (const [x, y] of [[20.6, 5.4], [18.8, 1.4], [17.2, 7], [14.4, 1.8], [cx + 9, 2.4], [cx - 9, 2.4], [-14.4, 1.8], [-17.2, 7], [-18.8, 1.4], [-20.6, 5.4]]) g.lineTo(x, y);
+    g.moveTo(x - 2, 20);
+    g.quadraticCurveTo(x + 5.6, 24, x + 1.8, 30.4);
+    g.quadraticCurveTo(x + 1.4, 25.6, x + 2, 20);
     g.closePath();
-  };
-  cap();
-  const pelt = g.createLinearGradient(0, -28, 0, 14);
-  pelt.addColorStop(0, FUR_LIGHT);
-  pelt.addColorStop(1, FUR);
-  ink(g, pelt, 1.8);
-  g.save();
-  cap();
-  g.clip();
+    ink(g, BONE, 1);
+  }
+  // the mane: black fur over his shoulders and down his back
+  path(g, [[10, -24], [3, -29.4], [-2, -24.6], [-9, -28], [-11.4, -21], [-19.6, -21], [-18, -13], [-26, -9.6], [-19.6, -3.6], [-24.6, 3], [-16, 3], [-18, 11.6], [-9, 7.4], [-6, 14], [1, 6.6], [6, 12], [10, 6], [18, 10], [19, -6]]);
+  ink(g, pelt(g, -22, 14), 1.8);
   g.strokeStyle = '#5c5466';
   g.lineWidth = W(0.7);
   g.beginPath();
-  for (const side of [-1, 1]) {
-    for (const [x0, y0, x1, y1] of [[14, -20, 18, -4], [18.4, -12, 21.4, 4], [11, -23, 12.6, -13], [21, -2, 22.6, 11]]) {
-      g.moveTo(side * x0, y0);
-      g.lineTo(side * x1, y1);
-    }
+  for (const [x0, y0, x1, y1] of [[2, -24, -5, -19], [-7, -18, -14, -11], [-9, -9, -17, -2], [-7, -1, -12, 6], [1, -4, -3, 4], [-1, -16, -7, -9]]) {
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
   }
   g.stroke();
-  g.restore();
+  // the inside of his mouth, which shows as the jaw opens
   g.beginPath();
-  g.ellipse(cx, -2.6, 13.6, 12, 0, 0, TAU);
-  const face = g.createLinearGradient(0, -14, 0, 9);
-  face.addColorStop(0, '#c58a60');
-  face.addColorStop(1, '#a96f49');
-  ink(g, face, 1.4);
-  // the fringe of the pelt over his brow, and his eyes under it
-  path(g, [[cx - 13.4, -12.8], [cx - 10.8, -8.4], [cx - 7.4, -11.6], [cx - 3.6, -9.2], [cx, -12.2], [cx + 3.6, -9.2], [cx + 7.4, -11.6], [cx + 10.8, -8.4], [cx + 13.4, -12.8], [cx + 9, -16], [cx - 9, -16]]);
-  ink(g, FUR, 1.2);
-  bigEyes(g, [cx - 6.2, cx + 6.2], gz, -4.6, 4.1, 4.2, W(1.4), 2.4);
-  // a dark nose, and a snarl with two fangs
-  path(g, [[cx - 1.9, 1], [cx + 1.9, 1], [cx, 3.2]]);
-  ink(g, '#3a2418', 0.8);
-  g.beginPath();
-  g.moveTo(cx - 5.2, 5.2);
-  g.quadraticCurveTo(cx, 11.6, cx + 5.2, 5.2);
+  g.moveTo(17, 1);
+  g.lineTo(36.5, 2.6);
+  g.lineTo(35, 11.4);
+  g.lineTo(20, 11);
   g.closePath();
-  ink(g, '#4a1a1e', 1.1);
-  for (const side of [-1, 1]) {
-    path(g, [[cx + side * 4.2, 5.4], [cx + side * 2.2, 5.6], [cx + side * 3.2, 8.4]]);
-    ink(g, BONE, 0.7);
-  }
+  g.fillStyle = '#5a1a26';
+  g.fill();
   // the necklace of fangs
-  const A = [-13.5, 9.4];
-  const C = [cx * 0.4, 19.5];
-  const B = [13.5, 9.4];
+  const A = [0, 9.6];
+  const C = [10, 23];
+  const B = [22, 11];
   g.strokeStyle = LEATHER;
   g.lineWidth = W(1);
   g.beginPath();
   g.moveTo(A[0], A[1]);
   g.quadraticCurveTo(C[0], C[1], B[0], B[1]);
   g.stroke();
-  for (let i = 1; i <= 7; i++) {
-    const t = i / 8;
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 7;
     const x = (1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * C[0] + t * t * B[0];
     const y = (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * C[1] + t * t * B[1];
     const big = 1 - Math.abs(t - 0.5) * 0.9;
-    path(g, [[x - 1.5, y], [x + 1.5, y], [x, y + 3.4 + 2 * big]]);
+    path(g, [[x - 1.6, y], [x + 1.6, y], [x + 0.4, y + 3.6 + 2.2 * big]]);
     ink(g, BONE, 0.8);
   }
+}
+
+// the head of a great black cat, snarling, its jaw left off (drawn separately, so that it can open)
+export function drawPantheonHead(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  // the ears, short and round-tipped as a cat's
+  for (const [x, shade] of [[1, FUR_FAR], [9, FUR]]) {
+    g.beginPath();
+    g.moveTo(x, -18);
+    g.quadraticCurveTo(x - 1, -30, x + 3, -32);
+    g.quadraticCurveTo(x + 10, -29, x + 12, -18);
+    g.closePath();
+    ink(g, shade, 1.6);
+    g.beginPath();
+    g.moveTo(x + 2.6, -20);
+    g.quadraticCurveTo(x + 2, -27, x + 4, -28.4);
+    g.quadraticCurveTo(x + 8, -26, x + 9, -20);
+    g.closePath();
+    ink(g, '#8a6478', 0.7);
+  }
+  // the ruff under and behind the jaw
+  path(g, [[2, -2], [-5, 2], [1, 4], [-4, 10], [4, 8], [3, 15], [10, 9], [14, 14], [17, 5]]);
+  ink(g, FUR, 1.5);
+  // the broad skull and the short deep muzzle, in one outline
+  const skull = () => {
+    g.beginPath();
+    g.ellipse(11.4, -8, 15.6, 14, 0, 0, TAU);
+  };
+  const snout = () => {
+    g.beginPath();
+    g.moveTo(17, -19.6);
+    g.quadraticCurveTo(29, -17.4, 32.6, -10.6);
+    g.quadraticCurveTo(39.6, -9, 39.4, -2.4);
+    g.quadraticCurveTo(39.4, 2.4, 35.4, 3.4);
+    g.lineTo(23, 3.8);
+    g.lineTo(14, 2);
+    g.closePath();
+  };
+  union(g, pelt(g, -22, 4), 1.8, [skull, snout]);
+  // the light along the fur, and the wrinkles of the snarl
+  g.strokeStyle = '#5c5466';
+  g.lineWidth = W(0.7);
+  g.beginPath();
+  for (const [x0, y0, x1, y1] of [[5, -18, 9, -10], [11, -20, 14, -13], [0, -9, 3, -2]]) {
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+  }
+  g.stroke();
+  // the muscle of the muzzle, a shade lighter
+  g.beginPath();
+  g.ellipse(32.4, -1.2, 6.4, 4.4, -0.08, 0, TAU);
+  g.fillStyle = '#453d4d';
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = W(0.9);
+  g.beginPath();
+  g.moveTo(26.2, -0.6);
+  g.quadraticCurveTo(28, -5.4, 33, -5.6);
+  for (const k of [0, 1]) {
+    g.moveTo(28 + k * 3, -10.6 + k * 1.2);
+    g.lineTo(29.6 + k * 3, -7.4 + k * 1.2);
+  }
+  g.stroke();
+  // the nose
+  g.beginPath();
+  g.moveTo(34.6, -8.4);
+  g.quadraticCurveTo(39.6, -9.6, 40.4, -6.6);
+  g.quadraticCurveTo(39.4, -4.2, 37.4, -4);
+  g.quadraticCurveTo(35, -5.6, 34.6, -8.4);
+  g.closePath();
+  ink(g, '#8a5a6a', 1);
+  // the upper fangs, long ones
+  for (const [x, h] of [[33.2, 7], [25.4, 4.6]]) {
+    path(g, [[x - 1.8, 3.2], [x + 1.8, 3.2], [x + 0.2, 3.2 + h]]);
+    ink(g, BONE, 0.8);
+  }
+  // whiskers
+  g.strokeStyle = '#e8e2ee';
+  g.lineWidth = W(0.55);
+  g.beginPath();
+  for (const [x1, y1, lift] of [[47, -4.4, -2], [48, 0.4, -1], [46, 5, 0.6]]) {
+    g.moveTo(34, -0.6);
+    g.quadraticCurveTo(41, -0.6 + lift * 1.6, x1, y1);
+  }
+  g.stroke();
+  g.fillStyle = '#17141a';
+  for (const [x, y] of [[30.6, -1.8], [32.6, 0.2], [34.8, -1.6]]) {
+    g.beginPath();
+    g.arc(x, y, 0.6, 0, TAU);
+    g.fill();
+  }
+  // the eye, a slit of yellow under a heavy brow
+  const eye = () => path(g, [[14.4, -7.4], [19.6, -11.6], [26.4, -10.6], [21.2, -6.6]]);
+  const glow = g.createRadialGradient(20.4, -9, 0, 20.4, -9, 8);
+  glow.addColorStop(0, 'rgba(255, 215, 70, 0.55)');
+  glow.addColorStop(1, 'rgba(255, 215, 70, 0)');
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(20.4, -9, 8, 0, TAU);
+  g.fill();
+  eye();
+  ink(g, '#ffd23a', 1);
+  g.beginPath();
+  g.ellipse(21.6, -8.8, 0.9, 2.3, 0.5, 0, TAU);
+  g.fillStyle = '#17141a';
+  g.fill();
+  path(g, [[13.4, -13.6], [28, -13.4], [26.6, -9.4], [20, -11.4]]);
+  ink(g, FUR, 0.9);
+}
+
+// his lower jaw, hinged at PANTHEON_JAW: it carries two fangs and a tongue
+export function drawPantheonJaw(g) {
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(17, 3);
+  g.lineTo(33.6, 4.2);
+  g.quadraticCurveTo(38, 6.6, 34.6, 10.8);
+  g.lineTo(26, 12.6);
+  g.quadraticCurveTo(20, 12.4, 16, 9);
+  g.closePath();
+  ink(g, pelt(g, 3, 12), 1.6);
+  g.beginPath();
+  g.ellipse(26.6, 4.8, 5.4, 1.7, 0.03, 0, TAU);
+  ink(g, '#c4566a', 0.8);
+  for (const x of [31.4, 22.6]) {
+    path(g, [[x - 1.5, 4.4], [x + 1.5, 4.4], [x + 0.2, 0]]);
+    ink(g, BONE, 0.8);
+  }
+}
+
+// his tail, a long run of black fur hanging behind him, swaying. Drawn in his body's space.
+export function drawPantheonTail(g, wag, k) {
+  const REST = [[-17, 13, 4.4], [-23, 18, 4], [-28, 23, 3.6], [-31, 29, 3.1], [-32, 34.4, 2.5]];
+  const pts = REST.map(([x, y, r], i) => [x + Math.sin(wag - i * 0.8) * i * k * 0.9, y, r]);
+  g.save();
+  g.scale(K, K);
+  for (let i = 0; i < pts.length - 1; i++) segment(g, [pts[i][0], pts[i][1]], [pts[i + 1][0], pts[i + 1][1]], pts[i][2], pts[i + 1][2], i % 2 ? FUR : '#37313e', 1.8);
+  const [ex, ey] = pts[pts.length - 1];
+  ball(g, FUR_LIGHT, ex, ey + 0.4, 3.1, 1.6);
+  g.restore();
 }
 
 // ---------------------------------------------------------------- the live limbs
@@ -285,16 +412,16 @@ export function drawPantheonLeg(g, i, m) {
 // (a raised hand) }
 export function drawPantheonArm(g, far, m = {}) {
   const sw = (m.swing || 0) * (far ? -1 : 1);
-  const shoulder = [far ? 17 : -16, 4];
-  const hand = [(far ? 24 : -22) + sw * 4.5, 27.5 - Math.abs(sw) * 1.6 - (m.up || 0)];
-  const elbow = [(shoulder[0] + hand[0]) / 2 + (far ? 3.4 : -3.4), (shoulder[1] + hand[1]) / 2 + 0.6];
+  const shoulder = [far ? 7 : -5, 7];
+  const hand = [(far ? 21 : 14) + sw * 5.5, (far ? 23 : 25) - Math.abs(sw) * 1.6 - (m.up || 0)];
+  const elbow = [(shoulder[0] + hand[0]) / 2 - 3.4, (shoulder[1] + hand[1]) / 2 + 0.6];
   const skin = far ? SKIN_FAR : SKIN;
   const bone = far ? BONE_FAR : BONE;
   g.save();
   g.scale(K, K);
   segment(g, shoulder, elbow, 7, 5.8, skin);
   // the swell of the muscle
-  ball(g, far ? SKIN_FAR : SKIN_LIGHT, lerp(shoulder[0], elbow[0], 0.45) + (far ? 1.8 : -1.8), lerp(shoulder[1], elbow[1], 0.45), 4.4, 0);
+  ball(g, far ? SKIN_FAR : SKIN_LIGHT, lerp(shoulder[0], elbow[0], 0.45) - 1.8, lerp(shoulder[1], elbow[1], 0.45), 4.4, 0);
   segment(g, elbow, hand, 5.8, 4.8, skin);
   // a bracer of fur and bone about the forearm
   cuff(g, [lerp(elbow[0], hand[0], 0.46), lerp(elbow[1], hand[1], 0.46)], [lerp(elbow[0], hand[0], 0.8), lerp(elbow[1], hand[1], 0.8)], 5.7, far ? FUR_FAR : FUR, 1.7);

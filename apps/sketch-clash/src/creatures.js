@@ -1,7 +1,7 @@
-import { TAU, K, FEET, UNIT } from './config.js?v=664';
-import { makeLayer, drawLayer } from './sprites.js?v=664';
-import { ANIMALS } from './art_animals.js?v=664';
-import { MYTHIC } from './art_mythic.js?v=664';
+import { TAU, K, FEET, UNIT } from './config.js?v=667';
+import { makeLayer, drawLayer } from './sprites.js?v=667';
+import { ANIMALS } from './art_animals.js?v=667';
+import { MYTHIC } from './art_mythic.js?v=667';
 
 // Sprites and drawing for the creatures that aren't egg-shaped: every animal,
 // the slime, giant and dragon. Each gets 8 walk frames, a few idle (breathing)
