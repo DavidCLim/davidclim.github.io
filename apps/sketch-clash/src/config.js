@@ -1016,7 +1016,7 @@ export const SNOOZALOT = {
 // Pantheon: a secret given only by his code (Enter Code). A towering armoured egg, half as big again as King Dracula.
 // No attacks yet: he walks up to whoever is nearest and stands over them
 export const PANTHEON = {
-  kind: 'pantheon', hp: 8000, radius: 11.4, sep: 17, speed: 40, sight: 600, holdDist: 44, size: 2.2, ring: 2.2, egg: true,
+  kind: 'pantheon', hp: 8000, radius: 10, sep: 16, speed: 40, sight: 600, holdDist: 44, size: 1.6, ring: 1.8, egg: true,
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'pantheon', pivot: { x: 4 * K, y: 12 * K },
 };
 

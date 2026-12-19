@@ -1,33 +1,34 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=660';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=660';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=660';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=660';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=660';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=660';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=660';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=660';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=660';
-import { kingPose, drawKingAura } from './king.js?v=660';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=660';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=660';
-import { drawArmPools } from './gizard_moves.js?v=660';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=660';
-import { CAP_AT } from './art_snooze.js?v=660';
-import { pillowInHand, pillowLean } from './snooze.js?v=660';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=660';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=660';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=660';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=660';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=660';
-import { drawMalfAir, limpPose } from './malf.js?v=660';
-import { drawShieldAir } from './shield.js?v=660';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=660';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=660';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=660';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=660';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=660';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=660';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=660';
+import { TAU, K, UNIT, FEET, ZAP_TIME } from './config.js?v=664';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=664';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=664';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=664';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=664';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=664';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=664';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=664';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=664';
+import { kingPose, drawKingAura } from './king.js?v=664';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=664';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=664';
+import { drawArmPools } from './gizard_moves.js?v=664';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=664';
+import { CAP_AT } from './art_snooze.js?v=664';
+import { pillowInHand, pillowLean } from './snooze.js?v=664';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=664';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=664';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=664';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=664';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=664';
+import { drawMalfAir, limpPose } from './malf.js?v=664';
+import { drawShieldAir } from './shield.js?v=664';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=664';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=664';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=664';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=664';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=664';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=664';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=664';
+import { PANTHEON_LIFT, drawPantheonLeg, drawPantheonArm } from './art_pantheon.js?v=664';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -3498,9 +3499,60 @@ function drawSnoozalot(ctx, dpr, sprites, u) {
 }
 
 
-// Pantheon: a plain egg, nothing carried (he has no attacks yet)
+// Pantheon: built the way MechaZaur is: his long legs stand on the ground and his body rides above them, his heavy arms
+// swinging as he walks. (He has no attacks yet.)
 function drawPantheon(ctx, dpr, sprites, u) {
-  eggBase(ctx, dpr, sprites, sprites.pantheon, u);
+  const A = sprites.pantheon;
+  const d = u.def;
+  const dead = !!u.tilt;
+  const clock = performance.now() / 1000;
+  const t = clock + (u.id || 0) * 0.737;
+  if (u.born === undefined) u.born = clock;
+  const age = dead ? 9 : clock - u.born;
+  const moving = !!u.moving && !dead;
+  const R = rigStep(u, {
+    age, dead, moving, alt: 0,
+    bang: 0,
+    cadence: 1.5,
+    calm: !u.target && !moving && age > 2.2,
+    fidgets: ['look', 'stretch'],
+    aim: { lean: 0, squash: 0, head: 0, jaw: 0 },
+  });
+  placeUnit(ctx, dpr, u, u.hit > 0.16 ? Math.sin(u.hit * 70) * 0.6 : 0);
+  // his shadow stays on the ground
+  ctx.save();
+  if (dead) ctx.globalAlpha = 0;
+  ctx.translate(0, FEET + 1);
+  ctx.scale(1, 0.3);
+  const wideBy = d.size * K * 30;
+  const sh = ctx.createRadialGradient(0, 0, wideBy * 0.2, 0, 0, wideBy);
+  sh.addColorStop(0, 'rgba(0, 0, 0, 0.4)');
+  sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sh;
+  ctx.beginPath();
+  ctx.arc(0, 0, wideBy, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  ctx.translate(0, FEET);
+  ctx.scale(d.size, d.size);
+  ctx.translate(0, -FEET);
+  const legs = { phase: R.phase, move: dead ? 0 : R.move, ride: R.hop + R.bob * 0.8 + (R.sx - 1) * 34, hop: R.hop, spread: 0, clock: t };
+  const ground = ctx.getTransform();
+  drawPantheonLeg(ctx, 1, legs);
+  applyBotBody(ctx, R, 0);
+  ctx.translate(0, -PANTHEON_LIFT * K);
+  const swing = dead ? 0 : Math.sin(R.phase) * R.move;
+  const arm = { swing, up: dead ? 0 : Math.sin(t * 1.6) * 0.5 };
+  drawPantheonArm(ctx, true, arm);
+  drawLayer(ctx, A.torsoSide[GZ[u.gaze]]);
+  drawHurtMarks(ctx, sprites, u);
+  burnGlow(ctx, u, 24 * K, 26 * K);
+  drawHitFlash(ctx, u, 24 * K, 26 * K);
+  const raised = ctx.getTransform();
+  ctx.setTransform(ground);
+  drawPantheonLeg(ctx, 0, legs);
+  ctx.setTransform(raised);
+  drawPantheonArm(ctx, false, arm);
 }
 
 const DRAWERS = {
@@ -4350,7 +4402,7 @@ const ICONS = {
     drawLayer(g, S.wand);
   }],
   genie: [96, 43.8, 45, () => {}],
-  pantheon: [104, 49, 53, () => {}],
+  pantheon: [104, 49, 57, () => {}],
   // (framed closer than King Dracula, who has wings and a crown to fill it, so that the two come out the same size)
   snoozalot: [87, 34, 41, (g, S) => {
     g.save();
@@ -4463,7 +4515,17 @@ export function paintUnitIcon(canvas, sprites, species) {
     drawGatlingDrum(g, 0);
     g.restore();
   }
-  if (species === 'mechazord') {
+  if (species === 'pantheon') {
+    drawPantheonLeg(g, 1, {});
+    g.save();
+    g.translate(0, -PANTHEON_LIFT * K);
+    drawPantheonArm(g, true);
+    drawLayer(g, S.torso);
+    g.restore();
+    drawPantheonLeg(g, 0, {});
+    g.translate(0, -PANTHEON_LIFT * K);
+    drawPantheonArm(g, false);
+  } else if (species === 'mechazord') {
     drawZordLeg(g, 1, {});
     g.save();
     g.translate(0, -ZORD_LIFT * K);
