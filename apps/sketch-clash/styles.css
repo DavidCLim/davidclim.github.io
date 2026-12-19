@@ -1156,18 +1156,10 @@ canvas {
 /* the map panel's category headings (the Bestiary's look), each across both columns */
 #map-choices .map-group { grid-column: 1 / -1; margin: 0 0 -2px; }
 
-/* Undo and Redo, in a short row of their own under the other buttons */
-.history {
-  position: absolute;
-  top: 52px;
-  right: 14px;
-  display: flex;
-  gap: 8px;
-  z-index: 3;
-}
+/* Undo and Redo, at the head of the top row (and in a short row of their own under it where the title is close) */
+.history { display: flex; gap: 6px; }
 .icon-btn:disabled { opacity: 0.38; cursor: default; }
 .icon-btn:disabled:hover { background: #ffffff; }
-@media (max-width: 680px) { .history { top: 128px; right: 10px; gap: 6px; } }
 
 /* Presets (the maps you saved), at the foot of the Map window */
 #map-choices .preset-save { grid-column: 1 / -1; }
@@ -1302,3 +1294,52 @@ canvas {
 .abuse-end[hidden] { display: none; }
 /* (on a narrow screen the buttons take up that line, so it goes under them) */
 @media (max-width: 680px) { .abuse-end { top: 88px; } }
+
+/* ---------- A little polish ---------- */
+/* the top row in groups: changing the field, running the battle, playing with others, the Bestiary */
+.tools { gap: 6px; z-index: 4; }
+.icon-btn { position: relative; border-color: #dde0e9; box-shadow: 0 2px 0 #dde0e9, 0 2px 10px rgba(0, 0, 0, 0.05); transition: transform 90ms ease, box-shadow 90ms ease; }
+.icon-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 0 #d3d7e3, 0 4px 12px rgba(30, 40, 80, 0.1); }
+.icon-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 #dde0e9; }
+.icon-btn.group { margin-left: 13px; }
+.icon-btn.group::before { content: ''; position: absolute; left: -11px; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: #e3e5ec; }
+#admin-btn { margin-right: 7px; }
+/* each button's name and key, the moment you reach for it */
+.icon-btn[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); padding: 4px 9px 5px; border-radius: 8px; background: #26232c; color: #ffffff; font: 600 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 100ms ease; z-index: 8; }
+.icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { opacity: 1; }
+#settings[data-tip]::after { left: auto; right: -6px; transform: none; }
+@media (hover: none) { .icon-btn[data-tip]::after { display: none; } }
+/* the unit shelf: the open tab stands out, and a unit lifts as you reach for it */
+.tabs button { color: #6b6e7a; font-weight: 600; }
+.tabs button:hover { background: #f1f3f8; }
+.tabs button[aria-selected="true"] { background: #26232c; color: #ffffff; }
+.units { box-shadow: 0 3px 0 #dde0e9, 0 4px 14px rgba(30, 40, 80, 0.08); border-color: #dde0e9; }
+.tabs { border-color: #dde0e9; }
+.unit-btn canvas { transition: transform 110ms ease; }
+.unit-btn:hover canvas { transform: translateY(-2px) scale(1.08); }
+.unit-btn[aria-pressed="true"] { background: #edf2ff; box-shadow: inset 0 0 0 2px var(--accent); }
+.toggle { color: #6b6e7a; border-color: #dde0e9; box-shadow: 0 2px 0 #dde0e9; }
+@media (max-width: 1330px) {
+  .history { position: absolute; top: 42px; right: 0; }
+  .brush-box { top: 94px; }
+}
+/* as the window narrows towards the title: the Bestiary keeps only its book, then the dividers go, then the row drops under */
+@media (max-width: 1110px) {
+  .icon-btn.wide { width: 34px; padding: 0; border-radius: 50%; }
+  .icon-btn.wide span { display: none; }
+}
+@media (max-width: 970px) {
+  .icon-btn.group { margin-left: 0; }
+  .icon-btn.group::before { display: none; }
+}
+@media (max-width: 900px) {
+  .tools { top: 44px; right: 10px; }
+  .history { top: 42px; }
+  .abuse-end { top: 88px; }
+  .brush-box { top: 132px; }
+  .team-label { top: 90px; }
+  .stage-wrap .paused-pill { top: 124px; }
+}
+@media (max-width: 380px) { .tools, .history { gap: 4px; } .tools { right: 8px; } }
+/* (on a phone the unit shelf is two rows deep: the Team battle switch sits clear above it) */
+@media (max-width: 440px) { .team-box { bottom: 148px; right: 8px; } .start-btn { padding: 3px 22px 7px; } }
