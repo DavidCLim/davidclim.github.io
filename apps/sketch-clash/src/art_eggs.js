@@ -1,10 +1,10 @@
-import { TAU, K } from './config.js?v=658';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=658';
-import { drawPantheonBody, drawPantheonMane, drawPantheonClaws, drawPantheonDrop } from './art_pantheon.js?v=658';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=658';
-import { drawOrb } from './gravity.js?v=658';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=658';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=658';
+import { TAU, K } from './config.js?v=660';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=660';
+import { drawPantheonBody, drawPantheonDrop } from './art_pantheon.js?v=660';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=660';
+import { drawOrb } from './gravity.js?v=660';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=660';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=660';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2613,8 +2613,6 @@ export function buildEggArt() {
       torso: makeLayer(-44, -50, 44, 30, (g) => drawPantheonBody(g, true, GAZE3[0])),
       torsoAngry: makeLayer(-44, -50, 44, 30, (g) => drawPantheonBody(g, true, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-44, -50, 44, 30, (g) => drawPantheonBody(g, false, gz))),
-      mane: makeLayer(-46, -24, 34, 28, drawPantheonMane),
-      claws: makeLayer(-16, -20, 16, 26, drawPantheonClaws),
     })),
     snoozalot: {
       feet: feetSet('#8a5a3c'),
