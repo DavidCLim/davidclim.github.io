@@ -1,7 +1,7 @@
 // Mr Moneyman's staff. Besides flicking coins from the golden cup on top of it (an ordinary burst, in world.js), he
 // raises it to pour a shower of gold down on a crowd, and slams it into the ground to throw back whoever crowds him.
 // The falling and flying coins are the same ones that burst out of his safe (safe.js).
-import { TAU, FEET } from './config.js?v=675';
+import { TAU, FEET } from './config.js?v=678';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
