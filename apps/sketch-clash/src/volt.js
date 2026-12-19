@@ -5,9 +5,9 @@
 // His is machine lightning, angled like the tracks on a circuit board, to look unlike the Wizard's wavy arcs. None of it is thrown afresh every frame
 // (that looks like static): a strike keeps the shape it was made with while it fades, and the pulses on a line only
 // slide along it.
-import { TAU, K } from './config.js?v=674';
-import { drawLayer } from './sprites.js?v=674';
-import { VOLT_COILS } from './art_units.js?v=674';
+import { TAU, K } from './config.js?v=675';
+import { drawLayer } from './sprites.js?v=675';
+import { VOLT_COILS } from './art_units.js?v=675';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
