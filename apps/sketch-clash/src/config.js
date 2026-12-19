@@ -1097,7 +1097,8 @@ export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
 export const KING_CODE = 'night-ruler-7';
 export const SALT_CODE = 'salty-sea-9';
-export const PANTHEON_CODE = 'pantheon_worldadmin'; // (typed codes are compared in small letters)
+export const PANTHEON_CODE = 'pantheon_worldadmin'; // (his old code for the Secrets tab, now off: he comes from the admin panel, or by PANTHEON_SUMMON)
+export const PANTHEON_SUMMON = 'pantheon_rises_k7'; // (typed codes are compared in small letters)
 const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   gizard: { key: 'sketch-clash-gizard', code: null, param: null, found: false }, // (won by letting him out of the lamp)
@@ -1113,8 +1114,8 @@ export const SALT_ON = false;
 export const MONEY_ON = false;
 // the safe itself, which a Wizard unlocks with a key from a wizard tower (safe.js, keysafe.js)
 export const SAFE_ON = true;
-// Pantheon, the towering armoured egg (art_pantheon.js, and the rest kept), is switched off the same way: true brings him back,
-// opened by the code Pantheon_WorldADMIN
+// Pantheon, the towering armoured egg (art_pantheon.js), is kept out of the Secrets tab the same way: he is for admins only
+// (typed by name in the admin panel, or called by the code Pantheon_Rises_K7). true would make him a plain secret, opened by PANTHEON_CODE
 export const PANTHEON_ON = false;
 const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON) && (id !== 'pantheon' || PANTHEON_ON));
 function showSecrets() {
