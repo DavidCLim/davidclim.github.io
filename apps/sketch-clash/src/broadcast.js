@@ -2,7 +2,7 @@
 // public relays pass each order on (ntfy.sh, and two message brokers, so that one refusing does not stop it), and as anyone
 // at all can post to them, each order is signed: the owner's code makes the signing key, and only its public half is written
 // here, so nothing unsigned by the owner is obeyed.
-import { mqtt } from './relay.js?v=673';
+import { mqtt } from './relay.js?v=674';
 
 const RELAY = 'https://ntfy.sh';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
