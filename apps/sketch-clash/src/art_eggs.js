@@ -1,10 +1,10 @@
-import { TAU, K } from './config.js?v=669';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=669';
-import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonWeapon, PANTHEON_ARMS, drawPantheonDrop } from './art_pantheon.js?v=669';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=669';
-import { drawOrb } from './gravity.js?v=669';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=669';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=669';
+import { TAU, K } from './config.js?v=671';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=671';
+import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonWeapon, PANTHEON_ARMS, drawPantheonDrop } from './art_pantheon.js?v=671';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=671';
+import { drawOrb } from './gravity.js?v=671';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=671';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=671';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2553,7 +2553,7 @@ const GHOSTS = {
   genie: ['#fdeaf4', '#f0c0da', () => {}],
   gizard: ['#fdeaf4', '#f0c0da', () => {}],
   snoozalot: ['#eef4ff', '#c9d9f4', () => {}],
-  pantheon: ['#e8f0ff', '#b6c6ec', () => {}],
+  pantheon: ['#eef2fa', '#aeb8cc', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
   bard: ['#fff5e2', '#f2dcb2', () => {}],
@@ -2610,9 +2610,9 @@ export function buildEggArt() {
     },
     pantheon: withArtFiner(2.2, () => ({
       feet: [0, 1, 2, 3].map((i) => makeLayer(-34, 16, 36, 38, (g) => drawPantheonFeet(g, i))),
-      torso: makeLayer(-30, -30, 30, 28, (g) => drawPantheonBody(g, true, GAZE3[0])),
-      torsoAngry: makeLayer(-30, -30, 30, 28, (g) => drawPantheonBody(g, true, GAZE3[0])),
-      torsoSide: GAZE3.map((gz) => makeLayer(-30, -30, 30, 28, (g) => drawPantheonBody(g, false, gz))),
+      torso: makeLayer(-30, -42, 30, 28, (g) => drawPantheonBody(g, true, GAZE3[0])),
+      torsoAngry: makeLayer(-30, -42, 30, 28, (g) => drawPantheonBody(g, true, GAZE3[0])),
+      torsoSide: GAZE3.map((gz) => makeLayer(-30, -42, 30, 28, (g) => drawPantheonBody(g, false, gz))),
       cape: makeLayer(-34, -12, 34, 28, drawPantheonCape),
       weapons: Array.from({ length: PANTHEON_ARMS }, (_, i) => makeLayer(-14, -20, 14, 20, (g) => drawPantheonWeapon(g, i))),
     })),

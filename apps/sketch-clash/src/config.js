@@ -1091,6 +1091,11 @@ export const TABS = [
 // Captain Saltbeard: win a team battle with water painted on the field, three of your units in or beside it and a Grenadier
 // still standing.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
+// the Admin tab, where Pantheon stands: it comes into the toolbox with either of the Pantheon's codes, and stays (main.js)
+export const ADMIN_TAB = { id: 'admin', label: 'Admin', items: ['pantheon'] };
+export function showAdminTab() {
+  if (!TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
+}
 export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
