@@ -1,9 +1,9 @@
 // The admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, ROLLING BOULDERS that flatten them, RAGE, and a GIANT TNT.
-import { FEET } from './config.js?v=683';
-import { WALL, WATER } from './terrain.js?v=683';
-import { TAU, clamp01, ease, frac, hash, rock, star } from './toon.js?v=683';
-import { puff, glow, wave } from './smoke.js?v=683';
+import { FEET } from './config.js?v=685';
+import { WALL, WATER } from './terrain.js?v=685';
+import { TAU, clamp01, ease, frac, hash, rock, star } from './toon.js?v=685';
+import { puff, glow, wave } from './smoke.js?v=685';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, tnt: null });
@@ -260,91 +260,30 @@ function charge(J) {
   return J.next < HOPS.length ? clamp01((J.t - (HOPS[J.next] - CHARGE)) / CHARGE) : 0;
 }
 
-// with a great many to move at once, each one's share is drawn more simply, so that the game keeps up
-const CROWD = 24;
-const COMETS = 30; // (and only so many of them trail a comet)
-const crowded = (world) => world.units.length > CROWD;
+const COMETS = 40; // (in a great crowd only so many trail a comet, so that the game keeps up)
 
-// the shaft of light they land in, painted once and stretched to fit
-let shaftPic = null;
-function shaft() {
-  if (shaftPic) return shaftPic;
-  shaftPic = document.createElement('canvas');
-  shaftPic.width = 64;
-  shaftPic.height = 4;
-  const q = shaftPic.getContext('2d');
-  const g = q.createLinearGradient(0, 0, 64, 0);
-  for (const [at, colour] of [[0, 'rgba(120, 222, 255, 0)'], [0.3, 'rgba(150, 140, 255, 0.7)'], [0.5, '#ffffff'], [0.7, 'rgba(150, 140, 255, 0.7)'], [1, 'rgba(120, 222, 255, 0)']]) g.addColorStop(at, colour);
-  q.fillStyle = g;
-  q.fillRect(0, 0, 64, 4);
-  return shaftPic;
-}
-
-// a ring of power drawing in under each one who is about to go: two circles turning against each other, studded with stars
+// a ring drawing in under each one who is about to go
 function drawJumpGround(ctx, world, J) {
   const q = charge(J);
   if (q <= 0) return;
   ctx.save();
-  ctx.lineCap = 'round';
-  const many = crowded(world);
   let n = 0;
   for (const o of world.units) {
     if (!movable(o) || n++ > 140) continue;
     const r = o.def.radius * (4.2 - 2.2 * q);
     const y = o.y + FEET;
-    if (many) {
-      glow(ctx, o.x, y, r * 2, '150, 60, 255', q, 0.45);
-      ctx.strokeStyle = `rgba(150, 70, 255, ${q})`;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(o.x, y, r, r * 0.45, 0, 0, TAU);
-      ctx.stroke();
-      continue;
-    }
     glow(ctx, o.x, y, r * 2, '150, 60, 255', q, 0.45);
-    for (const [size, way, dash, colour, wide] of [[1, 1, [r * 0.9, r * 0.5], '150, 70, 255', 2.6], [0.68, -1, [r * 0.3, r * 0.32], '110, 220, 255', 1.6]]) {
-      ctx.strokeStyle = `rgba(${colour}, ${q})`;
-      ctx.lineWidth = wide;
-      ctx.setLineDash(dash);
-      ctx.lineDashOffset = -J.t * way * r * 5;
-      ctx.beginPath();
-      ctx.ellipse(o.x, y, r * size, r * size * 0.45, 0, 0, TAU);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.fillStyle = `rgba(236, 224, 255, ${q})`;
-    for (let k = 0; k < JUMPS; k++) {
-      const a = J.t * 5 + (k / JUMPS) * TAU;
-      star(ctx, o.x + Math.cos(a) * r, y + Math.sin(a) * r * 0.45, 4, 1.2 + 2.4 * q, 0.7, 0);
-      ctx.fill();
-    }
+    ctx.strokeStyle = `rgba(150, 70, 255, ${q})`;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(o.x, y, r, r * 0.45, 0, 0, TAU);
+    ctx.stroke();
   }
   ctx.restore();
 }
 
-// sparks winding up round each one who is about to go, faster and higher as it comes
-function drawJumpCharge(ctx, world, J) {
-  const q = charge(J);
-  if (q <= 0) return;
-  let n = 0;
-  for (const o of world.units) {
-    if (!movable(o) || n++ > (crowded(world) ? COMETS : 90)) continue;
-    const r = Math.min(26, 8 * (o.def.size || 1));
-    glow(ctx, o.x, o.y, r * 1.5, '190, 150, 255', 0.55 * q * q);
-    for (let k = 0; k < (crowded(world) ? 2 : 7); k++) {
-      const up = frac(J.t * 1.5 + k / 7 + hash(k + n));
-      const a = J.t * 8 + k * 2.4;
-      const x = o.x + Math.cos(a) * r * 1.45 * (1 - up * 0.55);
-      const y = o.y + FEET - up * r * 3 + Math.sin(a) * r * 0.35;
-      ctx.fillStyle = k % 2 ? `rgba(120, 222, 255, ${q * (1 - up)})` : `rgba(172, 100, 255, ${q * (1 - up)})`;
-      star(ctx, x, y, 4, (1.4 + 2 * q) * (1 - up * 0.5), 0.8, 0);
-      ctx.fill();
-    }
-  }
-}
-
-// the comet each one rides: an arc from where they were to where they are, thick at its head and thinning behind
-function comet(ctx, b, many) {
+// the comet each one rides: one arc from where they were to where they are
+function comet(ctx, b) {
   const head = ease(b.age / 0.3);
   const tail = ease((b.age - 0.1) / 0.36);
   if (head - tail < 0.01) return;
@@ -355,94 +294,41 @@ function comet(ctx, b, many) {
     const k = 1 - t;
     return [k * k * b.x0 + 2 * k * t * mx + t * t * b.x1, k * k * b.y0 + 2 * k * t * my + t * t * b.y1];
   };
-  if (many) {
-    // one plain line apiece
-    ctx.strokeStyle = 'rgba(150, 110, 255, 0.8)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(...at(tail));
-    for (let i = 1; i <= 4; i++) ctx.lineTo(...at(tail + ((head - tail) * i) / 4));
-    ctx.stroke();
-    return;
-  }
-  const STEPS = 9;
-  for (const [colour, wide] of [['rgba(150, 70, 255, 0.55)', 7], ['rgba(120, 222, 255, 0.85)', 3.4], ['rgba(255, 255, 255, 0.95)', 1.4]]) {
-    ctx.strokeStyle = colour;
-    for (let i = 0; i < STEPS; i++) {
-      ctx.lineWidth = wide * ((i + 1) / STEPS);
-      ctx.beginPath();
-      ctx.moveTo(...at(tail + ((head - tail) * i) / STEPS));
-      ctx.lineTo(...at(tail + ((head - tail) * (i + 1)) / STEPS));
-      ctx.stroke();
-    }
-  }
+  ctx.strokeStyle = 'rgba(165, 115, 255, 0.85)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(...at(tail));
+  for (let i = 1; i <= 6; i++) ctx.lineTo(...at(tail + ((head - tail) * i) / 6));
+  ctx.stroke();
   if (head < 0.98) {
     const [x, y] = at(head);
-    glow(ctx, x, y, 11, '200, 170, 255', 1);
-    ctx.fillStyle = '#ffffff';
-    star(ctx, x, y, 4, 6, 1.8, b.age * 9);
-    ctx.fill();
+    glow(ctx, x, y, 9, '200, 170, 255', 1);
   }
 }
 
 function drawJump(ctx, world, J) {
   const last = J.next ? J.t - HOPS[J.next - 1] : 9;
   if (last < 0.3) {
-    ctx.fillStyle = `rgba(176, 110, 255, ${0.22 * (1 - last / 0.3)})`;
+    ctx.fillStyle = `rgba(176, 110, 255, ${0.18 * (1 - last / 0.3)})`;
     ctx.fillRect(0, 0, world.w + 2, world.h + 2);
   }
   ctx.save();
-  drawJumpCharge(ctx, world, J);
-  const many = J.hops.length > CROWD;
   for (const b of J.hops) {
-    // leaving: a shell of light left standing, pinched thin and shot upward
+    // leaving: a ring closing on the spot
     const out = b.age / 0.26;
-    if (out < 1) {
-      const rx = b.r * 1.15 * (1 - out) + 0.6;
-      const ry = b.r * 1.25 * (1 + 2.2 * out * out);
-      const y = b.y0 - b.r * 2.4 * out * out;
-      if (!many) glow(ctx, b.x0, y, ry, '170, 100, 255', 1 - out);
-      ctx.fillStyle = `rgba(255, 255, 255, ${1 - out * 0.6})`;
-      ctx.strokeStyle = `rgba(160, 90, 255, ${1 - out * 0.4})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(b.x0, y, rx, ry, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      if (!many) wave(ctx, b.x0, b.y0 + FEET, b.r * 2.6 * (1 - out) + 2, '150, 80, 255', 1 - out, 0.45, 0.35);
-    }
-    if (!many || b.seed <= COMETS * 7) comet(ctx, b, many);
-    // landing: a shaft of light, a ring racing out over the ground, and stars thrown off
+    if (out < 1) wave(ctx, b.x0, b.y0 + FEET, b.r * 2.4 * (1 - out) + 2, '150, 80, 255', 1 - out, 0.45, 0.35);
+    if (b.seed <= COMETS * 7) comet(ctx, b);
+    // landing: a ring going out over the ground, and four little stars
     const p = clamp01((b.age - 0.24) / (TRIP - 0.24));
     if (p <= 0) continue;
-    const y = b.y1 + FEET;
-    const wide = b.r * 1.5 * (1 - ease(p)) + 0.3;
-    const tall = 110;
-    const was = ctx.globalAlpha;
-    ctx.globalAlpha = was * (1 - p);
-    ctx.drawImage(shaft(), b.x1 - wide, y - tall, wide * 2, tall);
-    ctx.globalAlpha = was;
-    if (!many) {
-      glow(ctx, b.x1, b.y1, b.r * (1.6 + p), '200, 170, 255', (1 - p) ** 2);
-      wave(ctx, b.x1, y, b.r * (0.8 + 3.2 * ease(p)), '190, 130, 255', 1 - p, 0.45, 0.4);
-    }
-    ctx.strokeStyle = `rgba(120, 222, 255, ${1 - p})`;
-    ctx.lineWidth = 2.4 * (1 - p) + 0.4;
-    ctx.beginPath();
-    ctx.ellipse(b.x1, y, b.r * (0.6 + 2.4 * ease(p)), b.r * (0.6 + 2.4 * ease(p)) * 0.45, 0, 0, TAU);
-    ctx.stroke();
-    const stars = many ? 3 : 6;
-    for (let k = 0; k < stars; k++) {
-      const a = (k / stars) * TAU + hash(b.seed + k) * 0.7;
-      const d = b.r * (0.7 + 2.3 * ease(p));
-      const sx = b.x1 + Math.cos(a) * d;
-      const sy = b.y1 + Math.sin(a) * d * 0.7 - 12 * ease(p) + 16 * p * p;
-      ctx.fillStyle = k % 2 ? '#8fe4ff' : '#ffffff';
-      ctx.strokeStyle = 'rgba(110, 50, 210, 0.9)';
-      ctx.lineWidth = 0.9;
-      star(ctx, sx, sy, 4, (2.4 + hash(b.seed - k) * 2.4) * (1 - p), 0.9 * (1 - p), p * 4 + k);
+    glow(ctx, b.x1, b.y1, b.r * (1.5 + p), '200, 170, 255', (1 - p) ** 2);
+    wave(ctx, b.x1, b.y1 + FEET, b.r * (0.8 + 2.6 * ease(p)), '190, 130, 255', 1 - p, 0.45, 0.4);
+    ctx.fillStyle = '#a273ff';
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TAU + Math.PI / 4;
+      const d = b.r * (0.8 + 1.8 * ease(p));
+      star(ctx, b.x1 + Math.cos(a) * d, b.y1 + Math.sin(a) * d * 0.7, 4, 3.4 * (1 - p), 1 * (1 - p), 0);
       ctx.fill();
-      if (!many) ctx.stroke();
     }
   }
   ctx.restore();

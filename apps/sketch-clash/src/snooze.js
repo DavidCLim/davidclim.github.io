@@ -3,11 +3,11 @@
 // The quest, in the sandbox only. Stand one Soldier on the field and touch nothing for three minutes: the Soldier nods off,
 // and Sir Snoozalot comes shuffling across the field in his sleep. Barrels, mines and ponds turn up in his way; rub each one
 // out before he walks into it, without rubbing near him. If he gets to the other side still asleep, he is yours.
-import { TAU, K, FEET, SPECIES, secretFound } from './config.js?v=683';
-import { WATER, WALL } from './terrain.js?v=683';
-import { drawSnores, drawZ } from './art_snooze.js?v=683';
-import { drawLayer } from './sprites.js?v=683';
-import { airLift } from './lift.js?v=683';
+import { TAU, K, FEET, SPECIES, secretFound } from './config.js?v=685';
+import { WATER, WALL } from './terrain.js?v=685';
+import { drawSnores, drawZ } from './art_snooze.js?v=685';
+import { drawLayer } from './sprites.js?v=685';
+import { airLift } from './lift.js?v=685';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
