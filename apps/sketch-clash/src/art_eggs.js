@@ -1,12 +1,12 @@
-import { TAU, K } from './config.js?v=691';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=691';
-import { FEET_POSES, drawFeet, drawSoldierRifle } from './sprites.js?v=691';
-import { drawGoalieBody, drawGoalieDrop } from './art_goalie.js?v=691';
-import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=691';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=691';
-import { drawOrb } from './gravity.js?v=691';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=691';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=691';
+import { TAU, K } from './config.js?v=692';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=692';
+import { FEET_POSES, drawFeet } from './sprites.js?v=692';
+import { drawGoalieBody, drawGoaliePuck, drawGoalieDrop } from './art_goalie.js?v=692';
+import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=692';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=692';
+import { drawOrb } from './gravity.js?v=692';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=692';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=692';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2612,13 +2612,13 @@ export function buildEggArt() {
       hat: makeLayer(-44, -56, 40, 12, (g) => drawTopHat(g, 0)),
       wand: makeLayer(-8, -36, 8, 12, drawMagicWand),
     },
-    goalie: {
+    goalie: withArtFiner(1.45, () => ({
       feet: FEET_POSES.map((pose) => makeLayer(-30, 16, 32, 37, (g) => drawFeet(g, pose, false))),
       torso: makeLayer(-29, -30, 27, 23, (g) => drawGoalieBody(g, true, GAZE3[0])),
       torsoAngry: makeLayer(-29, -30, 27, 23, (g) => drawGoalieBody(g, true, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-29, -30, 27, 23, (g) => drawGoalieBody(g, false, gz))),
-      rifle: makeLayer(-9, -11, 51, 11, (g) => drawSoldierRifle(g, false)),
-    },
+      puck: makeLayer(-14, -13, 14, 14, drawGoaliePuck),
+    })),
     pantheon: withArtFiner(2.2, () => ({
       feet: [0, 1, 2, 3].map((i) => makeLayer(-34, 16, 36, 38, (g) => drawPantheonFeet(g, i))),
       torso: makeLayer(-31, -34, 31, 28, (g) => drawPantheonBody(g, true, GAZE3[0])),

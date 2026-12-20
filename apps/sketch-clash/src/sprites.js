@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=691';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=692';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -160,10 +160,11 @@ const GAZES = [[1.6, -2], [0, -2.5], [-1.6, -2], [1.6, -2], [-1.6, -2]];
 // default is the side-on pose used while walking and shooting.
 // (`look` dresses the same soldier another way: the Goalie's grey, with his own helmet, see art_goalie.js)
 export function drawSoldierTorso(g, front, gaze, look = {}) {
+  const thin = look.thin || 1; // (lines drawn finer for one who is blown up bigger)
   // a little pack with a rolled blanket, behind the body
   g.fillStyle = '#8a7a52';
   g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.5 * thin;
   rr(g, -26.4, -4, 9.4, 17, 2.4);
   g.fill();
   g.stroke();
@@ -172,7 +173,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   g.fill();
   g.stroke();
   g.strokeStyle = 'rgba(20, 24, 36, 0.55)';
-  g.lineWidth = 0.9;
+  g.lineWidth = 0.9 * thin;
   g.beginPath();
   g.moveTo(-22.6, -8);
   g.lineTo(-22.6, -3.2);
@@ -182,7 +183,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   gr.addColorStop(1, look.bottom || '#3365cf');
   g.fillStyle = gr;
   g.strokeStyle = OUT;
-  g.lineWidth = 1.8;
+  g.lineWidth = 1.8 * thin;
   g.beginPath();
   g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
   g.fill();
@@ -201,7 +202,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   g.fillStyle = '#2b3342';
   g.fillRect(-22, 11.4, 44, 4.4);
   g.strokeStyle = OUT;
-  g.lineWidth = 1.1;
+  g.lineWidth = 1.1 * thin;
   g.beginPath();
   g.moveTo(-22, 11.4);
   g.lineTo(22, 11.4);
@@ -217,7 +218,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   g.restore();
   g.fillStyle = '#e5b94d';
   g.strokeStyle = OUT;
-  g.lineWidth = 1;
+  g.lineWidth = 1 * thin;
   rr(g, front ? -2.8 : 3.8, 11.6, 5.6, 4, 1);
   g.fill();
   g.stroke();
@@ -225,7 +226,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   if (!gaze) {
     // fast asleep (snooze.js): eyes shut in contented curves, and a little round snore
     g.strokeStyle = OUT;
-    g.lineWidth = 1.9;
+    g.lineWidth = 1.9 * thin;
     g.lineCap = 'round';
     for (const ex of [-8.2, 8.2]) {
       g.beginPath();
@@ -233,7 +234,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
       g.stroke();
     }
     g.fillStyle = '#5a2430';
-    g.lineWidth = 1.3;
+    g.lineWidth = 1.3 * thin;
     g.beginPath();
     g.ellipse(0, 4.6, 2.4, 2.8, 0, 0, TAU);
     g.fill();
@@ -244,7 +245,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   for (const ex of front ? [-8.2, 8.2] : [-2.6, 11.4]) {
     g.fillStyle = '#fdfdf8';
     g.strokeStyle = OUT;
-    g.lineWidth = 1.5;
+    g.lineWidth = 1.5 * thin;
     g.beginPath();
     g.ellipse(ex, -4.2, 4.4, 4.6, 0, 0, TAU);
     g.fill();
@@ -257,7 +258,7 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
 
   // and the same small smile
   g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.5 * thin;
   g.lineCap = 'round';
   g.beginPath();
   if (front) g.arc(0, 2.4, 3.6, Math.PI * 0.18, Math.PI * 0.82);
@@ -271,14 +272,14 @@ export function drawSoldierTorso(g, front, gaze, look = {}) {
   }
   g.fillStyle = '#2e4358';
   g.strokeStyle = OUT;
-  g.lineWidth = 1.6;
+  g.lineWidth = 1.6 * thin;
   g.beginPath();
   g.ellipse(0, -12.7, 18.8, 12, 0, Math.PI, TAU);
   g.closePath();
   g.fill();
   g.stroke();
   g.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-  g.lineWidth = 1.5;
+  g.lineWidth = 1.5 * thin;
   g.beginPath();
   g.ellipse(0, -12.7, 15.5, 9.2, 0, Math.PI * 1.08, Math.PI * 1.42);
   g.stroke();
