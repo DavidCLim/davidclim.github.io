@@ -1013,10 +1013,10 @@ export const SNOOZALOT = {
   pivot: { x: 4 * K, y: 12 * K },
 };
 
-// The Goalie (icerink.js): a secret found by icing the field and pressing the puck that slides out. A big, solid egg in
-// hockey gear. He has no attacks yet.
+// The Goalie (icerink.js): a secret found by icing the field and pressing the puck that slides out. A soldier-sized egg in a
+// goalie's helmet, very hard to put down. He has no attacks yet.
 export const GOALIE = {
-  kind: 'goalie', hp: 4000, radius: 14 * UNIT, sep: 22 * UNIT, speed: 40, sight: 600, holdDist: 40, size: 1.4, ring: 1.35, egg: true,
+  kind: 'goalie', hp: 4000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 71, sight: 600, holdDist: 40, egg: true,
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'goalie', pivot: { x: 4 * K, y: 12 * K },
 };
 // Pantheon: a secret given only by his code (Enter Code). A towering armoured egg, half as big again as King Dracula.

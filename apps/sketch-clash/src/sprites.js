@@ -1,4 +1,4 @@
-import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=689';
+import { TEAMS, TAU, K, UNIT, PIVOT, SNIPER } from './config.js?v=691';
 
 // Units are drawn from "art" coordinates matching the reference sprites
 // (origin at the body centre, y down) into small offscreen layers, then
@@ -158,7 +158,8 @@ const GAZES = [[1.6, -2], [0, -2.5], [-1.6, -2], [1.6, -2], [-1.6, -2]];
 
 // `front` is the idle pose (both eyes centred, facing the viewer); the
 // default is the side-on pose used while walking and shooting.
-function drawSoldierTorso(g, front, gaze) {
+// (`look` dresses the same soldier another way: the Goalie's grey, with his own helmet, see art_goalie.js)
+export function drawSoldierTorso(g, front, gaze, look = {}) {
   // a little pack with a rolled blanket, behind the body
   g.fillStyle = '#8a7a52';
   g.strokeStyle = OUT;
@@ -166,7 +167,7 @@ function drawSoldierTorso(g, front, gaze) {
   rr(g, -26.4, -4, 9.4, 17, 2.4);
   g.fill();
   g.stroke();
-  g.fillStyle = '#566a8a';
+  g.fillStyle = look.blanket || '#566a8a';
   rr(g, -27.6, -8.2, 11.6, 5.2, 2.4);
   g.fill();
   g.stroke();
@@ -177,8 +178,8 @@ function drawSoldierTorso(g, front, gaze) {
   g.lineTo(-22.6, -3.2);
   g.stroke();
   const gr = g.createLinearGradient(0, -22, 0, 22);
-  gr.addColorStop(0, '#5088ea');
-  gr.addColorStop(1, '#3365cf');
+  gr.addColorStop(0, look.top || '#5088ea');
+  gr.addColorStop(1, look.bottom || '#3365cf');
   g.fillStyle = gr;
   g.strokeStyle = OUT;
   g.lineWidth = 1.8;
@@ -264,6 +265,10 @@ function drawSoldierTorso(g, front, gaze) {
   g.stroke();
   }
 
+  if (look.helmet) {
+    look.helmet();
+    return;
+  }
   g.fillStyle = '#2e4358';
   g.strokeStyle = OUT;
   g.lineWidth = 1.6;
@@ -313,7 +318,7 @@ function muzzleDisc(g, x, y, r) {
   g.stroke();
 }
 
-function drawSoldierRifle(g, firing) {
+export function drawSoldierRifle(g, firing) {
   g.lineJoin = 'round';
   g.strokeStyle = OUT;
   g.lineWidth = 1.1;
