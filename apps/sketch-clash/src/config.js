@@ -1013,6 +1013,12 @@ export const SNOOZALOT = {
   pivot: { x: 4 * K, y: 12 * K },
 };
 
+// The Goalie (icerink.js): a secret found by icing the field and pressing the puck that slides out. A big, solid egg in
+// hockey gear. He has no attacks yet.
+export const GOALIE = {
+  kind: 'goalie', hp: 4000, radius: 14 * UNIT, sep: 22 * UNIT, speed: 40, sight: 600, holdDist: 40, size: 1.4, ring: 1.35, egg: true,
+  reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'goalie', pivot: { x: 4 * K, y: 12 * K },
+};
 // Pantheon: a secret given only by his code (Enter Code). A towering armoured egg, half as big again as King Dracula.
 // No attacks yet: he walks up to whoever is nearest and stands over them
 export const PANTHEON = {
@@ -1062,6 +1068,7 @@ export const SPECIES = {
   kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
   saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
   pantheon: { id: 'pantheon', label: 'Pantheon', def: PANTHEON },
+  goalie: { id: 'goalie', label: 'Goalie', def: GOALIE },
   moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
   magicdouble: { id: 'magicdouble', label: 'Magician', def: MAGICDOUBLE },
@@ -1096,7 +1103,7 @@ export const ADMIN_TAB = { id: 'admin', label: 'Admin', items: ['pantheon'] };
 export function showAdminTab() {
   if (!TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
-export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon']);
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
@@ -1108,6 +1115,7 @@ const SECRET = {
   kingdracula: { key: 'sketch-clash-king', code: KING_CODE, param: 'king', found: false },
   gizard: { key: 'sketch-clash-gizard', code: null, param: null, found: false }, // (won by letting him out of the lamp)
   snoozalot: { key: 'sketch-clash-snooze', code: null, param: null, found: false }, // (won by getting him across the field asleep)
+  goalie: { key: 'sketch-clash-goalie', code: null, param: null, found: false }, // (won by icing the field and pressing the puck)
   saltbeard: { key: 'sketch-clash-salt', code: SALT_CODE, param: 'salt', found: false },
   moneyman: { key: 'sketch-clash-moneyman', code: null, param: null, found: false }, // (won only by opening his safe)
   pantheon: { key: 'sketch-clash-pantheon', code: PANTHEON_CODE, param: null, found: false }, // (his code, and nothing else)
@@ -1211,4 +1219,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'barrel', 'tree', 'tower'];
