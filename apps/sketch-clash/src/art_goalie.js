@@ -1,8 +1,8 @@
 // The Goalie's looks: the Soldier himself (the same egg, face, pack and belt), only grey instead of blue, and wearing a
 // hockey goalie's helmet with its cage in place of the army one, holding a hockey stick. (Art units: the egg is centred on the origin,
 // y down. He is drawn GOALIE.size times the size, so his lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, GOALIE } from './config.js?v=694';
-import { OUT, drawSoldierTorso } from './sprites.js?v=694';
+import { TAU, GOALIE } from './config.js?v=701';
+import { OUT, drawSoldierTorso } from './sprites.js?v=701';
 
 const W = (w) => w / GOALIE.size; // a line as wide as the other units' lines come out
 
@@ -22,7 +22,12 @@ const white = (g, y0, y1) => {
 };
 
 // the helmet: a white shell down over his ears, and the cage across his face. `cx` is the middle of his face.
+const BIG = 1.14; // how much bigger than his head's own size it is drawn
 function goalieHelmet(g, cx) {
+  g.save();
+  g.translate(cx, -3);
+  g.scale(BIG, BIG);
+  g.translate(-cx, 3);
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.beginPath();
@@ -34,7 +39,7 @@ function goalieHelmet(g, cx) {
   g.quadraticCurveTo(cx - 12.6, 3, Math.min(-16.4, cx - 16), 3.6);
   g.quadraticCurveTo(-22.6, 3.4, -21.2, -10);
   g.closePath();
-  ink(g, white(g, -27, 4), 1.7);
+  ink(g, white(g, -27, 4), 1.7 / BIG);
   // air slots along the top
   g.fillStyle = '#2b3242';
   for (const at of [-6, 0, 6]) {
@@ -57,11 +62,12 @@ function goalieHelmet(g, cx) {
   };
   for (const [colour, width] of [[OUT, 2.5], ['#c3cad8', 0.9]]) {
     g.strokeStyle = colour;
-    g.lineWidth = W(width);
+    g.lineWidth = W(width) / BIG;
     g.beginPath();
     cage();
     g.stroke();
   }
+  g.restore();
 }
 
 export function drawGoalieBody(g, front, gz) {
@@ -74,32 +80,50 @@ export function drawGoalieBody(g, front, gz) {
   });
 }
 
-// his hockey stick, held where its middle is at the origin: a long shaft with a taped knob, and the blade turned forward
+// his hockey stick, held where its middle is at the origin: a long thin black shaft with red chevrons down the top of it, and
+// a flat curved blade turned back along the ice
 export function drawGoalieStick(g) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  const wood = g.createLinearGradient(-3, 0, 3, 0);
-  wood.addColorStop(0, '#f1cf8c');
-  wood.addColorStop(1, '#c08c43');
-  // shaft and blade, in one piece
-  g.beginPath();
-  g.moveTo(-3, -40);
-  g.lineTo(3, -40);
-  g.lineTo(3, 9);
-  g.quadraticCurveTo(3.4, 11.4, 6, 11.6);
-  g.lineTo(17, 12);
-  g.quadraticCurveTo(20, 15, 17, 18);
-  g.lineTo(2, 18);
-  g.quadraticCurveTo(-3, 17.4, -3, 12);
-  g.closePath();
-  ink(g, wood, 1.6);
-  // black tape round the blade, and on the knob at the top
-  g.beginPath();
-  g.rect(7.4, 12.4, 7.2, 5);
-  ink(g, '#2b2b36', 1);
-  g.beginPath();
-  g.roundRect(-4.2, -43, 8.4, 9, 2.6);
-  ink(g, '#2b2b36', 1.5);
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(-2.3, -50);
+    g.lineTo(2.3, -50);
+    g.lineTo(2.3, 9);
+    g.quadraticCurveTo(2.2, 17.8, -5.5, 18.4);
+    g.lineTo(-18, 19);
+    g.quadraticCurveTo(-23.6, 18, -21.4, 13.4); // the toe
+    g.lineTo(-8, 13);
+    g.quadraticCurveTo(-2.3, 11.8, -2.3, 6);
+    g.closePath();
+  };
+  shape();
+  ink(g, '#2a2b33', 1.6);
+  g.save();
+  shape();
+  g.clip();
+  g.fillStyle = '#c22332';
+  for (let y = -49; y < -14; y += 6.4) {
+    g.beginPath();
+    g.moveTo(-3, y);
+    g.lineTo(0, y + 3);
+    g.lineTo(3, y);
+    g.lineTo(3, y + 3.6);
+    g.lineTo(0, y + 6.6);
+    g.lineTo(-3, y + 3.6);
+    g.closePath();
+    g.fill();
+  }
+  // a pale flash where the maker's lettering would be, and the grey face of the blade
+  g.fillStyle = '#e9ecf2';
+  g.fillRect(-0.8, -12, 1.6, 13);
+  g.fillStyle = '#5b5e68';
+  g.fillRect(-23, 14.6, 19, 2.6);
+  g.restore();
+  shape();
+  g.lineWidth = W(1.6);
+  g.strokeStyle = OUT;
+  g.stroke();
 }
 
 // the helmet, left behind when he goes down

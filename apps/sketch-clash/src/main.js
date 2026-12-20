@@ -1,37 +1,38 @@
-import { BESTIARY } from './bestiary.js?v=694';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, PANTHEON_ON, PANTHEON_SUMMON, ADMIN_TAB, showAdminTab, SAFE_ON } from './config.js?v=694';
-import { buildCreatureArt } from './creatures.js?v=694';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=694';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=694';
-import { drawWellUnit } from './gravity.js?v=694';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=694';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=694';
-import { WaterLayer } from './water.js?v=694';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=694';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=694';
-import { makeHistory, forgetHistory } from './history.js?v=694';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=694';
-import { Sfx } from './sfx.js?v=694';
-import { World } from './world.js?v=694';
-import { TREE_BURN } from './fire.js?v=694';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=694';
-import { buildUnitArt, drawDrop } from './art_units.js?v=694';
-import { drawGibbonHatWorn } from './gibbon.js?v=694';
-import { drawGatorHatWorn } from './gator.js?v=694';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=694';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=694';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=694';
-import { makePuck, stepPuck, puckUnder, drawPuck } from './icerink.js?v=694';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=694';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=694';
-import { ashClip } from './warp.js?v=694';
-import { placePortal, convert } from './tricks.js?v=694';
-import { claimOwner, recallOwner, isOwner, canSign, send, listen } from './broadcast.js?v=694';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=694';
-import { liftShots } from './lift.js?v=694';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=694';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=694';
-import { safeUnder } from './keysafe.js?v=694';
+import { BESTIARY } from './bestiary.js?v=701';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, PANTHEON_ON, PANTHEON_SUMMON, ADMIN_TAB, showAdminTab, SAFE_ON } from './config.js?v=701';
+import { buildCreatureArt } from './creatures.js?v=701';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=701';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=701';
+import { drawWellUnit } from './gravity.js?v=701';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=701';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=701';
+import { WaterLayer } from './water.js?v=701';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=701';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=701';
+import { makeHistory, forgetHistory } from './history.js?v=701';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=701';
+import { Sfx } from './sfx.js?v=701';
+import { World } from './world.js?v=701';
+import { TREE_BURN } from './fire.js?v=701';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=701';
+import { buildUnitArt, drawDrop } from './art_units.js?v=701';
+import { drawGibbonHatWorn } from './gibbon.js?v=701';
+import { drawGatorHatWorn } from './gator.js?v=701';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=701';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=701';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=701';
+import { makePuck, stepPuck, puckUnder, drawPuck } from './icerink.js?v=701';
+import { drawSlapPuck } from './goalie.js?v=701';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=701';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=701';
+import { ashClip } from './warp.js?v=701';
+import { placePortal, convert } from './tricks.js?v=701';
+import { claimOwner, recallOwner, isOwner, canSign, send, listen } from './broadcast.js?v=701';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=701';
+import { liftShots } from './lift.js?v=701';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=701';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=701';
+import { safeUnder } from './keysafe.js?v=701';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -1270,7 +1271,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=694`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=701`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -3609,7 +3610,7 @@ const HALO_BOXES = {
   moneyman: { half: 62, up: 90, down: 52 },
   snoozalot: { half: 62, up: 80, down: 52 },
   pantheon: { half: 100, up: 120, down: 70 },
-  goalie: { half: 52, up: 56, down: 46 },
+  goalie: { half: 56, up: 66, down: 46 },
   saltbeard: { half: 52, up: 76, down: 50 },
   deckhand: { half: 36, up: 50, down: 34 },
 };
@@ -3856,6 +3857,7 @@ function render() {
   if (dream.walker) drawList.push({ dreamer: dream.walker, sk: dream.walker.y });
   if (puck.on) drawList.push({ icePuck: puck, x: puck.x, y: puck.y, sk: puck.y });
   for (const q of world.pillows || []) drawList.push({ pillow: q, x: q.x, y: q.y, sk: q.y });
+  for (const q of world.slapPucks || []) drawList.push({ slapPuck: q, x: q.x, y: q.y, sk: q.y });
   drawList.sort((a, b) => a.sk - b.sk);
   // (in a group, units and props that nobody's window shows are not drawn: the host's own window and each joiner's)
   const seen = seenRects();
@@ -3863,6 +3865,10 @@ function render() {
     if (seen && (u.type || u.team || u.species) && !u.vinePart && !u.whip && !u.shroom && !u.wall && !u.well && !u.biteBack && !u.biteFront && !u.lampLeft && !u.twister && !isSeen(seen, u.x, u.y)) continue;
     if (u.type) {
       drawProp(u);
+      continue;
+    }
+    if (u.slapPuck) {
+      drawSlapPuck(ctx, dpr, u.slapPuck);
       continue;
     }
     if (u.icePuck) {

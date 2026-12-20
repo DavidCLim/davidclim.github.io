@@ -33,6 +33,7 @@ export function liftShots(world) {
 
   for (const b of world.bullets) raise(b, 'y', rise(b.x, b.y, b.side));
   for (const k of world.rockets) raise(k, 'y', rise(k.x, k.y, k.side));
+  for (const q of world.slapPucks || []) raise(q, 'y', rise(q.x, q.y, q.side));
   for (const o of world.orbs) raise(o, 'y', rise(o.x, o.y, o.side));
   // (arrows, stars and grenades fly an arc to a mark: raise the mark and the arc goes up to it)
   for (const a of world.arrows) raise(a, 'y1', rise(a.x1, a.y1, a.side));

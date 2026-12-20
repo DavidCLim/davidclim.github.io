@@ -1013,11 +1013,19 @@ export const SNOOZALOT = {
   pivot: { x: 4 * K, y: 12 * K },
 };
 
-// The Goalie (icerink.js): a secret found by icing the field and pressing the puck that slides out. An egg as big as King
-// Dracula in a goalie's helmet, very hard to put down. He has no attacks yet.
+// The Goalie (icerink.js finds him, goalie.js is how he fights): a secret found by icing the field and pressing the puck that
+// slides out. An egg as big as King Dracula in a goalie's helmet. He swats shots back, pokes and swings his stick up close,
+// and slaps pucks at those out of reach.
 export const GOALIE = {
-  kind: 'goalie', hp: 4000, radius: 7.6, sep: 11, speed: 71, sight: 600, holdDist: 40, size: 1.45, ring: 1.45, egg: true,
-  reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'goalie', pivot: { x: 4 * K, y: 12 * K },
+  kind: 'goalie', hp: 4500, armor: 0.75, radius: 7.6, sep: 11, speed: 71, sight: 600, holdDist: 40, size: 1.45, ring: 1.45, egg: true,
+  reach: 22, damage: 70, cooldownMin: 0.5, cooldownMax: 0.5, faction: 'goalie', pivot: { x: 4 * K, y: 12 * K },
+  // shots that reach him are sent back (one at a time, with a moment between)
+  deflect: { radius: 15, cooldown: 0.35, back: 1.5 },
+  // the quick poke, the great swing (whenever it is ready and someone is in reach, or `need` crowd him), and the slapshot:
+  // `at` is when the stick meets the puck, `hits` how many it can strike, `hop` how far it will skip to the next
+  jab: { cooldown: 0.5, dur: 0.24, damage: 70, radius: 10, knock: 60 },
+  swing: { cooldown: 2.4, windup: 0.28, dur: 0.66, damage: 260, radius: 32, ahead: 15, knock: 260, need: 2 },
+  slap: { first: 1.2, cooldown: 2.8, min: 46, max: 300, at: 0.75, dur: 1.1, speed: 390, damage: 180, hits: 4, hop: 110, knock: 150 },
 };
 // Pantheon: a secret given only by his code (Enter Code). A towering armoured egg, half as big again as King Dracula.
 // No attacks yet: he walks up to whoever is nearest and stands over them
