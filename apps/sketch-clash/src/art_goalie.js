@@ -1,8 +1,8 @@
 // The Goalie's looks: the Soldier himself (the same egg, face, pack and belt), only grey instead of blue, and wearing a
-// hockey goalie's helmet with its cage in place of the army one, holding a puck. (Art units: the egg is centred on the origin,
+// hockey goalie's helmet with its cage in place of the army one, holding a hockey stick. (Art units: the egg is centred on the origin,
 // y down. He is drawn GOALIE.size times the size, so his lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, GOALIE } from './config.js?v=692';
-import { OUT, drawSoldierTorso } from './sprites.js?v=692';
+import { TAU, GOALIE } from './config.js?v=694';
+import { OUT, drawSoldierTorso } from './sprites.js?v=694';
 
 const W = (w) => w / GOALIE.size; // a line as wide as the other units' lines come out
 
@@ -74,32 +74,32 @@ export function drawGoalieBody(g, front, gz) {
   });
 }
 
-// the puck he holds, its middle at the origin: the same one that slid out on the ice, tipped to show its face
-export function drawGoaliePuck(g) {
+// his hockey stick, held where its middle is at the origin: a long shaft with a taped knob, and the blade turned forward
+export function drawGoalieStick(g) {
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  const wood = g.createLinearGradient(-3, 0, 3, 0);
+  wood.addColorStop(0, '#f1cf8c');
+  wood.addColorStop(1, '#c08c43');
+  // shaft and blade, in one piece
   g.beginPath();
-  g.ellipse(0, 3.4, 11, 7.6, 0, 0, Math.PI);
-  g.ellipse(0, -2.6, 11, 7.6, 0, Math.PI, 0, true);
+  g.moveTo(-3, -40);
+  g.lineTo(3, -40);
+  g.lineTo(3, 9);
+  g.quadraticCurveTo(3.4, 11.4, 6, 11.6);
+  g.lineTo(17, 12);
+  g.quadraticCurveTo(20, 15, 17, 18);
+  g.lineTo(2, 18);
+  g.quadraticCurveTo(-3, 17.4, -3, 12);
   g.closePath();
-  ink(g, '#1d1e28', 1.7);
-  g.strokeStyle = '#4fd0ff';
-  g.lineWidth = 2.2;
+  ink(g, wood, 1.6);
+  // black tape round the blade, and on the knob at the top
   g.beginPath();
-  g.ellipse(0, 0.6, 10.4, 7.3, 0, 0.14, Math.PI - 0.14);
-  g.stroke();
+  g.rect(7.4, 12.4, 7.2, 5);
+  ink(g, '#2b2b36', 1);
   g.beginPath();
-  g.ellipse(0, -2.6, 11, 7.6, 0, 0, TAU);
-  ink(g, '#343746', 1.5);
-  g.strokeStyle = '#a9ecff';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const a = 0.3 + (i / 3) * Math.PI;
-    g.moveTo(-Math.cos(a) * 6, -2.6 - Math.sin(a) * 4.2);
-    g.lineTo(Math.cos(a) * 6, -2.6 + Math.sin(a) * 4.2);
-  }
-  g.stroke();
+  g.roundRect(-4.2, -43, 8.4, 9, 2.6);
+  ink(g, '#2b2b36', 1.5);
 }
 
 // the helmet, left behind when he goes down
