@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=721';
-import { OUT, FEET_POSES } from './sprites.js?v=721';
+import { TAU, K, LIMPY } from './config.js?v=722';
+import { OUT, FEET_POSES } from './sprites.js?v=722';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -60,8 +60,9 @@ export function drawLimpyHang(g, t, up, mv) {
   });
 }
 
-// the two hands and their scythes. A hand is a plain black circle, not joined to him, hanging at his side; the scythe stands
-// up through it, leaning a little outwards, its blade curving in over his shoulder. They sway a little, and lean back when he moves.
+// the two hands and their scythes. A hand is a plain black circle, not joined to him, hanging at his side. He holds the scythe
+// across, in a menacing way: its pole runs out from the hand and down towards the ground, with the blade standing at the far end,
+// curving up, and a short end of the pole behind the hand. They sway a little, and ease back when he moves.
 const SCYTHES = [
   { s: -1, blade: BLACK, pole: BLACK },
   { s: 1, blade: '#f5f5f8', pole: '#e8e9ee' },
@@ -71,27 +72,27 @@ export function drawLimpyArms(g, t, up, mv) {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   SCYTHES.forEach(({ s, blade, pole }, i) => {
-    const hy = 9 + Math.sin(t * 2.2 + i * 2.1) * (0.5 + 1.0 * fl);
+    const hy = 8 + Math.sin(t * 2.2 + i * 2.1) * (0.5 + 1.0 * fl);
     g.save();
-    g.translate(s * 27.5 * K, hy * K);
-    g.rotate(s * 0.14 - 0.1 * mv + Math.sin(t * 1.6 + i * 1.3) * 0.025 * (0.4 + fl));
+    g.translate(s * 27 * K, hy * K);
+    g.scale(s, 1); // (so that +x is out from him, on either side)
+    g.rotate(0.8 + mv * 0.12 + Math.sin(t * 1.6 + i * 1.3) * 0.035 * (0.4 + fl));
     g.scale(K, K);
     g.strokeStyle = OUT;
-    // the pole
+    // the pole, a short end behind the hand and the long end out to the blade
     g.fillStyle = pole;
     g.lineWidth = W(1.4);
     g.beginPath();
-    g.rect(-1.3, -40, 2.6, 56);
+    g.rect(-13, -1.3, 33, 2.6);
     g.fill();
     g.stroke();
-    // the blade, a crescent that starts at the top of the pole and curves in towards him
-    const k = -s;
+    // the blade, a crescent that stands up from the end of the pole, curving back over it
     g.fillStyle = blade;
     g.lineWidth = W(1.5);
     g.beginPath();
-    g.moveTo(0, -41);
-    g.bezierCurveTo(k * 4, -48, k * 17, -48, k * 26, -36);
-    g.bezierCurveTo(k * 17, -41, k * 8, -41, 0, -32);
+    g.moveTo(21, 2.4);
+    g.bezierCurveTo(31, -3, 31, -16, 16, -21);
+    g.bezierCurveTo(23, -14, 23, -7, 18, -2.4);
     g.closePath();
     g.fill();
     g.stroke();
