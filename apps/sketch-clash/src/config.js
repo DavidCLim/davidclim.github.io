@@ -488,6 +488,7 @@ export const KNIGHT = {
 export const FORTUNE = {
   kind: 'melee',
   hp: 140,
+  charmed: true, // every bullet and blow from the common units just misses him: only the secret units can touch him (world.js hurt)
   ...BODY,
   speed: 52,
   sight: 380,

@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=727';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=727';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=727';
-import { drawGatorHatDrop } from './gator.js?v=727';
+import { TAU, K } from './config.js?v=728';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=728';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=728';
+import { drawGatorHatDrop } from './gator.js?v=728';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1239,16 +1239,26 @@ function drawFlintlock(g, firing) {
 }
 
 // ---------------------------------------------------------------- fortune
-// Fortune: an admin-only unit (the code CURTIS_Character). A simple Irish elf: a green egg in a belted coat, a big orange beard,
-// pointed ears and a tall pointed green hat with a gold band. He carries a knobbly stick.
+// Fortune: an admin-only unit (the code CURTIS_Character). A simple Irish elf: a green egg in a belted coat with a gold buckle,
+// a big orange beard and curly side-whiskers, pointed ears, and a green top hat with a black band, a gold buckle and a shamrock.
+// He carries a knobbly stick.
 const FORTUNE_SKIN = '#f0b48c';
-function fortuneHatShape(g, lean) {
+const FORTUNE_HAIR = ['#f08a2e', '#d4651a'];
+function drawShamrock(g, x, y, r, fill) {
+  g.fillStyle = fill;
+  g.strokeStyle = OUT;
+  g.lineWidth = 0.8;
   g.beginPath();
-  g.moveTo(-17.5, -17);
-  g.quadraticCurveTo(-10, -30, lean * 0.4, -47 + Math.abs(lean) * 0.2);
-  g.quadraticCurveTo(lean + 1, -50, lean + 4, -44);
-  g.quadraticCurveTo(12, -30, 17.5, -17);
-  g.closePath();
+  g.moveTo(x, y + r * 0.6);
+  g.lineTo(x + r * 0.5, y + r * 2.6);
+  g.stroke();
+  g.beginPath();
+  for (const [dx, dy] of [[-r * 0.95, 0], [r * 0.95, 0], [0, -r * 1.2]]) {
+    g.moveTo(x + dx + r, y + dy);
+    g.arc(x + dx, y + dy, r, 0, TAU);
+  }
+  g.fill();
+  g.stroke();
 }
 function drawFortuneBody(g, front, gz) {
   eggBody(g, '#46a653', '#2b7a37');
@@ -1285,6 +1295,16 @@ function drawFortuneBody(g, front, gz) {
     g.fill();
     g.stroke();
   }
+  // curly side-whiskers
+  g.fillStyle = FORTUNE_HAIR[0];
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.4;
+  for (const x of front ? [-16, 16] : [-12.5]) {
+    g.beginPath();
+    g.ellipse(x, -3, 4.4, 8, x < 0 ? 0.25 : -0.25, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
   const xs = front ? [-7.4, 7.4] : [-1.8, 11.4];
   const cx = front ? 0 : 5.4;
   bigEyes(g, xs, gz, -3.4, 4.2, 4.4, 1.4, 2.6);
@@ -1313,34 +1333,50 @@ function drawFortuneBody(g, front, gz) {
   g.closePath();
   g.fill();
   g.stroke();
-  // the hat: a brim, the tall cone, and a gold band
-  const lean = front ? 4 : -2;
+  // the hat: a brim, the tall crown, a black band with a gold buckle, and a shamrock
+  const hx = front ? 0 : 1;
   g.fillStyle = '#2b7a37';
+  g.strokeStyle = OUT;
   g.lineWidth = 1.7;
   g.beginPath();
-  g.ellipse(0, -17, 22.5, 5, 0, 0, TAU);
+  g.ellipse(hx, -17, 22.5, 5, 0, 0, TAU);
   g.fill();
   g.stroke();
-  const hg = g.createLinearGradient(0, -48, 0, -16);
+  const hg = g.createLinearGradient(0, -42, 0, -16);
   hg.addColorStop(0, '#58b564');
   hg.addColorStop(1, '#2f8a3c');
   g.fillStyle = hg;
-  fortuneHatShape(g, lean);
-  g.fill();
-  g.save();
-  fortuneHatShape(g, lean);
-  g.clip();
-  g.fillStyle = '#e8c24e';
-  g.fillRect(-20, -23, 40, 6.4);
-  g.restore();
-  fortuneHatShape(g, lean);
-  g.stroke();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.1;
   g.beginPath();
-  g.moveTo(-17.5, -23);
-  g.lineTo(17.5, -23);
+  g.moveTo(hx - 13.5, -17);
+  g.lineTo(hx - 15, -41);
+  g.quadraticCurveTo(hx, -45, hx + 15, -41);
+  g.lineTo(hx + 13.5, -17);
+  g.closePath();
+  g.fill();
   g.stroke();
+  g.fillStyle = '#4fb05c';
+  g.beginPath();
+  g.ellipse(hx, -41, 15, 3.4, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#1d1b22';
+  g.beginPath();
+  g.moveTo(hx - 13.7, -22.5);
+  g.lineTo(hx + 13.7, -22.5);
+  g.lineTo(hx + 13.5, -17);
+  g.lineTo(hx - 13.5, -17);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#e8c24e';
+  g.lineWidth = 1.2;
+  rr(g, hx - 3.6 + (front ? 0 : 3), -23.6, 7.2, 7.4, 1.2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#1d1b22';
+  rr(g, hx - 1.6 + (front ? 0 : 3), -21.4, 3.2, 3, 0.6);
+  g.fill();
+  drawShamrock(g, hx + (front ? 0 : 1), -33, 2.5, '#9be070');
 }
 // his knobbly stick. Origin: his grip, pointing right.
 function drawShillelagh(g) {
@@ -1751,18 +1787,26 @@ export const DROPS = {
     g.fill();
   },
   fortune(g) {
-    g.fillStyle = '#3a9a48';
+    g.fillStyle = '#2b7a37';
     g.strokeStyle = OUT;
     g.lineWidth = 1;
     g.beginPath();
-    g.moveTo(-9, 5);
-    g.quadraticCurveTo(-5, -4, 0, -15);
-    g.quadraticCurveTo(5, -4, 9, 5);
+    g.ellipse(0, 4, 12, 3.4, 0, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#3a9a48';
+    g.beginPath();
+    g.moveTo(-8, 4);
+    g.lineTo(-9.4, -10);
+    g.quadraticCurveTo(0, -13, 9.4, -10);
+    g.lineTo(8, 4);
     g.closePath();
     g.fill();
     g.stroke();
+    g.fillStyle = '#1d1b22';
+    g.fillRect(-8.4, -1.6, 16.8, 4.6);
     g.fillStyle = '#e8c24e';
-    rr(g, -8, 0, 16, 3.4, 1.2);
+    rr(g, -2.2, -2.2, 4.4, 5.2, 0.8);
     g.fill();
   },
   ninja(g) {
