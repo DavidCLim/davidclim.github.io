@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=734';
-import { OUT, FEET_POSES } from './sprites.js?v=734';
+import { TAU, K, LIMPY } from './config.js?v=735';
+import { OUT, FEET_POSES } from './sprites.js?v=735';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;

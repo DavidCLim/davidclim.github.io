@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=734';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=734';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=734';
-import { drawGatorHatDrop } from './gator.js?v=734';
+import { TAU, K } from './config.js?v=735';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=735';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=735';
+import { drawGatorHatDrop } from './gator.js?v=735';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1246,62 +1246,57 @@ function drawFlintlock(g, firing) {
 const FORTUNE_SKIN = '#f6c39a';
 const FORTUNE_HAIR = ['#f58f33', '#d4651a'];
 function drawFortuneBody(g, front, gz) {
-  eggBody(g, '#2f9a45', '#1a6a2c'); // (his jacket)
+  eggBody(g, '#238a3b', '#14562a'); // (his jacket)
   const cx = 5.4; // (he always faces the way he is going: his face is toward the right)
   g.lineJoin = 'round';
   g.save();
   g.beginPath();
   g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
   g.clip();
-  // the lapels and the light vest and shirt between them
-  g.fillStyle = '#9bd45a';
+  // the jacket's bold front: a light vest between two wide dark lapels edged in gold, a white shirt at the top, big gold buttons
+  g.fillStyle = '#a8e26e';
   g.strokeStyle = OUT;
-  g.lineWidth = 1.2;
+  g.lineWidth = 1.3;
   g.beginPath();
-  g.moveTo(cx - 6, 7);
-  g.lineTo(cx + 6, 7);
-  g.lineTo(cx + 5, 16);
-  g.lineTo(cx - 5, 16);
+  g.moveTo(cx - 8, 6);
+  g.lineTo(cx + 8, 6);
+  g.lineTo(cx + 6.4, 16);
+  g.lineTo(cx - 6.4, 16);
   g.closePath();
   g.fill();
   g.stroke();
   g.fillStyle = '#f4f4ee';
   g.beginPath();
-  g.moveTo(cx - 3.6, 7);
-  g.lineTo(cx + 3.6, 7);
-  g.lineTo(cx, 11.6);
+  g.moveTo(cx - 5, 6);
+  g.lineTo(cx + 5, 6);
+  g.lineTo(cx, 12);
   g.closePath();
   g.fill();
-  g.fillStyle = '#1a6228';
-  g.lineWidth = 1.3;
-  for (const s of [-1, 1]) {
+  g.fillStyle = '#12461f';
+  g.lineWidth = 1.4;
+  for (const d of [-1, 1]) {
     g.beginPath();
-    g.moveTo(cx + s * 3, 6);
-    g.lineTo(cx + s * 9.5, 8);
-    g.lineTo(cx + s * 5.6, 15);
-    g.lineTo(cx + s * 4.2, 11.4);
+    g.moveTo(cx + d * 5, 5);
+    g.lineTo(cx + d * 13, 7.5);
+    g.lineTo(cx + d * 8.4, 16);
+    g.lineTo(cx + d * 6.4, 11.6);
     g.closePath();
     g.fill();
     g.stroke();
+    // the gold edging
+    g.strokeStyle = '#e8c24e';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.moveTo(cx + d * 12, 8.4);
+    g.lineTo(cx + d * 8, 15);
+    g.stroke();
+    g.strokeStyle = OUT;
   }
-  // gold buttons down the vest, and a pocket flap on each side of the jacket with its own button
   g.fillStyle = '#e8c24e';
   g.lineWidth = 0.9;
-  for (const by of [11.2, 14]) {
+  for (const by of [10.6, 13.8]) {
     g.beginPath();
-    g.arc(cx, by, 1.1, 0, TAU);
-    g.fill();
-    g.stroke();
-  }
-  g.fillStyle = '#237c37';
-  g.lineWidth = 1.2;
-  for (const px of [cx - 15, cx + 9]) {
-    g.beginPath();
-    g.moveTo(px, 12.6);
-    g.lineTo(px + 7, 12.6);
-    g.lineTo(px + 7, 15.2);
-    g.lineTo(px, 15.2);
-    g.closePath();
+    g.arc(cx, by, 1.5, 0, TAU);
     g.fill();
     g.stroke();
   }
@@ -1354,9 +1349,9 @@ function drawFortuneBody(g, front, gz) {
   g.lineWidth = 1.2;
   for (const d of [-1, 1]) {
     g.beginPath();
-    g.moveTo(cx + d * 0.6, 9.2);
-    g.lineTo(cx + d * 7.4, 7.6);
-    g.lineTo(cx + d * 4.4, 13.4);
+    g.moveTo(cx + d * 0.6, 9.6);
+    g.lineTo(cx + d * 8.4, 7.8);
+    g.lineTo(cx + d * 5, 14);
     g.closePath();
     g.fill();
     g.stroke();
@@ -1432,10 +1427,10 @@ function drawShillelagh(g) {
   g.strokeStyle = OUT;
   g.lineWidth = 1.1;
   g.beginPath();
-  g.moveTo(-9, -1.8);
+  g.moveTo(-3, -1.8);
   g.lineTo(20, -2.6);
   g.lineTo(20, 2.6);
-  g.lineTo(-9, 1.8);
+  g.lineTo(-3, 1.8);
   g.closePath();
   g.fill();
   g.stroke();
