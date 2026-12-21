@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=711">
+    <link rel="stylesheet" href="styles.css?v=713">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -181,10 +181,12 @@
         </div>
       </div>
       <div data-body="admins" hidden>
-        <label class="mp-setting">
-          <span class="mp-setting-text"><b>Admin chat everywhere</b><small>On: what the other admins type shows in every game that is open, under their name. Off: only in their own game.</small></span>
-          <span class="mp-switch"><input type="checkbox" id="admins-toggle" role="switch"><span class="mp-track" aria-hidden="true"></span></span>
-        </label>
+        <p class="adm-head">Show in every game what they type</p>
+        <label class="mp-setting adm-chat"><span class="mp-setting-text"><b>Admin</b></span><span class="mp-switch"><input type="checkbox" data-chat="admin" role="switch" aria-label="Admin: show what they type in every game"><span class="mp-track" aria-hidden="true"></span></span></label>
+        <label class="mp-setting adm-chat"><span class="mp-setting-text"><b>Pantheon</b></span><span class="mp-switch"><input type="checkbox" data-chat="pantheon" role="switch" aria-label="Pantheon: show what they type in every game"><span class="mp-track" aria-hidden="true"></span></span></label>
+        <label class="mp-setting adm-chat"><span class="mp-setting-text"><b>Limpy</b></span><span class="mp-switch"><input type="checkbox" data-chat="limpy" role="switch" aria-label="Limpy: show what they type in every game"><span class="mp-track" aria-hidden="true"></span></span></label>
+        <label class="mp-setting adm-chat"><span class="mp-setting-text"><b>Phoenix</b></span><span class="mp-switch"><input type="checkbox" data-chat="phoenix" role="switch" aria-label="Phoenix: show what they type in every game"><span class="mp-track" aria-hidden="true"></span></span></label>
+        <label class="mp-setting adm-chat"><span class="mp-setting-text"><b>Fortune</b></span><span class="mp-switch"><input type="checkbox" data-chat="fortune" role="switch" aria-label="Fortune: show what they type in every game"><span class="mp-track" aria-hidden="true"></span></span></label>
       </div>
       <p class="adm-head">Command bar</p>
       <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="Command, thing or message">
@@ -262,6 +264,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=711"></script>
+    <script type="module" src="src/main.js?v=713"></script>
   </body>
 </html>
