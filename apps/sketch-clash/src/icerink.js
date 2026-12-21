@@ -1,8 +1,8 @@
 // The Goalie's secret: paint enough of the field with ice and a puck slides out on to it. Pressing the puck brings him out.
-import { TAU } from './config.js?v=709';
-import { ICE, TerrainMap } from './terrain.js?v=709';
-import { OUT } from './sprites.js?v=709';
-import { star } from './toon.js?v=709';
+import { TAU } from './config.js?v=710';
+import { ICE, TerrainMap } from './terrain.js?v=710';
+import { OUT } from './sprites.js?v=710';
+import { star } from './toon.js?v=710';
 
 export const RINK_NEEDED = 0.3; // how much of the field has to be ice for the puck to come
 const RINK_KEPT = 0.2; // (it stays until less than this is left)

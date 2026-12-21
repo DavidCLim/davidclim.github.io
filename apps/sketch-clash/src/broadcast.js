@@ -2,7 +2,7 @@
 // public relays pass each order on (ntfy.sh, and two message brokers, so that one refusing does not stop it), and as anyone
 // at all can post to them, each order is signed: the owner's code makes the signing key, and only its public half is written
 // here, so nothing unsigned by the owner is obeyed.
-import { mqtt } from './relay.js?v=709';
+import { mqtt } from './relay.js?v=710';
 
 const RELAY = 'https://ntfy.sh';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -85,8 +85,22 @@ export async function send(order) {
   }
 }
 
-// calls onOrder with each of the owner's orders as it arrives
-export async function listen(onOrder) {
+// what another admin types, sent round when the owner has allowed it. Nothing signs it (they have no key), so it can only ever be
+// a line of text, and every game shows it only while the owner's switch is on (see `chat` in main.js)
+export async function post(chat) {
+  try {
+    const n = toText(crypto.getRandomValues(new Uint8Array(12)));
+    seen.add(n);
+    const message = JSON.stringify({ p: JSON.stringify({ ...chat, k: 'chat', at: Date.now(), n }) });
+    const ways = [fetch(`${RELAY}/${TOPIC}?cache=no&firebase=no`, { method: 'POST', body: message }).then((res) => res.ok), ...brokers.map((b) => b.publish(message))];
+    return await Promise.any(ways.map(async (way) => (await way) || Promise.reject(new Error('refused'))));
+  } catch {
+    return false;
+  }
+}
+
+// calls onOrder with each of the owner's orders as it arrives, and onChat with each admin's line of text
+export async function listen(onOrder, onChat = () => {}) {
   if (!window.EventSource || !window.crypto || !crypto.subtle) return;
   let key;
   try {
@@ -98,6 +112,14 @@ export async function listen(onOrder) {
   const take = async (message, when, slack) => {
     try {
       const { p, s } = JSON.parse(message);
+      if (!s) {
+        // (unsigned: only a line of text, and only if it is new)
+        const chat = JSON.parse(p);
+        if (chat.k !== 'chat' || seen.has(chat.n) || Math.abs(when - chat.at) > slack) return;
+        seen.add(chat.n);
+        onChat({ text: chat.text, who: chat.who });
+        return;
+      }
       if (!(await crypto.subtle.verify({ name: 'Ed25519' }, key, fromText(s), bytes(p)))) return;
       const order = JSON.parse(p);
       // (an old order posted again is no use)

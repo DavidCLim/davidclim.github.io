@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Lilita+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=709">
+    <link rel="stylesheet" href="styles.css?v=710">
   </head>
   <body>
     <div class="stage-wrap" id="stage-wrap">
@@ -117,6 +117,7 @@
         <button type="button" data-page="events">Events</button>
         <button type="button" data-page="abuse">Abuse</button>
         <button type="button" data-page="tools">Tools</button>
+        <button type="button" data-page="admins" id="admins-tab" hidden>Admins</button>
       </div>
       <div data-body="powers">
         <div class="adm-row">
@@ -178,6 +179,12 @@
           <button type="button" data-tool="portal">Portals</button>
           <button type="button" data-tool="convert">Convert</button>
         </div>
+      </div>
+      <div data-body="admins" hidden>
+        <label class="mp-setting">
+          <span class="mp-setting-text"><b>Admin chat everywhere</b><small>On: what the other admins type shows in every game that is open, under their name. Off: only in their own game.</small></span>
+          <span class="mp-switch"><input type="checkbox" id="admins-toggle" role="switch"><span class="mp-track" aria-hidden="true"></span></span>
+        </label>
       </div>
       <p class="adm-head">Command bar</p>
       <input type="text" class="mp-input" id="admin-input" maxlength="80" placeholder="Type anything" autocomplete="off" spellcheck="false" aria-label="Command, thing or message">
@@ -255,6 +262,6 @@
       </div>
     </div>
 
-    <script type="module" src="src/main.js?v=709"></script>
+    <script type="module" src="src/main.js?v=710"></script>
   </body>
 </html>
