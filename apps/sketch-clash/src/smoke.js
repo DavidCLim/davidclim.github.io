@@ -1,6 +1,6 @@
 // Soft fire, smoke and light, shared by the admin's effects: nothing here draws an edge. Puffs are painted once and
 // stamped; glows and waves are gradients.
-import { TAU, hash } from './toon.js?v=707';
+import { TAU, hash } from './toon.js?v=708';
 
 export const TONES = {
   ash: [86, 76, 80], smoke: [124, 111, 108], pale: [164, 150, 142], dust: [172, 147, 124],
