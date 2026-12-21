@@ -1138,7 +1138,10 @@ export const SAFE_ON = true;
 // Pantheon, the towering armoured egg (art_pantheon.js), is kept out of the Secrets tab the same way: he is for admins only
 // (typed by name in the admin panel, or called by the code Pantheon_Rises_K7). true would make him a plain secret, opened by PANTHEON_CODE
 export const PANTHEON_ON = false;
-const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON) && (id !== 'pantheon' || PANTHEON_ON));
+// The Goalie (goalie.js, art_goalie.js, icerink.js) was taken out at the user's word: false keeps him out of the Secrets tab, the
+// Bestiary, the admin panel and groups, and stops the ice-rink puck from ever appearing. true brings him all back.
+export const GOALIE_ON = false;
+const SECRET_IDS = Object.keys(SECRET).filter((id) => (id !== 'saltbeard' || SALT_ON) && (id !== 'moneyman' || MONEY_ON) && (id !== 'pantheon' || PANTHEON_ON) && (id !== 'goalie' || GOALIE_ON));
 function showSecrets() {
   SECRETS_TAB.items = SECRET_IDS.filter((id) => SECRET[id].found);
   if (SECRETS_TAB.items.length && !TABS.includes(SECRETS_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, SECRETS_TAB);
