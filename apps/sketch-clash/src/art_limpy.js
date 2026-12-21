@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=755';
-import { OUT, FEET_POSES } from './sprites.js?v=755';
+import { TAU, K, LIMPY } from './config.js?v=756';
+import { OUT, FEET_POSES } from './sprites.js?v=756';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -63,8 +63,8 @@ function crownHalf(g, cx, rx, near) {
   g.restore();
 }
 
-// the egg, face on (`front`) or turned to the side as he walks, with his crown. The eyes are white almond shapes slanted in
-// towards the nose, and from each a thin white tear runs down the black, ending in a drop.
+// the egg, face on (`front`) or turned to the side as he walks, with his crown. The eyes are big white almond shapes, the inner
+// ends low so he looks fierce, with a short white streak under each.
 export function drawLimpyBody(g, front) {
   const cx = front ? 0 : 4;
   const rx = front ? 14.5 : 11.5;
@@ -79,33 +79,24 @@ export function drawLimpyBody(g, front) {
   g.fillStyle = '#ffffff';
   g.strokeStyle = '#ffffff';
   g.lineCap = 'round';
-  const eyes = front ? [[-8.2, 1], [8.2, -1]] : [[-2.6, 1], [11.4, -1]];
-  eyes.forEach(([ex, side], i) => {
-    // (side: +1 the left eye, -1 the right, which lean the other way)
+  const eyes = front ? [[-8.4, 1], [8.4, -1]] : [[-2.8, 1], [11.6, -1]];
+  eyes.forEach(([ex, side]) => {
+    // (side: +1 the left eye, -1 the right: the inner end of each sits low, so he looks fierce, not sad)
     g.save();
-    g.translate(ex, -4.4);
-    g.rotate(side * 0.38);
+    g.translate(ex, -4.8);
+    g.rotate(side * 0.3);
     g.beginPath();
-    g.moveTo(-4.6, 0);
-    g.quadraticCurveTo(0, -4.2, 4.6, 0.6);
-    g.quadraticCurveTo(0.4, 3.9, -4.6, 0);
+    g.moveTo(-6.6, 0.4);
+    g.quadraticCurveTo(-0.4, -6.4, 6.8, 0.2);
+    g.quadraticCurveTo(0.6, 5.4, -6.6, 0.4);
     g.closePath();
     g.fill();
     g.restore();
-    // the tears
-    const long = i === 0 ? 1 : 0.8;
-    g.lineWidth = 1.25;
+    // a short streak under each, no more
+    g.lineWidth = 1.1;
     g.beginPath();
-    g.moveTo(ex + side * 0.4, -1.4);
-    g.quadraticCurveTo(ex + side * 1.6, 3.5, ex + side * 0.8, 6 + 5.5 * long);
-    g.stroke();
-    g.beginPath();
-    g.ellipse(ex + side * 0.8, 8 + 5.5 * long, 1.15, 1.6, 0, 0, TAU);
-    g.fill();
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.moveTo(ex - side * 1.4, -1);
-    g.quadraticCurveTo(ex - side * 0.6, 3, ex - side * 1.4, 5.2);
+    g.moveTo(ex + side * 0.2, 1.6);
+    g.quadraticCurveTo(ex + side * 1.1, 3.4, ex + side * 0.6, 5.4);
     g.stroke();
   });
   crownHalf(g, cx, rx, true);
