@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=733';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=733';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=733';
-import { drawGatorHatDrop } from './gator.js?v=733';
+import { TAU, K } from './config.js?v=734';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=734';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=734';
+import { drawGatorHatDrop } from './gator.js?v=734';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1240,13 +1240,13 @@ function drawFlintlock(g, firing) {
 
 // ---------------------------------------------------------------- fortune
 // Fortune: an admin-only unit (the code CURTIS_Character). A simple Irish elf, drawn in the cast's style from the look of a
-// storybook leprechaun: a green egg in a coat (lapels, a light vest, a black belt with a gold buckle), a freckled face with big
-// eyes, orange hair at the side and a beard along the jaw, pointed ears and a tall green top hat with a black band and a gold
-// buckle. He carries a knobbly stick.
+// storybook leprechaun: a green egg in a jacket (lapels, a white collar, a light vest with gold buttons, pocket flaps, a black belt
+// with a gold buckle), a face with big eyes, orange hair at the side, a pointed ear and a tall green top hat with a black band and
+// a gold buckle. No beard. He carries a knobbly stick.
 const FORTUNE_SKIN = '#f6c39a';
 const FORTUNE_HAIR = ['#f58f33', '#d4651a'];
 function drawFortuneBody(g, front, gz) {
-  eggBody(g, '#34a64b', '#1d702f');
+  eggBody(g, '#2f9a45', '#1a6a2c'); // (his jacket)
   const cx = 5.4; // (he always faces the way he is going: his face is toward the right)
   g.lineJoin = 'round';
   g.save();
@@ -1284,10 +1284,27 @@ function drawFortuneBody(g, front, gz) {
     g.fill();
     g.stroke();
   }
+  // gold buttons down the vest, and a pocket flap on each side of the jacket with its own button
   g.fillStyle = '#e8c24e';
-  g.beginPath();
-  g.arc(cx, 13, 1.2, 0, TAU);
-  g.fill();
+  g.lineWidth = 0.9;
+  for (const by of [11.2, 14]) {
+    g.beginPath();
+    g.arc(cx, by, 1.1, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+  g.fillStyle = '#237c37';
+  g.lineWidth = 1.2;
+  for (const px of [cx - 15, cx + 9]) {
+    g.beginPath();
+    g.moveTo(px, 12.6);
+    g.lineTo(px + 7, 12.6);
+    g.lineTo(px + 7, 15.2);
+    g.lineTo(px, 15.2);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
   // the black belt and its gold buckle
   g.fillStyle = '#1d1b22';
   g.fillRect(-22, 15.6, 44, 4.2);
@@ -1331,23 +1348,19 @@ function drawFortuneBody(g, front, gz) {
   g.closePath();
   g.fill();
   g.stroke();
-  // the beard, along the jaw to a point at the chin
-  const bg = g.createLinearGradient(0, 2, 0, 18);
-  bg.addColorStop(0, FORTUNE_HAIR[0]);
-  bg.addColorStop(1, FORTUNE_HAIR[1]);
-  g.fillStyle = bg;
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(cx - 14.4, -1);
-  g.quadraticCurveTo(cx - 17, 9, cx - 5, 13.5);
-  g.lineTo(cx + 1, 17.5);
-  g.lineTo(cx + 5, 13.5);
-  g.quadraticCurveTo(cx + 15.6, 9, cx + 15, -1);
-  g.quadraticCurveTo(cx + 12, 5.5, cx + 4, 6.4);
-  g.quadraticCurveTo(cx - 6, 6.4, cx - 14.4, -1);
-  g.closePath();
-  g.fill();
-  g.stroke();
+  // the white shirt collar, folding out over the jacket's lapels
+  g.fillStyle = '#f4f4ee';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  for (const d of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx + d * 0.6, 9.2);
+    g.lineTo(cx + d * 7.4, 7.6);
+    g.lineTo(cx + d * 4.4, 13.4);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
   bigEyes(g, [-1.8, 11.4], gz, -4.2, 4.2, 4.6, 1.4, 2.6);
   // a small nose, rosy cheeks and a smile
   g.fillStyle = '#eba27a';
