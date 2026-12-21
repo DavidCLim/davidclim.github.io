@@ -1,7 +1,7 @@
 // The Shield Trooper: he goes in front behind a shield that stops shots, charges into whoever is close, and when it is
 // shattered backs off until it comes up again.
-import { TAU, FEET } from './config.js?v=753';
-import { wallHit } from './druid.js?v=753';
+import { TAU, FEET } from './config.js?v=755';
+import { wallHit } from './druid.js?v=755';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 

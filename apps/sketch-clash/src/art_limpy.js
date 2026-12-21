@@ -3,14 +3,72 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=753';
-import { OUT, FEET_POSES } from './sprites.js?v=753';
+import { TAU, K, LIMPY } from './config.js?v=755';
+import { OUT, FEET_POSES } from './sprites.js?v=755';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
 
-// the egg, face on (`front`) or turned to the side as he walks, the eyes plain white shapes with no ring and no pupil
+// the crown: a ring of thorny black twigs set on his head, with a deep red vein through the twigs and a red glint on the tips of
+// its thorns. Drawn in two halves, the far half behind the egg and the near half in front of it (`near`), so that it sits round the
+// head. `cx` is the middle of the head (the egg turned to the side has its head to the right), `rx` how wide the ring looks.
+const THORNS = [[-2.9, 5], [-2.35, 7.5], [-1.75, 6], [-1.2, 8.5], [-0.6, 6.5], [0, 8], [0.6, 6.5], [1.2, 8.5], [1.75, 6], [2.35, 7.5], [2.9, 5]];
+function crownHalf(g, cx, rx, near) {
+  const cy = -19, ry = 4.6;
+  g.save();
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  const arc = (from, to) => {
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, from, to);
+  };
+  const [from, to] = near ? [0, Math.PI] : [Math.PI, TAU];
+  // the thorns of this half (the ring is round, so each leans out from its middle, and up)
+  THORNS.forEach(([a, l], i) => {
+    const len = near ? l * 0.72 : l;
+    const ang = near ? Math.PI / 2 + a * 0.52 : -Math.PI / 2 + a * 0.52;
+    if ((Math.sin(ang) > 0) !== near) return;
+    const bx = cx + Math.cos(ang) * rx, by = cy + Math.sin(ang) * ry;
+    const lean = Math.cos(ang) * 0.45 + ((i % 3) - 1) * 0.22; // (outward, each a little crooked)
+    const tx = bx + lean * len, ty = by - len * (near ? 0.9 : 1);
+    g.beginPath();
+    g.moveTo(bx - 1.5, by);
+    g.quadraticCurveTo(bx - 1.2 + lean * len * 0.3, by - len * 0.5, tx, ty);
+    g.quadraticCurveTo(bx + 1.2 + lean * len * 0.3, by - len * 0.5, bx + 1.5, by);
+    g.closePath();
+    g.fillStyle = BLACK;
+    g.strokeStyle = OUT;
+    g.lineWidth = W(1);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#c4222f';
+    g.beginPath();
+    g.arc(tx, ty + 0.3, 0.55, 0, TAU);
+    g.fill();
+  });
+  // the band: two twisted twigs
+  arc(from, to);
+  g.strokeStyle = OUT;
+  g.lineWidth = W(4.2);
+  g.stroke();
+  arc(from, to);
+  g.strokeStyle = BLACK;
+  g.lineWidth = W(3);
+  g.stroke();
+  arc(from, to);
+  g.strokeStyle = '#8e1626';
+  g.lineWidth = 0.7;
+  g.setLineDash([3.2, 2.2]);
+  g.stroke();
+  g.restore();
+}
+
+// the egg, face on (`front`) or turned to the side as he walks, with his crown. The eyes are white almond shapes slanted in
+// towards the nose, and from each a thin white tear runs down the black, ending in a drop.
 export function drawLimpyBody(g, front) {
+  const cx = front ? 0 : 4;
+  const rx = front ? 14.5 : 11.5;
+  crownHalf(g, cx, rx, false);
   g.fillStyle = BLACK;
   g.strokeStyle = OUT;
   g.lineWidth = W(1.8);
@@ -19,11 +77,38 @@ export function drawLimpyBody(g, front) {
   g.fill();
   g.stroke();
   g.fillStyle = '#ffffff';
-  for (const ex of front ? [-8.2, 8.2] : [-2.6, 11.4]) {
+  g.strokeStyle = '#ffffff';
+  g.lineCap = 'round';
+  const eyes = front ? [[-8.2, 1], [8.2, -1]] : [[-2.6, 1], [11.4, -1]];
+  eyes.forEach(([ex, side], i) => {
+    // (side: +1 the left eye, -1 the right, which lean the other way)
+    g.save();
+    g.translate(ex, -4.4);
+    g.rotate(side * 0.38);
     g.beginPath();
-    g.ellipse(ex, -4.4, 3.9, 4.9, 0, 0, TAU);
+    g.moveTo(-4.6, 0);
+    g.quadraticCurveTo(0, -4.2, 4.6, 0.6);
+    g.quadraticCurveTo(0.4, 3.9, -4.6, 0);
+    g.closePath();
     g.fill();
-  }
+    g.restore();
+    // the tears
+    const long = i === 0 ? 1 : 0.8;
+    g.lineWidth = 1.25;
+    g.beginPath();
+    g.moveTo(ex + side * 0.4, -1.4);
+    g.quadraticCurveTo(ex + side * 1.6, 3.5, ex + side * 0.8, 6 + 5.5 * long);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(ex + side * 0.8, 8 + 5.5 * long, 1.15, 1.6, 0, 0, TAU);
+    g.fill();
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(ex - side * 1.4, -1);
+    g.quadraticCurveTo(ex - side * 0.6, 3, ex - side * 1.4, 5.2);
+    g.stroke();
+  });
+  crownHalf(g, cx, rx, true);
 }
 
 // his shadow on the ground: it stays where it is as he rises, and thins and shrinks a little the higher he is (`up`: 0 on the ground, 1 hovering)
