@@ -1,13 +1,13 @@
 // The admin panel (the code "Admin_C0DE"): whatever is typed into it appears. The name of something in the game (with how
 // many, and in a team battle which side, if wanted) puts it on the field; anything else is announced across the middle of
 // it. The announcement is drawn on the field itself, so in a group everyone sees the host's.
-import { SECRETS, SPECIES, TABS, FEET, PANTHEON_UNIT_ON } from './config.js?v=729';
-import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=729';
-import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=729';
-import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=729';
-import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=729';
-import { earthquake, acidRain, teleport, boulders, rage, giantTnt, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=729';
-import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=729';
+import { SECRETS, SPECIES, TABS, FEET, PANTHEON_UNIT_ON } from './config.js?v=730';
+import { meteorAt, launchNuke, clearStrikes, stepStrikes, drawStrikes, drawStrikesGround } from './strikes.js?v=730';
+import { fxAt, spinUp, stepTwisters, drawTwister, boltAt, stepBolts, drawStorm, stepFx, drawFx, drawFxGround, drawAuras, drawBossRings } from './events.js?v=730';
+import { startFlip, stepFlip, endFlip, drawFlip, startSnap, stepSnap, endSnap, drawSnap, drawSnapGround } from './warp.js?v=730';
+import { stepTricks, drawTricks, drawTricksGround } from './tricks.js?v=730';
+import { earthquake, acidRain, teleport, boulders, rage, giantTnt, stepHavoc, endHavoc, drawHavoc, drawHavocGround } from './havoc.js?v=730';
+import { stepAbuse, drawAbuse, drawAbuseGround, calmAbuse, blackHole, eruption, outbreak, tsunami, antiGravity, fireworks, startShow } from './abuse.js?v=730';
 
 const NAMED_SECRETS = ['kingdracula', 'gizard', 'snoozalot', ...(PANTHEON_UNIT_ON ? ['pantheon'] : [])];
 const OTHER_NAMES = {
