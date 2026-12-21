@@ -1,13 +1,13 @@
-import { TAU, K } from './config.js?v=746';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=746';
-import { FEET_POSES, drawFeet } from './sprites.js?v=746';
-import { drawLimpyBody, drawLimpyDrop } from './art_limpy.js?v=746';
-import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=746';
-import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=746';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=746';
-import { drawOrb } from './gravity.js?v=746';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=746';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=746';
+import { TAU, K } from './config.js?v=748';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=748';
+import { FEET_POSES, drawFeet } from './sprites.js?v=748';
+import { drawLimpyBody, drawLimpyDrop } from './art_limpy.js?v=748';
+import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=748';
+import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=748';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=748';
+import { drawOrb } from './gravity.js?v=748';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=748';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=748';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 

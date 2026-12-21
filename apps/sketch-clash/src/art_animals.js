@@ -1,78 +1,181 @@
-import { TAU } from './config.js?v=746';
-import { OUT } from './sprites.js?v=746';
-import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=746';
+import { TAU } from './config.js?v=748';
+import { OUT } from './sprites.js?v=748';
+import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=748';
 
 // The Animals tab, all facing right with their feet on y = 25.
 // Each drawer gets (g, st): st.ph is the walk cycle (0..1), st.moving, st.open (mouth),
 // st.pose for the special poses.
 
+// the boar's legs: thick and dark with only a thin edge, like the real ones
+function boarLeg(g, hx, hy, len, w, color, ph, off, still) {
+  const t = (ph + off) * TAU;
+  const swing = still ? 0 : Math.sin(t) * 4;
+  const up = still ? 0 : Math.max(0, Math.cos(t)) * 2.6;
+  const fx = hx + swing;
+  const fy = Math.min(G, hy + len) - up;
+  stick(g, [[hx, hy], [fx, fy - 1]], w, color, 0.7);
+  g.beginPath();
+  g.ellipse(fx + 0.4, fy - 0.5, w * 0.52, w * 0.3, 0, 0, TAU);
+  fs(g, '#2c1a10', 0.7);
+}
+
 function boar(g, st) {
   const ph = st.ph;
   const mv = st.moving;
   const bob = mv ? Math.abs(Math.sin(ph * TAU * 2)) * 0.9 : 0;
-  shadow(g, 3, 36);
-  // the two far legs, dark and stubby
-  leg(g, -14, 17, 8, 5.2, '#33221a', ph, 0.5, 4.5, 3, '#1d1410', !mv);
-  leg(g, 17, 17, 8, 5.2, '#33221a', ph, 0, 4.5, 3, '#1d1410', !mv);
+  const DK = '#4a2c1c'; // the dark of the mane and the top of the head
+  const LN = '#2a1a12'; // a thin dark-brown outline, like the real one
+  // (the real boar is about twice as wide as a Soldier's body: drawn a fifth bigger, standing on the same feet line)
+  g.save();
+  g.translate(0, 25);
+  g.scale(1.2, 1.2);
+  g.translate(0, -25);
+  shadow(g, 0, 40);
+  // the two far legs: thick, dark and square-ended
+  boarLeg(g, -21, 15, 10, 5, '#3a2416', ph, 0.5, !mv);
+  boarLeg(g, 6.5, 15, 10, 5, '#3a2416', ph, 0, !mv);
   g.save();
   g.translate(0, -bob);
-  // one plump chestnut body that runs straight into a low head, a round rump and a sloping back
+  // a thin curled tail hanging off the rump
+  stick(g, [[-31, 2], [-35.5, 5], [-36, 10]], 2, '#3a2416', 0.8);
+  // an egg of a body: round rump, flat belly, the back sloping down into a low head that ends in the snout
   g.beginPath();
-  g.moveTo(-24, 3);
-  g.bezierCurveTo(-28, -9, -12, -12.5, 0, -11.5);
-  g.bezierCurveTo(10, -10.5, 20, -7, 27, -1.5);
-  g.bezierCurveTo(33, 2, 38, 6, 40, 9.5);
-  g.lineTo(40.5, 15);
-  g.bezierCurveTo(37, 19, 30, 19.5, 24, 19.5);
-  g.bezierCurveTo(14, 22.5, -6, 22.5, -16, 19.5);
-  g.bezierCurveTo(-26, 16, -27.5, 8, -24, 3);
+  g.moveTo(-32.5, 4);
+  g.bezierCurveTo(-33, -4, -26, -7.5, -15, -8.7);
+  g.bezierCurveTo(-4, -9.5, 6, -9, 13, -6);
+  g.bezierCurveTo(21, -3, 28, 1, 32.5, 4.2);
+  g.lineTo(33, 8);
+  g.bezierCurveTo(33, 11, 29, 12, 24.5, 11.7);
+  g.bezierCurveTo(21, 11.5, 19, 10, 17.5, 9.2);
+  g.bezierCurveTo(15.5, 15, 11, 17.5, 0, 17.8);
+  g.bezierCurveTo(-14, 18.2, -29, 15, -32, 9);
+  g.bezierCurveTo(-33, 7, -33, 5.5, -32.5, 4);
   g.closePath();
-  fs(g, vgrad(g, -12, 22, '#95603a', '#693f25'), 1.8);
-  // a darker belly and a few freckles
-  g.fillStyle = 'rgba(40, 22, 12, 0.18)';
+  const gr = g.createLinearGradient(0, -9, 0, 18);
+  gr.addColorStop(0, '#7f5234');
+  gr.addColorStop(0.65, '#99683f');
+  gr.addColorStop(1, '#7a4d30');
+  g.save();
+  fs(g, gr, 1.2, LN);
+  g.clip();
+  // a lighter patch on the back, a tan band low down, a few freckles
+  g.fillStyle = 'rgba(190, 150, 105, 0.5)';
   g.beginPath();
-  g.ellipse(2, 18, 22, 4.6, 0, 0, Math.PI);
+  g.ellipse(-2, -6.5, 8, 2, 0, 0, TAU);
   g.fill();
-  g.fillStyle = 'rgba(52, 28, 14, 0.3)';
-  for (const [dx, dy] of [[-14, 4], [-8, 11], [-1, 3], [5, 9], [11, 2], [-18, 12]]) {
+  g.fillStyle = 'rgba(214, 170, 120, 0.35)';
+  g.beginPath();
+  g.ellipse(-4, 12, 24, 3.6, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(60, 32, 16, 0.3)';
+  for (const [dx, dy] of [[-22, 5], [-17, 10], [-10, 2], [-3, 9], [4, 4], [-27, 9], [9, 12]]) {
     g.beginPath();
-    g.ellipse(dx, dy, 1.3, 0.9, 0, 0, TAU);
+    g.ellipse(dx, dy, 0.9, 0.7, 0, 0, TAU);
     g.fill();
   }
-  // ragged dark bristles along the top of the back, from the middle up to the shoulder
-  const base = [[-14, -10.6], [-9, -11.6], [-3, -11.7], [3, -11], [9, -9.7], [15, -7.7], [21, -4.9], [25, -2.6]];
-  const lift = [2.6, 4.2, 3, 4.6, 3.2, 4.4, 3, 2.6];
+  // the dark wedge of the head, with a tan cheek under it
+  g.fillStyle = DK;
   g.beginPath();
-  g.moveTo(base[0][0] - 1, base[0][1] + 3);
-  for (let i = 0; i < base.length; i++) {
-    g.lineTo(base[i][0] - 1.6, base[i][1] - lift[i]);
-    if (i < base.length - 1) g.lineTo((base[i][0] + base[i + 1][0]) / 2, (base[i][1] + base[i + 1][1]) / 2 + 0.6);
-  }
-  g.lineTo(base[base.length - 1][0] + 1.5, base[base.length - 1][1] + 3.6);
-  g.lineTo(base[0][0] - 1, base[0][1] + 3);
+  g.moveTo(8, -12);
+  g.lineTo(24, -3);
+  g.lineTo(33.5, 3);
+  g.lineTo(33.5, 8);
+  g.lineTo(25, 8.4);
+  g.lineTo(17.5, 7);
+  g.lineTo(12, 1);
+  g.lineTo(9, -6);
   g.closePath();
-  fs(g, '#3a2314', 1.2);
-  // ear: pink inside, standing up behind the eye
-  poly(g, [[21, -2.5], [24, -10.5], [28.5, -2.8]], '#d98f8f', 1.4);
-  // snout and one small tusk
-  ell(g, 38.8, 12.8, 4.2, 4, '#e9a5a8', 1.5);
+  g.fill();
+  g.fillStyle = '#b08a62';
+  g.beginPath();
+  g.ellipse(18.5, 10, 6.4, 1.8, 0.1, 0, TAU);
+  g.fill();
+  g.restore();
+  g.beginPath();
+  g.moveTo(-32.5, 4);
+  g.bezierCurveTo(-33, -4, -26, -7.5, -15, -8.7);
+  g.bezierCurveTo(-4, -9.5, 6, -9, 13, -6);
+  g.bezierCurveTo(21, -3, 28, 1, 32.5, 4.2);
+  g.lineTo(33, 8);
+  g.bezierCurveTo(33, 11, 29, 12, 24.5, 11.7);
+  g.bezierCurveTo(21, 11.5, 19, 10, 17.5, 9.2);
+  g.bezierCurveTo(15.5, 15, 11, 17.5, 0, 17.8);
+  g.bezierCurveTo(-14, 18.2, -29, 15, -32, 9);
+  g.bezierCurveTo(-33, 7, -33, 5.5, -32.5, 4);
+  g.closePath();
+  g.strokeStyle = LN;
+  g.lineWidth = 1.2;
+  g.stroke();
+  // the bristly mane: ragged dark tips that climb to a peak over the shoulder and fall away onto the head
+  const top = [[-30, -5], [-25, -7.5], [-15, -8.7], [-3, -9], [6, -8.5], [13, -6]];
+  const baseY = (x) => {
+    for (let i = 0; i < top.length - 1; i++) {
+      if (x <= top[i + 1][0]) {
+        const t = (x - top[i][0]) / (top[i + 1][0] - top[i][0]);
+        return top[i][1] + (top[i + 1][1] - top[i][1]) * t;
+      }
+    }
+    return top[top.length - 1][1];
+  };
+  const mx = [-29, -25.5, -22, -18, -14.5, -11, -7, -3.5, 0, 4, 8, 11.5];
+  const mh = [1.6, 2.8, 2, 4, 3, 5, 4, 7, 5.4, 4.6, 3, 2];
+  g.beginPath();
+  g.moveTo(-30, baseY(-30) + 3);
+  for (let i = 0; i < mx.length; i++) {
+    const bx = mx[i];
+    g.lineTo(bx, baseY(bx) + 0.8);
+    g.lineTo(bx + 1.3, baseY(bx) - mh[i]);
+    g.lineTo(bx + 2.6, baseY(bx + 2.6) - mh[i] * 0.25);
+  }
+  g.lineTo(13.5, baseY(13) + 0.6);
+  g.lineTo(13, baseY(13) + 5);
+  g.lineTo(8, -4);
+  g.lineTo(3, -1.5);
+  g.lineTo(-3, -4.8);
+  g.lineTo(-9, -2.2);
+  g.lineTo(-15, -4.8);
+  g.lineTo(-21, -2);
+  g.lineTo(-27, -3.4);
+  g.closePath();
+  g.fillStyle = DK;
+  g.fill();
+  // (only the ragged top of it is outlined)
+  g.beginPath();
+  g.moveTo(-30, baseY(-30) + 3);
+  for (let i = 0; i < mx.length; i++) {
+    const bx = mx[i];
+    g.lineTo(bx, baseY(bx) + 0.8);
+    g.lineTo(bx + 1.3, baseY(bx) - mh[i]);
+    g.lineTo(bx + 2.6, baseY(bx + 2.6) - mh[i] * 0.25);
+  }
+  g.lineTo(13.5, baseY(13) + 0.6);
+  g.strokeStyle = LN;
+  g.lineWidth = 1;
+  g.lineJoin = 'round';
+  g.stroke();
+  // a slim pink ear standing up at the back of the head
+  poly(g, [[5.4, -8.6], [10.8, -4.6], [7.6, 2.4]], '#e3a99c', 1.1);
+  // the snout: a pink disc at the very front, and the white tusks under it
+  ell(g, 30.6, 6.3, 2.8, 4.9, '#e9a0a8', 1.2);
   g.fillStyle = '#6b2f36';
   g.beginPath();
-  g.ellipse(40.6, 11.8, 0.9, 1.3, 0, 0, TAU);
+  g.ellipse(32, 4.8, 0.7, 1.1, 0, 0, TAU);
   g.fill();
-  poly(g, [[33.5, 18.6], [36.2, 14], [37.2, 18.8]], '#fbf8ea', 1.1);
-  // a hard, angry eye
-  eye(g, 30.6, 4.8, 3.8, 2.3, 0.6);
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.5;
+  poly(g, [[22.6, 10.6], [25, 7.6], [25.6, 11.4]], '#fbf8ea', 0.8);
+  // the eye: big and white with a big dark pupil, under a heavy dark lid
+  eye(g, 16.2, 1, 4.3, 2.7, 0.55, 1.1);
+  g.strokeStyle = LN;
+  g.lineWidth = 2.1;
+  g.lineCap = 'round';
   g.beginPath();
-  g.moveTo(25.5, -0.6);
-  g.lineTo(34.8, 2.6);
+  g.moveTo(11.6, -3.2);
+  g.lineTo(21.6, 0.2);
   g.stroke();
   g.restore();
   // the two near legs
-  leg(g, -6, 18, 7, 5.6, '#4a3022', ph, 0, 4.5, 3, '#241a16', !mv);
-  leg(g, 25, 18, 7, 5.6, '#4a3022', ph, 0.5, 4.5, 3, '#241a16', !mv);
+  boarLeg(g, -15.5, 15, 10, 5.4, '#46291a', ph, 0, !mv);
+  boarLeg(g, 12, 15, 10, 5.4, '#46291a', ph, 0.5, !mv);
+  g.restore();
 }
 
 function rat(g, st) {
@@ -493,7 +596,7 @@ function cheetah(g, st) {
 }
 
 export const ANIMALS = {
-  boar: { draw: boar, box: [-44, -22, 52, 30] },
+  boar: { draw: boar, box: [-54, -36, 56, 32] },
   rat: { draw: rat, box: [-44, -8, 44, 30] },
   ant: { draw: ant, box: [-40, -14, 46, 30] },
   ape: { draw: ape, box: [-34, -44, 42, 30] },
