@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=726';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=726';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=726';
-import { drawGatorHatDrop } from './gator.js?v=726';
+import { TAU, K } from './config.js?v=727';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=727';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=727';
+import { drawGatorHatDrop } from './gator.js?v=727';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1238,6 +1238,137 @@ function drawFlintlock(g, firing) {
   }
 }
 
+// ---------------------------------------------------------------- fortune
+// Fortune: an admin-only unit (the code CURTIS_Character). A simple Irish elf: a green egg in a belted coat, a big orange beard,
+// pointed ears and a tall pointed green hat with a gold band. He carries a knobbly stick.
+const FORTUNE_SKIN = '#f0b48c';
+function fortuneHatShape(g, lean) {
+  g.beginPath();
+  g.moveTo(-17.5, -17);
+  g.quadraticCurveTo(-10, -30, lean * 0.4, -47 + Math.abs(lean) * 0.2);
+  g.quadraticCurveTo(lean + 1, -50, lean + 4, -44);
+  g.quadraticCurveTo(12, -30, 17.5, -17);
+  g.closePath();
+}
+function drawFortuneBody(g, front, gz) {
+  eggBody(g, '#46a653', '#2b7a37');
+  // the belt, with a gold buckle
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.clip();
+  g.fillStyle = '#5b3a1e';
+  g.fillRect(-22, 11, 44, 4.4);
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(-22, 11);
+  g.lineTo(22, 11);
+  g.moveTo(-22, 15.4);
+  g.lineTo(22, 15.4);
+  g.stroke();
+  g.fillStyle = '#e8c24e';
+  rr(g, front ? -3.2 : 3, 10.2, 6.4, 6, 1.2);
+  g.fill();
+  g.stroke();
+  g.restore();
+  // the pointed ears
+  g.fillStyle = FORTUNE_SKIN;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  for (const s of front ? [-1, 1] : [-1]) {
+    g.beginPath();
+    g.moveTo(s * (front ? 17 : 12), -9);
+    g.quadraticCurveTo(s * (front ? 26 : 19), -9, s * (front ? 33 : 24), -19);
+    g.quadraticCurveTo(s * (front ? 28 : 21), -4, s * (front ? 18 : 13), -3);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  const xs = front ? [-7.4, 7.4] : [-1.8, 11.4];
+  const cx = front ? 0 : 5.4;
+  bigEyes(g, xs, gz, -3.4, 4.2, 4.4, 1.4, 2.6);
+  // the nose and the beard, which comes up round the cheeks and hangs below in curls
+  g.fillStyle = FORTUNE_SKIN;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.ellipse(cx, 2.4, 3, 2.5, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  const bg = g.createLinearGradient(0, 4, 0, 27);
+  bg.addColorStop(0, '#f08a2e');
+  bg.addColorStop(1, '#d4651a');
+  g.fillStyle = bg;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - 14, 5);
+  g.quadraticCurveTo(cx - 9, 4, cx - 3.4, 6.6);
+  g.quadraticCurveTo(cx, 5, cx + 3.4, 6.6);
+  g.quadraticCurveTo(cx + 9, 4, cx + 14, 5);
+  g.quadraticCurveTo(cx + 15, 17, cx + 8, 23);
+  g.quadraticCurveTo(cx + 3, 29, cx, 25);
+  g.quadraticCurveTo(cx - 3, 29, cx - 8, 23);
+  g.quadraticCurveTo(cx - 15, 17, cx - 14, 5);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // the hat: a brim, the tall cone, and a gold band
+  const lean = front ? 4 : -2;
+  g.fillStyle = '#2b7a37';
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.ellipse(0, -17, 22.5, 5, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  const hg = g.createLinearGradient(0, -48, 0, -16);
+  hg.addColorStop(0, '#58b564');
+  hg.addColorStop(1, '#2f8a3c');
+  g.fillStyle = hg;
+  fortuneHatShape(g, lean);
+  g.fill();
+  g.save();
+  fortuneHatShape(g, lean);
+  g.clip();
+  g.fillStyle = '#e8c24e';
+  g.fillRect(-20, -23, 40, 6.4);
+  g.restore();
+  fortuneHatShape(g, lean);
+  g.stroke();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(-17.5, -23);
+  g.lineTo(17.5, -23);
+  g.stroke();
+}
+// his knobbly stick. Origin: his grip, pointing right.
+function drawShillelagh(g) {
+  g.fillStyle = '#8a5a2e';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(-9, -1.8);
+  g.lineTo(20, -2.6);
+  g.lineTo(20, 2.6);
+  g.lineTo(-9, 1.8);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.ellipse(26, 0, 7.4, 5.6, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(-2, -0.4);
+  g.lineTo(7, -0.6);
+  g.moveTo(24, -2);
+  g.lineTo(28, 1.4);
+  g.stroke();
+}
+
 // ---------------------------------------------------------------- ninja
 function drawNinjaBody(g, front, gz) {
   // the samurai: a slate-grey egg under a wide conical straw hat, with a red sash
@@ -1617,6 +1748,21 @@ export const DROPS = {
     g.stroke();
     g.fillStyle = '#3b3d46';
     rr(g, -12, -0.6, 24, 2.4, 1.2);
+    g.fill();
+  },
+  fortune(g) {
+    g.fillStyle = '#3a9a48';
+    g.strokeStyle = OUT;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-9, 5);
+    g.quadraticCurveTo(-5, -4, 0, -15);
+    g.quadraticCurveTo(5, -4, 9, 5);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#e8c24e';
+    rr(g, -8, 0, 16, 3.4, 1.2);
     g.fill();
   },
   ninja(g) {
@@ -2831,6 +2977,14 @@ export function buildUnitArt() {
     feet: dark,
     ...eggSet(drawNinjaBody),
     katana: makeLayer(-12, -10, 58, 8, drawKatana),
+  };
+
+  art.fortune = {
+    feet: dark,
+    torso: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
+    torsoAngry: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
+    torsoSide: GAZE3.map((gz) => makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, gz))),
+    stick: makeLayer(-12, -10, 36, 10, drawShillelagh),
   };
 
   art.cowboy = {

@@ -484,6 +484,22 @@ export const KNIGHT = {
   pivot: { x: 4 * K, y: 12 * K },
 };
 
+// Fortune: an admin-only unit (the code CURTIS_Character), a simple Irish elf with a knobbly stick
+export const FORTUNE = {
+  kind: 'melee',
+  hp: 140,
+  ...BODY,
+  speed: 52,
+  sight: 380,
+  reach: 26 * R,
+  damage: 14,
+  atkTime: 0.35,
+  cooldownMin: 0.5,
+  cooldownMax: 0.8,
+  weapon: 'stick',
+  pivot: { x: 4 * K, y: 12 * K },
+};
+
 // A blur of quick katana cuts.
 export const NINJA = {
   kind: 'melee',
@@ -1085,6 +1101,7 @@ export const SPECIES = {
   saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
   pantheon: { id: 'pantheon', label: 'Pantheon', def: PANTHEON },
   limpy: { id: 'limpy', label: 'Limpy', def: LIMPY },
+  fortune: { id: 'fortune', label: 'Fortune', def: FORTUNE },
   goalie: { id: 'goalie', label: 'Goalie', def: GOALIE },
   moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
@@ -1124,10 +1141,15 @@ export const LIMPY_CODE = 'cameron_character';
 export function showLimpy() {
   if (!ADMIN_TAB.items.includes('limpy')) ADMIN_TAB.items.push('limpy');
 }
+// (and Fortune likewise, with his)
+export const FORTUNE_CODE = 'curtis_character';
+export function showFortune() {
+  if (!ADMIN_TAB.items.includes('fortune')) ADMIN_TAB.items.push('fortune');
+}
 export function showAdminTab() {
   if (ADMIN_TAB.items.length && !TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
-export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy']);
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy', 'fortune']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
@@ -1246,4 +1268,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'limpy', 'goalie', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'limpy', 'fortune', 'goalie', 'barrel', 'tree', 'tower'];
