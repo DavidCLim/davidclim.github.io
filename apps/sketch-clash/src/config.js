@@ -1035,9 +1035,10 @@ export const PANTHEON = {
 };
 
 // Limpy: an admin-only unit, brought into the Admin tab by the code CAMERON_Character. A black egg with white eyes, the size of
-// King Dracula. No attacks: like Pantheon he walks up to whoever is nearest and stands over them
+// King Dracula. He has no attacks: he walks up to whoever is nearest and stands over them, and anyone who comes within
+// `deathRange` of him (an unseen distance) just drops dead
 export const LIMPY = {
-  kind: 'pantheon', hp: 6000, radius: 8.6, sep: 14, speed: 44, sight: 600, holdDist: 36, size: 1.45, ring: 1.45, egg: true,
+  deathRange: 50, kind: 'limpy', hp: 6000, radius: 8.6, sep: 14, speed: 44, sight: 600, holdDist: 36, size: 1.45, ring: 1.45, egg: true,
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
 };
 

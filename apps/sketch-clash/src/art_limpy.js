@@ -1,30 +1,16 @@
 // Limpy's looks: an original shadow figure, an egg like the rest of the cast but black all over, with two plain white eyes and
 // nothing else on him. (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his
 // lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, LIMPY } from './config.js?v=718';
-import { OUT, drawFeet } from './sprites.js?v=718';
+import { TAU, LIMPY } from './config.js?v=719';
+import { OUT, FEET_POSES, drawFeet } from './sprites.js?v=719';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
 
 // the egg, face on (`front`) or turned to the side as he walks, the eyes plain white shapes with no ring and no pupil
 export function drawLimpyBody(g, front) {
-  // his legs hang straight down from him, limp, with the toes pointing at the ground: they go with him as he hovers, so they are
-  // drawn with the body, behind it
-  g.fillStyle = BLACK;
-  g.strokeStyle = OUT;
-  g.lineWidth = W(1.5);
-  g.lineCap = 'round';
-  for (const x of front ? [-7, 7] : [-3, 8]) {
-    g.beginPath();
-    g.roundRect(x - 2.9, 14, 5.8, 15, 2.9);
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.ellipse(x + (front ? 0 : 1.2), 29.4, 3.7, 2.6, 0, 0, TAU);
-    g.fill();
-    g.stroke();
-  }
+  // little oval feet, the same as everyone's but black: they go with him as he hovers, so they are drawn with the body, behind it
+  drawFeet(g, FEET_POSES[0], false, BLACK, false);
   g.fillStyle = BLACK;
   g.strokeStyle = OUT;
   g.lineWidth = W(1.8);
@@ -40,7 +26,7 @@ export function drawLimpyBody(g, front) {
   }
 }
 
-// on the ground there is only his shadow: he hovers, with his legs hanging from him
+// on the ground there is only his shadow: he hovers, with his feet going up with him
 export const drawLimpyFeet = (g) => drawFeet(g, [], false, BLACK);
 
 // what he leaves on the ground when he goes: a small black patch with the eyes still in it
