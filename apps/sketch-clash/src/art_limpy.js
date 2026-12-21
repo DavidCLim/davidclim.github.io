@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=723';
-import { OUT, FEET_POSES } from './sprites.js?v=723';
+import { TAU, K, LIMPY } from './config.js?v=724';
+import { OUT, FEET_POSES } from './sprites.js?v=724';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -69,7 +69,7 @@ const SCYTHES = [
   { s: 1, blade: '#f5f5f8', pole: '#e8e9ee', edge: '#7c7f92', trail: '120, 125, 145' },
 ];
 const REST = 0.95; // (how far down the pole points when he holds them across)
-const TIP = Math.atan2(-29, 22); // (where the blade's tip lies, from the hand, along the pole)
+const TIP = Math.atan2(-47, 16); // (where the blade's tip lies, from the hand, along the pole)
 export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
   const fl = Math.max(0, Math.min(1, up));
   g.lineJoin = 'round';
@@ -87,7 +87,7 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
         g.strokeStyle = `rgba(${trail}, ${(alpha * Math.min(1, fast * 1.4)).toFixed(3)})`;
         g.lineWidth = width;
         g.beginPath();
-        g.arc(0, 0, 36, TIP - back * (0.7 + 0.9 * fast), TIP);
+        g.arc(0, 0, 49, TIP - back * (0.7 + 0.9 * fast), TIP);
         g.stroke();
       }
     }
@@ -96,7 +96,7 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
     g.fillStyle = pole;
     g.lineWidth = W(1.4);
     g.beginPath();
-    g.rect(-14, -1.3, 42, 2.6);
+    g.rect(-14, -1.3, 50, 2.6);
     g.fill();
     g.stroke();
     g.beginPath();
@@ -112,23 +112,56 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
     }
     g.stroke();
     g.strokeStyle = OUT;
-    // the blade: a big crescent standing up from the end of the pole, sweeping up and back to a hooked point
+    // the blade: a long crescent standing up from the end of the pole, its outer edge cut into swept-back spikes like feathers,
+    // with a thorn at its root and a spike on the end of the pole
+    const [cx, cy, rad] = [8, -20, 33];
+    const a0 = 0.8, a1 = -1.35; // (swept round from its root at the pole to its tip)
+    const at = (t, r) => {
+      const a = a0 + (a1 - a0) * t;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    };
+    const thick = (t) => 9.5 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.75);
+    const outer = [[0, 0]];
+    for (const tk of [0.14, 0.3, 0.46, 0.62, 0.78]) outer.push([tk - 0.06, 0], [tk + 0.045, 7 * (1 - tk * 0.55)], [tk + 0.05, 0]);
+    outer.push([1, 0]);
     g.fillStyle = blade;
-    g.lineWidth = W(1.5);
+    g.lineWidth = W(1.4);
     g.beginPath();
-    g.moveTo(26, 3.4);
-    g.bezierCurveTo(44, -3, 44, -22, 22, -29);
-    g.lineTo(14, -27);
-    g.bezierCurveTo(28, -22, 30, -10, 24, -3.4);
+    outer.forEach(([t, extra], k) => {
+      const [x, y] = at(t, rad + extra);
+      if (k) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    for (let k = 14; k >= 0; k--) {
+      const t = k / 14;
+      const [x, y] = at(t, rad - thick(t));
+      g.lineTo(x, y);
+    }
     g.closePath();
     g.fill();
     g.stroke();
-    // a bright line along the blade's edge
+    // the thorn at its root and the spike on the pole's end
+    g.beginPath();
+    g.moveTo(27, 2.4);
+    g.lineTo(38, -9);
+    g.lineTo(31, 3);
+    g.closePath();
+    g.moveTo(34, -2.2);
+    g.lineTo(46, 0);
+    g.lineTo(34, 2.2);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // a bright line along the inside of the blade
     g.strokeStyle = edge;
     g.lineWidth = W(1.1);
     g.beginPath();
-    g.moveTo(30, -1.5);
-    g.bezierCurveTo(40, -5, 39, -19, 23, -26);
+    for (let k = 1; k <= 12; k++) {
+      const t = k / 14;
+      const [x, y] = at(t, rad - thick(t) * 0.45);
+      if (k > 1) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
     g.stroke();
     g.strokeStyle = OUT;
     // the hand over it
