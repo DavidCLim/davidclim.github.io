@@ -1,34 +1,34 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=717';
-import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=717';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=717';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=717';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=717';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=717';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=717';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=717';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=717';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=717';
-import { kingPose, drawKingAura } from './king.js?v=717';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=717';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=717';
-import { drawArmPools } from './gizard_moves.js?v=717';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=717';
-import { CAP_AT } from './art_snooze.js?v=717';
-import { pillowInHand, pillowLean } from './snooze.js?v=717';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=717';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=717';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=717';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=717';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=717';
-import { drawMalfAir, limpPose } from './malf.js?v=717';
-import { drawShieldAir } from './shield.js?v=717';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=717';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=717';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=717';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=717';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=717';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=717';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=717';
+import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=718';
+import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=718';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=718';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=718';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=718';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=718';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=718';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=718';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=718';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=718';
+import { kingPose, drawKingAura } from './king.js?v=718';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=718';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=718';
+import { drawArmPools } from './gizard_moves.js?v=718';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=718';
+import { CAP_AT } from './art_snooze.js?v=718';
+import { pillowInHand, pillowLean } from './snooze.js?v=718';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=718';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=718';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=718';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=718';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=718';
+import { drawMalfAir, limpPose } from './malf.js?v=718';
+import { drawShieldAir } from './shield.js?v=718';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=718';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=718';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=718';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=718';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=718';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=718';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=718';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -3681,12 +3681,19 @@ function drawGoalie(ctx, dpr, sprites, u) {
 }
 
 // Limpy: a plain black egg, nothing held and nothing worn
-// (walking or standing, he hovers: just off the ground, rising and sinking very slightly, with no waddle and no feet)
+// (he stands on the ground until he sets off, then lifts smoothly up into a hover, legs hanging, rising and sinking very slightly;
+// when he stops he settles back down. No waddle: the feet layer is only his shadow, the legs are part of his body)
 function drawLimpy(ctx, dpr, sprites, u) {
-  const t = performance.now() / 1000 + (u.id || 0) * 0.73;
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - (u.limpyT || now)) / 1000);
+  u.limpyT = now;
+  const up = (u.limpyUp || 0) + ((u.moving ? 1 : 0) - (u.limpyUp || 0)) * Math.min(1, dt * 4.5);
+  u.limpyUp = up < 0.002 ? 0 : up;
+  const ease = up * up * (3 - 2 * up);
+  const t = now / 1000 + (u.id || 0) * 0.73;
   const moving = u.moving;
-  u.moving = false; // (so the waddle is left out; the feet layer is only his shadow)
-  eggBase(ctx, dpr, sprites, sprites.limpy, u, null, () => ctx.translate(0, -(4 + Math.sin(t * 2.6) * 0.9)));
+  u.moving = false; // (so the waddle is left out)
+  eggBase(ctx, dpr, sprites, sprites.limpy, u, null, () => ctx.translate(0, -(0.6 + ease * (3.4 + Math.sin(t * 2.6) * 0.9))));
   u.moving = moving;
 }
 

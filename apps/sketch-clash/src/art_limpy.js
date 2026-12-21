@@ -1,8 +1,8 @@
 // Limpy's looks: an original shadow figure, an egg like the rest of the cast but black all over, with two plain white eyes and
 // nothing else on him. (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his
 // lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, LIMPY } from './config.js?v=717';
-import { OUT, drawFeet } from './sprites.js?v=717';
+import { TAU, LIMPY } from './config.js?v=718';
+import { OUT, drawFeet } from './sprites.js?v=718';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
