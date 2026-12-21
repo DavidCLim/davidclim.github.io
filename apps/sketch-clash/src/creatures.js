@@ -1,7 +1,7 @@
-import { TAU, K, FEET, UNIT } from './config.js?v=748';
-import { makeLayer, drawLayer } from './sprites.js?v=748';
-import { ANIMALS } from './art_animals.js?v=748';
-import { MYTHIC } from './art_mythic.js?v=748';
+import { TAU, K, FEET, UNIT } from './config.js?v=750';
+import { makeLayer, drawLayer } from './sprites.js?v=750';
+import { ANIMALS } from './art_animals.js?v=750';
+import { MYTHIC } from './art_mythic.js?v=750';
 
 // Sprites and drawing for the creatures that aren't egg-shaped: every animal,
 // the slime, giant and dragon. Each gets 8 walk frames, a few idle (breathing)
@@ -52,6 +52,11 @@ export function buildCreatureArt() {
       for (let i = 0; i < 8; i++) A.walkBreath.push(mk({ ph: i / 8, moving: true, pose: 'breath', open: true }));
     }
     A.flash = { layer: A.idle[0], canvas: silhouette(A.idle[0], '#cedefc') };
+    if (id === 'boar') {
+      // (a boar that has seen a foe goes red)
+      A.red = new Map();
+      for (const l of [...A.walk, ...A.idle, A.open]) A.red.set(l, silhouette(l, '#c8281a'));
+    }
     A.ghost = ghostOf(A.idle[0]);
     A.gait = GAIT[id] || 8;
     out[id] = A;
@@ -137,6 +142,11 @@ export function drawCreature(ctx, dpr, sprites, u, overlay) {
   // a hop or a waddle bobs the whole body slightly
   const frame = pickFrame(u, A);
   drawLayer(ctx, frame);
+  if (u.seesRed && A.red && A.red.get(frame)) {
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(A.red.get(frame), frame.x, frame.y, frame.w, frame.h);
+    ctx.globalAlpha = 1;
+  }
   if (u.hit > 0) {
     ctx.globalAlpha = 0.8;
     const f = A.flash;

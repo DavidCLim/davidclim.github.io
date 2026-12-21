@@ -4,9 +4,9 @@
 //                  his side), until he falls and they go back to what they were
 //   bat storm      he sends a great whirl of bats (and only bats) down on the thickest knot of them: it drags them
 //                  into it and tears at them for a few seconds, and he drinks some of what it takes
-import { TAU, K, FEET } from './config.js?v=748';
-import { tooHeavy } from './bubble.js?v=748';
-import { drawBat } from './vampire.js?v=748';
+import { TAU, K, FEET } from './config.js?v=750';
+import { tooHeavy } from './bubble.js?v=750';
+import { drawBat } from './vampire.js?v=750';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

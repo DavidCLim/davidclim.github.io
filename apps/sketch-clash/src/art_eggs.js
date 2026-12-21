@@ -1,13 +1,13 @@
-import { TAU, K } from './config.js?v=748';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=748';
-import { FEET_POSES, drawFeet } from './sprites.js?v=748';
-import { drawLimpyBody, drawLimpyDrop } from './art_limpy.js?v=748';
-import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=748';
-import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=748';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=748';
-import { drawOrb } from './gravity.js?v=748';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=748';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=748';
+import { TAU, K } from './config.js?v=750';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=750';
+import { FEET_POSES, drawFeet } from './sprites.js?v=750';
+import { drawLimpyBody, drawLimpyDrop } from './art_limpy.js?v=750';
+import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=750';
+import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=750';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=750';
+import { drawOrb } from './gravity.js?v=750';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=750';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=750';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2622,7 +2622,7 @@ export function buildEggArt() {
       torsoSide: GAZE3.map((gz) => makeLayer(-31, -35, 30, 23, (g) => drawGoalieBody(g, false, gz))),
       stick: makeLayer(-6, -53, 26, 22, drawGoalieStick),
     })),
-    limpy: withArtFiner(1.95, () => ({
+    limpy: withArtFiner(1, () => ({
       feet: [makeLayer(-2, -2, 2, 2, () => {})], // (nothing: his shadow and feet are drawn by draw_units.js)
       torso: makeLayer(-26, -27, 26, 27, (g) => drawLimpyBody(g, true)),
       torsoAngry: makeLayer(-26, -27, 26, 27, (g) => drawLimpyBody(g, true)),

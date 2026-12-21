@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=748';
-import { WATER, ICE, WALL } from './terrain.js?v=748';
-import { igniteTree } from './fire.js?v=748';
-import { detour } from './detour.js?v=748';
-import { safeShot, safeBlast } from './safe.js?v=748';
-import { stepErrand } from './keysafe.js?v=748';
+import { TAU, FEET, GAIT } from './config.js?v=750';
+import { WATER, ICE, WALL } from './terrain.js?v=750';
+import { igniteTree } from './fire.js?v=750';
+import { detour } from './detour.js?v=750';
+import { safeShot, safeBlast } from './safe.js?v=750';
+import { stepErrand } from './keysafe.js?v=750';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -448,6 +448,7 @@ export function installBeasts(World) {
       u.stun -= dt;
       return;
     }
+    if (d.ram) return this.stepRam(u, dt);
     let t = this.acquire(u, dt);
     let speed = d.speed * u.speedMul * (u.small ? 1.25 : 1);
     if (d.waterOnly) {
@@ -503,6 +504,111 @@ export function installBeasts(World) {
       this.beastHit(u);
     }
     if (u.moving) u.anim += dt * (GAIT[u.species] || 8) * clamp(speed / d.speed, 0.7, 1.7);
+    if (u.target || u.moving) u.pose = Math.min(1, u.pose + dt * 6);
+    else this.idleStep(u, dt);
+  };
+
+  // The boar, as it is in the real game: it mills about slowly and takes no notice of anyone until a foe comes within about
+  // 220 px; then it goes red and charges, in a straight line that it holds to, building up speed. It carries on past
+  // whoever it meant to hit, stops, turns and does it again; once up against a foe it butts and gores it.
+  P.stepRam = function (u, dt) {
+    const d = u.def;
+    const R = d.ram;
+    const T = this.acquire(u, dt);
+    const speedMul = u.speedMul * (u.small ? 1.25 : 1);
+    let speed = 0;
+    if (u.ramT === undefined) {
+      u.ramT = 0;
+      u.ramV = 0;
+      u.recT = 0;
+      u.wanderT = rand(0.3, 1.2);
+      u.wanderGo = false;
+    }
+    u.seesRed = !!T || u.ramT > 0;
+    u.charging = false;
+    if (u.ramT > 0) {
+      // the charge: straight on, faster and faster
+      u.ramT -= dt;
+      u.ramV = Math.min(R.top, u.ramV + R.accel * dt);
+      speed = u.ramV * speedMul;
+      u.x += u.ramDx * speed * dt;
+      u.y += u.ramDy * speed * dt;
+      u.moving = true;
+      u.charging = true;
+      if (u.ramT <= 0) {
+        u.ramT = 0;
+        u.ramV = 0;
+        u.recT = R.recover;
+      }
+      if (T && u.cdT <= 0 && u.atk <= 0) {
+        const reach = d.reach + T.def.radius * 0.5;
+        if (Math.hypot(T.x - u.x, T.y - u.y) <= reach) {
+          u.atk = 1;
+          u.atkHit = true;
+          u.cdT = rand(d.cooldownMin, d.cooldownMax);
+        }
+      }
+    } else if (u.recT > 0) {
+      // getting its feet under it, turning round
+      u.recT -= dt;
+      if (T) {
+        const dx = T.x - u.x;
+        if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
+      }
+    } else if (T) {
+      const dx = T.x - u.x;
+      const dy = T.y - u.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (Math.abs(dx) > 3) u.facing = dx > 0 ? 1 : -1;
+      const reach = d.reach + T.def.radius * 0.5;
+      if (dist <= reach * 1.4) {
+        // up against it: butting and goring
+        if (dist > reach * 0.85) {
+          u.x += (dx / dist) * R.walk * 2 * speedMul * dt;
+          u.y += (dy / dist) * R.walk * 2 * speedMul * dt;
+          u.moving = true;
+        }
+        if (dist <= reach && u.cdT <= 0 && u.atk <= 0) {
+          u.atk = 1;
+          u.atkHit = true;
+          u.cdT = rand(d.cooldownMin, d.cooldownMax);
+        }
+      } else {
+        // off it goes
+        u.ramDx = dx / dist;
+        u.ramDy = dy / dist;
+        u.ramV = 0;
+        u.ramT = Math.min(R.maxT, (dist + R.past) / (R.top * 0.8) + 0.2);
+      }
+    } else {
+      // nobody near: wandering about, a little at a time
+      u.wanderT -= dt;
+      if (u.wanderT <= 0) {
+        u.wanderGo = !u.wanderGo;
+        u.wanderT = u.wanderGo ? rand(0.8, 1.7) : rand(1.4, 3);
+        if (u.wanderGo) u.wander = Math.random() * TAU;
+      }
+      if (u.wanderGo) {
+        let wx = Math.cos(u.wander);
+        const wy = Math.sin(u.wander);
+        if ((u.x < 24 && wx < 0) || (u.x > this.w - 24 && wx > 0)) {
+          u.wander = Math.PI - u.wander;
+          wx = Math.cos(u.wander);
+        }
+        if ((u.y < 30 && wy < 0) || (u.y > this.h - 30 && wy > 0)) u.wander = -u.wander;
+        speed = R.walk * speedMul;
+        u.x += Math.cos(u.wander) * speed * dt;
+        u.y += Math.sin(u.wander) * speed * dt;
+        u.moving = true;
+        if (Math.abs(Math.cos(u.wander)) > 0.15) u.facing = Math.cos(u.wander) > 0 ? 1 : -1;
+      }
+    }
+    if (u.ramT > 0 && Math.abs(u.ramDx) > 0.1) u.facing = u.ramDx > 0 ? 1 : -1;
+    if (u.atkHit && u.atk <= 0.5) {
+      u.atkHit = false;
+      this.beastHit(u);
+    }
+    if (u.moving) u.anim += dt * (GAIT[u.species] || 8) * clamp(speed / d.speed, 0.45, 1.9);
     if (u.target || u.moving) u.pose = Math.min(1, u.pose + dt * 6);
     else this.idleStep(u, dt);
   };

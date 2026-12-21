@@ -1,35 +1,35 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=748';
-import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=748';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=748';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=748';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=748';
-import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=748';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=748';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=748';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=748';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=748';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=748';
-import { kingPose, drawKingAura } from './king.js?v=748';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=748';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=748';
-import { drawArmPools } from './gizard_moves.js?v=748';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=748';
-import { CAP_AT } from './art_snooze.js?v=748';
-import { pillowInHand, pillowLean } from './snooze.js?v=748';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=748';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=748';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=748';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=748';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=748';
-import { drawMalfAir, limpPose } from './malf.js?v=748';
-import { drawShieldAir } from './shield.js?v=748';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=748';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=748';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=748';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=748';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=748';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=748';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=748';
+import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=750';
+import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=750';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=750';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=750';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=750';
+import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=750';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=750';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=750';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=750';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=750';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=750';
+import { kingPose, drawKingAura } from './king.js?v=750';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=750';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=750';
+import { drawArmPools } from './gizard_moves.js?v=750';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=750';
+import { CAP_AT } from './art_snooze.js?v=750';
+import { pillowInHand, pillowLean } from './snooze.js?v=750';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=750';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=750';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=750';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=750';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=750';
+import { drawMalfAir, limpPose } from './malf.js?v=750';
+import { drawShieldAir } from './shield.js?v=750';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=750';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=750';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=750';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=750';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=750';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=750';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=750';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2181,26 +2181,77 @@ function drawPheonix(ctx, dpr, sprites, u) {
   hand(19 + step * 1.8 + hx, hy);
 }
 
-// Fortune: the egg, and two white-gloved hands that float at his sides, not joined to him. They sway as he goes; to hit, he
-// lunges and the near one punches out.
+// Fortune: the egg, and two white-gloved hands that float at his sides, not joined to him. They sway as he goes. To hit he
+// winds a fist back, whips it out straight (the blow lands as it is fully out, in a flash of light), and brings it home; he
+// throws them one hand after the other.
 function drawFortune(ctx, dpr, sprites, u) {
   const A = sprites.fortune;
   const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) : 0;
   const sway = Math.sin(u.breath * 2.2) * 0.6;
-  const punch = u.atk > 0 ? Math.sin((1 - u.atk) * Math.PI) : 0;
+  // a new blow starts when the swing timer jumps back up: the other hand throws it
+  if (u.atk > (u.fPrev || 0) + 0.3) u.fBack = !u.fBack;
+  u.fPrev = u.atk;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const p = u.atk > 0 ? 1 - u.atk : 0;
+  let out = 0; // 0 at rest, below 0 drawn back, 1 fully out
+  if (u.atk > 0) out = p < 0.3 ? -0.3 * ease(p / 0.3) : p < 0.5 ? -0.3 + 1.3 * ease((p - 0.3) / 0.2) : 1 - ease((p - 0.5) / 0.5);
+  const reach = out >= 0 ? out * 31 : out * 24;
   const hand = (x, y) => {
     ctx.save();
     ctx.translate(x * K, y * K);
     drawLayer(ctx, A.hand);
     ctx.restore();
   };
+  const rest = 9.5 + sway;
+  const nearY = rest + Math.abs(step) * 0.8;
+  const punching = (back) => u.atk > 0 && !!u.fBack === back;
+  const nearX = 20 + step * 1.8;
+  const backX = -18.5 - step * 1.8;
   eggBase(
     ctx, dpr, sprites, A, u,
-    () => hand(-18.5 - step * 1.8, 9.5 + sway + Math.abs(step) * 0.8),
-    () => ctx.translate(punch * 5 * K, 0),
+    () => hand(punching(true) ? backX + reach : backX, punching(true) ? rest - Math.max(0, out) * 1.5 : nearY),
+    () => ctx.translate(out * 4.5 * K, 0),
   );
   if (u.disarmed > 0) return;
-  hand(20 + punch * 22 + step * 1.8, 9.5 - punch * 4 + sway + Math.abs(step) * 0.8);
+  const near = punching(false);
+  hand(near ? nearX + reach : nearX, near ? rest - Math.max(0, out) * 1.5 : nearY);
+  // the flash where the blow lands
+  if (u.atk > 0 && p >= 0.47 && p < 0.72) {
+    const s = (p - 0.47) / 0.25;
+    const cx = (punching(true) ? backX : nearX) + 31 + 7;
+    const r = (7 + s * 3) * K;
+    ctx.save();
+    ctx.translate(cx * K, (rest - 1) * K);
+    ctx.globalAlpha = 1 - s * 0.9;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const rr = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#fff6c4';
+    ctx.fill();
+    ctx.strokeStyle = '#f0b429';
+    ctx.lineWidth = 1 * K;
+    ctx.stroke();
+    ctx.restore();
+  }
+  // short speed lines trailing a fist as it whips out
+  if (u.atk > 0 && p >= 0.3 && p < 0.5) {
+    const tx = (punching(true) ? backX : nearX) + reach - 5;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.2 * K;
+    ctx.lineCap = 'round';
+    for (const dy of [-3, 0, 3]) {
+      ctx.beginPath();
+      ctx.moveTo((tx - 4) * K, (rest + dy) * K);
+      ctx.lineTo((tx - 12 - Math.abs(dy)) * K, (rest + dy) * K);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 function drawCavalry(ctx, dpr, sprites, u) {

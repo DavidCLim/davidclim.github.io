@@ -489,7 +489,7 @@ export const FORTUNE = {
   kind: 'melee',
   hp: 140,
   charmed: true, // every bullet and blow from the common units just misses him: only the secret units can touch him (world.js hurt)
-  radius: 7.6, sep: 11, size: 1.45, ring: 1.45, // (as big as King Dracula)
+  radius: 11 * UNIT, sep: 17 * UNIT, size: 1, ring: 1, // (the same size as everyone else)
   speed: 52,
   sight: 380,
   reach: 38 * R,
@@ -553,7 +553,9 @@ export const COWBOY = {
 const BEAST = { kind: 'beast', sight: 380, atkTime: 0.28 };
 
 export const BOAR = {
-  ...BEAST, hp: 130, radius: 7, sep: 8.5, speed: 58, reach: 11, damage: 24, cooldownMin: 0.9, cooldownMax: 1.3,
+  ...BEAST, hp: 290, radius: 7, sep: 8.5, speed: 58, reach: 11, damage: 20, cooldownMin: 0.9, cooldownMax: 1.3, sight: 138,
+  // measured in the real game: it only notices foes within about 220 px (138 here), then builds up to about 250 px/s
+  ram: { top: 155, accel: 160, walk: 12, past: 45, maxT: 2.2, recover: 0.45 },
   charge: { range: 150, mul: 2.1, knock: 190 }, creature: true, body: [28, 17, 5], ring: 1.35,
 };
 export const RAT = {
@@ -1062,7 +1064,7 @@ export const PANTHEON = {
 // King Dracula. He has no attacks: he walks up to whoever is nearest and stands over them, and anyone who comes within
 // `deathRange` of him (an unseen distance) just drops dead
 export const LIMPY = {
-  deathRange: 90, kind: 'limpy', hp: 20000, radius: 10, sep: 17, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1.95, ring: 1.95, egg: true, // (as big as King Dracula looks: his egg and collar and crown)
+  deathRange: 90, kind: 'limpy', hp: 20000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1, ring: 1, egg: true, // (the same size as everyone else)
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
 };
 
