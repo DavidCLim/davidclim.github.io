@@ -1,12 +1,13 @@
-import { TAU, K } from './config.js?v=713';
-import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=713';
-import { FEET_POSES, drawFeet } from './sprites.js?v=713';
-import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=713';
-import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=713';
-import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=713';
-import { drawOrb } from './gravity.js?v=713';
-import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=713';
-import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=713';
+import { TAU, K } from './config.js?v=714';
+import { makeLayer, rr, OUT, drawSniperEyes, withArtFiner } from './sprites.js?v=714';
+import { FEET_POSES, drawFeet } from './sprites.js?v=714';
+import { drawLimpyBody, drawLimpyFeet, drawLimpyDrop } from './art_limpy.js?v=714';
+import { drawGoalieBody, drawGoalieStick, drawGoalieDrop } from './art_goalie.js?v=714';
+import { drawPantheonBody, drawPantheonFeet, drawPantheonCape, drawPantheonFlame, PANTHEON_FLAMES, drawPantheonSword, drawPantheonDrop } from './art_pantheon.js?v=714';
+import { eggBody, bigEyes, feetSet, eggSet, ghostBody, GAZE3, DROPS } from './art_units.js?v=714';
+import { drawOrb } from './gravity.js?v=714';
+import { drawSnoozeBody, drawSnoozeCap, drawBedpost, drawPillow } from './art_snooze.js?v=714';
+import { drawSaltBody, drawSaltCutlass, drawSaltAnchor, drawDeckBody, drawDeckSword, saltDrop, deckDrop } from './art_salt.js?v=714';
 
 // The egg-shaped mythical units: zombie, mage, Bubble Witch, necromancer and the necromancer's skeletons.
 
@@ -2491,6 +2492,7 @@ export const EGG_DROPS = {
     }
   },
   pantheon: drawPantheonDrop,
+  limpy: drawLimpyDrop,
   goalie: drawGoalieDrop,
   snoozalot(g) {
     g.scale(0.55, 0.55);
@@ -2557,6 +2559,7 @@ const GHOSTS = {
   gizard: ['#fdeaf4', '#f0c0da', () => {}],
   snoozalot: ['#eef4ff', '#c9d9f4', () => {}],
   pantheon: ['#4d5ba8', '#2f8cf0', () => {}],
+  limpy: ['#34323c', '#0b0a0e', () => {}],
   goalie: ['#eceef3', '#c3c8d4', () => {}],
   druid: ['#f0f8e4', '#cfe2ba', () => {}],
   gravity: ['#eef0ff', '#cdd2f2', () => {}],
@@ -2618,6 +2621,12 @@ export function buildEggArt() {
       torsoAngry: makeLayer(-31, -35, 30, 23, (g) => drawGoalieBody(g, false, GAZE3[0])),
       torsoSide: GAZE3.map((gz) => makeLayer(-31, -35, 30, 23, (g) => drawGoalieBody(g, false, gz))),
       stick: makeLayer(-6, -53, 26, 22, drawGoalieStick),
+    })),
+    limpy: withArtFiner(1.45, () => ({
+      feet: FEET_POSES.map((pose) => makeLayer(-30, 16, 32, 37, (g) => drawLimpyFeet(g, pose))),
+      torso: makeLayer(-31, -35, 30, 23, (g) => drawLimpyBody(g, true)),
+      torsoAngry: makeLayer(-31, -35, 30, 23, (g) => drawLimpyBody(g, true)),
+      torsoSide: GAZE3.map(() => makeLayer(-31, -35, 30, 23, (g) => drawLimpyBody(g, false))),
     })),
     pantheon: withArtFiner(2.2, () => ({
       feet: [0, 1, 2, 3].map((i) => makeLayer(-34, 16, 36, 38, (g) => drawPantheonFeet(g, i))),

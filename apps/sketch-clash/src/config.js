@@ -1034,6 +1034,13 @@ export const PANTHEON = {
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'pantheon', pivot: { x: 4 * K, y: 12 * K },
 };
 
+// Limpy: an admin-only unit, brought into the Admin tab by the code CAMERON_Character. A black egg with white eyes, the size of
+// King Dracula. No attacks: like Pantheon he walks up to whoever is nearest and stands over them
+export const LIMPY = {
+  kind: 'pantheon', hp: 6000, radius: 8.6, sep: 14, speed: 44, sight: 600, holdDist: 36, size: 1.45, ring: 1.45, egg: true,
+  reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
+};
+
 export const SPECIES = {
   soldier: { id: 'soldier', label: 'Soldier', def: SOLDIER },
   flamethrower: { id: 'flamethrower', label: 'Flamethrower', def: FLAMETHROWER },
@@ -1076,6 +1083,7 @@ export const SPECIES = {
   kingdracula: { id: 'kingdracula', label: 'King Dracula', def: KINGDRACULA },
   saltbeard: { id: 'saltbeard', label: 'Captain Saltbeard', def: SALTBEARD },
   pantheon: { id: 'pantheon', label: 'Pantheon', def: PANTHEON },
+  limpy: { id: 'limpy', label: 'Limpy', def: LIMPY },
   goalie: { id: 'goalie', label: 'Goalie', def: GOALIE },
   moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
@@ -1108,10 +1116,15 @@ export const TABS = [
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
 // the Admin tab, where Pantheon stands: it comes into the toolbox with either of the Pantheon's codes, and stays (main.js)
 export const ADMIN_TAB = { id: 'admin', label: 'Admin', items: ['pantheon'] };
+// (Limpy is not in the tab until his code has put him there)
+export const LIMPY_CODE = 'cameron_character';
+export function showLimpy() {
+  if (!ADMIN_TAB.items.includes('limpy')) ADMIN_TAB.items.push('limpy');
+}
 export function showAdminTab() {
   if (!TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
-export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie']);
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
@@ -1230,4 +1243,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'limpy', 'goalie', 'barrel', 'tree', 'tower'];
