@@ -1150,6 +1150,8 @@ export function showFortune() {
 export function showAdminTab() {
   if (ADMIN_TAB.items.length && !TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
+// the magic units (the Magic tab, and the ones kept out of it): their spells always find Fortune, where the common units' shots miss him
+export const MAGICS = new Set(['mage', 'gibbondore', 'bubblewitch', 'magician', 'magicdouble', 'genie', 'vampire', 'druid', 'gravity', 'bard', 'gandalligator']);
 export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy', 'fortune']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
