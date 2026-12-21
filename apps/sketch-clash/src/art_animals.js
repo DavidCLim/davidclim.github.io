@@ -1,6 +1,6 @@
-import { TAU } from './config.js?v=745';
-import { OUT } from './sprites.js?v=745';
-import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=745';
+import { TAU } from './config.js?v=746';
+import { OUT } from './sprites.js?v=746';
+import { G, vgrad, fs, ell, circ, blob, poly, stick, ribbon, eye, shadow, leg } from './art_kit.js?v=746';
 
 // The Animals tab, all facing right with their feet on y = 25.
 // Each drawer gets (g, st): st.ph is the walk cycle (0..1), st.moving, st.open (mouth),
@@ -11,58 +11,68 @@ function boar(g, st) {
   const mv = st.moving;
   const bob = mv ? Math.abs(Math.sin(ph * TAU * 2)) * 0.9 : 0;
   shadow(g, 3, 36);
-  leg(g, -15, 17, 8, 5.4, '#4a3224', ph, 0.5, 4.5, 3, '#241a16', !mv);
-  leg(g, 18, 17, 8, 5.4, '#4a3224', ph, 0, 4.5, 3, '#241a16', !mv);
+  // the two far legs, dark and stubby
+  leg(g, -14, 17, 8, 5.2, '#33221a', ph, 0.5, 4.5, 3, '#1d1410', !mv);
+  leg(g, 17, 17, 8, 5.2, '#33221a', ph, 0, 4.5, 3, '#1d1410', !mv);
   g.save();
   g.translate(0, -bob);
-  // tail
-  stick(g, [[-26, 3], [-32, -1]], 2.6, '#6b4329');
-  ell(g, 0, 6, 27, 15.5, vgrad(g, -9, 22, '#a4733f', '#6a4226'), 1.9);
+  // one plump chestnut body that runs straight into a low head, a round rump and a sloping back
+  g.beginPath();
+  g.moveTo(-24, 3);
+  g.bezierCurveTo(-28, -9, -12, -12.5, 0, -11.5);
+  g.bezierCurveTo(10, -10.5, 20, -7, 27, -1.5);
+  g.bezierCurveTo(33, 2, 38, 6, 40, 9.5);
+  g.lineTo(40.5, 15);
+  g.bezierCurveTo(37, 19, 30, 19.5, 24, 19.5);
+  g.bezierCurveTo(14, 22.5, -6, 22.5, -16, 19.5);
+  g.bezierCurveTo(-26, 16, -27.5, 8, -24, 3);
+  g.closePath();
+  fs(g, vgrad(g, -12, 22, '#95603a', '#693f25'), 1.8);
+  // a darker belly and a few freckles
   g.fillStyle = 'rgba(40, 22, 12, 0.18)';
   g.beginPath();
-  g.ellipse(0, 14, 22, 6, 0, 0, Math.PI);
+  g.ellipse(2, 18, 22, 4.6, 0, 0, Math.PI);
   g.fill();
-  // bristly mane down the back
-  const tips = [5.5, 7, 5, 7.5, 5.5, 7, 5, 6.5, 5];
-  g.beginPath();
-  let first = true;
-  for (let i = 0; i < tips.length; i++) {
-    const x = -23 + i * 4.6;
-    const yt = 6 - 15.5 * Math.sqrt(Math.max(0, 1 - (x / 27) ** 2));
-    if (first) {
-      g.moveTo(x - 2, yt + 3);
-      first = false;
-    }
-    g.lineTo(x, yt - tips[i]);
-    g.lineTo(x + 2.3, yt + 0.4);
+  g.fillStyle = 'rgba(52, 28, 14, 0.3)';
+  for (const [dx, dy] of [[-14, 4], [-8, 11], [-1, 3], [5, 9], [11, 2], [-18, 12]]) {
+    g.beginPath();
+    g.ellipse(dx, dy, 1.3, 0.9, 0, 0, TAU);
+    g.fill();
   }
-  const xe = -23 + (tips.length - 1) * 4.6 + 2.3;
-  g.lineTo(xe + 1, 6 - 15.5 * Math.sqrt(Math.max(0, 1 - (xe / 27) ** 2)) + 3);
+  // ragged dark bristles along the top of the back, from the middle up to the shoulder
+  const base = [[-14, -10.6], [-9, -11.6], [-3, -11.7], [3, -11], [9, -9.7], [15, -7.7], [21, -4.9], [25, -2.6]];
+  const lift = [2.6, 4.2, 3, 4.6, 3.2, 4.4, 3, 2.6];
+  g.beginPath();
+  g.moveTo(base[0][0] - 1, base[0][1] + 3);
+  for (let i = 0; i < base.length; i++) {
+    g.lineTo(base[i][0] - 1.6, base[i][1] - lift[i]);
+    if (i < base.length - 1) g.lineTo((base[i][0] + base[i + 1][0]) / 2, (base[i][1] + base[i + 1][1]) / 2 + 0.6);
+  }
+  g.lineTo(base[base.length - 1][0] + 1.5, base[base.length - 1][1] + 3.6);
+  g.lineTo(base[0][0] - 1, base[0][1] + 3);
   g.closePath();
-  fs(g, '#3d2515', 1.2);
-  // head
-  ell(g, 27, 8, 11, 9.5, vgrad(g, -2, 18, '#9a6a3a', '#76492a'), 1.8);
-  // ear
-  poly(g, [[19, 0], [24, -9], [28, 0]], '#5a3a22', 1.4);
-  // snout
-  ell(g, 36.5, 11.5, 6.6, 5.4, '#e9a5a8', 1.6);
+  fs(g, '#3a2314', 1.2);
+  // ear: pink inside, standing up behind the eye
+  poly(g, [[21, -2.5], [24, -10.5], [28.5, -2.8]], '#d98f8f', 1.4);
+  // snout and one small tusk
+  ell(g, 38.8, 12.8, 4.2, 4, '#e9a5a8', 1.5);
   g.fillStyle = '#6b2f36';
   g.beginPath();
-  g.ellipse(39.4, 10.2, 1.1, 1.6, 0, 0, TAU);
+  g.ellipse(40.6, 11.8, 0.9, 1.3, 0, 0, TAU);
   g.fill();
-  // tusk
-  poly(g, [[32, 16.5], [35.5, 11], [35.8, 17]], '#fbf8ea', 1.1);
-  // eye
-  eye(g, 28.5, 5, 3, 1.7, 0.6);
+  poly(g, [[33.5, 18.6], [36.2, 14], [37.2, 18.8]], '#fbf8ea', 1.1);
+  // a hard, angry eye
+  eye(g, 30.6, 4.8, 3.8, 2.3, 0.6);
   g.strokeStyle = OUT;
   g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(25, 1.8);
-  g.lineTo(32, 3.4);
+  g.moveTo(25.5, -0.6);
+  g.lineTo(34.8, 2.6);
   g.stroke();
   g.restore();
-  leg(g, -7, 18, 7, 5.8, '#6a4630', ph, 0, 4.5, 3, '#2a1d17', !mv);
-  leg(g, 24, 18, 7, 5.8, '#6a4630', ph, 0.5, 4.5, 3, '#2a1d17', !mv);
+  // the two near legs
+  leg(g, -6, 18, 7, 5.6, '#4a3022', ph, 0, 4.5, 3, '#241a16', !mv);
+  leg(g, 25, 18, 7, 5.6, '#4a3022', ph, 0.5, 4.5, 3, '#241a16', !mv);
 }
 
 function rat(g, st) {

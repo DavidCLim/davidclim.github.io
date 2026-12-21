@@ -10,10 +10,10 @@
 //   leaf wall         when he is hit or someone gets close, a hedge springs up in front of him that stops shots and
 //                     pricks whoever pushes against it
 // The very big are too strong to be held: the vines only lash at them.
-import { TAU, K, FEET } from './config.js?v=745';
-import { WALL, WATER } from './terrain.js?v=745';
-import { interrupt, tooHeavy } from './bubble.js?v=745';
-import { popLamp } from './genie.js?v=745';
+import { TAU, K, FEET } from './config.js?v=746';
+import { WALL, WATER } from './terrain.js?v=746';
+import { interrupt, tooHeavy } from './bubble.js?v=746';
+import { popLamp } from './genie.js?v=746';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

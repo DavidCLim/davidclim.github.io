@@ -1,5 +1,5 @@
-import { TAU } from './config.js?v=745';
-import { OUT } from './sprites.js?v=745';
+import { TAU } from './config.js?v=746';
+import { OUT } from './sprites.js?v=746';
 
 // Small drawing helpers shared by the creature and terrain art. Everything is
 // drawn in "art" units (the egg units are ~41 wide), the ground line is y = 25.
