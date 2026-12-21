@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=743';
-import { WATER, ICE, WALL } from './terrain.js?v=743';
-import { igniteTree } from './fire.js?v=743';
-import { detour } from './detour.js?v=743';
-import { safeShot, safeBlast } from './safe.js?v=743';
-import { stepErrand } from './keysafe.js?v=743';
+import { TAU, FEET, GAIT } from './config.js?v=745';
+import { WATER, ICE, WALL } from './terrain.js?v=745';
+import { igniteTree } from './fire.js?v=745';
+import { detour } from './detour.js?v=745';
+import { safeShot, safeBlast } from './safe.js?v=745';
+import { stepErrand } from './keysafe.js?v=745';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -35,7 +35,7 @@ export function installBeasts(World) {
     }
     if (u.rise !== undefined && u.rise < 1) {
       // clawing up out of the ground
-      u.rise = Math.min(1, u.rise + dt / 0.75);
+      u.rise = Math.min(1, u.rise + dt / (u.riseT || 0.75));
       u.breath += dt;
       return;
     }
@@ -856,6 +856,7 @@ export function installBeasts(World) {
       k.mpOwner = u.mpOwner;
       if (k.side !== u.side) k.side = u.side; // (the boars fight for him, not as boars on their own)
       k.rise = 0;
+      if (boars) k.riseT = 0.45; // (up and straight into the charge)
       k.facing = u.facing;
       for (let j = 0; j < (boars ? 9 : 3); j++) {
         this.puffs.push(boars ? {

@@ -866,7 +866,7 @@ export const SKELETON = {
 // Pheonix: an admin-only unit (the code ELIZA_Character). He stands back in his feathered hood and brings wild boars up out of the
 // ground, two at a time (the Necromancer's way, with the Boar from the Animals tab: they charge in and gore). They are on his side.
 export const PHEONIX = {
-  kind: 'necro', hp: 110, ...BODY, speed: 34, sight: 420, range: 260, holdDist: 170,
+  kind: 'necro', hp: 110, radius: 11 * UNIT * 1.3, sep: 17 * UNIT * 1.3, size: 1.3, ring: 1.3, speed: 34, sight: 420, range: 260, holdDist: 170,
   summonMin: 5, summonMax: 6.5, maxMinions: 4, castTime: 0.8, summonSp: 'boar', summonN: 2, egg: true, noDrop: true,
 };
 
