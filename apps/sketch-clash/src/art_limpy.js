@@ -1,8 +1,8 @@
 // Limpy's looks: an original shadow figure, an egg like the rest of the cast but black all over, with two plain white eyes and
 // nothing else on him. (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his
 // lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, LIMPY } from './config.js?v=719';
-import { OUT, FEET_POSES, drawFeet } from './sprites.js?v=719';
+import { TAU, K, LIMPY } from './config.js?v=720';
+import { OUT, FEET_POSES, drawFeet } from './sprites.js?v=720';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -28,6 +28,20 @@ export function drawLimpyBody(g, front) {
 
 // on the ground there is only his shadow: he hovers, with his feet going up with him
 export const drawLimpyFeet = (g) => drawFeet(g, [], false, BLACK);
+
+// his two hands: plain black circles that float beside him, not joined to him, each bobbing in its own time. Drawn straight onto the
+// canvas in his body's frame (where `K` is one art unit), after the body, whether in the game or in the toolbox picture
+export function drawLimpyHands(g, t) {
+  g.fillStyle = BLACK;
+  g.strokeStyle = OUT;
+  g.lineWidth = W(1.8) * K;
+  for (const [x, phase] of [[-28.5, 0], [28.5, 2.1]]) {
+    g.beginPath();
+    g.arc(x * K, (5 + Math.sin(t * 2.2 + phase) * 1.6) * K, 5.2 * K, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+}
 
 // what he leaves on the ground when he goes: a small black patch with the eyes still in it
 export function drawLimpyDrop(g) {
