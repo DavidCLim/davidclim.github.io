@@ -1,35 +1,35 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=751';
-import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=751';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=751';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=751';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=751';
-import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=751';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=751';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=751';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=751';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=751';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=751';
-import { kingPose, drawKingAura } from './king.js?v=751';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=751';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=751';
-import { drawArmPools } from './gizard_moves.js?v=751';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=751';
-import { CAP_AT } from './art_snooze.js?v=751';
-import { pillowInHand, pillowLean } from './snooze.js?v=751';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=751';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=751';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=751';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=751';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=751';
-import { drawMalfAir, limpPose } from './malf.js?v=751';
-import { drawShieldAir } from './shield.js?v=751';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=751';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=751';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=751';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=751';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=751';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=751';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=751';
+import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM } from './config.js?v=753';
+import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=753';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=753';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=753';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=753';
+import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=753';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=753';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=753';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=753';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=753';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=753';
+import { kingPose, drawKingAura } from './king.js?v=753';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=753';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=753';
+import { drawArmPools } from './gizard_moves.js?v=753';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=753';
+import { CAP_AT } from './art_snooze.js?v=753';
+import { pillowInHand, pillowLean } from './snooze.js?v=753';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=753';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=753';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=753';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=753';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=753';
+import { drawMalfAir, limpPose } from './malf.js?v=753';
+import { drawShieldAir } from './shield.js?v=753';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=753';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=753';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=753';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=753';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=753';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=753';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=753';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2182,72 +2182,98 @@ function drawPheonix(ctx, dpr, sprites, u) {
 }
 
 // Fortune: the egg, and two white-gloved hands that float at his sides, not joined to him. They sway as he goes. To hit he
-// winds a fist back, whips it out straight (the blow lands as it is fully out, in a flash of light), and brings it home; he
-// throws them one hand after the other.
+// winds a fist back and it takes a golden glow, whips it out straight leaving ghost fists behind it, and the blow lands as
+// it is fully out in a burst of gold with a ring and a spray of coins; then it comes home. It is always the front hand.
 function drawFortune(ctx, dpr, sprites, u) {
   const A = sprites.fortune;
   const step = u.moving ? Math.sin((u.anim * Math.PI) / 2) : 0;
   const sway = Math.sin(u.breath * 2.2) * 0.6;
-  // a new blow starts when the swing timer jumps back up: the other hand throws it
-  if (u.atk > (u.fPrev || 0) + 0.3) u.fBack = !u.fBack;
-  u.fPrev = u.atk;
   const ease = (t) => t * t * (3 - 2 * t);
   const p = u.atk > 0 ? 1 - u.atk : 0;
-  let out = 0; // 0 at rest, below 0 drawn back, 1 fully out
-  if (u.atk > 0) out = p < 0.3 ? -0.3 * ease(p / 0.3) : p < 0.5 ? -0.3 + 1.3 * ease((p - 0.3) / 0.2) : 1 - ease((p - 0.5) / 0.5);
-  const reach = out >= 0 ? out * 31 : out * 24;
-  const hand = (x, y) => {
+  // how far out the fist is at a point in the blow: 0 at rest, below 0 drawn back, 1 fully out
+  const outAt = (q) => (q < 0.3 ? -0.3 * ease(Math.max(0, q) / 0.3) : q < 0.5 ? -0.3 + 1.3 * ease((q - 0.3) / 0.2) : 1 - ease(Math.min(1, (q - 0.5) / 0.5)));
+  const out = u.atk > 0 ? outAt(p) : 0;
+  const reachOf = (o) => (o >= 0 ? o * 31 : o * 24);
+  const reach = reachOf(out);
+  const handAt = (x, y, alpha = 1) => {
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.translate(x * K, y * K);
     drawLayer(ctx, A.hand);
     ctx.restore();
   };
+  const hand = (x, y) => handAt(x, y);
   const rest = 9.5 + sway;
   const nearY = rest + Math.abs(step) * 0.8;
-  const punching = (back) => u.atk > 0 && !!u.fBack === back;
+  const punching = (back) => u.atk > 0 && !back; // (always the front hand: the far one is behind his body)
   const nearX = 20 + step * 1.8;
   const backX = -18.5 - step * 1.8;
+  const baseX = punching(true) ? backX : nearX; // (where the punching hand rests)
+  const fistY = rest - Math.max(0, out) * 1.5;
   eggBase(
     ctx, dpr, sprites, A, u,
-    () => hand(punching(true) ? backX + reach : backX, punching(true) ? rest - Math.max(0, out) * 1.5 : nearY),
+    () => hand(punching(true) ? backX + reach : backX, punching(true) ? fistY : nearY),
     () => ctx.translate(out * 4.5 * K, 0),
   );
   if (u.disarmed > 0) return;
   const near = punching(false);
-  hand(near ? nearX + reach : nearX, near ? rest - Math.max(0, out) * 1.5 : nearY);
-  // the flash where the blow lands
-  if (u.atk > 0 && p >= 0.47 && p < 0.72) {
-    const s = (p - 0.47) / 0.25;
-    const cx = (punching(true) ? backX : nearX) + 31 + 7;
-    const r = (7 + s * 3) * K;
+  if (u.atk > 0) {
+    // a gold glow gathers round the fist as it is drawn back and thrown
+    if (p < 0.62) {
+      const gl = p < 0.5 ? Math.min(1, p / 0.3) : 1 - (p - 0.5) / 0.12;
+      const gx = (baseX + reach) * K, gy = fistY * K, gr = (7 + gl * 3) * K;
+      const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      grad.addColorStop(0, `rgba(255, 224, 96, ${0.75 * gl})`);
+      grad.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // ghost fists trailing behind it while it whips out
+    if (p >= 0.32 && p < 0.58) {
+      for (let i = 3; i >= 1; i--) handAt(baseX + reachOf(outAt(p - i * 0.025)), fistY, 0.3 - i * 0.07);
+    }
+  }
+  hand(near ? nearX + reach : nearX, near ? fistY : nearY);
+  if (u.atk > 0 && p >= 0.47 && p < 0.86) {
+    // the blow lands: a gold burst, a ring that spreads, a flick of coins
+    const s = (p - 0.47) / 0.39;
+    const cx = (baseX + 31 + 8) * K;
+    const cy = (rest - 1) * K;
     ctx.save();
-    ctx.translate(cx * K, (rest - 1) * K);
-    ctx.globalAlpha = 1 - s * 0.9;
+    ctx.translate(cx, cy);
+    ctx.globalAlpha = Math.max(0, 1 - s * 1.1);
+    const r = (6 + s * 9) * K;
     ctx.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const rr = i % 2 ? r * 0.45 : r;
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const rr = i % 2 ? r * 0.4 : r;
       ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
     ctx.closePath();
-    ctx.fillStyle = '#fff6c4';
+    ctx.fillStyle = '#fff3b0';
     ctx.fill();
     ctx.strokeStyle = '#f0b429';
     ctx.lineWidth = 1 * K;
     ctx.stroke();
-    ctx.restore();
-  }
-  // short speed lines trailing a fist as it whips out
-  if (u.atk > 0 && p >= 0.3 && p < 0.5) {
-    const tx = (punching(true) ? backX : nearX) + reach - 5;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 1.2 * K;
-    ctx.lineCap = 'round';
-    for (const dy of [-3, 0, 3]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, (4 + s * 17) * K, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd24a';
+    ctx.lineWidth = Math.max(0.2, 1.8 - s * 1.5) * K;
+    ctx.stroke();
+    // five gold coins fly out and fall
+    for (let i = 0; i < 5; i++) {
+      const a = -1.1 + i * 0.55;
+      const d = (4 + s * 16) * (0.8 + (i % 2) * 0.3);
+      const px = Math.cos(a) * d * K;
+      const py = (Math.sin(a) * d + s * s * 7) * K;
       ctx.beginPath();
-      ctx.moveTo((tx - 4) * K, (rest + dy) * K);
-      ctx.lineTo((tx - 12 - Math.abs(dy)) * K, (rest + dy) * K);
+      ctx.arc(px, py, 1.5 * K, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd24a';
+      ctx.fill();
+      ctx.strokeStyle = '#a8760c';
+      ctx.lineWidth = 0.5 * K;
       ctx.stroke();
     }
     ctx.restore();
