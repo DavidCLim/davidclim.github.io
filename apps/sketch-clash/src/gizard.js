@@ -2,11 +2,11 @@
 // (safe.js, keysafe.js). It hangs there until somebody hits it; then it spits out a tornado of sand, and out of that comes
 // the Gizard. The safe goes a while after the lamp is out of it, and the lamp goes once he is out.
 // He fights with a sand tornado like the Genie's, bigger, with orbs going round it that dart out and strike.
-import { TAU, K, FEET } from './config.js?v=722';
-import { OUT } from './sprites.js?v=722';
-import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=722';
-import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=722';
-import { pickMove, releaseMove, stepMoves, maybeMelt } from './gizard_moves.js?v=722';
+import { TAU, K, FEET } from './config.js?v=723';
+import { OUT } from './sprites.js?v=723';
+import { drawGenieLamp, GENIE_SPOUT } from './art_eggs.js?v=723';
+import { drawFunnel, castTornado, dust, spray, HIGH, SAND } from './genie.js?v=723';
+import { pickMove, releaseMove, stepMoves, maybeMelt } from './gizard_moves.js?v=723';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
