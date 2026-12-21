@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=742';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=742';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=742';
-import { drawGatorHatDrop } from './gator.js?v=742';
+import { TAU, K } from './config.js?v=743';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=743';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=743';
+import { drawGatorHatDrop } from './gator.js?v=743';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1598,6 +1598,118 @@ function drawKatana(g) {
   g.stroke();
 }
 
+// ---------------------------------------------------------------- pheonix
+// Pheonix: an admin-only unit (the code ELIZA_Character). A brown-robed egg in a hood of red, orange and gold feathers, with a
+// feathered crest swept up and back, and a cape of feathers over his shoulders. His bare hands float at his sides (they go up
+// and come down on the ground when he brings the boars up). Drawn side-on, his face to the right.
+const PHX_SKIN = '#f3c299';
+const PHX_COLORS = ['#d8352a', '#f2871c', '#f7cb3e'];
+// one feather, a leaf-shaped blade with a quill down its middle. Origin: its base; it points along +x.
+function phxFeather(g, x, y, ang, len, w, fill) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.fillStyle = fill;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(len * 0.45, -w, len, 0);
+  g.quadraticCurveTo(len * 0.45, w, 0, 0);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.strokeStyle = 'rgba(60, 20, 10, 0.45)';
+  g.lineWidth = 0.7;
+  g.beginPath();
+  g.moveTo(len * 0.12, 0);
+  g.lineTo(len * 0.8, 0);
+  g.stroke();
+  g.restore();
+}
+function drawPheonixBody(g, front, gz) {
+  const cx = 5.4;
+  g.lineJoin = 'round';
+  // the crest, behind the hood: long feathers swept up and back
+  [[-2.75, 21, 0], [-2.4, 26, 1], [-2.05, 29, 0], [-1.7, 26, 1], [-1.35, 21, 2]].forEach(([a, len, c]) => {
+    phxFeather(g, cx - 6, -15, a, len, 5.4, PHX_COLORS[c === 0 ? 0 : c === 1 ? 1 : 2]);
+  });
+  eggBody(g, '#7b3f27', '#4b2415'); // (his robe)
+  g.save();
+  g.beginPath();
+  g.ellipse(0, 0, 20.7, 23, 0, 0, TAU);
+  g.clip();
+  // a gold sash
+  g.fillStyle = '#e0a526';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.fillRect(-22, 11.6, 44, 5);
+  g.beginPath();
+  g.moveTo(-22, 11.6);
+  g.lineTo(22, 11.6);
+  g.moveTo(-22, 16.6);
+  g.lineTo(22, 16.6);
+  g.stroke();
+  // the cape of feathers over his shoulders, hanging down his chest
+  for (let i = 0; i < 6; i++) {
+    phxFeather(g, cx - 14 + i * 5.6, 3 + (i % 2) * 1.4, 1.5, 12, 4.6, PHX_COLORS[i % 3]);
+  }
+  g.restore();
+  // the hood, its feathers up over the top
+  g.fillStyle = '#a63a26';
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.ellipse(cx - 2.4, -6, 17.6, 17, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  [[-2.0, 15, 2], [-1.62, 18, 1], [-1.25, 16, 0]].forEach(([a, len, c], i) => {
+    phxFeather(g, cx - 8 + i * 6.4, -19 + (i === 1 ? -1.6 : 0), a, len, 4.6, PHX_COLORS[c]);
+  });
+  // the face
+  g.fillStyle = PHX_SKIN;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(cx + 2.8, -4.2, 11.6, 11.4, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  bigEyes(g, [cx - 4.6, cx + 5.6], gz, -4.8, 3.9, 4.3, 1.4, 2.5);
+  // a small nose, a rosy cheek and a smile
+  g.fillStyle = '#eba27a';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.ellipse(cx + 13.6, 0.4, 2.1, 1.8, 0, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.fillStyle = 'rgba(240, 110, 110, 0.45)';
+  g.beginPath();
+  g.ellipse(cx - 1.6, 3.4, 2.4, 1.6, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(cx + 2.6, 5.6);
+  g.quadraticCurveTo(cx + 7, 8.4, cx + 11, 4.8);
+  g.stroke();
+}
+// a bare hand, a rounded fist. Origin: its middle.
+function drawPheonixHand(g) {
+  g.lineJoin = 'round';
+  g.fillStyle = PHX_SKIN;
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(0, 0, 4.8, 0, TAU);
+  g.fill();
+  g.stroke();
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(0.4, -3.6);
+  g.quadraticCurveTo(2.8, -1, 0.4, 1.6);
+  g.stroke();
+}
+
 // ---------------------------------------------------------------- ghosts, drops
 export function ghostBody(g) {
   // the original's ghost: a pale periwinkle dome with three scallops at the foot, two small dark eyes and a round mouth,
@@ -3092,6 +3204,14 @@ export function buildUnitArt() {
     feet: dark,
     ...eggSet(drawNinjaBody),
     katana: makeLayer(-12, -10, 58, 8, drawKatana),
+  };
+
+  art.pheonix = {
+    feet: feetSet('#3a2418'),
+    torso: makeLayer(-44, -56, 36, 26, (g) => drawPheonixBody(g, false, GAZE3[0])),
+    torsoAngry: makeLayer(-44, -56, 36, 26, (g) => drawPheonixBody(g, false, GAZE3[0])),
+    torsoSide: GAZE3.map((gz) => makeLayer(-44, -56, 36, 26, (g) => drawPheonixBody(g, false, gz))),
+    hand: makeLayer(-7, -7, 7, 7, drawPheonixHand),
   };
 
   art.fortune = withArtFiner(1.45, () => ({

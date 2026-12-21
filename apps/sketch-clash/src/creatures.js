@@ -1,7 +1,7 @@
-import { TAU, K, FEET, UNIT } from './config.js?v=742';
-import { makeLayer, drawLayer } from './sprites.js?v=742';
-import { ANIMALS } from './art_animals.js?v=742';
-import { MYTHIC } from './art_mythic.js?v=742';
+import { TAU, K, FEET, UNIT } from './config.js?v=743';
+import { makeLayer, drawLayer } from './sprites.js?v=743';
+import { ANIMALS } from './art_animals.js?v=743';
+import { MYTHIC } from './art_mythic.js?v=743';
 
 // Sprites and drawing for the creatures that aren't egg-shaped: every animal,
 // the slime, giant and dragon. Each gets 8 walk frames, a few idle (breathing)
@@ -87,6 +87,22 @@ export function drawCreature(ctx, dpr, sprites, u, overlay) {
   const d = u.def;
   const wobble = u.hit > 0 ? (Math.random() - 0.5) * 2 : 0;
   place(ctx, dpr, u, wobble);
+  if (u.rise !== undefined && u.rise < 1 && u.owner) {
+    // (one brought up out of the ground: a heap of earth under it)
+    ctx.save();
+    ctx.translate(0, FEET);
+    ctx.scale(1, 0.34);
+    ctx.globalAlpha = 1 - u.rise * 0.6;
+    ctx.fillStyle = '#6b4528';
+    ctx.beginPath();
+    ctx.arc(0, 0, 13 - u.rise * 3, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#8a5e38';
+    ctx.beginPath();
+    ctx.arc(-1, -2, 8, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
   const sc = (u.scale || 1) * (u.rise !== undefined && u.rise < 1 ? 0.25 + 0.75 * u.rise : 1);
   if (sc !== 1) {
     ctx.translate(0, FEET);

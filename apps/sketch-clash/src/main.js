@@ -1,38 +1,38 @@
-import { BESTIARY } from './bestiary.js?v=742';
-import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, PANTHEON_ON, GOALIE_ON, PANTHEON_SUMMON, ADMIN_TAB, showAdminTab, LIMPY_CODE, showLimpy, FORTUNE_CODE, showFortune, PANTHEON_UNIT_ON, SAFE_ON } from './config.js?v=742';
-import { buildCreatureArt } from './creatures.js?v=742';
-import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=742';
-import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=742';
-import { drawWellUnit } from './gravity.js?v=742';
-import { drawBiteBack, drawBiteFront } from './vampire.js?v=742';
-import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=742';
-import { WaterLayer } from './water.js?v=742';
-import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=742';
-import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=742';
-import { makeHistory, forgetHistory } from './history.js?v=742';
-import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=742';
-import { Sfx } from './sfx.js?v=742';
-import { World } from './world.js?v=742';
-import { TREE_BURN } from './fire.js?v=742';
-import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=742';
-import { buildUnitArt, drawDrop } from './art_units.js?v=742';
-import { drawGibbonHatWorn } from './gibbon.js?v=742';
-import { drawGatorHatWorn } from './gator.js?v=742';
-import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=742';
-import { drawTwisterUnit, drawSandLip } from './genie.js?v=742';
-import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=742';
-import { makePuck, stepPuck, puckUnder, drawPuck } from './icerink.js?v=742';
-import { drawSlapPuck, drawIceBit, iceOnGround } from './goalie.js?v=742';
-import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=742';
-import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=742';
-import { ashClip } from './warp.js?v=742';
-import { placePortal, convert } from './tricks.js?v=742';
-import { claimOwner, recallOwner, isOwner, canSign, send, post, listen } from './broadcast.js?v=742';
-import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=742';
-import { liftShots } from './lift.js?v=742';
-import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=742';
-import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=742';
-import { safeUnder } from './keysafe.js?v=742';
+import { BESTIARY } from './bestiary.js?v=743';
+import { TEAMS, TAU, K, UNIT, PIVOT, IDLE_PIVOT, IDLE_AIM, FEET, SPECIES, SPECIES_ORDER, TABS, TERRAIN_LABELS, ZAP_TIME, kingUnlocked, saltUnlocked, unlockSecret, secretFound, secretLink, secretOfCode, SALT_ON, MONEY_ON, PANTHEON_ON, GOALIE_ON, PANTHEON_SUMMON, ADMIN_TAB, showAdminTab, LIMPY_CODE, showLimpy, FORTUNE_CODE, showFortune, PHEONIX_CODE, showPheonix, PANTHEON_UNIT_ON, SAFE_ON } from './config.js?v=743';
+import { buildCreatureArt } from './creatures.js?v=743';
+import { buildEggArt, drawMagicHatWorn, drawGenieKnotWorn, drawGizardTailsWorn, drawSnoozeCapWorn, drawDruidHatWorn, drawGravityHairWorn, drawBardCapWorn, drawVampHairWorn } from './art_eggs.js?v=743';
+import { drawVineUnit, drawWhipUnit, drawShroomUnit, drawWallUnit, drawBrambleUnit } from './druid.js?v=743';
+import { drawWellUnit } from './gravity.js?v=743';
+import { drawBiteBack, drawBiteFront } from './vampire.js?v=743';
+import { buildTerrainArt, renderGround, drawTowerMagic, hasTerrainIcon, paintTerrainIcon, WATER, ICE } from './terrain.js?v=743';
+import { WaterLayer } from './water.js?v=743';
+import { beginUnitPictures, drawPictured, PICTURED } from './unitcache.js?v=743';
+import { mp, initMultiplayer, mpFrame, mpMute, mpSeen, mpPress, mpHeld, mpAskMap, mpClear, mpUndo, MP_COLOURS } from './multiplayer.js?v=743';
+import { makeHistory, forgetHistory } from './history.js?v=743';
+import { readPresets, writePresets, takePreset, layPreset, packPreset, unpackPreset, sameMap } from './presets.js?v=743';
+import { Sfx } from './sfx.js?v=743';
+import { World } from './world.js?v=743';
+import { TREE_BURN } from './fire.js?v=743';
+import { buildSprites, drawLayer, paintIcon, withArtScale } from './sprites.js?v=743';
+import { buildUnitArt, drawDrop } from './art_units.js?v=743';
+import { drawGibbonHatWorn } from './gibbon.js?v=743';
+import { drawGatorHatWorn } from './gator.js?v=743';
+import { drawMagnetGround, drawMagnetAir } from './magnet.js?v=743';
+import { drawTwisterUnit, drawSandLip } from './genie.js?v=743';
+import { drawStormOrbs, drawEruptionBack, drawLampAndEruption } from './gizard.js?v=743';
+import { makePuck, stepPuck, puckUnder, drawPuck } from './icerink.js?v=743';
+import { drawSlapPuck, drawIceBit, iceOnGround } from './goalie.js?v=743';
+import { makeDream, stepDream, dreamStir, dreamRub, dreamEnd, dreamSkip, drawDreamMarks, drawSlumber, drawThrownPillow } from './snooze.js?v=743';
+import { readOrder, readCommand, announce, drawAnnouncement, adminOf, anyPower, setPower, healAll, killAll, nuke, meteors, drawAdmin, sizeOf, smite, storm, dropMeteor, tornado, unitAt, grab, drag as carry, release, endBoss, revive, arrive, calm, drawAdminGround, unleash, bigBanner, dropBanner } from './admin.js?v=743';
+import { ashClip } from './warp.js?v=743';
+import { placePortal, convert } from './tricks.js?v=743';
+import { claimOwner, recallOwner, isOwner, canSign, send, post, listen } from './broadcast.js?v=743';
+import { pushMoves, drawMove, drawMelt } from './gizard_moves.js?v=743';
+import { liftShots } from './lift.js?v=743';
+import { drawLamp, drawFlames, drawUnit, drawFx, placeUnit, burnOverlay, drawHitFlash, drawDizzyEyes, dropMark, arrowMark, stepMarks, drawMarks, hasIcon, paintUnitIcon, paintKingShadow, drawShortCircuit } from './draw_units.js?v=743';
+import { drawSafe, drawSafeLoot, drawHandshake, moneyUnit, summonSafe, safeAtStart } from './safe.js?v=743';
+import { safeUnder } from './keysafe.js?v=743';
 
 const $ = (id) => document.getElementById(id);
 const wrap = $('stage-wrap');
@@ -179,7 +179,9 @@ function buildTabs() {
 const ADMIN_TAB_KEY = 'sketch-clash-pantheon-tab';
 const LIMPY_KEY = 'sketch-clash-limpy-char'; // (Limpy stands in that tab only once his own code has brought him)
 const FORTUNE_KEY = 'sketch-clash-fortune-char'; // (and Fortune, the elf, by his own code)
+const PHEONIX_KEY = 'sketch-clash-pheonix-char'; // (and Pheonix, who brings up boars, by his)
 try {
+  if (localStorage.getItem(PHEONIX_KEY) === '1') showPheonix();
   if (localStorage.getItem(FORTUNE_KEY) === '1') showFortune();
   if (localStorage.getItem(LIMPY_KEY) === '1') showLimpy();
   if (localStorage.getItem(ADMIN_TAB_KEY) === '1') showAdminTab();
@@ -1276,7 +1278,7 @@ function buildMapChoices() {
       const pic = document.createElement('span');
       pic.className = 'mp-choice-icon';
       const shot = document.createElement('img');
-      shot.src = `maps/${m.id}.jpg?v=742`; // (the map itself, as it looks on a laptop, with nothing over it)
+      shot.src = `maps/${m.id}.jpg?v=743`; // (the map itself, as it looks on a laptop, with nothing over it)
       shot.alt = '';
       pic.append(shot);
       const t = document.createElement('b');
@@ -2193,6 +2195,19 @@ function submitCode() {
     }
     bringAdminTab(true);
     say('Fortune has come!', ' He is in the Admin tab', 9);
+    return;
+  }
+  // "ELIZA_Character": Pheonix, who brings wild boars up out of the ground, comes into the Admin tab and stays (admins only)
+  if (code === PHEONIX_CODE) {
+    codePanel.hidden = true;
+    showPheonix();
+    try {
+      localStorage.setItem(PHEONIX_KEY, '1');
+    } catch {
+      /* not kept, then */
+    }
+    bringAdminTab(true);
+    say('Pheonix has come!', ' He is in the Admin tab', 9);
     return;
   }
   // the Pantheon: an admin who goes by that name, and cannot start ADMIN ABUSE
@@ -3780,6 +3795,7 @@ const HALO_BOXES = {
   pantheon: { half: 100, up: 120, down: 70 },
   limpy: { half: 75, up: 89, down: 62 },
   fortune: { half: 65, up: 87, down: 46 },
+  pheonix: { half: 58, up: 66, down: 42 },
   goalie: { half: 56, up: 66, down: 46 },
   saltbeard: { half: 52, up: 76, down: 50 },
   deckhand: { half: 36, up: 50, down: 34 },
@@ -4214,6 +4230,17 @@ function render() {
       const r = p.size * (1.2 + 1.2 * Math.min(1, t * 2));
       ctx.globalAlpha = 0.62 * (t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5);
       ctx.drawImage(smokeSprite, p.x - r, p.y - r, r * 2, r * 2);
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (p.dirt) {
+      // a clod of earth thrown up
+      const r = p.size * (1 - 0.35 * t);
+      ctx.globalAlpha = 1 - t * t;
+      ctx.fillStyle = p.dirt;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, TAU);
+      ctx.fill();
       ctx.globalAlpha = 1;
       continue;
     }

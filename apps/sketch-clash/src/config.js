@@ -863,6 +863,13 @@ export const SKELETON = {
   weapon: 'sword', egg: true, noDrop: true, pivot: { x: 4 * K, y: 12 * K },
 };
 
+// Pheonix: an admin-only unit (the code ELIZA_Character). He stands back in his feathered hood and brings wild boars up out of the
+// ground, two at a time (the Necromancer's way, with the Boar from the Animals tab: they charge in and gore). They are on his side.
+export const PHEONIX = {
+  kind: 'necro', hp: 110, ...BODY, speed: 34, sight: 420, range: 260, holdDist: 170,
+  summonMin: 5, summonMax: 6.5, maxMinions: 4, castTime: 0.8, summonSp: 'boar', summonN: 2, egg: true, noDrop: true,
+};
+
 // How fast each creature's legs cycle (frames per second of its 8-frame walk).
 export const GAIT = { boar: 8, rat: 15, ant: 15, ape: 7, alligator: 7, piranha: 11, snake: 7, cheetah: 13, slime: 6, giant: 5, dragon: 7, mechazord: 7, zombie: 4.5, skeleton: 8 };
 
@@ -1103,6 +1110,7 @@ export const SPECIES = {
   pantheon: { id: 'pantheon', label: 'Pantheon', def: PANTHEON },
   limpy: { id: 'limpy', label: 'Limpy', def: LIMPY },
   fortune: { id: 'fortune', label: 'Fortune', def: FORTUNE },
+  pheonix: { id: 'pheonix', label: 'Pheonix', def: PHEONIX },
   goalie: { id: 'goalie', label: 'Goalie', def: GOALIE },
   moneyman: { id: 'moneyman', label: 'Mr Moneyman', def: MONEYMAN },
   deckhand: { id: 'deckhand', label: 'Deckhand', def: DECKHAND },
@@ -1147,12 +1155,17 @@ export const FORTUNE_CODE = 'curtis_character';
 export function showFortune() {
   if (!ADMIN_TAB.items.includes('fortune')) ADMIN_TAB.items.push('fortune');
 }
+// (and Pheonix, with his)
+export const PHEONIX_CODE = 'eliza_character';
+export function showPheonix() {
+  if (!ADMIN_TAB.items.includes('pheonix')) ADMIN_TAB.items.push('pheonix');
+}
 export function showAdminTab() {
   if (ADMIN_TAB.items.length && !TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
 // the magic units (the Magic tab, and the ones kept out of it): their spells always find Fortune, where the common units' shots miss him
 export const MAGICS = new Set(['mage', 'gibbondore', 'bubblewitch', 'magician', 'magicdouble', 'genie', 'vampire', 'druid', 'gravity', 'bard', 'gandalligator']);
-export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy', 'fortune']);
+export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy', 'fortune', 'pheonix']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and
 // the browser is asked not to throw it away when it is short of room. There is no server to remember it for a different
 // browser or device, so for those there is a link (a `?king=` or `?salt=` and a code) that unlocks it when it is opened there.
@@ -1271,4 +1284,4 @@ export function secretOfCode(code) {
 })();
 export const TERRAIN_LABELS = { wall: 'Wall', water: 'Water', ice: 'Ice', mine: 'Mines', barrel: 'Barrel', tree: 'Tree', tower: 'Wizard Tower' };
 export const PALETTE_ORDER = TABS[0].items;
-export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'limpy', 'fortune', 'goalie', 'barrel', 'tree', 'tower'];
+export const SPECIES_ORDER = [...TABS[0].items, ...TABS[1].items, ...TABS[2].items, 'gizard', 'kingdracula', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'limpy', 'fortune', 'pheonix', 'goalie', 'barrel', 'tree', 'tower'];

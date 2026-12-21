@@ -1,9 +1,9 @@
-import { TAU, FEET, GAIT } from './config.js?v=742';
-import { WATER, ICE, WALL } from './terrain.js?v=742';
-import { igniteTree } from './fire.js?v=742';
-import { detour } from './detour.js?v=742';
-import { safeShot, safeBlast } from './safe.js?v=742';
-import { stepErrand } from './keysafe.js?v=742';
+import { TAU, FEET, GAIT } from './config.js?v=743';
+import { WATER, ICE, WALL } from './terrain.js?v=743';
+import { igniteTree } from './fire.js?v=743';
+import { detour } from './detour.js?v=743';
+import { safeShot, safeBlast } from './safe.js?v=743';
+import { stepErrand } from './keysafe.js?v=743';
 
 // half the ground each object takes up: measured as the closest the original will set two of them
 const FOOT = { tree: 11.5, barrel: 7.4, tower: 17, mine: 7.4, rock: 15 };
@@ -845,16 +845,29 @@ export function installBeasts(World) {
   };
 
   P.summon = function (u) {
-    for (let i = 0; i < 2; i++) {
+    const d = u.def;
+    const boars = d.summonSp === 'boar'; // (Pheonix: they come up out of the ground in front of him, in a burst of earth)
+    for (let i = 0; i < (d.summonN || 2); i++) {
       const a = Math.random() * TAU;
-      const x = clamp(u.x + Math.cos(a) * rand(14, 26), 16, this.w - 16);
-      const y = clamp(u.y + Math.sin(a) * rand(10, 18), 26, this.h - 26);
-      const k = this.addUnit('skeleton', u.team, x, y);
+      const x = boars ? clamp(u.x + u.facing * rand(24, 50), 16, this.w - 16) : clamp(u.x + Math.cos(a) * rand(14, 26), 16, this.w - 16);
+      const y = boars ? clamp(u.y + rand(-22, 22), 26, this.h - 26) : clamp(u.y + Math.sin(a) * rand(10, 18), 26, this.h - 26);
+      const k = this.addUnit(d.summonSp || 'skeleton', u.team, x, y);
       k.owner = u;
+      k.mpOwner = u.mpOwner;
+      if (k.side !== u.side) k.side = u.side; // (the boars fight for him, not as boars on their own)
       k.rise = 0;
       k.facing = u.facing;
-      for (let j = 0; j < 3; j++) {
-        this.puffs.push({
+      for (let j = 0; j < (boars ? 9 : 3); j++) {
+        this.puffs.push(boars ? {
+          x: x + (Math.random() - 0.5) * 12,
+          y: y + FEET - 1,
+          vx: (Math.random() - 0.5) * 70,
+          vy: -rand(30, 80),
+          age: 0,
+          life: 0.5 + Math.random() * 0.4,
+          size: 2.4 + Math.random() * 3,
+          dirt: Math.random() < 0.5 ? '#6b4528' : '#8a5e38',
+        } : {
           x: x + (Math.random() - 0.5) * 8,
           y: y + FEET - 2,
           vx: (Math.random() - 0.5) * 24,
