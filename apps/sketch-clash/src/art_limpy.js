@@ -3,62 +3,75 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=757';
-import { OUT, FEET_POSES } from './sprites.js?v=757';
+import { TAU, K, LIMPY } from './config.js?v=759';
+import { OUT, FEET_POSES } from './sprites.js?v=759';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
 
-// the crown: a ring of thorny black twigs set on his head, with a deep red vein through the twigs and a red glint on the tips of
-// its thorns. Drawn in two halves, the far half behind the egg and the near half in front of it (`near`), so that it sits round the
-// head. `cx` is the middle of the head (the egg turned to the side has its head to the right), `rx` how wide the ring looks.
-const THORNS = [[-2.9, 5], [-2.35, 7.5], [-1.75, 6], [-1.2, 8.5], [-0.6, 6.5], [0, 8], [0.6, 6.5], [1.2, 8.5], [1.75, 6], [2.35, 7.5], [2.9, 5]];
+// the crown: a thick twisted band of crimson twigs with big thorns standing out of it, set on his head. (Black on his black head it
+// read as hair, so it is crimson with a dark outline, so that it stands out and is plainly a crown.) Drawn in two halves, the far half
+// behind the egg and the near half in front of it (`near`), so that it sits round the head. `cx` is the middle of the head (the egg
+// turned to the side has his head to the right), `rx` how wide the ring looks.
+const CROWN = '#a31d30';
+const CROWN_DARK = '#5e0f1c';
+const CROWN_LIGHT = '#e0586a';
+// where each thorn stands on the ring (an angle round it: 0 to the right, up the page at -PI/2, towards us at PI/2) and its length
+const THORNS = [[-2.95, 6], [-2.4, 9], [-1.9, 7], [-1.5, 10.5], [-1.05, 7.5], [-0.55, 9], [-0.1, 6], [0.35, 5], [0.95, 4.2], [2.2, 4.2], [2.8, 5]];
 function crownHalf(g, cx, rx, near) {
-  const cy = -19, ry = 4.6;
+  const cy = -19.5, ry = 4.8;
   g.save();
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  const arc = (from, to) => {
+  const arc = () => {
     g.beginPath();
-    g.ellipse(cx, cy, rx, ry, 0, from, to);
+    g.ellipse(cx, cy, rx, ry, 0, near ? 0 : Math.PI, near ? Math.PI : TAU);
   };
-  const [from, to] = near ? [0, Math.PI] : [Math.PI, TAU];
-  // the thorns of this half (the ring is round, so each leans out from its middle, and up)
-  THORNS.forEach(([a, l], i) => {
-    const len = near ? l * 0.72 : l;
-    const ang = near ? Math.PI / 2 + a * 0.52 : -Math.PI / 2 + a * 0.52;
-    if ((Math.sin(ang) > 0) !== near) return;
-    const bx = cx + Math.cos(ang) * rx, by = cy + Math.sin(ang) * ry;
-    const lean = Math.cos(ang) * 0.45 + ((i % 3) - 1) * 0.22; // (outward, each a little crooked)
-    const tx = bx + lean * len, ty = by - len * (near ? 0.9 : 1);
+  // the thorns of this half: each stands out from the ring, up and away from the middle of the head
+  THORNS.forEach(([a, len]) => {
+    if ((Math.sin(a) > 0) !== near) return;
+    const bx = cx + Math.cos(a) * rx, by = cy + Math.sin(a) * ry;
+    const dx = Math.cos(a) * 0.85, dy = -0.8 + Math.sin(a) * 0.3;
+    const n = Math.hypot(dx, dy);
+    const tx = bx + (dx / n) * len, ty = by + (dy / n) * len;
+    const px = -dy / n * 2.1, py = dx / n * 2.1; // (half the width of its base)
     g.beginPath();
-    g.moveTo(bx - 1.5, by);
-    g.quadraticCurveTo(bx - 1.2 + lean * len * 0.3, by - len * 0.5, tx, ty);
-    g.quadraticCurveTo(bx + 1.2 + lean * len * 0.3, by - len * 0.5, bx + 1.5, by);
+    g.moveTo(bx - px, by - py);
+    g.quadraticCurveTo(bx + (dx / n) * len * 0.5 - px * 0.5, by + (dy / n) * len * 0.5 - py * 0.5, tx, ty);
+    g.quadraticCurveTo(bx + (dx / n) * len * 0.5 + px * 0.5, by + (dy / n) * len * 0.5 + py * 0.5, bx + px, by + py);
     g.closePath();
-    g.fillStyle = BLACK;
+    g.fillStyle = CROWN;
     g.strokeStyle = OUT;
-    g.lineWidth = W(1);
+    g.lineWidth = W(1.2);
     g.fill();
     g.stroke();
-    g.fillStyle = '#c4222f';
+    // a lighter edge down one side of it
+    g.strokeStyle = CROWN_LIGHT;
+    g.lineWidth = 0.6;
     g.beginPath();
-    g.arc(tx, ty + 0.3, 0.55, 0, TAU);
-    g.fill();
+    g.moveTo(bx - px * 0.4, by - py * 0.4);
+    g.lineTo(bx + (dx / n) * len * 0.8 - px * 0.1, by + (dy / n) * len * 0.8 - py * 0.1);
+    g.stroke();
   });
-  // the band: two twisted twigs
-  arc(from, to);
+  // the band: a thick twisted rope
+  arc();
   g.strokeStyle = OUT;
+  g.lineWidth = W(5.6);
+  g.stroke();
+  arc();
+  g.strokeStyle = CROWN;
   g.lineWidth = W(4.2);
   g.stroke();
-  arc(from, to);
-  g.strokeStyle = BLACK;
-  g.lineWidth = W(3);
+  arc();
+  g.strokeStyle = CROWN_LIGHT;
+  g.lineWidth = 1;
+  g.setLineDash([2.6, 2.6]);
   g.stroke();
-  arc(from, to);
-  g.strokeStyle = '#8e1626';
-  g.lineWidth = 0.7;
-  g.setLineDash([3.2, 2.2]);
+  arc();
+  g.strokeStyle = CROWN_DARK;
+  g.lineWidth = 1;
+  g.lineDashOffset = 2.6;
+  g.setLineDash([2.6, 2.6]);
   g.stroke();
   g.restore();
 }
