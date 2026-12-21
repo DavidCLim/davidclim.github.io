@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=756';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=756';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=756';
-import { drawGatorHatDrop } from './gator.js?v=756';
+import { TAU, K } from './config.js?v=757';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=757';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=757';
+import { drawGatorHatDrop } from './gator.js?v=757';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1373,8 +1373,8 @@ function drawFortuneBody(g, front, gz) {
     g.fill();
     g.stroke();
   }
-  bigEyes(g, [-1.8, 11.4], gz, -4.2, 4.2, 4.6, 1.4, 2.6);
-  // a small nose, a rosy cheek and a wide open smile
+  bigEyes(g, [-1.8, 11.4], gz, -4.2, 4.2, 4.6, 1.4, 2.6, true); // (half-lidded: cool and unbothered)
+  // a small nose, a rosy cheek and a sly smirk
   g.fillStyle = '#eba27a';
   g.lineWidth = 1.2;
   g.beginPath();
@@ -1385,31 +1385,18 @@ function drawFortuneBody(g, front, gz) {
   g.beginPath();
   g.ellipse(cx - 3.6, 4.4, 2.6, 1.7, 0, 0, TAU);
   g.fill();
-  g.beginPath();
-  g.moveTo(cx - 0.4, 4.6);
-  g.quadraticCurveTo(cx + 5.6, 5.4, cx + 11.4, 4.2);
-  g.quadraticCurveTo(cx + 10.6, 11.4, cx + 5.4, 11.4);
-  g.quadraticCurveTo(cx + 0.4, 11.4, cx - 0.4, 4.6);
-  g.closePath();
-  g.fillStyle = '#7a2230';
-  g.fill();
-  g.save();
-  g.clip();
-  g.fillStyle = '#fbfbf4';
-  g.fillRect(cx - 2, 3.6, 16, 3.2);
-  g.fillStyle = '#e0626e';
-  g.beginPath();
-  g.ellipse(cx + 5.6, 11.4, 3.4, 2.2, 0, 0, TAU);
-  g.fill();
-  g.restore();
+  // the smirk: a closed mouth, higher at the far end, with a small crease at its corner
   g.strokeStyle = OUT;
-  g.lineWidth = 1.3;
+  g.lineWidth = 1.5;
+  g.lineCap = 'round';
   g.beginPath();
-  g.moveTo(cx - 0.4, 4.6);
-  g.quadraticCurveTo(cx + 5.6, 5.4, cx + 11.4, 4.2);
-  g.quadraticCurveTo(cx + 10.6, 11.4, cx + 5.4, 11.4);
-  g.quadraticCurveTo(cx + 0.4, 11.4, cx - 0.4, 4.6);
-  g.closePath();
+  g.moveTo(cx - 0.6, 6.4);
+  g.quadraticCurveTo(cx + 5.4, 8.6, cx + 11.2, 4.4);
+  g.stroke();
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(cx + 11.6, 3.2);
+  g.quadraticCurveTo(cx + 12.4, 4.4, cx + 11.8, 5.6);
   g.stroke();
   // the hat: a wide brim, a tall crown that flares a little at the top, a black band and a gold buckle
   g.fillStyle = '#237a35';
