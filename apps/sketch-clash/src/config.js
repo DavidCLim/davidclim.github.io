@@ -1115,14 +1115,16 @@ export const TABS = [
 // still standing.
 export const SECRETS_TAB = { id: 'secrets', label: 'Secrets', items: [] };
 // the Admin tab, where Pantheon stands: it comes into the toolbox with either of the Pantheon's codes, and stays (main.js)
-export const ADMIN_TAB = { id: 'admin', label: 'Admin', items: ['pantheon'] };
+// Pantheon himself is put away for now (his art, code and the admin that goes by his name are all kept): true brings him back
+export const PANTHEON_UNIT_ON = false;
+export const ADMIN_TAB = { id: 'admin', label: 'Admin', items: PANTHEON_UNIT_ON ? ['pantheon'] : [] };
 // (Limpy is not in the tab until his code has put him there)
 export const LIMPY_CODE = 'cameron_character';
 export function showLimpy() {
   if (!ADMIN_TAB.items.includes('limpy')) ADMIN_TAB.items.push('limpy');
 }
 export function showAdminTab() {
-  if (!TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
+  if (ADMIN_TAB.items.length && !TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
 }
 export const SECRETS = new Set(['kingdracula', 'gizard', 'snoozalot', 'saltbeard', 'moneyman', 'pantheon', 'goalie', 'limpy']);
 // Each is kept in the browser's storage, twice over (local storage and a cookie, so that clearing one does not lose it), and

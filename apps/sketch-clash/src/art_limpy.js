@@ -1,8 +1,8 @@
 // Limpy's looks: an original shadow figure, an egg like the rest of the cast but black all over, with two plain white eyes and
 // nothing else on him. (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his
 // lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, LIMPY } from './config.js?v=714';
-import { OUT, drawFeet } from './sprites.js?v=714';
+import { TAU, LIMPY } from './config.js?v=715';
+import { OUT, drawFeet } from './sprites.js?v=715';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -24,8 +24,8 @@ export function drawLimpyBody(g, front) {
   }
 }
 
-// his feet are as black as the rest of him
-export const drawLimpyFeet = (g, pose) => drawFeet(g, pose, false, BLACK);
+// he has no feet: he hovers, so all that is left on the ground is his shadow
+export const drawLimpyFeet = (g) => drawFeet(g, [], false, BLACK);
 
 // what he leaves on the ground when he goes: a small black patch with the eyes still in it
 export function drawLimpyDrop(g) {
