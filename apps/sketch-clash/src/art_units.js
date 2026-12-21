@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=731';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=731';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=731';
-import { drawGatorHatDrop } from './gator.js?v=731';
+import { TAU, K } from './config.js?v=733';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=733';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=733';
+import { drawGatorHatDrop } from './gator.js?v=733';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -3058,13 +3058,13 @@ export function buildUnitArt() {
     katana: makeLayer(-12, -10, 58, 8, drawKatana),
   };
 
-  art.fortune = {
+  art.fortune = withArtFiner(1.45, () => ({
     feet: dark,
     torso: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
     torsoAngry: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
     torsoSide: GAZE3.map((gz) => makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, gz))),
     stick: makeLayer(-12, -10, 36, 10, drawShillelagh),
-  };
+  }));
 
   art.cowboy = {
     feet: [0, 1, 2, 3].map((i) => makeLayer(-30, 16, 32, 38, (g) => drawFeet(g, FEET_POSES[i], true, '#25232e'))),

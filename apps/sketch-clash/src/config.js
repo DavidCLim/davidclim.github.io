@@ -489,10 +489,10 @@ export const FORTUNE = {
   kind: 'melee',
   hp: 140,
   charmed: true, // every bullet and blow from the common units just misses him: only the secret units can touch him (world.js hurt)
-  ...BODY,
+  radius: 7.6, sep: 11, size: 1.45, ring: 1.45, // (as big as King Dracula)
   speed: 52,
   sight: 380,
-  reach: 26 * R,
+  reach: 38 * R,
   damage: 14,
   atkTime: 0.35,
   cooldownMin: 0.5,
@@ -1055,7 +1055,7 @@ export const PANTHEON = {
 // King Dracula. He has no attacks: he walks up to whoever is nearest and stands over them, and anyone who comes within
 // `deathRange` of him (an unseen distance) just drops dead
 export const LIMPY = {
-  deathRange: 90, kind: 'limpy', hp: 20000, radius: 8.6, sep: 14, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 46, size: 1.45, ring: 1.45, egg: true,
+  deathRange: 90, kind: 'limpy', hp: 20000, radius: 10, sep: 17, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1.95, ring: 1.95, egg: true, // (as big as King Dracula looks: his egg and collar and crown)
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
 };
 
