@@ -1,36 +1,36 @@
-import { SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=741';
-import { airLift } from './lift.js?v=741';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=741';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=741';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=741';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=741';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=741';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=741';
-import { installBeasts } from './beasts.js?v=741';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=741';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=741';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=741';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=741';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=741';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=741';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=741';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=741';
-import { forgetTricks } from './warp.js?v=741';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=741';
-import { queueBlowUp, drain } from './tricks.js?v=741';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=741';
-import { resetGizardFx } from './gizard_moves.js?v=741';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=741';
-import { stepGoalie, stepSlapPucks } from './goalie.js?v=741';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=741';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=741';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=741';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=741';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=741';
-import { stepZombie } from './abuse.js?v=741';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=741';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=741';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=741';
+import { SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=742';
+import { airLift } from './lift.js?v=742';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=742';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=742';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=742';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=742';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=742';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=742';
+import { installBeasts } from './beasts.js?v=742';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=742';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=742';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=742';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=742';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=742';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=742';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=742';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=742';
+import { forgetTricks } from './warp.js?v=742';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=742';
+import { queueBlowUp, drain } from './tricks.js?v=742';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=742';
+import { resetGizardFx } from './gizard_moves.js?v=742';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=742';
+import { stepGoalie, stepSlapPucks } from './goalie.js?v=742';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=742';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=742';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=742';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=742';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=742';
+import { stepZombie } from './abuse.js?v=742';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=742';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=742';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=742';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -73,6 +73,15 @@ function touchesFortune(src) {
 }
 function missesFor(o, src) {
   return !!o.def.charmed && !touchesFortune(src);
+}
+// A blast aimed at Fortune goes past him: where would it go off instead? (null if he isn't in it)
+function blastPast(world, x0, y0, x1, y1, radius, owner) {
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
+  const hit = world.units.some((c) => !c.dead && missesFor(c, owner) && (c.x - x1) ** 2 + (c.y - y1) ** 2 <= (radius + c.def.radius) ** 2);
+  if (!hit) return null;
+  const dl = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const away = Math.min(220, Math.max(radius + 30, dl));
+  return { x: clamp(x1 + ((x1 - x0) / dl) * away, 0, world.w), y: clamp(y1 + ((y1 - y0) / dl) * away, 0, world.h) };
 }
 function segDist2(ax, ay, bx, by, px, py) {
   const abx = bx - ax;
@@ -898,8 +907,13 @@ export class World {
   // the original game's explosion, the same as a grenade's
   rocketBurst(k) {
     const d = k.owner.def;
+    const past = blastPast(this, k.sx, k.sy, k.x, k.y, d.blast, k.owner);
+    if (past) {
+      k.x = past.x;
+      k.y = past.y;
+    }
     this.blasts.push({ x: k.x, y: k.y, age: 0, life: 4.4, r: d.blast, seed: Math.random() });
-    this.eachEnemyNear(k.side, k.x, k.y, d.blast + 20, (o) => {
+    this.eachBlastTarget(past, k.side, k.owner, k.x, k.y, d.blast + 20, (o) => {
       if (missesFor(o, k.owner)) return;
       const dx = o.x - k.x;
       const dy = o.y - k.y;
@@ -1542,6 +1556,15 @@ export class World {
   }
 
   // The first (non-dead) enemy cells within r of a point, handed to fn.
+  // who a blast reaches: the enemies near it, or, when it has gone past Fortune, anyone (but its own owner)
+  eachBlastTarget(anyone, side, owner, x, y, r, fn) {
+    if (!anyone) return this.eachEnemyNear(side, x, y, r, fn);
+    for (const u of this.units) {
+      if (u.dead || u === owner || u.cloaked || Math.abs(u.x - x) > r || Math.abs(u.y - y) > r) continue;
+      fn(u);
+    }
+  }
+
   eachEnemyNear(side, x, y, r, fn) {
     const enemy = this.enemyGrids.get(side);
     if (!enemy || !enemy.length) return;
@@ -1697,6 +1720,18 @@ export class World {
     if (this.sfx) this.sfx('flame', m.x);
     const cone = d.cone;
     safeFlame(this, m, ang, d.range, cone, dt);
+    let pastAt = null; // how far off Fortune is, if he is in the fire
+    const burnt = new Set();
+    const inCone = (o, reach) => {
+      const dx = o.x - m.x;
+      const dy = o.y - m.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > reach + o.def.radius) return -1;
+      let da = Math.atan2(dy, dx) - ang;
+      while (da > Math.PI) da -= TAU;
+      while (da < -Math.PI) da += TAU;
+      return Math.abs(da) > cone + (o.def.radius / Math.max(dist, 1)) * 0.9 ? -1 : dist;
+    };
     this.eachEnemyNear(u.side, m.x, m.y, d.range, (o) => {
       const dx = o.x - m.x;
       const dy = o.y - m.y;
@@ -1709,11 +1744,28 @@ export class World {
       // the fire pouring down catches them all the same
       const under = d.footFire && (o.x - u.x) * u.facing > -d.radius * 0.7 && Math.hypot(o.x - u.x, o.y - u.y) <= d.radius + o.def.radius + d.footFire;
       if (!under && Math.abs(da) > cone + (o.def.radius / Math.max(dist, 1)) * 0.9) return;
-      if (missesFor(o, u)) return;
+      if (missesFor(o, u)) {
+        const fd = inCone(o, d.range);
+        if (fd >= 0 && (pastAt === null || fd < pastAt)) pastAt = fd;
+        return;
+      }
+      burnt.add(o);
       o.burn = d.burnTime;
       o.burnSrc = u;
       this.hurt(o, d.dps * (u.air && d.airborne ? 1.5 : 1) * dt, o.x, o.y, 'burn', u);
     });
+    if (pastAt !== null) {
+      // the fire goes on past Fortune, and burns whoever is behind him in it, whoever they are
+      const reach = d.range * 1.7;
+      for (const o of this.units) {
+        if (o.dead || o === u || o.cloaked || o.def.charmed || burnt.has(o)) continue;
+        const od = inCone(o, reach);
+        if (od < pastAt) continue;
+        o.burn = d.burnTime;
+        o.burnSrc = u;
+        this.hurt(o, d.dps * (u.air && d.airborne ? 1.5 : 1) * dt, o.x, o.y, 'burn', u);
+      }
+    }
     for (const p of this.props) {
       if (p.dead || (p.type !== 'barrel' && p.type !== 'tree')) continue;
       const dx = p.x - m.x;
@@ -2268,13 +2320,18 @@ export class World {
 
   // A grenade blast: damage with falloff, knockback, a fireball and smoke.
   explode(b) {
+    const past = blastPast(this, b.x0, b.y0, b.x1, b.y1, b.radius, b.owner);
+    if (past) {
+      b.x1 = past.x;
+      b.y1 = past.y;
+    }
     const x = b.x1;
     const y = b.y1;
     if (this.sfx && !b.quiet) this.sfx('boom', x);
     if (!b.quiet) this.blasts.push({ x, y, age: 0, life: 4.4, r: b.radius, seed: Math.random() });
     safeBlast(this, x, y, b.radius);
     const reach = b.radius;
-    this.eachEnemyNear(b.side, x, y, reach + 14, (o) => {
+    this.eachBlastTarget(past, b.side, b.owner, x, y, reach + 14, (o) => {
       if (missesFor(o, b.owner)) return;
       const dx = o.x - x;
       const dy = o.y - y;
