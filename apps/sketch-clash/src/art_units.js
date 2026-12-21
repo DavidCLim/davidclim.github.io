@@ -1,7 +1,7 @@
-import { TAU, K } from './config.js?v=735';
-import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=735';
-import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=735';
-import { drawGatorHatDrop } from './gator.js?v=735';
+import { TAU, K } from './config.js?v=736';
+import { makeLayer, drawLayer, rr, star, FEET_POSES, drawFeet, OUT, withArtFiner, drawSniperBody, drawSniperEyes, drawSniperHat, neckScarf } from './sprites.js?v=736';
+import { buildGibbonArt, drawGibbonHatDrop } from './gibbon.js?v=736';
+import { drawGatorHatDrop } from './gator.js?v=736';
 
 // Art for the rest of the Army, drawn from the supplied showcase video.
 // Same conventions as the soldier: art px, origin at the body centre, y
@@ -1242,9 +1242,26 @@ function drawFlintlock(g, firing) {
 // Fortune: an admin-only unit (the code CURTIS_Character). A simple Irish elf, drawn in the cast's style from the look of a
 // storybook leprechaun: a green egg in a jacket (lapels, a white collar, a light vest with gold buttons, pocket flaps, a black belt
 // with a gold buckle), a face with big eyes, orange hair at the side, a pointed ear and a tall green top hat with a black band and
-// a gold buckle. No beard. He carries a knobbly stick.
+// a gold buckle and a shamrock. No beard and no weapon: two white-gloved hands that float at his sides (and punch).
 const FORTUNE_SKIN = '#f6c39a';
 const FORTUNE_HAIR = ['#f58f33', '#d4651a'];
+// a little three-leaf clover with its stem. Origin: where the stem meets the leaves.
+function drawShamrock(g, x, y, r, fill) {
+  g.fillStyle = fill;
+  g.strokeStyle = OUT;
+  g.lineWidth = 0.8;
+  g.beginPath();
+  g.moveTo(x, y + r * 0.6);
+  g.lineTo(x + r * 0.5, y + r * 2.6);
+  g.stroke();
+  g.beginPath();
+  for (const [dx, dy] of [[-r * 0.95, 0], [r * 0.95, 0], [0, -r * 1.2]]) {
+    g.moveTo(x + dx + r, y + dy);
+    g.arc(x + dx, y + dy, r, 0, TAU);
+  }
+  g.fill();
+  g.stroke();
+}
 function drawFortuneBody(g, front, gz) {
   eggBody(g, '#238a3b', '#14562a'); // (his jacket)
   const cx = 5.4; // (he always faces the way he is going: his face is toward the right)
@@ -1357,22 +1374,42 @@ function drawFortuneBody(g, front, gz) {
     g.stroke();
   }
   bigEyes(g, [-1.8, 11.4], gz, -4.2, 4.2, 4.6, 1.4, 2.6);
-  // a small nose, rosy cheeks and a smile
+  // a small nose, a rosy cheek and a wide open smile
   g.fillStyle = '#eba27a';
   g.lineWidth = 1.2;
   g.beginPath();
-  g.ellipse(cx + 12.6, 1.4, 2.4, 2, 0, 0, TAU);
+  g.ellipse(cx + 12.6, 1.6, 2.4, 2, 0, 0, TAU);
   g.fill();
   g.stroke();
   g.fillStyle = 'rgba(240, 120, 120, 0.45)';
   g.beginPath();
-  g.ellipse(cx + 2.4, 3.2, 2.8, 1.8, 0, 0, TAU);
+  g.ellipse(cx - 3.6, 4.4, 2.6, 1.7, 0, 0, TAU);
   g.fill();
-  g.strokeStyle = OUT;
-  g.lineWidth = 1.1;
   g.beginPath();
-  g.moveTo(cx + 3, 5);
-  g.quadraticCurveTo(cx + 8, 7.4, cx + 12, 4.8);
+  g.moveTo(cx - 0.4, 4.6);
+  g.quadraticCurveTo(cx + 5.6, 5.4, cx + 11.4, 4.2);
+  g.quadraticCurveTo(cx + 10.6, 11.4, cx + 5.4, 11.4);
+  g.quadraticCurveTo(cx + 0.4, 11.4, cx - 0.4, 4.6);
+  g.closePath();
+  g.fillStyle = '#7a2230';
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = '#fbfbf4';
+  g.fillRect(cx - 2, 3.6, 16, 3.2);
+  g.fillStyle = '#e0626e';
+  g.beginPath();
+  g.ellipse(cx + 5.6, 11.4, 3.4, 2.2, 0, 0, TAU);
+  g.fill();
+  g.restore();
+  g.strokeStyle = OUT;
+  g.lineWidth = 1.3;
+  g.beginPath();
+  g.moveTo(cx - 0.4, 4.6);
+  g.quadraticCurveTo(cx + 5.6, 5.4, cx + 11.4, 4.2);
+  g.quadraticCurveTo(cx + 10.6, 11.4, cx + 5.4, 11.4);
+  g.quadraticCurveTo(cx + 0.4, 11.4, cx - 0.4, 4.6);
+  g.closePath();
   g.stroke();
   // the hat: a wide brim, a tall crown that flares a little at the top, a black band and a gold buckle
   g.fillStyle = '#237a35';
@@ -1420,31 +1457,22 @@ function drawFortuneBody(g, front, gz) {
   g.fillStyle = '#1d1b22';
   rr(g, 5.6, -22.9, 5.8, 4.8, 0.6);
   g.fill();
+  drawShamrock(g, -5.5, -20.8, 1.9, '#9be070');
 }
-// his knobbly stick. Origin: his grip, pointing right.
-function drawShillelagh(g) {
-  g.fillStyle = '#8a5a2e';
+// a white-gloved hand, not joined to him (as the Magician's are). Origin: its middle.
+function drawFortuneHand(g) {
+  g.lineJoin = 'round';
+  g.fillStyle = '#f8f8f2';
   g.strokeStyle = OUT;
-  g.lineWidth = 1.1;
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(-3, -1.8);
-  g.lineTo(20, -2.6);
-  g.lineTo(20, 2.6);
-  g.lineTo(-3, 1.8);
-  g.closePath();
+  g.arc(0, 0, 4.7, 0, TAU);
   g.fill();
   g.stroke();
+  g.lineWidth = 1;
   g.beginPath();
-  g.ellipse(26, 0, 7.4, 5.6, 0, 0, TAU);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  g.lineWidth = 0.9;
-  g.beginPath();
-  g.moveTo(-2, -0.4);
-  g.lineTo(7, -0.6);
-  g.moveTo(24, -2);
-  g.lineTo(28, 1.4);
+  g.moveTo(0.6, -3.6);
+  g.quadraticCurveTo(2.8, -1, 0.6, 1.6);
   g.stroke();
 }
 
@@ -3067,11 +3095,11 @@ export function buildUnitArt() {
   };
 
   art.fortune = withArtFiner(1.45, () => ({
-    feet: dark,
+    feet: feetSet('#1c7a34'), // (green shoes)
     torso: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
     torsoAngry: makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, GAZE3[0])),
     torsoSide: GAZE3.map((gz) => makeLayer(-40, -54, 36, 26, (g) => drawFortuneBody(g, false, gz))),
-    stick: makeLayer(-12, -10, 36, 10, drawShillelagh),
+    hand: makeLayer(-7, -7, 7, 7, drawFortuneHand),
   }));
 
   art.cowboy = {

@@ -497,7 +497,7 @@ export const FORTUNE = {
   atkTime: 0.35,
   cooldownMin: 0.5,
   cooldownMax: 0.8,
-  weapon: 'stick',
+  weapon: 'fists',
   pivot: { x: 4 * K, y: 12 * K },
 };
 
