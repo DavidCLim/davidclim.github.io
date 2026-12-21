@@ -1,10 +1,10 @@
 // How the Goalie fights. Shots that come at him he swats back with his stick. Up close he pokes with the blade, and every so
 // often (or when two or more crowd him) brings the whole stick round in a great swing. At those out of reach he drops a puck,
 // winds up and slaps it at them: it skips from one to the next.
-import { TAU, K, FEET } from './config.js?v=715';
-import { WALL } from './terrain.js?v=715';
-import { OUT } from './sprites.js?v=715';
-import { airLift } from './lift.js?v=715';
+import { TAU, K, FEET } from './config.js?v=717';
+import { WALL } from './terrain.js?v=717';
+import { OUT } from './sprites.js?v=717';
+import { airLift } from './lift.js?v=717';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
