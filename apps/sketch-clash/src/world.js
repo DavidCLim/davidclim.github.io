@@ -1,36 +1,36 @@
-import { SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=739';
-import { airLift } from './lift.js?v=739';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=739';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=739';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=739';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=739';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=739';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=739';
-import { installBeasts } from './beasts.js?v=739';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=739';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=739';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=739';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=739';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=739';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=739';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=739';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=739';
-import { forgetTricks } from './warp.js?v=739';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=739';
-import { queueBlowUp, drain } from './tricks.js?v=739';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=739';
-import { resetGizardFx } from './gizard_moves.js?v=739';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=739';
-import { stepGoalie, stepSlapPucks } from './goalie.js?v=739';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=739';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=739';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=739';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=739';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=739';
-import { stepZombie } from './abuse.js?v=739';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=739';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=739';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=739';
+import { SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=741';
+import { airLift } from './lift.js?v=741';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=741';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=741';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=741';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=741';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=741';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=741';
+import { installBeasts } from './beasts.js?v=741';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=741';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=741';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=741';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=741';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=741';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=741';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=741';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=741';
+import { forgetTricks } from './warp.js?v=741';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=741';
+import { queueBlowUp, drain } from './tricks.js?v=741';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=741';
+import { resetGizardFx } from './gizard_moves.js?v=741';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=741';
+import { stepGoalie, stepSlapPucks } from './goalie.js?v=741';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=741';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=741';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=741';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=741';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=741';
+import { stepZombie } from './abuse.js?v=741';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=741';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=741';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=741';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -980,7 +980,7 @@ export class World {
     if (u.zombie) dmg *= 0.4; // (the admin's zombies are hard to put down)
     if (u.def.magnet) dmg = magnetSoak(this, u, dmg, x, kind, src);
     u.hp -= dmg;
-    if (u.def.charmed && !this.smiting && u.hp < 1 && !(src && (src.species === 'limpy' || MAGICS.has(src.species)))) u.hp = 1; // (the secret units can hurt Fortune but not finish him: only Limpy can. The magics can)
+    if (u.def.charmed && !this.smiting && u.hp < 1 && !(src && src.species === 'limpy')) u.hp = 1; // (the secret units and the magics can hurt Fortune but not finish him: only Limpy can)
     // Lifesteal: what they took off somebody, they get back some of
     if (src && src !== u && !src.dead && this.admin && adminHas(this.admin, src, 'drain')) drain(this, src, dmg + Math.min(0, u.hp), u);
     // a bullet or a blast flashes the body white; burning and poison just tint it
@@ -1157,6 +1157,7 @@ export class World {
     }
     const hits = [];
     const seen = new Set();
+    let passed = null; // how far along it was when it went by Fortune
     let px = ox;
     let py = oy;
     for (let dist = 14; dist <= range; dist += 14) {
@@ -1176,8 +1177,12 @@ export class World {
             const cell = enemy[g][gy * this.cols + gx];
             for (let i = 0; i < cell.length; i++) {
               const u = cell[i];
-              if (u.dead || seen.has(u) || missesFor(u, owner)) continue;
+              if (u.dead || seen.has(u)) continue;
               const r = u.def.radius + 1;
+              if (missesFor(u, owner)) {
+                if (passed === null && segDist2(px, py, x, y, u.x, u.y) <= r * r) passed = dist;
+                continue;
+              }
               if (segDist2(px, py, x, y, u.x, u.y) <= r * r) {
                 seen.add(u);
                 hits.push({ u, dist, x: u.x, y: u.y });
@@ -1189,6 +1194,18 @@ export class World {
       px = x;
       py = y;
       if (hits.length >= pierce) break;
+    }
+    if (passed !== null) {
+      // the round went by Fortune and carries on to anyone behind him, whoever they are
+      for (const u of this.units) {
+        if (u.dead || u === owner || seen.has(u) || u.def.charmed) continue;
+        const ux = u.x - ox;
+        const uy = u.y - oy;
+        const t = ux * c + uy * s;
+        if (t < passed || t > range || Math.abs(uy * c - ux * s) > u.def.radius + 1) continue;
+        seen.add(u);
+        hits.push({ u, dist: t, x: u.x, y: u.y });
+      }
     }
     hits.sort((a, b) => a.dist - b.dist);
     const n = Math.min(pierce, hits.length);
@@ -2194,9 +2211,22 @@ export class World {
         const dx = a.x1 - a.x0;
         const dy = a.y1 - a.y0;
         const dl = Math.hypot(dx, dy) || 1;
-        a.x1 += (dx / dl) * 44;
-        a.y1 += (dy / dl) * 44;
+        const away = Math.min(220, Math.max(44, dl));
+        a.x1 = clamp(a.x1 + (dx / dl) * away, 0, this.w);
+        a.y1 = clamp(a.y1 + (dy / dl) * away, 0, this.h);
         search();
+        if (!hit) {
+          let bd = Infinity;
+          for (const o of this.units) {
+            if (o.dead || o === a.owner || o.def.charmed) continue;
+            const d2 = (o.x - a.x1) ** 2 + (o.y - a.y1) ** 2;
+            const r = o.def.radius + 3;
+            if (d2 <= r * r && d2 < bd) {
+              bd = d2;
+              hit = o;
+            }
+          }
+        }
       }
       if (!hit && lampAtPoint(this, a.x1, a.y1)) strikeLamp(this);
       if (hit) this.hurt(hit, a.damage, a.x1, a.y1, a.kind === 'star' ? undefined : 'arrow', a.owner);
@@ -2473,11 +2503,43 @@ export class World {
           const tx = c.x + nx * away - b.x;
           const ty = c.y + ny * away - b.y;
           const tl = Math.hypot(tx, ty) || 1;
+          b.line = { x0: b.x, y0: b.y, dx: b.vx / sp, dy: b.vy / sp, cx: c.x, cy: c.y }; // (the way it was going: it comes back to it once past him)
           b.vx = (tx / tl) * sp;
           b.vy = (ty / tl) * sp;
           b.missed = true;
           break;
         }
+      }
+      if (b.missed) {
+        // once past him it curves back onto the line it was on, so it goes on to whoever stands behind him
+        const L = b.line;
+        if (L && (L.cx - b.x) * L.dx + (L.cy - b.y) * L.dy < 0) {
+          const sp = Math.hypot(b.vx, b.vy) || 1;
+          const err = (b.x - L.x0) * -L.dy + (b.y - L.y0) * L.dx;
+          const ax = L.dx * 40 + L.dy * err;
+          const ay = L.dy * 40 - L.dx * err;
+          const al = Math.hypot(ax, ay) || 1;
+          b.vx = (ax / al) * sp;
+          b.vy = (ay / al) * sp;
+        }
+        // it has gone by Fortune: from here it hits whoever it meets, friend or foe
+        let who = null;
+        for (const u of this.units) {
+          if (u.dead || u === b.owner || u.def.charmed) continue;
+          const r = u.def.radius + 1;
+          if (Math.abs(u.x - b.x) > 40 + r || Math.abs(u.y - b.y) > 40 + r) continue;
+          if (segDist2(px, py, b.x, b.y, u.x, u.y) <= r * r) {
+            who = u;
+            break;
+          }
+        }
+        if (who) {
+          b.dead = true;
+          anyGone = true;
+          if (b.tracer) gatlingImpact(this, b.x, b.y - airLift(who), Math.atan2(b.vy, b.vx));
+          this.hurt(who, b.damage, b.x, b.y, 'bullet', b.owner);
+        }
+        continue;
       }
       const enemy = this.enemyGrids.get(b.side);
       if (!enemy || !enemy.length) continue;
