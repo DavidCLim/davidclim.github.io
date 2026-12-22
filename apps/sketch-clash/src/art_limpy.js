@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=765';
-import { OUT, FEET_POSES } from './sprites.js?v=765';
+import { TAU, K, LIMPY } from './config.js?v=766';
+import { OUT, FEET_POSES } from './sprites.js?v=766';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -157,7 +157,7 @@ function scarf(g, cx) {
 }
 
 // the egg, face on (`front`) or turned to the side as he walks, with his crown. The eyes are big white almond shapes, the inner
-// ends low so he looks fierce, with a short white streak under each.
+// ends low so he looks fierce. No tears.
 export function drawLimpyBody(g, front) {
   const cx = front ? 0 : 4;
   const rx = front ? 14.5 : 11.5;
@@ -185,12 +185,6 @@ export function drawLimpyBody(g, front) {
     g.closePath();
     g.fill();
     g.restore();
-    // a short streak under each, no more
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(ex + side * 0.2, 1.6);
-    g.quadraticCurveTo(ex + side * 1.1, 3.4, ex + side * 0.6, 5.4);
-    g.stroke();
   });
   scarf(g, cx);
   crownHalf(g, cx, rx, true);
