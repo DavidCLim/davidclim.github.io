@@ -1,36 +1,36 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM, LUCK_WAVE } from './config.js?v=774';
-import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=774';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=774';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=774';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=774';
-import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=774';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=774';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=774';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=774';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=774';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=774';
-import { kingPose, drawKingAura } from './king.js?v=774';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=774';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=774';
-import { drawArmPools } from './gizard_moves.js?v=774';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=774';
-import { CAP_AT } from './art_snooze.js?v=774';
-import { pillowInHand, pillowLean } from './snooze.js?v=774';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=774';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=774';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=774';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=774';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=774';
-import { drawMalfAir, limpPose } from './malf.js?v=774';
-import { drawShieldAir } from './shield.js?v=774';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=774';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=774';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=774';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=774';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=774';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=774';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=774';
-import { hash, frac } from './toon.js?v=774';
+import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM, LUCK_WAVE } from './config.js?v=775';
+import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=775';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=775';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=775';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=775';
+import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=775';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=775';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=775';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=775';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=775';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=775';
+import { kingPose, drawKingAura } from './king.js?v=775';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=775';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=775';
+import { drawArmPools } from './gizard_moves.js?v=775';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=775';
+import { CAP_AT } from './art_snooze.js?v=775';
+import { pillowInHand, pillowLean } from './snooze.js?v=775';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=775';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=775';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=775';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=775';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=775';
+import { drawMalfAir, limpPose } from './malf.js?v=775';
+import { drawShieldAir } from './shield.js?v=775';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=775';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=775';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=775';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=775';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=775';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=775';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=775';
+import { hash, frac } from './toon.js?v=775';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2194,9 +2194,10 @@ function blurClover(color) {
   const g = c.getContext('2d');
   g.shadowColor = color;
   g.shadowOffsetX = 500;
-  g.shadowBlur = 4; // (soft, but still plainly a clover)
+  g.shadowBlur = 14; // (as hazy as the wave's puffs, with the four leaves still to be made out)
   g.fillStyle = '#000';
   g.translate(48 - 500, 48);
+  g.scale(0.76, 0.76); // (room round it for the haze)
   g.rotate(Math.PI / 4);
   for (let k = 0; k < 4; k++) {
     g.rotate(Math.PI / 2);
@@ -2228,7 +2229,7 @@ function stampClover(ctx, color, x, y, r, alpha, turn) {
   ctx.globalAlpha = Math.min(1, alpha);
   ctx.translate(x, y);
   ctx.rotate(turn);
-  ctx.drawImage(blurClover(color), -r, -r, r * 2, r * 2);
+  ctx.drawImage(blurClover(color), -r * 1.32, -r * 1.32, r * 2.64, r * 2.64);
   ctx.restore();
 }
 
