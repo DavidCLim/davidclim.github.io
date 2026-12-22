@@ -1159,8 +1159,9 @@ export function showFortune() {
 }
 // (and Pheonix, with his)
 export const PHEONIX_CODE = 'eliza_character';
+export const PHEONIX_ON = false; // (removed from the game at the user's request; the code is all kept)
 export function showPheonix() {
-  if (!ADMIN_TAB.items.includes('pheonix')) ADMIN_TAB.items.push('pheonix');
+  if (PHEONIX_ON && !ADMIN_TAB.items.includes('pheonix')) ADMIN_TAB.items.push('pheonix');
 }
 export function showAdminTab() {
   if (ADMIN_TAB.items.length && !TABS.includes(ADMIN_TAB)) TABS.splice(TABS.findIndex((t) => t.id === 'terrain'), 0, ADMIN_TAB);
