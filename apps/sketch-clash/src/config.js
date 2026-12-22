@@ -485,7 +485,11 @@ export const KNIGHT = {
 };
 
 // Fortune: an admin-only unit (the code CURTIS_Character), a simple Irish elf with a knobbly stick
+// His stomp: a ring of luck runs out from him along the ground. The first foe it goes through takes `damage`, and each one after
+// takes `less` fewer than the one before. `flat` squashes the ring so that it lies on the ground
+export const LUCK_WAVE = { damage: 100, less: 10, range: 170, speed: 220, fade: 45, flat: 0.7, windup: 0.36, time: 0.66, within: 120, every: 5 };
 export const FORTUNE = {
+  stomp: LUCK_WAVE,
   kind: 'melee',
   hp: 140,
   charmed: true, // every bullet and blow from the common units just misses him: only the secret units can touch him (world.js hurt)
