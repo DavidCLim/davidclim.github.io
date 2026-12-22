@@ -1,8 +1,8 @@
 // Sir Snoozalot: an egg like the rest, in a striped nightshirt, a purple cape tied in a bow and a long nightcap, fast asleep,
 // with a bedpost for a club.
 // Same conventions as the other eggs: art px, origin at the body centre, y down, facing right.
-import { TAU, K } from './config.js?v=759';
-import { OUT, rr } from './sprites.js?v=759';
+import { TAU, K } from './config.js?v=760';
+import { OUT, rr } from './sprites.js?v=760';
 
 const SKIN = ['#f7ccaa', '#ebb993'];
 const CLOTH = '#8fb6ea';

@@ -493,7 +493,7 @@ export const FORTUNE = {
   speed: 52,
   sight: 380,
   reach: 38 * R,
-  damage: 14,
+  damage: 28,
   atkTime: 0.35,
   cooldownMin: 0.5,
   cooldownMax: 0.8,
