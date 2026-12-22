@@ -1,35 +1,36 @@
-import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM, LUCK_WAVE } from './config.js?v=771';
-import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=771';
-import { drawLayer, OUT, drawArcLine } from './sprites.js?v=771';
-import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=771';
-import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=771';
-import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=771';
-import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=771';
-import { drawDruidGround, drawDruidAir } from './druid.js?v=771';
-import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=771';
-import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=771';
-import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=771';
-import { kingPose, drawKingAura } from './king.js?v=771';
-import { saltPose, drawSaltAir } from './saltbeard.js?v=771';
-import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=771';
-import { drawArmPools } from './gizard_moves.js?v=771';
-import { drawOrbBall, drawRestingLamp } from './gizard.js?v=771';
-import { CAP_AT } from './art_snooze.js?v=771';
-import { pillowInHand, pillowLean } from './snooze.js?v=771';
-import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=771';
-import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=771';
-import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=771';
-import { drawZordGround, drawZordAir } from './zordfx.js?v=771';
-import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=771';
-import { drawMalfAir, limpPose } from './malf.js?v=771';
-import { drawShieldAir } from './shield.js?v=771';
-import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=771';
-import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=771';
-import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=771';
-import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=771';
-import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=771';
-import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=771';
-import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=771';
+import { TAU, K, UNIT, FEET, ZAP_TIME, PIVOT, IDLE_AIM, LUCK_WAVE } from './config.js?v=774';
+import { stickPose, bodyPose, droppedPuck, puckShape } from './goalie.js?v=774';
+import { drawLayer, OUT, drawArcLine } from './sprites.js?v=774';
+import { drawDrop, trooperEyes, BOT_JETS, drawJugArm, drawJugLeg, JUG_HEAD, ZORD_JAW, ZORD_WIDE, ZORD_HORNS, GATLING_WIDE, drawGatlingBarrels, drawGatlingDrum, drawGatlingBelt } from './art_units.js?v=774';
+import { drawCreature, paintCreatureIcon, CREATURE_IDS } from './creatures.js?v=774';
+import { drawLimpyShadow, drawLimpyHang, drawLimpyArms } from './art_limpy.js?v=774';
+import { EGG_DROPS, WIZ_STAFF, WITCH_WAND, MAGIC_WAND, GENIE_SPOUT } from './art_eggs.js?v=774';
+import { drawDruidGround, drawDruidAir } from './druid.js?v=774';
+import { drawGravityGround, drawGravityAir, drawOrb, drawStone, ORB_REST, ORB_UP } from './gravity.js?v=774';
+import { drawBardAir, drawNote, NOTE_COLOURS, LUTE_AT } from './bard.js?v=774';
+import { drawVampireAir, drawVampireGround, drawFlock, drawBat } from './vampire.js?v=774';
+import { kingPose, drawKingAura } from './king.js?v=774';
+import { saltPose, drawSaltAir } from './saltbeard.js?v=774';
+import { drawFunnel, drawSandRing, drawGenieGround, drawGenieAir } from './genie.js?v=774';
+import { drawArmPools } from './gizard_moves.js?v=774';
+import { drawOrbBall, drawRestingLamp } from './gizard.js?v=774';
+import { CAP_AT } from './art_snooze.js?v=774';
+import { pillowInHand, pillowLean } from './snooze.js?v=774';
+import { drawMagicianAir, POP_TWIRL, FLOURISH, SPLIT } from './magician.js?v=774';
+import { drawVoltAir, drawVoltCoils, drawVoltRodLive } from './volt.js?v=774';
+import { drawSoap, drawPinSoap, drawBubbleGround, drawBubbleAir, BLOWN, DROPS, LANDS } from './bubble.js?v=774';
+import { drawZordGround, drawZordAir } from './zordfx.js?v=774';
+import { drawGatlingGround, drawGatlingAir } from './gatlingfx.js?v=774';
+import { drawMalfAir, limpPose } from './malf.js?v=774';
+import { drawShieldAir } from './shield.js?v=774';
+import { drawDrillGround, drawDrillAir, earth, holeRim, holeDark } from './drill.js?v=774';
+import { drawGibbondore, drawGibbonStill } from './gibbon.js?v=774';
+import { drawGibbonGround, drawGibbonAir } from './gibbonfx.js?v=774';
+import { drawGandalligator, drawGatorStill, drawGatorGround, drawGatorAir } from './gator.js?v=774';
+import { drawChimera, drawChimeraStill, drawChimeraGround, drawChimeraAir } from './chimera.js?v=774';
+import { rigStep, drawBotFeet, applyBotBody, applyBotCap, stepDust } from './botrig.js?v=774';
+import { ZORD_LIFT, drawZordLeg, zordTail, drawZordTail, drawSwoosh } from './zordlimbs.js?v=774';
+import { hash, frac } from './toon.js?v=774';
 
 // Drawing for everything beyond the soldier and sniper: the egg-bodied
 // units (flamethrower, roman, grenadier, archer, knight, ninja), the
@@ -2182,46 +2183,110 @@ function drawPheonix(ctx, dpr, sprites, u) {
 }
 
 const FOOT_X = 8.8; // (where Fortune's front foot stands, in art units)
-// His wave of luck on the ground: a gold ring running outwards with four-leaf clovers riding it. It thins as it spends itself
+// A soft, blurred four-leaf clover of one colour, painted once and stamped. (The blur is the shadow of a shape drawn well out
+// of the way, which every browser can do.)
+const clovers = new Map();
+function blurClover(color) {
+  let c = clovers.get(color);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  g.shadowColor = color;
+  g.shadowOffsetX = 500;
+  g.shadowBlur = 4; // (soft, but still plainly a clover)
+  g.fillStyle = '#000';
+  g.translate(48 - 500, 48);
+  g.rotate(Math.PI / 4);
+  for (let k = 0; k < 4; k++) {
+    g.rotate(Math.PI / 2);
+    g.beginPath();
+    g.moveTo(0, 0);
+    // (a heart, its point at the middle, with only a shallow nick in the end, and daylight between it and the next)
+    g.bezierCurveTo(-7, -9, -24, -26, -17, -37);
+    g.bezierCurveTo(-12, -44, -3, -43, 0, -35);
+    g.bezierCurveTo(3, -43, 12, -44, 17, -37);
+    g.bezierCurveTo(24, -26, 7, -9, 0, 0);
+    g.fill();
+    g.fill(); // (twice over, so that the middle stays solid)
+  }
+  // and its stalk, curling out between two of the leaves
+  g.rotate(Math.PI / 4);
+  g.strokeStyle = '#000';
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(-2, 24, 13, 40);
+  g.stroke();
+  clovers.set(color, c);
+  return c;
+}
+function stampClover(ctx, color, x, y, r, alpha, turn) {
+  if (alpha <= 0.01 || r <= 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.drawImage(blurClover(color), -r, -r, r * 2, r * 2);
+  ctx.restore();
+}
+
+// His wave of luck: the tidal wave of ADMIN ABUSE (abuse.js), bent into a circle and turned green. A body of water trails inside
+// the ring, a wall of blurred four-leaf clovers rolls over at its front (dark at the back, pale at the lip) and little ones leap
+// ahead of it. It thins a little as it spends itself
 export function drawLuckWave(ctx, dpr, w) {
   const S = LUCK_WAVE;
+  const age = w.r / S.speed;
   const r = Math.min(w.r, S.range);
-  const fade = w.r > S.range ? Math.max(0, 1 - (w.r - S.range) / S.fade) : 1;
-  const power = Math.max(0.3, 1 - w.n / 10);
+  const fade = (w.r > S.range ? Math.max(0, 1 - (w.r - S.range) / S.fade) : 1) * (0.65 + 0.35 * Math.max(0, 1 - w.n / 10));
+  if (fade <= 0.01) return;
+  const grown = Math.min(1, 0.4 + r / 80);
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, w.x * dpr, (w.y + FEET) * dpr);
-  ctx.globalAlpha = fade;
+  // the body of water behind the front, and light lying on it
   ctx.save();
   ctx.scale(1, S.flat);
-  for (const [back, width, color] of [[5, 13, `rgba(255, 214, 60, ${0.3 * power})`], [0, 2 + 3 * power, '#f7c325'], [1.5, 1.4, '#fff4bd']]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+  const back = Math.max(0, r - 80);
+  const g = ctx.createRadialGradient(0, 0, back, 0, 0, Math.max(back + 1, r));
+  g.addColorStop(0, 'rgba(110, 224, 120, 0)');
+  g.addColorStop(0.65, `rgba(56, 182, 84, ${0.42 * fade})`);
+  g.addColorStop(1, `rgba(24, 140, 62, ${0.7 * fade})`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(1, r), 0, TAU);
+  if (back > 0) ctx.arc(0, 0, back, 0, TAU, true);
+  ctx.fill();
+  ctx.strokeStyle = '#dcffd6';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const rr = r - 16 - hash(i) * 46;
+    if (rr < 6) continue;
+    const a = (i / 22) * TAU + hash(i + 1) * 0.4;
+    ctx.globalAlpha = fade * 0.6 * (1 - (r - rr) / 80);
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1, r - back), 0, TAU);
+    ctx.arc(0, 0, rr, a, a + (14 + 14 * hash(i + 2)) / rr);
     ctx.stroke();
   }
   ctx.restore();
-  const n = 12;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU + w.r * 0.006;
-    ctx.save();
-    ctx.translate(Math.cos(a) * r, Math.sin(a) * r * S.flat);
-    ctx.rotate(w.r * 0.025 + i);
-    const c = Math.min(1, 0.35 + r / 70) * (0.7 + 0.3 * power);
-    ctx.scale(c, c);
-    ctx.fillStyle = '#35b552';
-    ctx.strokeStyle = '#14602a';
-    ctx.lineWidth = 1;
-    for (let k = 0; k < 4; k++) {
-      ctx.rotate(Math.PI / 2);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-5.5, -3, -3.5, -8, 0, -5.2);
-      ctx.bezierCurveTo(3.5, -8, 5.5, -3, 0, 0);
-      ctx.fill();
-      ctx.stroke();
+  // the wall of it, rolling over at the front: the far side first, so that the near side lies over it
+  // (each row spaced out, and unlike the one under it in tone, so that the clovers can be told apart)
+  for (const [behind, color, size, n, seed] of [[22, '#1d7a3c', 15, 34, 20], [10, '#48c862', 14, 30, 40], [1, '#b6f7ab', 11, 30, 60], [17, '#d8ffd0', 10, 14, 80], [6, '#11602c', 11, 16, 33]]) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + seed;
+      const roll = Math.sin(age * 9 + i * 1.1 + seed);
+      const rr = Math.max(0, r - (behind - roll * 4) * grown);
+      const y = Math.sin(a) * rr * S.flat - (4 + roll * 3) * grown;
+      stampClover(ctx, color, Math.cos(a) * rr, y, (size + 3 * hash(i + seed)) * grown, fade, i * 1.7 + age * 3);
     }
-    ctx.restore();
+  }
+  // spray leaping ahead of it
+  for (let i = 0; i < 30; i++) {
+    const p = frac(hash(i + 90) + age * (1.6 + hash(i + 91)));
+    const a = (i / 30) * TAU + hash(i + 92) * 0.5;
+    const rr = r + (3 + p * 24) * grown;
+    stampClover(ctx, '#7fe38a', Math.cos(a) * rr, Math.sin(a) * rr * S.flat - Math.sin(Math.PI * p) * 17, (6 + 3 * hash(i + 93)) * grown, (1 - p) * fade, i + p * 5);
   }
   ctx.restore();
 }
