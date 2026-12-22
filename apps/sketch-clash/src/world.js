@@ -1,36 +1,36 @@
-import { SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=767';
-import { airLift } from './lift.js?v=767';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=767';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=767';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=767';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=767';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=767';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=767';
-import { installBeasts } from './beasts.js?v=767';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=767';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=767';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=767';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=767';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=767';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=767';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=767';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=767';
-import { forgetTricks } from './warp.js?v=767';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=767';
-import { queueBlowUp, drain } from './tricks.js?v=767';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=767';
-import { resetGizardFx } from './gizard_moves.js?v=767';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=767';
-import { stepGoalie, stepSlapPucks } from './goalie.js?v=767';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=767';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=767';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=767';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=767';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=767';
-import { stepZombie } from './abuse.js?v=767';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=767';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=767';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=767';
+import { LIMPY_THROW, limpyThrowAt, SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=768';
+import { airLift } from './lift.js?v=768';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=768';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=768';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=768';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=768';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=768';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=768';
+import { installBeasts } from './beasts.js?v=768';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=768';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=768';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=768';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=768';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=768';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=768';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=768';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=768';
+import { forgetTricks } from './warp.js?v=768';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=768';
+import { queueBlowUp, drain } from './tricks.js?v=768';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=768';
+import { resetGizardFx } from './gizard_moves.js?v=768';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=768';
+import { stepGoalie, stepSlapPucks } from './goalie.js?v=768';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=768';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=768';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=768';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=768';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=768';
+import { stepZombie } from './abuse.js?v=768';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=768';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=768';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=768';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -1376,18 +1376,49 @@ export class World {
     // (when the one he was after falls he looks for the next at once, so he never stands waiting)
     if (u.target && (u.target.dead || u.target.buried)) u.target = this.findTarget(u);
     this.stepPantheon(u, dt);
+    if (u.dead) return;
+    this.stepScytheThrow(u, dt);
+    this.limpyReap(u, u.x, u.y, u.def.deathRange);
+  }
+
+  // His scythes, thrown: every so often, with someone near, they leave his hands and reap in a widening spiral round him
+  stepScytheThrow(u, dt) {
+    const T = LIMPY_THROW;
+    if (!u.sc) {
+      u.scWait = (u.scWait === undefined ? 1.2 : u.scWait) - dt;
+      const t = u.target;
+      if (u.scWait <= 0 && t && Math.hypot(t.x - u.x, t.y - u.y) <= T.within) u.sc = { t: 0 };
+      return;
+    }
+    // (in small steps, so that a fast blade passes nobody by)
+    const n = Math.max(1, Math.ceil(dt / 0.012));
+    for (let k = 1; k <= n; k++) {
+      const at = u.sc.t + (dt * k) / n;
+      for (let i = 0; i < 2; i++) {
+        const [ox, oy] = limpyThrowAt(at, i);
+        this.limpyReap(u, u.x + ox, u.y + oy, T.hit);
+      }
+    }
+    u.sc.t += dt;
+    if (u.sc.t >= T.out + T.back) {
+      u.sc = null;
+      u.scWait = T.every;
+    }
+  }
+
+  // every foe within `R` of the spot drops dead
+  limpyReap(u, x, y, R) {
     const enemy = this.enemyGrids.get(u.side);
-    if (!enemy || u.dead) return;
-    const R = u.def.deathRange;
+    if (!enemy) return;
     const ring = Math.ceil(R / CELL);
-    const ccx = this.cellCol(u.x);
-    const ccy = this.cellRow(u.y);
+    const ccx = this.cellCol(x);
+    const ccy = this.cellRow(y);
     for (let cy = Math.max(0, ccy - ring); cy <= Math.min(this.rows - 1, ccy + ring); cy++) {
       for (let cx = Math.max(0, ccx - ring); cx <= Math.min(this.cols - 1, ccx + ring); cx++) {
         for (let g = 0; g < enemy.length; g++) {
           for (const o of enemy[g][cy * this.cols + cx]) {
             if (o.dead || o.buried || o.isLamp || o.isSafe) continue;
-            if (Math.hypot(o.x - u.x, o.y - u.y) <= R) this.hurt(o, 1e7, o.x, o.y, 'poison', u);
+            if (Math.hypot(o.x - x, o.y - y) <= R) this.hurt(o, 1e7, o.x, o.y, 'poison', u);
           }
         }
       }

@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=767';
-import { OUT, FEET_POSES } from './sprites.js?v=767';
+import { TAU, K, LIMPY } from './config.js?v=768';
+import { OUT, FEET_POSES } from './sprites.js?v=768';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -204,7 +204,7 @@ const SCYTHES = [
 ];
 const REST = 0.95; // (how far down the pole points when he holds them across)
 const TIP = Math.atan2(-37, 14); // (where the blade's tip lies, from the hand, along the pole)
-export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
+export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0, empty = false) {
   const fl = Math.max(0, Math.min(1, up));
   g.lineJoin = 'round';
   g.lineCap = 'round';
@@ -216,7 +216,7 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
     g.rotate(REST + spin + mv * 0.1 * (1 - fast) + Math.sin(t * 1.6 + i * 1.3) * 0.035 * (0.4 + fl) * (1 - fast));
     g.scale(K, K);
     // the swish: where the blade has just been
-    if (fast > 0.12) {
+    if (fast > 0.12 && !empty) {
       for (const [width, alpha, back] of [[5, 0.12, 1.5], [2.4, 0.3, 1.0]]) {
         g.strokeStyle = `rgba(${trail}, ${(alpha * Math.min(1, fast * 1.4)).toFixed(3)})`;
         g.lineWidth = width;
@@ -225,6 +225,21 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
         g.stroke();
       }
     }
+    if (!empty) scythe(g, blade, pole);
+    // the hand over it
+    g.fillStyle = BLACK;
+    g.strokeStyle = OUT;
+    g.lineWidth = W(1.8);
+    g.beginPath();
+    g.arc(0, 0, 5.2, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.restore();
+  });
+}
+
+// one scythe, in art units, the place a hand holds it at the origin
+function scythe(g, blade, pole) {
     g.strokeStyle = OUT;
     // the pole, and the blade: a plain crescent standing up from its end
     g.fillStyle = pole;
@@ -255,15 +270,37 @@ export function drawLimpyArms(g, t, up, mv, spin = 0, fast = 0) {
     g.closePath();
     g.fill();
     g.stroke();
-    // the hand over it
-    g.fillStyle = BLACK;
-    g.lineWidth = W(1.8);
-    g.beginPath();
-    g.arc(0, 0, 5.2, 0, TAU);
-    g.fill();
-    g.stroke();
+}
+
+// the two of them in the air: each at its place on the spiral (`at(t, i)`, from him), whirling, with a fading streak along the way
+// it has come. `g` is set to world units with him at the origin.
+export function drawLimpyThrown(g, t, at) {
+  g.save();
+  g.lineCap = 'round';
+  SCYTHES.forEach(({ blade, pole, trail }, i) => {
+    for (let k = 0; k < 10; k++) {
+      const t1 = t - k * 0.022, t0 = t1 - 0.022;
+      if (t0 < 0) break;
+      const [x0, y0] = at(t0, i);
+      const [x1, y1] = at(t1, i);
+      g.strokeStyle = `rgba(${trail}, ${(0.34 * (1 - k / 10)).toFixed(3)})`;
+      g.lineWidth = 5.5 * (1 - k / 12);
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.stroke();
+    }
+    const [x, y] = at(t, i);
+    g.save();
+    g.translate(x, y);
+    g.rotate(t * 26 + i * Math.PI);
+    g.scale(K * 1.2, K * 1.2);
+    g.translate(-10, 13); // (whirling about its own middle)
+    g.lineJoin = 'round';
+    scythe(g, blade, pole);
     g.restore();
   });
+  g.restore();
 }
 
 // what he leaves on the ground when he goes: a small black patch with the eyes still in it

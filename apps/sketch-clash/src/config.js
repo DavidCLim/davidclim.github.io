@@ -1063,8 +1063,20 @@ export const PANTHEON = {
 // Limpy: an admin-only unit, brought into the Admin tab by the code CAMERON_Character. A black egg with white eyes, the size of
 // King Dracula. He has no attacks: he walks up to whoever is nearest and stands over them, and anyone who comes within
 // `deathRange` of him (an unseen distance) just drops dead
+// His scythe throw: both leave his hands, circle him in a widening spiral, then come straight back. `spin` is turns a second in
+// radians; `reach` the widest they get; `hit` how near a blade has to pass to someone
+export const LIMPY_THROW = { out: 2.4, back: 0.45, from: 14, reach: 150, spin: 6.6, hit: 13, within: 175, every: 5 };
+// where scythe `i` (0 or 1, opposite each other) is, from him, `t` seconds after he lets go
+export function limpyThrowAt(t, i) {
+  const T = LIMPY_THROW;
+  const s = Math.min(t, T.out);
+  const a = i * Math.PI + s * T.spin;
+  let r = T.from + (T.reach - T.from) * (s / T.out);
+  if (t > T.out) r *= 1 - Math.pow(Math.min(1, (t - T.out) / T.back), 2);
+  return [Math.cos(a) * r, Math.sin(a) * r * 0.8];
+}
 export const LIMPY = {
-  deathRange: 65, kind: 'limpy', hp: 20000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1, ring: 1, egg: true, // (the same size as everyone else)
+  deathRange: 42, kind: 'limpy', hp: 20000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 30, size: 1, ring: 1, egg: true, // (the same size as everyone else)
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
 };
 
