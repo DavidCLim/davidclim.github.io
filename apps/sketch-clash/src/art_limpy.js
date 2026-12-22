@@ -3,8 +3,8 @@
 // one white). (Art units: the egg is centred on the origin, y down. He is drawn LIMPY.size times the size, so his lines are drawn
 // that much thinner to come out like everyone else's. The shadow, feet and arms are drawn straight onto the canvas, where `K`
 // is one art unit: in the game by draw_units.js, and in the toolbox picture.)
-import { TAU, K, LIMPY } from './config.js?v=766';
-import { OUT, FEET_POSES } from './sprites.js?v=766';
+import { TAU, K, LIMPY } from './config.js?v=767';
+import { OUT, FEET_POSES } from './sprites.js?v=767';
 
 const BLACK = '#050407';
 const W = (w) => w / LIMPY.size;
@@ -76,8 +76,8 @@ function crownHalf(g, cx, rx, near) {
   g.restore();
 }
 
-// his scarf: a charcoal wrap round him under the face, edged top and bottom in the crown's crimson, with one end hanging down
-// behind the side he is not facing
+// his scarf: a charcoal wrap round him under the face, edged top and bottom in the crown's crimson. No
+// hanging end
 function scarf(g, cx) {
   g.save();
   g.lineJoin = 'round';
@@ -123,36 +123,6 @@ function scarf(g, cx) {
   g.moveTo(-17, 10.6);
   g.quadraticCurveTo(cx + 2, 19.5, 18, 9.6);
   g.stroke();
-  // the hanging end, with a red edge and a notched tip, and the knot it comes out of
-  const tail = () => {
-    g.beginPath();
-    g.moveTo(-15.5, 12);
-    g.quadraticCurveTo(-23, 17, -23.5, 26);
-    g.lineTo(-20, 23.6);
-    g.lineTo(-16.6, 26.4);
-    g.quadraticCurveTo(-16, 20, -9.5, 15.5);
-    g.closePath();
-  };
-  paint(tail);
-  red(() => {
-    g.beginPath();
-    g.moveTo(-15.6, 13.6);
-    g.quadraticCurveTo(-21.4, 18, -22, 23.4);
-  }, 1.4);
-  red(() => {
-    g.beginPath();
-    g.moveTo(-11.6, 16);
-    g.quadraticCurveTo(-16.6, 19.6, -17.8, 23.8);
-  }, 1.4);
-  paint(() => {
-    g.beginPath();
-    g.ellipse(-12.8, 13.8, 4.4, 3.6, 0.35, 0, TAU);
-  });
-  red(() => {
-    g.beginPath();
-    g.moveTo(-15.6, 13);
-    g.quadraticCurveTo(-12.6, 16, -9.6, 14.6);
-  }, 1.2);
   g.restore();
 }
 
