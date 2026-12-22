@@ -1,8 +1,8 @@
 // The Goalie's looks: the Soldier himself (the same egg, face, pack and belt), only grey instead of blue, and wearing a
 // hockey goalie's helmet with its cage in place of the army one, holding a hockey stick. (Art units: the egg is centred on the origin,
 // y down. He is drawn GOALIE.size times the size, so his lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, GOALIE } from './config.js?v=764';
-import { OUT, drawSoldierTorso } from './sprites.js?v=764';
+import { TAU, GOALIE } from './config.js?v=765';
+import { OUT, drawSoldierTorso } from './sprites.js?v=765';
 
 const W = (w) => w / GOALIE.size; // a line as wide as the other units' lines come out
 

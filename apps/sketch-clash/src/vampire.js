@@ -9,11 +9,11 @@
 //   the carry   he sends his bats to seize one of them: they haul it high into the air, fly it over its friends and let
 //               go. It comes down on top of them, hurting and flattening whoever it lands among. (The very big are too
 //               heavy to be carried)
-import { TAU, K, FEET } from './config.js?v=764';
-import { WALL, WATER } from './terrain.js?v=764';
-import { interrupt, tooHeavy } from './bubble.js?v=764';
-import { popLamp } from './genie.js?v=764';
-import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=764';
+import { TAU, K, FEET } from './config.js?v=765';
+import { WALL, WATER } from './terrain.js?v=765';
+import { interrupt, tooHeavy } from './bubble.js?v=765';
+import { popLamp } from './genie.js?v=765';
+import { resetKingFx, stepKing, stepKingFx, drawKingAir, guard, kingPuff } from './king.js?v=765';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

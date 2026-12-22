@@ -1,10 +1,10 @@
 // The admin's wildest doings: a black hole, lava from the ground, a zombie outbreak, a tidal wave, gravity switched off,
 // fireworks, and the show that runs the lot. What is going on is kept on world.admin.abuse; all of it is soft light and
 // smoke, and every shape is worked out from its age.
-import { FEET, SECRETS } from './config.js?v=764';
-import { igniteTree } from './fire.js?v=764';
-import { TAU, clamp01, ease, frac, hash } from './toon.js?v=764';
-import { puff, glow, wave, spark } from './smoke.js?v=764';
+import { FEET, SECRETS } from './config.js?v=765';
+import { igniteTree } from './fire.js?v=765';
+import { TAU, clamp01, ease, frac, hash } from './toon.js?v=765';
+import { puff, glow, wave, spark } from './smoke.js?v=765';
 
 const fresh = () => ({ hole: null, lava: null, plague: null, jets: null, sea: null, float: null, works: [], show: null, t: 0 });
 const of = (A) => A.abuse || (A.abuse = fresh());

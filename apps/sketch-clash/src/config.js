@@ -1064,7 +1064,7 @@ export const PANTHEON = {
 // King Dracula. He has no attacks: he walks up to whoever is nearest and stands over them, and anyone who comes within
 // `deathRange` of him (an unseen distance) just drops dead
 export const LIMPY = {
-  deathRange: 90, kind: 'limpy', hp: 20000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1, ring: 1, egg: true, // (the same size as everyone else)
+  deathRange: 65, kind: 'limpy', hp: 20000, radius: 11 * UNIT, sep: 17 * UNIT, speed: 135, unstoppable: true, noKnock: true, noMarks: true, sight: 2400, holdDist: 52, size: 1, ring: 1, egg: true, // (the same size as everyone else)
   reach: 0, damage: 0, cooldownMin: 1, cooldownMax: 1, faction: 'limpy', pivot: { x: 4 * K, y: 12 * K },
 };
 

@@ -1,9 +1,9 @@
 // The admin's events: an EARTHQUAKE that throws everyone off their feet, ACID RAIN that eats away at them,
 // TELEPORT CHAOS, which drops every fighter somewhere else, again and again, ROLLING BOULDERS that flatten them, RAGE, and a GIANT TNT.
-import { FEET } from './config.js?v=764';
-import { WALL, WATER } from './terrain.js?v=764';
-import { TAU, clamp01, ease, frac, hash, rock, star } from './toon.js?v=764';
-import { puff, glow, wave } from './smoke.js?v=764';
+import { FEET } from './config.js?v=765';
+import { WALL, WATER } from './terrain.js?v=765';
+import { TAU, clamp01, ease, frac, hash, rock, star } from './toon.js?v=765';
+import { puff, glow, wave } from './smoke.js?v=765';
 
 const INK = '#26232c';
 const of = (world) => world.havoc || (world.havoc = { quake: null, acid: null, jump: null, roll: null, rage: null, tnt: null });
