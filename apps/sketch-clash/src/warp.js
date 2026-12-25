@@ -1,9 +1,9 @@
 // Two of the admin's biggest tricks.
 // WORLD FLIP: the field turns upside down and everyone falls.
 // SNAP: the gauntlet drops onto one of them, he raises it and snaps, and half of everyone (him too) goes to ash.
-import { FEET } from './config.js?v=776';
-import { TAU, clamp01, ease, hash } from './toon.js?v=776';
-import { puff, glow, wave } from './smoke.js?v=776';
+import { FEET } from './config.js?v=777';
+import { TAU, clamp01, ease, hash } from './toon.js?v=777';
+import { puff, glow, wave } from './smoke.js?v=777';
 
 export function forgetTricks(world) {
   world.upside = null;

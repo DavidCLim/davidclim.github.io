@@ -2,9 +2,9 @@
 // all have, in a knight's helm with gold horns and a blue flame for a plume, gold-edged shoulder plates and breastplate, a
 // royal cape, and one greatsword as tall as he is, held upright at his side. (Art units: the egg is centred on the origin,
 // y down. He is drawn PANTHEON.size times the size, so his lines are drawn that much thinner to come out like everyone else's.)
-import { TAU, PANTHEON } from './config.js?v=776';
-import { OUT, FEET_POSES } from './sprites.js?v=776';
-import { bigEyes } from './art_units.js?v=776';
+import { TAU, PANTHEON } from './config.js?v=777';
+import { OUT, FEET_POSES } from './sprites.js?v=777';
+import { bigEyes } from './art_units.js?v=777';
 
 const W = (w) => w / PANTHEON.size; // a line as wide as the other units' lines come out
 
