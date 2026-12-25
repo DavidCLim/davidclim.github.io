@@ -1,36 +1,36 @@
-import { LUCK_WAVE, LIMPY_THROW, limpyThrowAt, SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=775';
-import { airLift } from './lift.js?v=775';
-import { TerrainMap, WALL, WATER } from './terrain.js?v=775';
-import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=775';
-import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=775';
-import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=775';
-import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=775';
-import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=775';
-import { installBeasts } from './beasts.js?v=775';
-import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=775';
-import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=775';
-import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=775';
-import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=775';
-import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=775';
-import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=775';
-import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=775';
-import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=775';
-import { forgetTricks } from './warp.js?v=775';
-import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=775';
-import { queueBlowUp, drain } from './tricks.js?v=775';
-import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=775';
-import { resetGizardFx } from './gizard_moves.js?v=775';
-import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=775';
-import { stepGoalie, stepSlapPucks } from './goalie.js?v=775';
-import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=775';
-import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=775';
-import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=775';
-import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=775';
-import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=775';
-import { stepZombie } from './abuse.js?v=775';
-import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=775';
-import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=775';
-import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=775';
+import { LUCK_WAVE, LIMPY_THROW, limpyThrowAt, SPECIES, SECRETS, MAGICS, GAZE_WEIGHTS, TAU, FEET, ZAP_TIME } from './config.js?v=776';
+import { airLift } from './lift.js?v=776';
+import { TerrainMap, WALL, WATER } from './terrain.js?v=776';
+import { resetZordFx, zordIgnite, zordBreath, zordDeath, stepZordSalvo, stepZordBeam, stepZordSwipe, stepZordFx, moveBeamPuff } from './zordfx.js?v=776';
+import { resetGibbonFx, stepGibbon, stepGibbonFx } from './gibbonfx.js?v=776';
+import { resetGatorFx, stepGator, stepGatorFx } from './gator.js?v=776';
+import { stepChimera, chimeraIgnite, chimeraBreath, resetChimeraFx, stepChimeraFx } from './chimera.js?v=776';
+import { resetGatlingFx, gatlingVolley, gatlingShot, gatlingImpact, gatlingCookOff, stepGatlingFx } from './gatlingfx.js?v=776';
+import { installBeasts } from './beasts.js?v=776';
+import { resetBubbleFx, stepBubbleWitch, stepBubbleFx, soapSoak } from './bubble.js?v=776';
+import { resetMalfFx, stepMalf, stepMalfFx, queueBoom } from './malf.js?v=776';
+import { resetShieldFx, stepShield, stepShieldFx, findShields, shieldCross, shieldHit } from './shield.js?v=776';
+import { resetDrillFx, stepDrill, stepDrillFx } from './drill.js?v=776';
+import { resetMagicianFx, stepMagician, stepDouble, stepMagicianFx, popDouble } from './magician.js?v=776';
+import { resetMoneyFx, stepMoneyman, stepMoneyFx } from './money.js?v=776';
+import { resetSaltFx, stepSaltbeard, stepSaltFx } from './saltbeard.js?v=776';
+import { resetGenieFx, stepGenie, stepGenieFx, popLamp, sandSoak } from './genie.js?v=776';
+import { forgetTricks } from './warp.js?v=776';
+import { has as adminHas, stepAdmin, sizeOf } from './admin.js?v=776';
+import { queueBlowUp, drain } from './tricks.js?v=776';
+import { stepGizard, stepGizardFx, strikeLamp, lampAtPoint } from './gizard.js?v=776';
+import { resetGizardFx } from './gizard_moves.js?v=776';
+import { stepSnooze, stepDoze, stepPillows } from './snooze.js?v=776';
+import { stepGoalie, stepSlapPucks } from './goalie.js?v=776';
+import { resetDruidFx, stepDruid, stepDruidFx, findWalls } from './druid.js?v=776';
+import { resetGravityFx, stepGravity, stepGravityFx } from './gravity.js?v=776';
+import { resetBardFx, stepBard, stepBardFx } from './bard.js?v=776';
+import { resetVampireFx, stepVampire, stepVampireFx } from './vampire.js?v=776';
+import { resetVoltFx, stepVolt, stepVoltFx } from './volt.js?v=776';
+import { stepZombie } from './abuse.js?v=776';
+import { igniteTree, stepTreeFire, fleeFire } from './fire.js?v=776';
+import { initSafe, resetSafe, stepSafe, safeTarget, safeHit, safeFlame, safeBlast } from './safe.js?v=776';
+import { resetMagnetFx, findMagnets, stepMagnet, stepMagnetFx, stepUnarmed, magnetCatch, blockCross, blockHit, magnetSoak, scatterScrap } from './magnet.js?v=776';
 
 export const CELL = 32;
 const SEP_CELL = 20;
@@ -1982,11 +1982,39 @@ export class World {
     return true;
   }
 
+  // Fortune's slam. True while he is at it: he hangs in the air over the spot, and the huge wave leaves it as he lands
+  stepSlam(u, dt) {
+    const S = u.def.slam;
+    if (u.slamT == null) {
+      u.slamWait = (u.slamWait === undefined ? S.first : u.slamWait) - dt;
+      const t = u.target;
+      if (u.slamWait > 0 || u.atk > 0 || u.stompT != null || !t || t.dead || Math.hypot(t.x - u.x, t.y - u.y) > S.within) return false;
+      u.slamT = 0;
+      u.slamDone = false;
+      if (this.sfx) this.sfx('magic', u.x);
+    }
+    u.slamT += dt;
+    if (!u.slamDone && u.slamT >= S.rise + S.float + S.fall) {
+      u.slamDone = true;
+      (this.luckWaves || (this.luckWaves = [])).push({ S, x: u.x, y: u.y, r: 10, src: u, side: u.side, hit: new Set(), n: 0 });
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * TAU;
+        this.puffs.push({ x: u.x + Math.cos(a) * 14, y: u.y + FEET + Math.sin(a) * 6, vx: Math.cos(a) * 80, vy: Math.sin(a) * 30 - 4, age: 0, life: 0.75, size: 3.6, dust: true });
+      }
+      if (this.sfx) this.sfx('boom', u.x);
+    }
+    if (u.slamT >= S.time) {
+      u.slamT = null;
+      u.slamWait = S.every;
+    }
+    return true;
+  }
+
   // the waves of luck on the field: each goes through every foe it passes over once, nearest first, and is spent after ten
   stepLuckWaves(dt) {
     if (!this.luckWaves || !this.luckWaves.length) return;
-    const S = LUCK_WAVE;
     for (const w of this.luckWaves) {
+      const S = w.S || LUCK_WAVE; // (the stomp's, or the slam's)
       w.r += S.speed * dt;
       const reach = Math.min(w.r, S.range);
       const enemy = this.enemyGrids.get(w.side);
@@ -2010,13 +2038,13 @@ export class World {
         this.hurt(o, dmg, o.x, o.y, undefined, w.src);
       }
     }
-    this.luckWaves = this.luckWaves.filter((w) => w.r < S.range + S.fade);
+    this.luckWaves = this.luckWaves.filter((w) => w.r < (w.S || LUCK_WAVE).range + (w.S || LUCK_WAVE).fade);
   }
 
   stepMelee(u, dt) {
     const d = u.def;
     const t = this.acquire(u, dt);
-    if (d.stomp && this.stepStomp(u, dt)) {
+    if ((d.slam && this.stepSlam(u, dt)) || (d.stomp && this.stepStomp(u, dt))) {
       if (t && Math.abs(t.x - u.x) > 3) u.facing = t.x > u.x ? 1 : -1;
       u.pose = Math.min(1, u.pose + dt * 6);
       return;

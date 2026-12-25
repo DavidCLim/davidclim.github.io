@@ -488,8 +488,12 @@ export const KNIGHT = {
 // His stomp: a ring of luck runs out from him along the ground. The first foe it goes through takes `damage`, and each one after
 // takes `less` fewer than the one before. `flat` squashes the ring so that it lies on the ground
 export const LUCK_WAVE = { damage: 100, less: 10, range: 170, speed: 220, fade: 45, flat: 0.7, windup: 0.36, time: 0.66, within: 120, every: 5 };
+// His slam: up he floats, eyes alight, then drops, and a huge wave goes out, ten times as strong. `big` is how much larger it
+// is drawn; `rise`, `float`, `fall` are the seconds going up, hanging there and coming down
+export const LUCK_SLAM = { damage: 1000, less: 100, range: 430, speed: 330, fade: 90, flat: 0.7, big: 2, rise: 0.55, float: 1.1, fall: 0.14, time: 2.3, height: 40, within: 200, every: 16, first: 5 };
 export const FORTUNE = {
   stomp: LUCK_WAVE,
+  slam: LUCK_SLAM,
   kind: 'melee',
   hp: 140,
   charmed: true, // every bullet and blow from the common units just misses him: only the secret units can touch him (world.js hurt)
