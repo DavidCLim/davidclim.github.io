@@ -5,6 +5,9 @@
 // depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
 // known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
+// Switched off for now: nothing about the bots shows in the game. Set this back to true to bring them back.
+export const BOTS_ON = false;
+
 export const GROUPS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
