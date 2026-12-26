@@ -15,7 +15,7 @@ export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['alien', 'Al
 
 export const BOTS = {
   ollie: {
-    group: 'beginner', flag: 'se', name: 'Ollie', elo: 500,
+    group: 'beginner', flag: 'ca', name: 'Ollie', elo: 500,
     blurb: "Twelve years old, moves fast and loves the Fried Liver.",
     depth: 2, skill: { blunder: 0.36, slip: 0.35, loose: 175, miss: 0.42, mate: 0.4 }, style: 'attack', favourite: 'friedLiver', book: 0, pause: 300, time: 900,
     names: ['pawn', 'horse', 'bishop', 'castle', 'queen', 'king'],
@@ -138,6 +138,20 @@ export const BOTS = {
       check: "GRRRUM. Step carefully, {king}.",
       win: "Hrrroom. Patience always wins out.",
       lose: "Hrrmph. Fair play. You actually broke through.",
+    },
+  },
+  timothy: {
+    group: 'advanced', flag: 'sg', name: 'Timothy', elo: 2500,
+    blurb: "Plays the Ruy Lopez and gives nothing away. The strongest there is.",
+    depth: 40, thorough: true, favourite: 'ruyLopez', book: 13, pause: 900, time: 7000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "The Ruy Lopez has never let me down.",
+      capture: "That {piece} was loose. Thank you.",
+      lost: "You got my {piece}. I did not plan that.",
+      check: "Check. Look after your {king}.",
+      win: "Good game. Your opening was fine, it was the middle.",
+      lose: "Well played. I want a rematch.",
     },
   },
   rex: {

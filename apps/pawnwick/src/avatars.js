@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=31';
+import { pieceSVG } from './pieces.js?v=32';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -172,7 +172,7 @@ let copies = 0;
 // For now the bots have no portraits, just a tile saying what they are.
 const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${color}"/><text x="50" y="59" text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff">${word}</text></svg>`;
 const PLAIN = Object.fromEntries([
-  ...['ollie', 'milo', 'tess', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji'].map((id) => [id, tile('Human', '#4666ad')]),
+  ...['ollie', 'milo', 'tess', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji', 'timothy'].map((id) => [id, tile('Human', '#4666ad')]),
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
   ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
   ...['zorp', 'blip', 'mimi', 'quasar', 'vexa', 'xyl'].map((id) => [id, tile('Alien', '#2c7d86')]),
@@ -215,6 +215,8 @@ export const FLAGS = {
   de: flag(across('#111', '#dd0000', '#ffce00')),
   es: flag(`${rect(0, 0, 30, 20, '#aa151b')}${rect(0, 5, 30, 10, '#f1bf00')}`),
   jp: flag(`${rect(0, 0, 30, 20, '#fff')}<circle cx="15" cy="10" r="6" fill="#bc002d"/>`),
+  ca: flag(`${rect(0, 0, 30, 20, '#fff')}${rect(0, 0, 7.5, 20, '#d80621')}${rect(22.5, 0, 7.5, 20, '#d80621')}<path fill="#d80621" d="M15 3L16.4 6L18 5.2L17.4 9.4L19.6 7.4L20.1 8.8L22 8.4L21 11.4L21.8 12L18 14.4L18.4 15.8L15.4 15.3L15.5 17.6H14.5L14.6 15.3L11.6 15.8L12 14.4L8.2 12L9 11.4L8 8.4L9.9 8.8L10.4 7.4L12.6 9.4L12 5.2L13.6 6Z"/>`),
+  sg: flag(`${rect(0, 0, 30, 20, '#fff')}${rect(0, 0, 30, 10, '#ee2536')}<circle cx="6" cy="5" r="3.6" fill="#fff"/><circle cx="7.6" cy="5" r="3.6" fill="#ee2536"/>${[[9.6, 2.6], [7.4, 4.2], [11.8, 4.2], [8.2, 6.8], [11, 6.8]].map(([x, y]) => `<path fill="#fff" d="M${x} ${y - 1}L${x + 0.3} ${y - 0.3}H${x + 1}L${x + 0.45} ${y + 0.15}L${x + 0.65} ${y + 0.85}L${x} ${y + 0.45}L${x - 0.65} ${y + 0.85}L${x - 0.45} ${y + 0.15}L${x - 1} ${y - 0.3}H${x - 0.3}Z"/>`).join('')}`),
   // The aliens fly a ringed planet of their own.
   space: flag(`${rect(0, 0, 30, 20, '#1b1440')}<g fill="#fff"><circle cx="4" cy="4" r="0.8"/><circle cx="25" cy="3.5" r="0.6"/><circle cx="27" cy="15" r="0.8"/><circle cx="6" cy="16" r="0.6"/></g>
     <circle cx="15" cy="10" r="5.2" fill="#7fe08a"/><ellipse cx="15" cy="10" rx="9.5" ry="2.6" fill="none" stroke="#f2c94c" stroke-width="1.3" transform="rotate(-18 15 10)"/>`),

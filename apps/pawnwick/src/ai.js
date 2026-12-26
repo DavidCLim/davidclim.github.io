@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=31';
-import { BOTS, BOOK } from './bots.js?v=31';
+} from './rules.js?v=32';
+import { BOTS, BOOK } from './bots.js?v=32';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -357,6 +357,10 @@ const distance = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 
 
 // Favourite openings, as a bot's own moves in order: first with White, then with Black.
 const FAVOURITES = {
+  ruyLopez: [
+    ['e2e4', 'g1f3', 'f1b5', 'b5a4', 'e1g1'],
+    ['e7e5', 'b8c6', 'a7a6', 'g8f6', 'f8e7', 'e8g8'],
+  ],
   // Both bishops tucked in beside the knights, looking along the long diagonals.
   longDiagonals: [
     ['g2g3', 'f1g2', 'b2b3', 'c1b2', 'g1f3', 'e1g1'],
@@ -378,6 +382,8 @@ export function favouriteMove(game, bot) {
   const us = game.turn;
   const plan = FAVOURITES[bot.favourite]?.[us];
   if (!plan) return 0;
+  // As Black the Ruy Lopez only exists after 1.e4.
+  if (bot.favourite === 'ruyLopez' && us && !(game.history[0] && uci(game.history[0].m) === 'e2e4')) return 0;
   // Every move so far has to belong to the plan, in order; a step that was never possible may be passed over.
   let at = 0;
   for (let i = us; i < game.history.length; i += 2) {
@@ -394,7 +400,10 @@ export function favouriteMove(game, bot) {
     const takes = !!(moveFlags(m) & CAPTURE);
     const attackers = game.attackers(to, us ^ 1);
     let fits;
-    if (text === 'f3g5') fits = !attackers.length && theirs(KNIGHT, 85) && theirs(PAWN, 101); // f6 and f7
+    if (text === 'f1b5') fits = !attackers.length && theirs(KNIGHT, 82); // a knight on c6 to lean on
+    else if (text === 'b5a4') fits = theirs(PAWN, 80); // only when pushed by a6
+    else if (text === 'a7a6') fits = theirs(BISHOP, 65);
+    else if (text === 'f3g5') fits = !attackers.length && theirs(KNIGHT, 85) && theirs(PAWN, 101); // f6 and f7
     else if (text === 'd7d5') fits = theirs(KNIGHT, 70); // only to answer a knight on g5
     else if (['e4d5', 'f6d5', 'g5f7', 'e8f7'].includes(text)) fits = takes;
     else if (text === 'f7e6') fits = game.inCheck();
@@ -595,7 +604,7 @@ export function chooseMove(game, botId, budget) {
   const bot = BOTS[botId];
   const legal = game.legal();
   if (legal.length < 2) return legal[0] || 0;
-  const booked = fromBook(game, bot) || favouriteMove(game, bot) || copiedMove(game, bot);
+  const booked = favouriteMove(game, bot) || fromBook(game, bot) || copiedMove(game, bot);
   if (booked) return booked;
 
   const time = Math.min(bot.time, budget || bot.time);
