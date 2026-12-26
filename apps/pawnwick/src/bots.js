@@ -5,12 +5,13 @@
 // names: what this bot calls a pawn, knight, bishop, rook, queen and king; `{piece}` and `{king}` in a line use them.
 // Bots rated 900 and up use the proper names; only the weaker ones have nicknames.
 // favourite: an opening this bot steers for, whichever colour it has. depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
-// known. style: 'push' pawns, 'attack', 'defend', lead with the 'knights' or 'trade' pieces. pause: shortest wait before moving (ms). time: thinking limit (ms).
+// known. style: 'push' pawns, 'attack', 'defend', lead with the 'knights', 'trade' pieces, hug the 'edge', 'stroll' with the king, use the 'queen' or hold the 'centre'.
+// copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
 
-export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
+export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['alien', 'Aliens'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
   ollie: {
@@ -252,7 +253,7 @@ export const BOTS = {
     },
   },
   bolt: {
-    group: 'robot', flag: 'world', name: 'Bolt', elo: 400,
+    group: 'robot', flag: 'world', name: 'Toaster', elo: 400,
     blurb: 'Has one idea: send the pawns forward.',
     depth: 1, skill: { blunder: 0.37, slip: 0.355, loose: 185, miss: 0.43, mate: 0.35 }, style: 'push', book: 0, pause: 500, time: 900,
     names: ['small unit', 'horse unit', 'slant unit', 'tower unit', 'queen unit', 'king unit'],
@@ -261,12 +262,12 @@ export const BOTS = {
       capture: "Clank. {piece} removed.",
       lost: "Bzzt! My {piece} is missing.",
       check: "BEEP BEEP. Your {king} is in check.",
-      win: "Result: Bolt wins. Surprise level: high.",
+      win: "Result: Toaster wins. Surprise level: high.",
       lose: "Powering down. Good game.",
     },
   },
   rivet: {
-    group: 'robot', flag: 'world', name: 'Rivet', elo: 800,
+    group: 'robot', flag: 'world', name: 'Alarm Clock', elo: 800,
     blurb: 'Always tries the four-move checkmate. Watch your f-pawn.',
     depth: 2, skill: { blunder: 0.19, slip: 0.295, loose: 95, miss: 0.22, mate: 0.74 }, style: 'attack', favourite: 'fourMove', book: 0, pause: 400, time: 900,
     names: ['rivet', 'horse unit', 'slant unit', 'tower unit', 'queen unit', 'king unit'],
@@ -280,21 +281,21 @@ export const BOTS = {
     },
   },
   cog: {
-    group: 'robot', flag: 'world', name: 'Cog', elo: 1100,
+    group: 'robot', flag: 'world', name: 'Stapler', elo: 1100,
     blurb: 'Sends its knights in first, looking for forks.',
     depth: 2, skill: { blunder: 0.1, slip: 0.25, loose: 55, miss: 0.09, mate: 0.91 }, style: 'knights', book: 4, pause: 600, time: 1300,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
-      start: "Whirr. Knights warming up.",
-      capture: "Click. Your {piece} fits my collection.",
-      lost: "Grind. You removed my {piece}.",
+      start: "Ka-chunk. Knights loaded.",
+      capture: "Ka-chunk. Your {piece} is attached to me now.",
+      lost: "Staple remover detected. My {piece}!",
       check: "Check. Also look at what else I am touching.",
-      win: "All gears turned. I win.",
-      lose: "A gear slipped. Well played.",
+      win: "Stapled shut. I win.",
+      lose: "I have jammed. Well played.",
     },
   },
   gizmo: {
-    group: 'robot', flag: 'world', name: 'Gizmo', elo: 1350,
+    group: 'robot', flag: 'world', name: 'Vacuum', elo: 1350,
     blurb: 'Swaps pieces whenever it can and keeps things simple.',
     depth: 3, skill: { blunder: 0.055, slip: 0.19, loose: 40, miss: 0.05, mate: 0.96 }, style: 'trade', book: 8, pause: 700, time: 2000,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
@@ -308,7 +309,7 @@ export const BOTS = {
     },
   },
   servo: {
-    group: 'robot', flag: 'world', name: 'Servo', elo: 1650,
+    group: 'robot', flag: 'world', name: 'Lawnmower', elo: 1650,
     blurb: 'Points everything at your king.',
     depth: 3, skill: { blunder: 0.044, slip: 0.175, loose: 30, miss: 0.025, mate: 1 }, thorough: true, style: 'attack', book: 10, pause: 700, time: 2500,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
@@ -322,20 +323,111 @@ export const BOTS = {
     },
   },
   mainframe: {
-    group: 'robot', flag: 'world', name: 'Mainframe', elo: 2050,
+    group: 'robot', flag: 'world', name: 'Printer', elo: 2050,
     blurb: 'Huge, slow and very hard to beat.',
     depth: 4, skill: { blunder: 0.012, slip: 0.1, loose: 14, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 1200, time: 3500,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
-      start: "Booting. Please make your first move.",
-      capture: "Your {piece} has been archived.",
+      start: "Warming up. Please make your first move.",
+      capture: "Your {piece} has been printed and filed.",
       lost: "My {piece}. Unexpected. Recalculating.",
       check: "Check.",
       win: "Outcome matched prediction.",
       lose: "Prediction failed. Saving your game to memory.",
     },
   },
+  zorp: {
+    group: 'alien', flag: 'space', name: 'Gary', elo: 250,
+    blurb: "Thinks the middle of the board is dangerous. Hugs the edges.",
+    depth: 1, skill: { blunder: 0.47, slip: 0.36, loose: 245, miss: 0.52, mate: 0.25 }, style: 'edge', book: 0, pause: 800, time: 900,
+    names: ['tiny earthling', 'horse creature', 'pointy being', 'square house', 'big boss', 'hat man'],
+    lines: {
+      start: "Greetings. What is chess? I will touch everything.",
+      capture: "I have borrowed your {piece} for science.",
+      lost: "My {piece}! It was my favourite shape.",
+      check: "Is this check? Your {king} looks worried.",
+      win: "I won? Earth is strange.",
+      lose: "You win. I will report this to my planet.",
+    },
+  },
+  blip: {
+    group: 'alien', flag: 'space', name: 'Susan', elo: 650,
+    blurb: "Takes its king out for walks.",
+    depth: 2, skill: { blunder: 0.22, slip: 0.31, loose: 110, miss: 0.27, mate: 0.66 }, style: 'stroll', book: 0, pause: 600, time: 1000,
+    names: ['little walker', 'horse creature', 'slider', 'tower thing', 'royal lady', 'hat man'],
+    lines: {
+      start: "My {king} wants some fresh air.",
+      capture: "Blip blip! Your {piece} is coming with me.",
+      lost: "You took my {piece}. Rude planet.",
+      check: "Check, earthling.",
+      win: "Victory lap for the {king}!",
+      lose: "My {king} walked too far. Good game.",
+    },
+  },
+  mimi: {
+    group: 'alien', flag: 'space', name: 'Kevin', elo: 950,
+    blurb: "Learning to be human by copying your first moves.",
+    depth: 2, skill: { blunder: 0.165, slip: 0.29, loose: 85, miss: 0.18, mate: 0.84 }, copies: 8, book: 0, pause: 900, time: 1200,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "You move, I move. This is how humans do it, yes?",
+      capture: "I take your {piece}. Was that very human?",
+      lost: "You took my {piece}. I did not copy that.",
+      check: "Check. I thought of this one myself.",
+      win: "The copy beat the original.",
+      lose: "You are still the better human.",
+    },
+  },
+  quasar: {
+    group: 'alien', flag: 'space', name: 'Gerald', elo: 1250,
+    blurb: "Aims both bishops down the long diagonals from far away.",
+    depth: 3, skill: { blunder: 0.035, slip: 0.16, loose: 30, miss: 0.03, mate: 0.97 }, favourite: 'longDiagonals', book: 0, pause: 700, time: 1800,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "I watch from very far away.",
+      capture: "Your {piece} was in range.",
+      lost: "You found my {piece}. Sharp eyes, earthling.",
+      check: "Check, from across the galaxy.",
+      win: "The long way wins.",
+      lose: "You blocked my view. Well done.",
+    },
+  },
+  vexa: {
+    group: 'alien', flag: 'space', name: 'Brenda', elo: 1550,
+    blurb: "Cannot stop moving her queen.",
+    depth: 3, skill: { blunder: 0.046, slip: 0.175, loose: 34, miss: 0.035, mate: 1 }, thorough: true, style: 'queen', book: 4, pause: 600, time: 2200,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "My queen is bored. Entertain her.",
+      capture: "Her Majesty collects your {piece}.",
+      lost: "My {piece}! You will answer to the queen.",
+      check: "Check. Kneel, {king}.",
+      win: "As the queen expected.",
+      lose: "The queen is not amused. Rematch soon.",
+    },
+  },
+  xyl: {
+    group: 'alien', flag: 'space', name: 'Nigel', elo: 1950,
+    blurb: "Wants to rule the middle of the board, then your planet.",
+    depth: 4, skill: { blunder: 0.024, slip: 0.135, loose: 22, miss: 0.008, mate: 1 }, thorough: true, style: 'centre', book: 12, pause: 1000, time: 3200,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "First the centre. Then the planet.",
+      capture: "Your {piece} now serves me.",
+      lost: "You took my {piece}. I have many more plans.",
+      check: "Check. Surrender is permitted.",
+      win: "The centre is mine.",
+      lose: "Invasion postponed. You have defended Earth.",
+    },
+  },
 };
+
+// The aliens are switched off for now. Set this to true to bring them back.
+export const ALIENS_ON = false;
+if (!ALIENS_ON) {
+  GROUPS.splice(GROUPS.findIndex(([group]) => group === 'alien'), 1);
+  for (const [id, bot] of Object.entries(BOTS)) if (bot.group === 'alien') delete BOTS[id];
+}
 
 // Well-known openings, as from-square/to-square pairs.
 export const BOOK = [

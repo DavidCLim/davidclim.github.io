@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=30';
+import { pieceSVG } from './pieces.js?v=31';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -175,6 +175,7 @@ const PLAIN = Object.fromEntries([
   ...['ollie', 'milo', 'tess', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji'].map((id) => [id, tile('Human', '#4666ad')]),
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
   ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
+  ...['zorp', 'blip', 'mimi', 'quasar', 'vexa', 'xyl'].map((id) => [id, tile('Alien', '#2c7d86')]),
 ]);
 
 // Your own picture: nothing (the plain figure), 'piece:1' to 'piece:6', or a photo from your device.
@@ -214,6 +215,9 @@ export const FLAGS = {
   de: flag(across('#111', '#dd0000', '#ffce00')),
   es: flag(`${rect(0, 0, 30, 20, '#aa151b')}${rect(0, 5, 30, 10, '#f1bf00')}`),
   jp: flag(`${rect(0, 0, 30, 20, '#fff')}<circle cx="15" cy="10" r="6" fill="#bc002d"/>`),
+  // The aliens fly a ringed planet of their own.
+  space: flag(`${rect(0, 0, 30, 20, '#1b1440')}<g fill="#fff"><circle cx="4" cy="4" r="0.8"/><circle cx="25" cy="3.5" r="0.6"/><circle cx="27" cy="15" r="0.8"/><circle cx="6" cy="16" r="0.6"/></g>
+    <circle cx="15" cy="10" r="5.2" fill="#7fe08a"/><ellipse cx="15" cy="10" rx="9.5" ry="2.6" fill="none" stroke="#f2c94c" stroke-width="1.3" transform="rotate(-18 15 10)"/>`),
   // The dinosaurs fly a map of the whole world.
   world: flag(`${rect(0, 0, 30, 20, '#1f6fd0')}<path fill="#5fd06a" d="M1.5 4L5 2.2L10.5 2.8L11.8 4.8L9.8 6.8L10.6 8L8.8 10L6.8 8.8L4.8 8.4L3.6 6L1.5 5.6Z
     M12.2 1.6L15 1.4L13.6 4Z M8.4 10.4L11 10.6L13 12.6L11.4 15L10 18.4L9 15.6L7.8 12.4Z M14 6.6L14.6 4.4L17.4 3.2L18.4 5.6L16.2 7.2Z

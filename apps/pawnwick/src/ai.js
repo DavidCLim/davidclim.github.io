@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=30';
-import { BOTS, BOOK } from './bots.js?v=30';
+} from './rules.js?v=31';
+import { BOTS, BOOK } from './bots.js?v=31';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -357,6 +357,11 @@ const distance = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 
 
 // Favourite openings, as a bot's own moves in order: first with White, then with Black.
 const FAVOURITES = {
+  // Both bishops tucked in beside the knights, looking along the long diagonals.
+  longDiagonals: [
+    ['g2g3', 'f1g2', 'b2b3', 'c1b2', 'g1f3', 'e1g1'],
+    ['g7g6', 'f8g7', 'b7b6', 'c8b7', 'g8f6', 'e8g8'],
+  ],
   // The four-move checkmate, aimed at the pawn beside the king.
   fourMove: [
     ['e2e4', 'f1c4', 'd1h5', 'h5f7'],
@@ -413,6 +418,28 @@ export function favouriteMove(game, bot) {
   return 0;
 }
 
+// Your last move, turned round to Black's side of the board or back: what a copying bot plays.
+export function copiedMove(game, bot) {
+  const last = game.history[game.history.length - 1];
+  if (!bot.copies || !last || game.history.length >= bot.copies * 2 || game.inCheck()) return 0;
+  const us = game.turn;
+  const worth = (sq) => VALUE[game.board[sq] & 7];
+  // No copying while there is something big to grab, or something of its own to rescue.
+  if (game.legal().some((m) => moveFlags(m) & CAPTURE && worth(moveTo(m)) >= 300 && !game.attackers(moveTo(m), us ^ 1).length)) return 0;
+  for (let sq = 0; sq < 120; sq++) {
+    const p = game.board[sq];
+    if (sq & 0x88 || !p || p >> 3 !== us || (p & 7) === PAWN || (p & 7) === KING) continue;
+    const threats = game.attackers(sq, us ^ 1);
+    if (threats.length && (!game.attackers(sq, us).length || threats.some((from) => worth(from) && worth(from) < worth(sq) - 30))) return 0;
+  }
+  const from = moveFrom(last.m) ^ 0x70, to = moveTo(last.m) ^ 0x70;
+  const m = game.legal().find((move) => moveFrom(move) === from && moveTo(move) === to && !movePromo(move));
+  if (!m) return 0;
+  const danger = game.attackers(to, us ^ 1).length;
+  const guarded = game.attackers(to, us).some((sq) => sq !== from);
+  return !danger || ((game.board[from] & 7) === PAWN && guarded) ? m : 0;
+}
+
 // What a bot's temperament adds to a move, in hundredths of a pawn.
 function temperament(game, m, style) {
   if (!style) return 0;
@@ -420,6 +447,17 @@ function temperament(game, m, style) {
   const type = game.board[from] & 7;
   if (style === 'push') return type === PAWN ? 60 : 0;
   let bonus = 0;
+  if (style === 'edge') return (to & 7) === 0 || (to & 7) === 7 ? 90 : 0;
+  if (style === 'stroll') {
+    if (moveFlags(m) & CASTLE) return -60;
+    return type === KING ? 90 : 0;
+  }
+  if (style === 'queen') return type === QUEEN ? 45 : 0;
+  if (style === 'centre') {
+    // How many steps a square is from the four in the middle.
+    const out = (sq) => Math.max(0, Math.abs((sq & 7) - 3.5) - 0.5) + Math.max(0, Math.abs((sq >> 4) - 3.5) - 0.5);
+    return type === KING ? 0 : 12 * (out(from) - out(to)) + (out(to) === 0 ? 20 : 0);
+  }
   if (style === 'knights') {
     if (type !== KNIGHT) return 0;
     // Extra for a square from which two or more big pieces are hit at once.
@@ -557,7 +595,7 @@ export function chooseMove(game, botId, budget) {
   const bot = BOTS[botId];
   const legal = game.legal();
   if (legal.length < 2) return legal[0] || 0;
-  const booked = fromBook(game, bot) || favouriteMove(game, bot);
+  const booked = fromBook(game, bot) || favouriteMove(game, bot) || copiedMove(game, bot);
   if (booked) return booked;
 
   const time = Math.min(bot.time, budget || bot.time);

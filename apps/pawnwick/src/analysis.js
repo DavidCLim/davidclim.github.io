@@ -1,9 +1,9 @@
 // The analysis board: move either side, step through a game, set up a position and see what the engine thinks.
 
-import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=30';
-import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=30';
-import { openingName } from './openings.js?v=30';
-import { pieceSVG, pieceName } from './pieces.js?v=30';
+import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=31';
+import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=31';
+import { openingName } from './openings.js?v=31';
+import { pieceSVG, pieceName } from './pieces.js?v=31';
 
 const MATE = 100000;
 const BEST_COLOR = '#ffd23f';
@@ -66,7 +66,7 @@ export function createAnalysis(host) {
   function think() {
     stop();
     if (!shown || !lab.engine || lab.editing || cache.has(key())) return;
-    worker ||= new Worker(new URL('./worker.js?v=30', import.meta.url), { type: 'module' });
+    worker ||= new Worker(new URL('./worker.js?v=31', import.meta.url), { type: 'module' });
     const id = asked;
     const wanted = key();
     worker.onmessage = ({ data }) => {
