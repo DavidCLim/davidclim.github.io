@@ -226,6 +226,20 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .profile-row { display: flex; align-items: center; gap: 10px; }
 .profile-row .avatar { border-radius: 8px; overflow: hidden; }
 .profile-row input { flex: 1; font-size: 16px; font-weight: 700; }
+.account { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.account p, .account b { overflow-wrap: anywhere; }
+.account-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-buttons button { flex: 1; }
+.account-form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.field input { font-size: 16px; padding: 9px 10px; color: var(--text); background: var(--panel-2); border: 2px solid var(--line); border-radius: 8px; }
+.field input:focus { outline: none; border-color: var(--accent); }
+.account-links { display: flex; justify-content: space-between; gap: 8px; }
+#account-error { color: #ff8a9a; font-weight: 700; }
+#account-error:empty, #account-intro:empty { display: none; }
+.or { text-align: center; color: var(--muted); }
+.fine { font-size: 12px; color: var(--muted); }
+.fine a { color: var(--accent); }
 .record { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .record th, .record td { padding: 3px 0; text-align: center; }
 .record thead th { color: var(--muted); font-size: 12px; font-weight: 700; }

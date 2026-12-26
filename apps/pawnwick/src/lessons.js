@@ -1,9 +1,9 @@
 // Short lessons played on the board: first how each piece moves (stars to reach, pawns to take),
 // then check, checkmate and the special moves, which use the real rules of chess.
 
-import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags } from './rules.js?v=20';
-import { toFen } from './notation.js?v=20';
-import { pieceSVG } from './pieces.js?v=20';
+import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags } from './rules.js?v=21';
+import { toFen } from './notation.js?v=21';
+import { pieceSVG } from './pieces.js?v=21';
 
 const LETTERS = { P: PAWN, N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING };
 
@@ -399,6 +399,14 @@ export function createLessons(host) {
   return {
     get current() {
       return lesson;
+    },
+    // The finished lessons, for an account to save or replace.
+    get done() {
+      return [...done];
+    },
+    set done(ids) {
+      done.clear();
+      for (const id of ids) done.add(id);
     },
     move,
     // A press on a square with nothing to pick up: go there if the piece can, otherwise say how it moves.

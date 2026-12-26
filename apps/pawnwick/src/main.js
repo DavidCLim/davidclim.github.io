@@ -3,18 +3,21 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=20';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=20';
-import { createAnalysis } from './analysis.js?v=20';
-import { createLessons } from './lessons.js?v=20';
-import { BoardView } from './board.js?v=20';
-import { pieceSVG, pieceName } from './pieces.js?v=20';
-import { AVATARS, FLAGS } from './avatars.js?v=20';
-import { play, setMuted } from './sound.js?v=20';
-import { openLink, newCode, newToken } from './online.js?v=20';
-import { ICONS } from './icons.js?v=20';
-import { openingName, bookLength } from './openings.js?v=20';
-import { KINDS, winChance, judge } from './review.js?v=20';
+} from './rules.js?v=21';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=21';
+import { createAnalysis } from './analysis.js?v=21';
+import { createLessons } from './lessons.js?v=21';
+import { createAccounts } from './account.js?v=21';
+import { firebaseBackend } from './cloud.js?v=21';
+import { FIREBASE } from './account-config.js?v=21';
+import { BoardView } from './board.js?v=21';
+import { pieceSVG, pieceName } from './pieces.js?v=21';
+import { AVATARS, FLAGS } from './avatars.js?v=21';
+import { play, setMuted } from './sound.js?v=21';
+import { openLink, newCode, newToken } from './online.js?v=21';
+import { ICONS } from './icons.js?v=21';
+import { openingName, bookLength } from './openings.js?v=21';
+import { KINDS, winChance, judge } from './review.js?v=21';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -222,6 +225,7 @@ function countResult() {
   const { winner } = match.over;
   profile[match.mode][winner === null ? 'd' : winner === playerColor() ? 'w' : 'l']++;
   store('pawns-profile', profile);
+  accounts?.changed();
 }
 
 function renderRecord() {
@@ -422,7 +426,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=21', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -453,7 +457,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=21', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1059,7 +1063,7 @@ function askPromotion(options, to, pick, on = game, cancelled = render) {
 
 /* ---------- popups ---------- */
 
-const dialogs = { over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help'), load: $('#dlg-load') };
+const dialogs = { over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help'), load: $('#dlg-load'), account: $('#dlg-account') };
 
 function open(name) {
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
@@ -1208,6 +1212,7 @@ $('#profile-face').innerHTML = AVATARS.you;
 $('#nickname').addEventListener('input', (event) => {
   profile.name = cleanName(event.target.value);
   store('pawns-profile', profile);
+  accounts?.changed();
   link?.send({ t: 'name', name: profile.name });
   showStill();
 });
@@ -1353,7 +1358,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=21', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1672,7 +1677,35 @@ try {
 } catch {
   // Private browsing: nothing was stored.
 }
-const school = createLessons({ view, store, load, play, renderEval, closePromotion, showScreen, showing: () => screen === 'lesson' });
+// Finishing a lesson is something an account remembers too.
+const storeProgress = (key, value) => {
+  store(key, value);
+  if (key === 'pawns-lessons') accounts?.changed();
+};
+const school = createLessons({ view, store: storeProgress, load, play, renderEval, closePromotion, showScreen, showing: () => screen === 'lesson' });
+
+// What an account keeps, read from and written back to this device.
+const readProgress = () => ({ name: profile.name, bot: { ...profile.bot }, online: { ...profile.online }, lessons: school.done });
+function writeProgress(data) {
+  const name = cleanName(data.name);
+  const renamed = name !== profile.name;
+  Object.assign(profile, { name, bot: tallyOf(data.bot), online: tallyOf(data.online) });
+  store('pawns-profile', profile);
+  school.done = data.lessons;
+  store('pawns-lessons', school.done);
+  if (renamed) {
+    $('#nickname').value = profile.name;
+    link?.send({ t: 'name', name: profile.name });
+    showStill();
+  }
+  renderRecord();
+  $('#learn-note').textContent = school.summary();
+  if (screen === 'learn') school.list();
+}
+const accounts = FIREBASE ? createAccounts(firebaseBackend(FIREBASE), {
+  read: readProgress, write: writeProgress, load, store, escape: escapeHtml,
+  open: () => open('account'), close: () => dialogs.account.close(),
+}) : null;
 showScreen('home');
 
 // An invite link opens the join box with the code filled in.
