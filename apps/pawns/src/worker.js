@@ -1,7 +1,7 @@
 // Runs the bot off the main thread so the page stays responsive while it thinks.
 
-import { Game, uci } from './rules.js?v=1';
-import { chooseMove } from './ai.js?v=1';
+import { Game, uci } from './rules.js?v=2';
+import { chooseMove } from './ai.js?v=2';
 
 onmessage = ({ data }) => {
   const game = new Game();

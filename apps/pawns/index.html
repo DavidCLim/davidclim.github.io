@@ -6,25 +6,33 @@
     <title>Pawns</title>
     <meta name="description" content="Pawns: play chess against a bot, or pass and play with a friend.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232ea043'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=1">
+    <link rel="stylesheet" href="styles.css?v=2">
   </head>
   <body>
     <div class="screen home" id="home" hidden>
       <aside class="sidebar">
         <div class="brand"><span class="brand-icon" data-pawn></span>Pawns</div>
         <nav>
-          <button type="button" id="resume" data-act="resume" hidden>Continue game</button>
-          <button type="button" data-act="settings">Settings</button>
-          <button type="button" data-act="help">Rules &amp; help</button>
+          <button type="button" id="resume" class="primary" data-act="resume" hidden><span class="ico" data-icon="play"></span>Continue game</button>
+          <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span>Settings</button>
+          <button type="button" data-act="help"><span class="ico" data-icon="help"></span>Rules &amp; help</button>
         </nav>
       </aside>
       <main class="lobby">
         <h1 class="visually-hidden">Pawns</h1>
         <div id="preview" aria-label="Two bots playing a game"></div>
-        <div class="lobby-buttons">
-          <button type="button" class="primary" data-act="bot">Play vs. Bot</button>
-          <button type="button" class="primary" data-act="pass">Pass &amp; Play</button>
-        </div>
+        <section class="menu">
+          <h2>Play chess</h2>
+          <button type="button" class="choice primary" data-act="online">
+            <span class="ico" data-icon="online"></span><span><strong>Play Online</strong><small>Invite a friend with a code</small></span>
+          </button>
+          <button type="button" class="choice" data-act="bot">
+            <span class="ico" data-icon="bot"></span><span><strong>Play vs. Bot</strong><small>Sam, Maya or Viktor</small></span>
+          </button>
+          <button type="button" class="choice" data-act="pass">
+            <span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span>
+          </button>
+        </section>
       </main>
     </div>
 
@@ -32,8 +40,8 @@
       <header class="topbar">
         <button type="button" class="brand" data-act="home" title="Back to the lobby"><span class="brand-icon" data-pawn></span>Pawns</button>
         <span class="spacer"></span>
-        <button type="button" data-act="settings">Settings</button>
-        <button type="button" data-act="help">Help</button>
+        <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span>Settings</button>
+        <button type="button" data-act="help"><span class="ico" data-icon="help"></span>Help</button>
       </header>
       <div class="table">
         <section class="play">
@@ -43,12 +51,20 @@
         </section>
         <aside class="panel" id="panel">
           <button type="button" class="drawer-handle" id="drawer-handle" data-act="drawer" aria-expanded="false"><span id="drawer-last">Moves</span></button>
+          <h2 class="panel-head" id="panel-title"></h2>
+          <div class="net" id="net" role="status" hidden>
+            <span class="net-title" id="net-title"></span>
+            <div class="net-invite" id="net-invite">
+              <span class="net-code" id="net-code"></span>
+              <button type="button" class="primary" data-act="copy"><span class="ico" data-icon="link"></span><span class="label">Copy invite link</span></button>
+            </div>
+          </div>
           <ol class="moves" id="moves"></ol>
           <div class="actions">
-            <button type="button" data-act="flip">Flip board</button>
-            <button type="button" data-act="undo" id="btn-undo">Undo</button>
-            <button type="button" data-act="resign" id="btn-resign">Resign</button>
-            <button type="button" data-act="new">New game</button>
+            <button type="button" data-act="flip"><span class="ico" data-icon="flip"></span><span class="label">Flip board</span></button>
+            <button type="button" data-act="undo" id="btn-undo"><span class="ico" data-icon="undo"></span><span class="label">Undo</span></button>
+            <button type="button" data-act="resign" id="btn-resign"><span class="ico" data-icon="resign"></span><span class="label">Resign</span></button>
+            <button type="button" data-act="new"><span class="ico" data-icon="plus"></span><span class="label">New game</span></button>
           </div>
         </aside>
       </div>
@@ -61,20 +77,29 @@
           <legend>Mode</legend>
           <label><input type="radio" name="mode" value="bot"><span>Vs. Bot</span></label>
           <label><input type="radio" name="mode" value="pass"><span>Pass &amp; Play</span></label>
+          <label><input type="radio" name="mode" value="online"><span>Online</span></label>
+        </fieldset>
+        <fieldset class="seg" id="side-field">
+          <legend>Your side</legend>
+          <label><input type="radio" name="side" value="w"><span>White</span></label>
+          <label><input type="radio" name="side" value="b"><span>Black</span></label>
+          <label><input type="radio" name="side" value="r"><span>Random</span></label>
         </fieldset>
         <div id="bot-options">
-          <fieldset class="seg">
-            <legend>Your side</legend>
-            <label><input type="radio" name="side" value="w"><span>White</span></label>
-            <label><input type="radio" name="side" value="b"><span>Black</span></label>
-            <label><input type="radio" name="side" value="r"><span>Random</span></label>
-          </fieldset>
           <fieldset>
             <legend>Opponent</legend>
             <div id="bot-list" class="bot-list"></div>
           </fieldset>
         </div>
-        <button type="submit" class="primary">Start game</button>
+        <button type="submit" class="primary" id="start">Start game</button>
+        <div id="join-box">
+          <label for="join-code">Or join a friend's game</label>
+          <div class="join-row">
+            <input id="join-code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="6-digit code">
+            <button type="button" id="btn-join">Join</button>
+          </div>
+          <p id="join-note" role="status"></p>
+        </div>
       </form>
     </dialog>
 
@@ -101,6 +126,8 @@
     <dialog id="dlg-help" aria-labelledby="help-title">
       <div class="card">
         <header><h2 id="help-title">Rules &amp; help</h2><button type="button" class="close" data-close aria-label="Close">×</button></header>
+        <h3>Playing online</h3>
+        <p>Choose Play Online, then Create invite, and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
         <h3>Moving</h3>
         <p>Click a piece and then a square, or drag it. Dots show where it can go; rings show what it can take.</p>
         <h3>Castling</h3>
@@ -119,6 +146,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=1"></script>
+    <script type="module" src="src/main.js?v=2"></script>
   </body>
 </html>

@@ -1,44 +1,73 @@
 // Original artwork: the classic chess pieces and the player avatars.
 
-const base = (top) => `<path class="body" d="M27 ${top}H73Q78 ${top} 78 ${top + 5}V88Q78 93 72 93H28Q22 93 22 88V${top + 5}Q22 ${top} 27 ${top}Z"/>`;
+// Each piece is a stack of rounded parts, back to front. Every part gets a soft shadow down its right side
+// and an outline, so the set reads as solid, chunky pieces.
 
-const SHAPES = [
-  '',
+const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+
+// The wide two-step foot that the pieces stand on.
+const foot = (half) => [
+  `M${50 - half + 6} 76H${50 + half - 6}Q${50 + half - 2} 76 ${50 + half - 2} 80V85H${50 - half + 2}V80Q${50 - half + 2} 76 ${50 - half + 6} 76Z`,
+  `M${50 - half + 3} 83H${50 + half - 3}Q${50 + half + 1} 83 ${50 + half + 1} 88V89Q${50 + half + 1} 95 ${50 + half - 5} 95H${50 - half + 5}Q${50 - half - 1} 95 ${50 - half - 1} 89V88Q${50 - half - 1} 83 ${50 - half + 3} 83Z`,
+];
+
+const COLLAR = 'M33 61H67Q72 61 72 65.5Q72 70 67 70H33Q28 70 28 65.5Q28 61 33 61Z';
+const SKIRT = 'M36 67C36 73 32 76 28 79H72C68 76 64 73 64 67Z';
+
+const PARTS = [
+  [],
   // pawn
-  `<path class="body" d="M43 47C42 62 37 71 30 79H70C63 71 58 62 57 47Z"/>
-   <path class="body" d="M35 45Q35 40 42 40H58Q65 40 65 45Q65 50 58 50H42Q35 50 35 45Z"/>
-   <circle class="body" cx="50" cy="28" r="14"/>
-   ${base(79)}`,
+  [
+    'M41 43C42 58 37 66 29 73Q25 79 33 80H67Q75 79 71 73C63 66 58 58 59 43Z',
+    ...foot(27),
+    'M36 46Q36 41 44 41H56Q64 41 64 46Q64 51 56 51H44Q36 51 36 46Z',
+    circle(50, 28, 15.5),
+  ],
   // knight
-  `<path class="body" d="M71 80C73 63 79 45 69 31C63 22 55 18 47 17L45 7L36 17C31 19 29 22 27 27L14 50C10 56 14 65 21 65C26 65 28 62 32 60C38 58 43 58 48 52C47 64 33 66 31 80Z"/>
-   <circle class="mark" cx="36" cy="30" r="3.4"/>
-   <circle class="mark" cx="19" cy="55" r="2.2"/>
-   <path class="line" d="M16 59L25 57M57 24C69 35 70 55 64 74"/>
-   ${base(80)}`,
+  [
+    'M76 79C79 61 83 43 71 29C64 20 56 17 48 16L45 7Q42 3 39 8L34 17C29 20 26 24 24 30L13 51C9 58 12 65 19 67C24 68 28 65 32 62C37 59 43 60 49 54C48 66 31 67 30 79Z',
+    ...foot(29),
+  ],
   // bishop
-  `<path class="body" d="M42 66C41 72 36 77 30 80H70C64 77 59 72 58 66Z"/>
-   <path class="body" d="M50 17C36 27 30 39 33 49C35 55 39 58 41 61H59C61 58 65 55 67 49C70 39 64 27 50 17Z"/>
-   <path class="line" d="M57 27L46 43"/>
-   <path class="body" d="M37 60H63Q68 60 68 64Q68 68 63 68H37Q32 68 32 64Q32 60 37 60Z"/>
-   <circle class="body" cx="50" cy="12" r="6"/>
-   ${base(80)}`,
+  [
+    SKIRT,
+    ...foot(29),
+    'M50 17C37 25 28 38 29 49C30 57 36 62 40 64H60C64 62 70 57 71 49C72 38 63 25 50 17Z',
+    COLLAR,
+    circle(50, 12, 6.5),
+  ],
   // rook
-  `<path class="body" d="M35 40H65L69 75H31Z"/>
-   <path class="body" d="M25 16H36V24H44V16H56V24H64V16H75V35L66 42H34L25 35Z"/>
-   <path class="body" d="M29 73H71V81H29Z"/>
-   ${base(80)}`,
+  [
+    'M33 34H67L70 73H30Z',
+    'M29 68H71Q73 68 73.5 71L75 79H25L26.5 71Q27 68 29 68Z',
+    ...foot(30),
+    'M22 15Q22 12 25 12H35Q38 12 38 15V21H43V15Q43 12 46 12H54Q57 12 57 15V21H62V15Q62 12 65 12H75Q78 12 78 15V31Q78 34 75 36L68 40H32L25 36Q22 34 22 31Z',
+  ],
   // queen
-  `<path class="body" d="M31 63C34 71 33 76 28 80H72C67 76 66 71 69 63Z"/>
-   <path class="body" d="M29 58L18 32L34 45L34 22L45 43L50 18L55 43L66 22L66 45L82 32L71 58Z"/>
-   <path class="body" d="M29 58Q50 52 71 58L69 66Q50 61 31 66Z"/>
-   <circle class="body" cx="17" cy="29" r="5"/><circle class="body" cx="34" cy="19" r="5"/><circle class="body" cx="50" cy="14" r="5"/><circle class="body" cx="66" cy="19" r="5"/><circle class="body" cx="83" cy="29" r="5"/>
-   ${base(80)}`,
+  [
+    SKIRT,
+    ...foot(30),
+    'M30 63L15 33Q15 29 19 31L33 43L31 22Q33 18 36 22L45 42L47 17Q50 13 53 17L55 42L64 22Q67 18 69 22L67 43L81 31Q85 29 85 33L70 63Z',
+    COLLAR,
+    circle(15, 29, 6), circle(32, 19, 6), circle(50, 14, 6), circle(68, 19, 6), circle(85, 29, 6),
+  ],
   // king
-  `<path class="body" d="M32 72H68L72 81H28Z"/>
-   <path class="body" d="M50 29C58 29 61 35 58 42C65 33 83 34 83 48C83 57 73 61 68 69H32C27 61 17 57 17 48C17 34 35 33 42 42C39 35 42 29 50 29Z"/>
-   <path class="body" d="M30 68Q50 62 70 68V75Q50 69 30 75Z"/>
-   <path class="body" d="M46 5H54V12H62V20H54V31H46V20H38V12H46Z"/>
-   ${base(80)}`,
+  [
+    SKIRT,
+    ...foot(30),
+    'M50 36C55 28 67 26 76 32C88 41 83 54 70 64H30C17 54 12 41 24 32C33 26 45 28 50 36Z',
+    COLLAR,
+    'M45 7Q45 4 48 4H52Q55 4 55 7V12H61Q63 12 63 14V19Q63 21 61 21H55V33H45V21H39Q37 21 37 19V14Q37 12 39 12H45Z',
+  ],
+];
+
+// Marks drawn on top of the parts.
+const MARKS = [
+  '', '',
+  `<circle class="mark" cx="36" cy="31" r="3.8"/><ellipse class="mark" cx="19" cy="56" rx="2" ry="3" transform="rotate(35 19 56)"/>
+   <path class="line" d="M17 61L27 58M50 22C66 27 74 48 68 72"/>`,
+  '<path class="line slit" d="M62 30L50 46"/>',
+  '', '', '',
 ];
 
 const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
@@ -47,8 +76,15 @@ export function pieceName(piece) {
   return `${piece >> 3 ? 'Black' : 'White'} ${NAMES[piece & 7]}`;
 }
 
+let clips = 0; // every drawing needs its own names for its clipping shapes
+
 export function pieceSVG(piece) {
-  return `<svg class="piece-art ${piece >> 3 ? 'pc-b' : 'pc-w'}" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[piece & 7]}</svg>`;
+  const parts = PARTS[piece & 7].map((d) => {
+    const id = `pc${++clips}`;
+    return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
+      <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-6.5 -1.5)"/></g><path class="edge" d="${d}"/>`;
+  }).join('');
+  return `<svg class="piece-art ${piece >> 3 ? 'pc-b' : 'pc-w'}" viewBox="0 0 100 100" aria-hidden="true">${parts}${MARKS[piece & 7]}</svg>`;
 }
 
 const face = (back, inner) => `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${back}"/>${inner}</svg>`;

@@ -1,7 +1,7 @@
 // Draws a board and lets a player pick a piece and a square, by clicking or dragging.
 
-import { pieceSVG, pieceName } from './pieces.js?v=1';
-import { sqName } from './rules.js?v=1';
+import { pieceSVG, pieceName } from './pieces.js?v=2';
+import { sqName } from './rules.js?v=2';
 
 export class BoardView {
   constructor(root, { coords = false, onMove = null } = {}) {
@@ -13,7 +13,7 @@ export class BoardView {
 
     root.classList.add('board-wrap');
     root.classList.toggle('with-coords', coords);
-    root.innerHTML = '<div class="ranks"></div><div class="board"><div class="squares"></div><div class="pieces"></div></div><div class="files"></div>';
+    root.innerHTML = '<div class="board"><div class="squares"></div><div class="ranks"></div><div class="files"></div><div class="pieces"></div></div>';
     this.ranks = root.querySelector('.ranks');
     this.files = root.querySelector('.files');
     this.board = root.querySelector('.board');
