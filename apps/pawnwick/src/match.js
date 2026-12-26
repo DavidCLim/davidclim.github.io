@@ -2,8 +2,8 @@
 // well-known PeerJS name for their timer, and the next player to look for that timer finds them there.
 // The two only swap a few facts and a private game code, then play through online.js like friends do.
 
-import { loadPeer, newToken, OPTIONS } from './online.js?v=29';
-import { goodElo, START_ELO } from './rating.js?v=29';
+import { loadPeer, newToken, OPTIONS } from './online.js?v=30';
+import { goodElo, START_ELO } from './rating.js?v=30';
 
 const SLOTS = 3; // more than one, so a waiting player who has silently gone does not block everyone
 const ANSWER_WAIT = 6000;

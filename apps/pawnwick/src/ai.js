@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=29';
-import { BOTS, BOOK } from './bots.js?v=29';
+} from './rules.js?v=30';
+import { BOTS, BOOK } from './bots.js?v=30';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -357,6 +357,11 @@ const distance = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 
 
 // Favourite openings, as a bot's own moves in order: first with White, then with Black.
 const FAVOURITES = {
+  // The four-move checkmate, aimed at the pawn beside the king.
+  fourMove: [
+    ['e2e4', 'f1c4', 'd1h5', 'h5f7'],
+    ['e7e5', 'f8c5', 'd8h4', 'h4f2'],
+  ],
   friedLiver: [
     ['e2e4', 'g1f3', 'f1c4', 'f3g5', 'e4d5', 'g5f7', 'd1f3', 'b1c3'],
     ['e7e5', 'b8c6', 'g8f6', 'd7d5', 'f6d5', 'e8f7', 'f7e6', 'c6b4'],
@@ -388,6 +393,13 @@ export function favouriteMove(game, bot) {
     else if (text === 'd7d5') fits = theirs(KNIGHT, 70); // only to answer a knight on g5
     else if (['e4d5', 'f6d5', 'g5f7', 'e8f7'].includes(text)) fits = takes;
     else if (text === 'f7e6') fits = game.inCheck();
+    else if (text === 'h5f7' || text === 'h4f2') { // only when it really is checkmate
+      fits = takes && game.make(m);
+      if (fits) {
+        fits = game.status()?.type === 'checkmate';
+        game.undo();
+      }
+    }
     else if (text === 'd1f3') {
       fits = game.make(m);
       if (fits) {
@@ -408,6 +420,22 @@ function temperament(game, m, style) {
   const type = game.board[from] & 7;
   if (style === 'push') return type === PAWN ? 60 : 0;
   let bonus = 0;
+  if (style === 'knights') {
+    if (type !== KNIGHT) return 0;
+    // Extra for a square from which two or more big pieces are hit at once.
+    let hits = 0;
+    for (const step of KNIGHT_STEPS) {
+      const sq = to + step;
+      const target = sq & 0x88 ? 0 : game.board[sq];
+      if (target && target >> 3 !== us && (target & 7) >= ROOK) hits++;
+    }
+    return 35 + (hits > 1 ? 60 : 0);
+  }
+  if (style === 'trade') {
+    if (!(moveFlags(m) & CAPTURE)) return 0;
+    // An even swap: what is taken is worth about the same as what takes it.
+    return Math.abs(VALUE[game.board[to] & 7] - VALUE[type]) <= 30 ? 70 : 10;
+  }
   if (style === 'attack') {
     const king = game.kings[us ^ 1];
     if (moveFlags(m) & CAPTURE) bonus += 30;

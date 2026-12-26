@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=29';
+import { pieceSVG } from './pieces.js?v=30';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -174,6 +174,7 @@ const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><re
 const PLAIN = Object.fromEntries([
   ...['ollie', 'milo', 'tess', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji'].map((id) => [id, tile('Human', '#4666ad')]),
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
+  ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
 ]);
 
 // Your own picture: nothing (the plain figure), 'piece:1' to 'piece:6', or a photo from your device.

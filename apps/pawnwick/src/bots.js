@@ -5,12 +5,12 @@
 // names: what this bot calls a pawn, knight, bishop, rook, queen and king; `{piece}` and `{king}` in a line use them.
 // Bots rated 900 and up use the proper names; only the weaker ones have nicknames.
 // favourite: an opening this bot steers for, whichever colour it has. depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
-// known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
+// known. style: 'push' pawns, 'attack', 'defend', lead with the 'knights' or 'trade' pieces. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
 
-export const GROUPS = [['dino', 'Dinosaurs'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
+export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
   ollie: {
@@ -249,6 +249,90 @@ export const BOTS = {
       check: "Check. Count carefully.",
       win: "Well contested.",
       lose: "Excellent calculation.",
+    },
+  },
+  bolt: {
+    group: 'robot', flag: 'world', name: 'Bolt', elo: 400,
+    blurb: 'Has one idea: send the pawns forward.',
+    depth: 1, skill: { blunder: 0.37, slip: 0.355, loose: 185, miss: 0.43, mate: 0.35 }, style: 'push', book: 0, pause: 500, time: 900,
+    names: ['small unit', 'horse unit', 'slant unit', 'tower unit', 'queen unit', 'king unit'],
+    lines: {
+      start: "BEEP. Program loaded: push pawns.",
+      capture: "Clank. {piece} removed.",
+      lost: "Bzzt! My {piece} is missing.",
+      check: "BEEP BEEP. Your {king} is in check.",
+      win: "Result: Bolt wins. Surprise level: high.",
+      lose: "Powering down. Good game.",
+    },
+  },
+  rivet: {
+    group: 'robot', flag: 'world', name: 'Rivet', elo: 800,
+    blurb: 'Always tries the four-move checkmate. Watch your f-pawn.',
+    depth: 2, skill: { blunder: 0.19, slip: 0.295, loose: 95, miss: 0.22, mate: 0.74 }, style: 'attack', favourite: 'fourMove', book: 0, pause: 400, time: 900,
+    names: ['rivet', 'horse unit', 'slant unit', 'tower unit', 'queen unit', 'king unit'],
+    lines: {
+      start: "Objective: checkmate in four moves. Please do not look.",
+      capture: "Clunk. I have collected your {piece}.",
+      lost: "Error: {piece} not found.",
+      check: "Alert. {king} in check.",
+      win: "Objective complete. Beep.",
+      lose: "Objective failed. Trying again next game.",
+    },
+  },
+  cog: {
+    group: 'robot', flag: 'world', name: 'Cog', elo: 1100,
+    blurb: 'Sends its knights in first, looking for forks.',
+    depth: 2, skill: { blunder: 0.1, slip: 0.25, loose: 55, miss: 0.09, mate: 0.91 }, style: 'knights', book: 4, pause: 600, time: 1300,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Whirr. Knights warming up.",
+      capture: "Click. Your {piece} fits my collection.",
+      lost: "Grind. You removed my {piece}.",
+      check: "Check. Also look at what else I am touching.",
+      win: "All gears turned. I win.",
+      lose: "A gear slipped. Well played.",
+    },
+  },
+  gizmo: {
+    group: 'robot', flag: 'world', name: 'Gizmo', elo: 1350,
+    blurb: 'Swaps pieces whenever it can and keeps things simple.',
+    depth: 3, skill: { blunder: 0.055, slip: 0.19, loose: 40, miss: 0.05, mate: 0.96 }, style: 'trade', book: 8, pause: 700, time: 2000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Hello. Shall we make this board emptier?",
+      capture: "Fair exchange pending. Your {piece}, please.",
+      lost: "My {piece} is gone. I will collect one back.",
+      check: "Check. Please respond.",
+      win: "Fewer pieces, one winner. Me.",
+      lose: "Calculation was wrong. Yours was right.",
+    },
+  },
+  servo: {
+    group: 'robot', flag: 'world', name: 'Servo', elo: 1650,
+    blurb: 'Points everything at your king.',
+    depth: 3, skill: { blunder: 0.044, slip: 0.175, loose: 30, miss: 0.025, mate: 1 }, thorough: true, style: 'attack', book: 10, pause: 700, time: 2500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Target located: your king.",
+      capture: "{piece} eliminated. Advancing.",
+      lost: "Damage report: my {piece}. Continuing.",
+      check: "Check. Your {king} has been located.",
+      win: "Target reached.",
+      lose: "Target escaped. Impressive.",
+    },
+  },
+  mainframe: {
+    group: 'robot', flag: 'world', name: 'Mainframe', elo: 2050,
+    blurb: 'Huge, slow and very hard to beat.',
+    depth: 4, skill: { blunder: 0.012, slip: 0.1, loose: 14, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 1200, time: 3500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Booting. Please make your first move.",
+      capture: "Your {piece} has been archived.",
+      lost: "My {piece}. Unexpected. Recalculating.",
+      check: "Check.",
+      win: "Outcome matched prediction.",
+      lose: "Prediction failed. Saving your game to memory.",
     },
   },
 };
