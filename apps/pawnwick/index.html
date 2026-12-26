@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess online, against bots, or pass and play with a friend.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2381b64c'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=8">
-    <link rel="stylesheet" href="src/pieces.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="src/pieces.css?v=9">
   </head>
   <body>
     <div class="app">
@@ -59,13 +59,17 @@
               <div id="bot-groups"></div>
             </div>
             <form class="view-foot" id="bot-form">
+              <div class="opt">
+              <span aria-hidden="true">Help</span>
               <fieldset class="seg">
                 <legend class="visually-hidden">Help</legend>
                 <label title="No help at all"><input type="radio" name="help" value="challenge"><span>Challenge</span></label>
                 <label title="Hints and takebacks"><input type="radio" name="help" value="friendly" checked><span>Friendly</span></label>
                 <label title="Hints, takebacks, evaluation bar and threat arrows"><input type="radio" name="help" value="assisted"><span>Assisted</span></label>
               </fieldset>
-              <div class="foot-row">
+              </div>
+              <div class="opt">
+                <span aria-hidden="true">Play as</span>
                 <fieldset class="seg">
                   <legend class="visually-hidden">Your colour</legend>
                   <label><input type="radio" name="side" value="w" checked><span>White</span></label>
@@ -81,7 +85,8 @@
           <section class="view" id="view-online">
             <header class="side-head"><h2><span class="ico" data-icon="online" data-tint="online"></span>Play Online</h2></header>
             <div class="view-body">
-              <form id="online-form" class="stack">
+              <form id="online-form" class="box">
+                <h3>Challenge a friend</h3>
                 <label class="field">Time control<select name="tc" class="times"></select></label>
                 <fieldset class="seg">
                   <legend>I play as</legend>
@@ -91,8 +96,9 @@
                 </fieldset>
                 <button type="submit" class="primary big">Create Challenge</button>
               </form>
-              <div class="join">
-                <label for="join-code">Join a friend's game</label>
+              <div class="box">
+                <h3>Join a friend's game</h3>
+                <label for="join-code" class="visually-hidden">Game code</label>
                 <div class="join-row">
                   <input id="join-code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="6-digit code">
                   <button type="button" id="btn-join">Join</button>
@@ -104,10 +110,13 @@
 
           <section class="view" id="view-friend">
             <header class="side-head"><h2><span class="ico" data-icon="people" data-tint="people"></span>Pass &amp; Play</h2></header>
-            <form id="friend-form" class="view-body stack">
-              <p>Two players take turns on this screen.</p>
+            <form id="friend-form" class="view-body">
+              <div class="box">
+              <h3>Two players, one screen</h3>
+              <p>Take turns on this device.</p>
               <label class="field">Time control<select name="tc" class="times"></select></label>
               <button type="submit" class="primary big">Play</button>
+              </div>
             </form>
           </section>
 
@@ -197,7 +206,7 @@
           <legend>Board theme</legend>
           <div id="themes" class="themes"></div>
         </fieldset>
-        <div id="toggles" class="toggles"></div>
+        <div id="toggles" class="setting-groups"></div>
       </div>
     </dialog>
 
@@ -209,6 +218,7 @@
         <p>Right-click a square to mark it, or right-drag to draw an arrow. Arrow keys step through the moves and F flips the board.</p>
         <h3>Playing online</h3>
         <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
+        <p>Refreshing or closing the page ends your game. Your settings and crowns are kept.</p>
         <h3>Castling</h3>
         <p>Move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
         <h3>En passant</h3>
@@ -226,6 +236,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=8"></script>
+    <script type="module" src="src/main.js?v=9"></script>
   </body>
 </html>

@@ -3,24 +3,24 @@
 import {
   Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=8';
-import { BOTS, GROUPS } from './bots.js?v=8';
-import { BoardView } from './board.js?v=8';
-import { pieceSVG, pieceName } from './pieces.js?v=8';
-import { AVATARS, FLAGS } from './avatars.js?v=8';
-import { play, setMuted } from './sound.js?v=8';
-import { openLink, newCode, newToken } from './online.js?v=8';
-import { ICONS } from './icons.js?v=8';
-import { openingName, bookLength } from './openings.js?v=8';
-import { KINDS, winChance, judge } from './review.js?v=8';
+} from './rules.js?v=9';
+import { BOTS, GROUPS } from './bots.js?v=9';
+import { BoardView } from './board.js?v=9';
+import { pieceSVG, pieceName } from './pieces.js?v=9';
+import { AVATARS, FLAGS } from './avatars.js?v=9';
+import { play, setMuted } from './sound.js?v=9';
+import { openLink, newCode, newToken } from './online.js?v=9';
+import { ICONS } from './icons.js?v=9';
+import { openingName, bookLength } from './openings.js?v=9';
+import { KINDS, winChance, judge } from './review.js?v=9';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
 const THEMES = [['lagoon', 'Lagoon'], ['plum', 'Plum'], ['midnight', 'Midnight Slate'], ['paper', 'Paper & Ink'], ['contrast', 'High Contrast']];
 const TOGGLES = [
-  ['sound', 'Sounds'], ['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'],
-  ['animate', 'Animations'], ['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'],
-  ['confirmMove', 'Confirm each move'], ['confirmResign', 'Confirm resign and draw'],
+  ['Board', [['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'], ['animate', 'Animations']]],
+  ['Moves', [['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'], ['confirmMove', 'Confirm each move'], ['confirmResign', 'Confirm resign and draw']]],
+  ['Sound', [['sound', 'Sounds']]],
 ];
 // [minutes, seconds added per move]
 const TIMES = {
@@ -98,12 +98,6 @@ function rebuild() {
   for (const text of match.moves) record(game.findUci(text));
 }
 
-function save() {
-  if (!match) return;
-  if (match.clock && !paused) match.clock.spent = elapsed();
-  store('pawns-save', match);
-}
-
 function forget() {
   premoves = [];
   pending = 0;
@@ -130,7 +124,6 @@ function newMatch({ mode, bot, side, tc, help }) {
   rebuild();
   turnStarted = performance.now();
   paused = false;
-  save();
   play('chime');
   showScreen('game');
 }
@@ -165,7 +158,6 @@ function playMove(m, animate, fromFriend = false) {
   else play(entry.captured ? 'capture' : 'move');
 
   if (animate) slideNext = slidesFor(entry);
-  save();
   if (screen === 'game') {
     render();
     if (status) setTimeout(showResult, 600);
@@ -225,7 +217,6 @@ function finish(result) {
 function endNow(result) {
   stopBot();
   finish(result);
-  save();
   play('chime');
   if (screen === 'game') {
     browsing = null;
@@ -411,7 +402,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -442,7 +433,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -538,7 +529,6 @@ function connect() {
     onStatus: setNet,
     onGuest: (token) => {
       match.online.friend = token;
-      save();
       sendState();
     },
     onMessage: receive,
@@ -622,7 +612,6 @@ function adopt(message, room) {
   rematch.theirs = !!message.rematch;
   net = 'connected';
   awaySince = 0;
-  save();
   if (first) showScreen('game');
   else if (screen === 'game') render();
   if (match.over && !wasOver) showResult();
@@ -658,7 +647,6 @@ function receive(message) {
     endNow({ type: 'aborted', winner: null });
   } else if (message.t === 'draw' && current && !match.over) {
     match.offer = them;
-    save();
     play('premove');
     if (screen === 'game') render();
   } else if (message.t === 'drawyes' && current && !match.over && match.offer === playerColor()) {
@@ -684,7 +672,6 @@ function receive(message) {
     if (host) {
       match.online.friend = null;
       rematch.theirs = false;
-      save();
     } else {
       link?.close();
       link = null;
@@ -711,7 +698,6 @@ function maybeRematch() {
   forget();
   resetBrain();
   rebuild();
-  save();
   if (dialogs.over.open) dialogs.over.close();
   play('chime');
   sendState();
@@ -741,7 +727,6 @@ function renderNet() {
 
 function addChat(who, text) {
   match.chat = [...(match.chat || []), { who, text }].slice(-40);
-  save();
   renderChat();
 }
 
@@ -1104,7 +1089,8 @@ $('#themes').addEventListener('click', (event) => {
   settings.theme = button.dataset.value;
   applySettings();
 });
-$('#toggles').innerHTML = TOGGLES.map(([key, label]) => `<label class="toggle"><input type="checkbox" data-setting="${key}">${label}</label>`).join('');
+$('#toggles').innerHTML = TOGGLES.map(([title, list]) => `<section><h3>${title}</h3><div class="toggles">${list
+  .map(([key, label]) => `<label class="toggle"><input type="checkbox" data-setting="${key}">${label}</label>`).join('')}</div></section>`).join('');
 $('#toggles').addEventListener('change', (event) => {
   const key = event.target.dataset.setting;
   settings[key] = event.target.checked;
@@ -1325,7 +1311,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1358,12 +1344,17 @@ function stopPreview() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    stopPreview();
-    save();
-  } else startPreview();
+  if (document.hidden) stopPreview();
+  else startPreview();
 });
-window.addEventListener('pagehide', save);
+// Refreshing or closing the page ends the game here, so tell an online friend straight away.
+window.addEventListener('pagehide', () => {
+  if (online()) disconnect(true);
+});
+// A page brought back whole by the Back button starts fresh as well.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload();
+});
 
 /* ---------- screens and buttons ---------- */
 
@@ -1371,7 +1362,6 @@ function showScreen(name) {
   if ((name === 'game' || name === 'review') && !match) name = 'home';
   const before = screen;
   screen = name;
-  store('pawns-screen', name);
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
   for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
   const tab = name === 'game' || name === 'review' ? { bot: 'bots', online: 'online', pass: 'friend' }[match.mode] : name;
@@ -1401,7 +1391,6 @@ function showScreen(name) {
   premoves = [];
   pending = 0;
   browsing = null;
-  save();
   if (name === 'review') return renderReview();
 
   if (name === 'bots') {
@@ -1425,7 +1414,6 @@ const actions = {
   flip: () => {
     if (!match || (screen !== 'game' && screen !== 'review')) return;
     match.flipped = !match.flipped;
-    save();
     render();
   },
   focus: () => document.body.classList.toggle('focus'),
@@ -1441,7 +1429,6 @@ const actions = {
     browsing = null;
     turnStarted = performance.now();
     if (match.clock) match.clock.spent = 0;
-    save();
     render();
     play('move');
     consider();
@@ -1466,7 +1453,6 @@ const actions = {
     if (online()) {
       match.offer = playerColor();
       link?.send({ t: 'draw', game: match.online.game });
-      save();
       render();
       return notice('Draw offer sent.');
     }
@@ -1489,7 +1475,6 @@ const actions = {
   declineDraw: () => {
     link?.send({ t: 'drawno', game: match.online.game });
     match.offer = null;
-    save();
     render();
   },
   gift: () => {
@@ -1582,21 +1567,14 @@ for (const el of document.querySelectorAll('[data-pawn]')) el.innerHTML = pieceS
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[el.dataset.icon];
 applySettings();
 
-// Bring back a game that was in progress when the page was closed or refreshed.
-const old = load('pawns-save', null);
-if (old) {
-  try {
-    match = { id: Date.now(), tc: 'none', help: 'friendly', offer: null, said: '', chat: [], clock: null, ...old };
-    if (!BOTS[match.bot]) match.bot = settings.bot;
-    rebuild();
-    turnStarted = performance.now() - (match.clock?.spent || 0);
-  } catch {
-    match = null;
-  }
+// A refresh starts fresh: no game is kept, only settings and crowns. (Older versions stored the game.)
+try {
+  localStorage.removeItem('pawns-save');
+  localStorage.removeItem('pawns-screen');
+} catch {
+  // Private browsing: nothing was stored.
 }
-const where = load('pawns-screen', 'home');
-showScreen(match && (where === 'game' || where === 'review') ? 'game' : 'home');
-if (screen === 'game' && match.over) showResult();
+showScreen('home');
 
 // An invite link opens the join box with the code filled in.
 const invite = new URLSearchParams(location.search).get('join');
