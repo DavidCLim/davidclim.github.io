@@ -237,6 +237,41 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .account-links { display: flex; justify-content: center; }
 #account-error { color: #ff8a9a; font-weight: 700; }
 #account-error:empty, #account-intro:empty { display: none; }
+.auth { gap: 14px; position: relative; }
+.auth > .close { position: absolute; top: 10px; right: 10px; }
+.auth-top { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.auth-badge { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--panel-2); color: var(--accent); }
+.auth-badge svg { width: 28px; height: 28px; }
+.auth #account-intro { color: var(--muted); font-size: 13px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--panel-2); border-radius: 10px; }
+.auth-tabs[hidden] { display: none; }
+.auth-tabs button { background: none; box-shadow: none; color: var(--muted); font-weight: 700; }
+.auth-tabs button[aria-pressed="true"] { background: var(--button); color: var(--text); }
+.auth .field[hidden], .auth [hidden] { display: none; }
+.auth .field label { color: var(--muted); font-size: 13px; }
+.auth .field input { width: 100%; min-width: 0; font-weight: 700; }
+.secret { display: flex; position: relative; }
+.secret input { padding-right: 46px; }
+.secret button { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); }
+.secret button:active:not(:disabled) { transform: translateY(-50%); }
+.secret svg { width: 20px; height: 20px; display: block; }
+.hint { font-weight: 400; font-size: 12px; color: var(--muted); }
+.hint:empty { display: none; }
+.hint.good, .account-who .good { color: #6fd98a; }
+.hint.bad { color: #ff8a9a; }
+.auth .fine { text-align: center; }
+button.danger { background: #d4435c; color: #fff; box-shadow: 0 4px 0 #8f2439; }
+button.danger:hover:not(:disabled) { background: #e2566e; }
+button.plain.danger-link { align-self: center; font-size: 12.5px; }
+button.plain.danger-link:hover:not(:disabled) { color: #ff8a9a; }
+.account-row { display: flex; align-items: center; gap: 10px; }
+.account-who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.account-who small { color: var(--muted); }
+.logout { display: flex; align-items: center; gap: 6px; flex: none; }
+.logout svg { width: 18px; height: 18px; }
+.box.account { border-top: 0; padding-top: 12px; }
+.box.account[hidden] { display: none; }
+.account[hidden] { display: none; }
 .fine { font-size: 12px; color: var(--muted); }
 .fine a { color: var(--accent); }
 .record { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

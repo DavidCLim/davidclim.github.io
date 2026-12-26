@@ -1,3 +1,5 @@
+import { ICONS } from './icons.js?v=25';
+
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
 
@@ -56,13 +58,14 @@ const MESSAGES = {
 const explain = (error) => MESSAGES[error?.code] || 'That did not work. Try again.';
 
 const MODES = {
-  signup: { title: 'Sign up', go: 'Create account', switch: 'Log in instead', intro: 'Do not use your real name. There is no password reset, so keep your password safe.' },
-  login: { title: 'Log in', go: 'Log in', switch: 'Sign up instead', intro: '' },
-  delete: { title: 'Delete account', go: 'Delete for good', switch: 'Keep my account', intro: 'This removes your account, record and lessons, and frees your name. It cannot be undone.' },
+  signup: { title: 'Create your account', go: 'Create account', busy: 'Creating account…', icon: 'user', intro: 'Do not use your real name. There is no password reset, so keep your password safe.' },
+  login: { title: 'Welcome back', go: 'Log in', busy: 'Logging in…', icon: 'user', intro: 'Log in to get your record and lessons back.' },
+  out: { title: 'Log out?', go: 'Log out', busy: 'Logging out…', icon: 'logout', stay: 'Stay logged in', intro: 'Your record and lessons stay in your account. This device goes back to guest.' },
+  delete: { title: 'Delete account?', go: 'Delete for good', busy: 'Deleting…', icon: 'user', stay: 'Keep my account', intro: 'This removes your account, record and lessons, and frees your name. It cannot be undone.' },
 };
 const goodName = (name) => /^[A-Za-z0-9_]{3,16}$/.test(name);
 
-/* host: { read, write, open, close, load, store, escape } */
+/* host: { read, write, open, close, load, store, escape, forgot } */
 export function createAccounts(backend, host) {
   const $ = (selector) => document.querySelector(selector);
   const saved = host.load('pawns-account', null);
@@ -71,8 +74,10 @@ export function createAccounts(backend, host) {
   let mode = 'signup';
   let note = '';
   let busy = false;
+  let warned = false; // told that logging out now would lose something
   let revision = 0; // counts local changes, to notice any made while saving
   let timer = 0;
+  let looking = 0; // the wait before asking whether a name is free
   let queue = Promise.resolve();
 
   const keep = () => host.store('pawns-account', meta);
@@ -109,6 +114,7 @@ export function createAccounts(backend, host) {
     if (!meta.uid) return;
     meta.dirty = true;
     keep();
+    render();
     clearTimeout(timer);
     timer = setTimeout(sync, 800);
   }
@@ -134,31 +140,93 @@ export function createAccounts(backend, host) {
     if (user) sync();
   }
 
+  // The account panels: one on the home screen, one on the Stats page.
   function render() {
-    const box = $('#account-box');
-    box.hidden = false;
     // Signed in, you go by your account's name.
-    $('#nickname').readOnly = !!user;
-    const button = (action, label, primary) => `<button type="button" data-account="${action}"${primary ? ' class="primary"' : ''}>${label}</button>`;
-    const [text, buttons] = user
-      ? [`Signed in as <b>${host.escape(user.name)}</b>`, button('out', 'Sign out') + button('delete', 'Delete account')]
-      : ['Playing as guest. An account gets you your own name and keeps your record.', button('signup', 'Sign up', true) + button('login', 'Log in')];
-    box.innerHTML = `<p>${text}</p><div class="account-buttons">${buttons}</div><p class="account-note">${note}</p>`;
+    for (const input of document.querySelectorAll('#nickname, #stats-name')) input.readOnly = !!user;
+    const button = (action, label, look = '') => `<button type="button" data-account="${action}"${look ? ` class="${look}"` : ''}>${label}</button>`;
+    for (const box of document.querySelectorAll('.account')) {
+      const full = box.id === 'account-box-stats';
+      const title = full ? '<h3>Account</h3>' : '';
+      box.hidden = false;
+      if (user) {
+        const state = note || (meta.dirty ? 'Saving…' : 'Saved to your account');
+        box.innerHTML = `${title}<div class="account-row">
+            <span class="account-who"><b>${host.escape(user.name)}</b><small class="${note || meta.dirty ? '' : 'good'}">${note || meta.dirty ? '' : '✓ '}${state}</small></span>
+            ${button('out', `${ICONS.logout}<span>Log out</span>`, 'logout')}
+          </div>${full ? button('delete', 'Delete account', 'plain danger-link') : ''}`;
+      } else {
+        box.innerHTML = `${title}<p>${note || 'Playing as guest. Sign up to get your own name and keep your record.'}</p>
+          <div class="account-buttons">${button('signup', 'Sign up', 'primary')}${button('login', 'Log in')}</div>`;
+      }
+    }
+  }
+
+  function hint(id, text, look = '') {
+    const line = $(id);
+    line.textContent = text;
+    line.className = `hint ${look}`.trim();
+  }
+
+  // Say whether the name is free while it is being typed.
+  function lookUp() {
+    clearTimeout(looking);
+    if (mode !== 'signup') return hint('#account-name-note', '');
+    const name = $('#account-name').value.trim();
+    if (!goodName(name)) return hint('#account-name-note', '3 to 16 letters, numbers or _');
+    hint('#account-name-note', 'Checking…');
+    looking = setTimeout(async () => {
+      let taken;
+      try {
+        taken = await backend.taken(name);
+      } catch {
+        return hint('#account-name-note', '');
+      }
+      if (mode !== 'signup' || $('#account-name').value.trim() !== name) return undefined;
+      return hint('#account-name-note', taken ? '✗ Someone already has that name' : '✓ That name is free', taken ? 'bad' : 'good');
+    }, 400);
+    return undefined;
+  }
+
+  function measure() {
+    if (mode !== 'signup') return hint('#account-password-note', '');
+    const long = $('#account-password').value.length >= 8;
+    return hint('#account-password-note', long ? '✓ Long enough' : 'At least 8 characters', long ? 'good' : '');
+  }
+
+  function peek(shown) {
+    $('#account-password').type = shown ? 'text' : 'password';
+    const button = $('#account-peek');
+    button.innerHTML = shown ? ICONS.eyeOff : ICONS.eye;
+    button.setAttribute('aria-pressed', String(shown));
+    button.title = shown ? 'Hide password' : 'Show password';
+    button.setAttribute('aria-label', button.title);
   }
 
   function form(next) {
     mode = next;
+    warned = false;
     const words = MODES[mode];
+    const entering = mode === 'signup' || mode === 'login';
+    $('#account-badge').innerHTML = ICONS[words.icon];
     $('#account-title').textContent = words.title;
-    $('#account-go').textContent = words.go;
-    $('#account-switch').textContent = words.switch;
     $('#account-intro').textContent = words.intro;
-    $('#account-name-row').hidden = mode === 'delete';
+    $('#account-go').textContent = words.go;
+    $('#account-go').className = mode === 'delete' ? 'big danger' : 'primary big';
+    $('#account-stay').textContent = words.stay || '';
+    $('#account-stay').hidden = !words.stay;
+    $('#account-tabs').hidden = !entering;
+    for (const tab of document.querySelectorAll('#account-tabs [data-mode]')) tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
+    $('#account-name-row').hidden = !entering;
+    $('#account-password-row').hidden = mode === 'out';
     const typed = host.read().name;
     $('#account-name').value = mode === 'signup' && goodName(typed) ? typed : '';
     $('#account-password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
     $('#account-password').value = '';
     $('#account-error').textContent = '';
+    peek(false);
+    lookUp();
+    measure();
   }
 
   // One thing at a time, with any problem written in the form.
@@ -166,6 +234,7 @@ export function createAccounts(backend, host) {
     if (busy) return false;
     busy = true;
     $('#account-go').disabled = true;
+    $('#account-go').textContent = MODES[mode].busy;
     $('#account-error').textContent = '';
     try {
       await work();
@@ -176,6 +245,7 @@ export function createAccounts(backend, host) {
     } finally {
       busy = false;
       $('#account-go').disabled = false;
+      $('#account-go').textContent = MODES[mode].go;
     }
   }
 
@@ -188,7 +258,46 @@ export function createAccounts(backend, host) {
     host.forgot?.();
   }
 
+  // Logging out: first make sure the account has everything.
+  async function askOut() {
+    form('out');
+    host.open();
+    if (!meta.dirty) return;
+    await sync();
+    if (meta.dirty && mode === 'out') warn();
+  }
+
+  function warn() {
+    warned = true;
+    $('#account-intro').textContent = 'Your latest games are not saved yet. If you log out now, they are lost.';
+    $('#account-go').textContent = 'Log out anyway';
+    $('#account-go').className = 'big danger';
+  }
+
+  async function logOut() {
+    if (busy) return;
+    busy = true;
+    $('#account-go').disabled = true;
+    try {
+      if (meta.dirty && !warned) {
+        await sync();
+        if (meta.dirty) return warn();
+      }
+      clearTimeout(timer);
+      await queue;
+      const owned = !!meta.uid;
+      const done = backend.signOut();
+      if (owned) forget();
+      host.close();
+      await done;
+    } finally {
+      busy = false;
+      $('#account-go').disabled = false;
+    }
+  }
+
   async function submit() {
+    if (mode === 'out') return logOut();
     const name = $('#account-name').value.trim();
     const password = $('#account-password').value;
     const fail = (text) => { $('#account-error').textContent = text; };
@@ -208,44 +317,33 @@ export function createAccounts(backend, host) {
     return undefined;
   }
 
-  async function signOut() {
-    if (meta.dirty) {
-      const warned = note.startsWith('Sign out anyway');
-      if (!warned) await sync();
-      if (meta.dirty && !warned) {
-        note = 'Sign out anyway? Your latest games are not saved yet. Press Sign out again.';
-        return render();
+  for (const box of document.querySelectorAll('.account')) {
+    box.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-account]')?.dataset.account;
+      if (action === 'out') askOut();
+      else if (action) {
+        form(action);
+        host.open();
+        if (action !== 'delete') $('#account-name').focus();
       }
-    }
-    clearTimeout(timer);
-    await queue;
-    const owned = !!meta.uid;
-    const done = backend.signOut();
-    if (owned) forget();
-    await done;
-    return undefined;
+    });
   }
-
-  $('#account-box').addEventListener('click', (event) => {
-    const action = event.target.closest('[data-account]')?.dataset.account;
-    if (action === 'out') signOut();
-    else if (action) {
-      form(action);
-      host.open();
-    }
-  });
   $('#account-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submit();
   });
-  $('#account-switch').addEventListener('click', () => {
-    if (mode === 'delete') host.close();
-    else form(mode === 'login' ? 'signup' : 'login');
+  $('#account-tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-mode]');
+    if (tab && !busy && tab.dataset.mode !== mode) form(tab.dataset.mode);
   });
+  $('#account-stay').addEventListener('click', () => host.close());
+  $('#account-name').addEventListener('input', lookUp);
+  $('#account-password').addEventListener('input', measure);
+  $('#account-peek').addEventListener('click', () => peek($('#account-password').type === 'password'));
   window.addEventListener('online', sync);
 
   backend.start(onUser);
   if (!user) checkName(host.read().name);
 
-  return { changed, checkName };
+  return { changed, checkName, render };
 }
