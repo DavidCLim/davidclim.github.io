@@ -2,9 +2,9 @@
 
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
-  KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=2';
-import { BOTS, BOOK } from './bots.js?v=2';
+  CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
+} from './rules.js?v=3';
+import { BOTS, BOOK } from './bots.js?v=3';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -218,14 +218,17 @@ class Search {
     this.tick();
     const game = this.game;
     const check = ply < 12 && game.inCheck();
+    let stand = 0;
     if (!check) {
-      const stand = evaluate(game, this.thorough);
+      stand = evaluate(game, this.thorough);
       if (stand >= beta) return stand;
       if (stand > alpha) alpha = stand;
       if (ply > 24) return alpha;
     }
     let played = 0;
     for (const m of this.order(game.pseudo(!check), 0, ply)) {
+      // A capture that cannot lift the score back up is not worth following.
+      if (this.thorough && !check && !movePromo(m) && stand + VALUE[(game.board[moveTo(m)] & 7) || PAWN] + 200 < alpha) continue;
       if (!game.make(m)) continue;
       played++;
       const score = -this.quiet(-beta, -alpha, ply + 1);
@@ -256,6 +259,12 @@ class Search {
         if (s < -MATE_NEAR) s += ply;
         if (hit.flag === 0 || (hit.flag === 1 && s >= beta) || (hit.flag === 2 && s <= alpha)) return s;
       }
+    }
+
+    // Far ahead close to the end of a line: stop looking.
+    if (this.thorough && !check && ply > 0 && depth <= 3 && Math.abs(beta) < MATE_NEAR) {
+      const stand = evaluate(game, false);
+      if (stand - 130 * depth >= beta) return stand;
     }
 
     // If passing the turn would still be good enough, this line is not worth a full look.
@@ -326,48 +335,53 @@ function fromBook(game, bot) {
   return game.findUci(next[Math.floor(Math.random() * next.length)]) || 0;
 }
 
-// Pick the move a bot would play. `game` must have been built from the starting position.
-export function chooseMove(game, botId) {
-  const bot = BOTS[botId];
-  const legal = game.legal();
-  if (legal.length < 2) return legal[0] || 0;
-  const booked = fromBook(game, bot);
-  if (booked) return booked;
+const distance = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
 
-  // The deadline only bites on the deep search; the weaker bots stop at their depth.
-  const search = new Search(game, bot.thorough, performance.now() + (bot.noise ? 60000 : bot.time));
-
-  if (bot.noise) {
-    // Weaker bots judge each move on its own, a little inaccurately.
-    let best = -INF;
-    let pick = legal[0];
-    for (const m of legal) {
-      game.make(m);
-      let score = -search.negamax(bot.depth - 1, -INF, INF, 1);
+// What a bot's temperament adds to a move, in hundredths of a pawn.
+function temperament(game, m, style) {
+  if (!style) return 0;
+  const from = moveFrom(m), to = moveTo(m), us = game.turn;
+  const type = game.board[from] & 7;
+  if (style === 'push') return type === PAWN ? 60 : 0;
+  let bonus = 0;
+  if (style === 'attack') {
+    const king = game.kings[us ^ 1];
+    if (moveFlags(m) & CAPTURE) bonus += 30;
+    if (type !== KING && type !== PAWN) bonus += 7 * (distance(from, king) - distance(to, king));
+    if (game.make(m)) {
+      if (game.inCheck()) bonus += 45;
       game.undo();
-      if (Math.abs(score) < MATE_NEAR) score += (Math.random() - 0.5) * 2 * bot.noise;
-      if (score > best) { best = score; pick = m; }
     }
-    return pick;
+  } else {
+    if (moveFlags(m) & CASTLE) bonus += 60;
+    const king = game.kings[us];
+    if (type === PAWN && distance(from, king) === 1 && (king & 7) !== 4) bonus -= 30;
+    if (type !== KING && game.attackers(to, us).filter((s) => s !== from).length) bonus += 10;
   }
+  return bonus;
+}
 
+// Search deeper and deeper until the depth limit or the clock stops it. Returns the best move and its score.
+function deepen(search, game, legal, maxDepth) {
   let pick = search.order(legal, 0, 0)[0];
+  let score = 0;
   const length = game.history.length;
   try {
-    for (let depth = 1; depth <= bot.depth; depth++) {
+    for (let depth = 1; depth <= maxDepth; depth++) {
       let alpha = -INF;
       for (const m of search.order(legal, pick, 0)) {
         game.make(m);
-        let score;
-        if (alpha === -INF) score = -search.negamax(depth - 1, -INF, INF, 1);
+        let value;
+        if (alpha === -INF) value = -search.negamax(depth - 1, -INF, INF, 1);
         else {
-          score = -search.negamax(depth - 1, -alpha - 1, -alpha, 1);
-          if (score > alpha) score = -search.negamax(depth - 1, -INF, -alpha, 1);
+          value = -search.negamax(depth - 1, -alpha - 1, -alpha, 1);
+          if (value > alpha) value = -search.negamax(depth - 1, -INF, -alpha, 1);
         }
         game.undo();
-        if (score > alpha) { alpha = score; pick = m; }
+        if (value > alpha) { alpha = value; pick = m; score = value; }
       }
-      if (alpha > MATE_NEAR) break;
+      score = alpha;
+      if (Math.abs(alpha) > MATE_NEAR) break;
     }
   } catch (error) {
     if (!(error instanceof TimeUp)) throw error;
@@ -376,5 +390,96 @@ export function chooseMove(game, botId) {
       else game.undoNull();
     }
   }
-  return pick;
+  return { move: pick, score };
+}
+
+// Choose among moves, favouring higher values; the larger `spread` is, the less it matters.
+function sample(list, value, spread) {
+  const top = Math.max(...list.map(value));
+  const weights = list.map((item) => Math.exp((value(item) - top) / spread));
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < list.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return list[i];
+  }
+  return list[list.length - 1];
+}
+
+// A move the way a person of the bot's strength would find it: usually sensible, sometimes careless.
+function humanMove(game, bot, legal, search) {
+  const skill = bot.skill;
+  const moves = [];
+  let best = -INF;
+  const length = game.history.length;
+  try {
+    for (const m of search.order(legal, 0, 0)) {
+      const flavour = temperament(game, m, bot.style);
+      game.make(m);
+      // `looks` is the first impression (no thought for the reply); `score` is what the move is really worth.
+      let looks = game.inCheck() ? 40 : 0;
+      looks += -evaluate(game, false) + flavour;
+      // Moves far worse than the best one so far need no exact number.
+      const score = -search.negamax(Math.max(0, bot.depth - 1), -INF, best === -INF ? INF : -(best - 800), 1);
+      game.undo();
+      best = Math.max(best, score);
+      moves.push({ m, score, looks, flavour });
+    }
+  } catch (error) {
+    if (!(error instanceof TimeUp)) throw error;
+    while (game.history.length > length) {
+      if (game.history[game.history.length - 1].m) game.undo();
+      else game.undoNull();
+    }
+    if (!moves.length) return legal[0];
+  }
+
+  const mate = moves.find((c) => c.score > MATE_NEAR);
+  if (mate && Math.random() < skill.mate) return mate.m;
+
+  // Almost anyone takes straight back, and sometimes a free piece goes unnoticed.
+  const last = game.history[game.history.length - 1];
+  const back = last && last.captured ? moveTo(last.m) : -1;
+  const retake = moves.find((c) => moveTo(c.m) === back && c.score >= best - 60);
+  if (retake && Math.random() > skill.miss / 2) return retake.m;
+  let pool = moves.filter((c) => c !== mate);
+  if (Math.random() < skill.miss) {
+    const quiet = pool.filter((c) => !(moveFlags(c.m) & CAPTURE));
+    if (quiet.length) pool = quiet;
+  }
+  if (!pool.length) pool = moves;
+  const top = Math.max(...pool.map((c) => Math.min(c.score, 1500)));
+  const loss = (c) => top - Math.min(c.score, 1500);
+
+  const roll = Math.random();
+  let band = [];
+  if (roll < skill.blunder) band = pool.filter((c) => loss(c) >= 180 && loss(c) <= 700);
+  if (!band.length && roll < skill.blunder + skill.slip) band = pool.filter((c) => loss(c) >= 50 && loss(c) < 220);
+  // A mistake is a move that looked tempting.
+  if (band.length) return sample(band, (c) => c.looks, 90).m;
+  return sample(pool.filter((c) => loss(c) < 120), (c) => c.flavour - loss(c), skill.loose).m;
+}
+
+// Pick the move a bot would play. `game` must have been built from the starting position.
+// `budget` is how long it may think, when its clock is short.
+export function chooseMove(game, botId, budget) {
+  const bot = BOTS[botId];
+  const legal = game.legal();
+  if (legal.length < 2) return legal[0] || 0;
+  const booked = fromBook(game, bot);
+  if (booked) return booked;
+
+  const time = Math.min(bot.time, budget || bot.time);
+  const search = new Search(game, !!bot.thorough, performance.now() + time);
+  return bot.skill ? humanMove(game, bot, legal, search) : deepen(search, game, legal, bot.depth).move;
+}
+
+// How good a position is (from White's side, hundredths of a pawn) and the best move in it.
+export function analyse(game, time) {
+  const sign = game.turn === WHITE ? 1 : -1;
+  const legal = game.legal();
+  if (!legal.length) return { score: game.inCheck() ? -sign * MATE : 0, move: 0 };
+  if (game.insufficient() || game.half >= 100 || game.repeats() >= 3) return { score: 0, move: legal[0] };
+  const search = new Search(game, true, performance.now() + time);
+  const found = deepen(search, game, legal, 30);
+  return { score: found.score * sign, move: found.move };
 }

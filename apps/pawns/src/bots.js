@@ -1,19 +1,155 @@
-// The bot ladder. To add a bot, add an entry here and an avatar in pieces.js.
-// depth: moves looked ahead. noise: how far off a judgement can be (hundredths of a pawn).
-// thorough: also judges pawn structure, mobility and king safety. book: opening moves known.
+// The bots. To add one, add an entry here and a portrait in avatars.js.
+// A bot with `skill` plays like a person of that strength: on each move it may blunder (lose 200 or more, in
+// hundredths of a pawn), slip (lose 60 to 200), or play a good move, chosen looser the higher `loose` is.
+// miss: chance of not noticing something it could take. mate: chance of seeing a checkmate it has.
+// depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
+// known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
+
+export const GROUPS = [['dino', 'Dinosaurs'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
+  pebble: {
+    group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
+    blurb: 'Sweet and distracted. Wanders about pushing pawns.',
+    depth: 1, skill: { blunder: 0.3, slip: 0.34, loose: 170, miss: 0.4, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
+    lines: {
+      start: 'Ooh, little wooden guys! Can I push this one?',
+      capture: 'I bumped your piece! Does that mean I keep it?',
+      blunder: 'Wait... where did my horsey go? Oh no.',
+      check: 'Hey! Look out, your crown guy is in trouble!',
+      win: "Yay! I didn't even know I was winning!",
+      lose: 'Aww, good game. Can we line them up and play again?',
+    },
+  },
+  chomp: {
+    group: 'dino', flag: 'mn', name: 'Chomp', elo: 1050, species: 'Velociraptor',
+    blurb: 'Fast and impatient. Jumps at any attack.',
+    depth: 2, skill: { blunder: 0.09, slip: 0.24, loose: 55, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
+    lines: {
+      start: "Let's go, let's go! Move already.",
+      capture: 'Yoink! Too slow.',
+      blunder: "Okay, yeah, I definitely didn't see that one coming.",
+      check: 'Gotcha cornered! Where you running now?',
+      win: 'Clean hunt. You never stood a chance.',
+      lose: 'Tch... lucky trap. Rematch, right now.',
+    },
+  },
+  ank: {
+    group: 'dino', flag: 'ca', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
+    blurb: 'Calm, armoured and completely unbothered.',
+    depth: 3, skill: { blunder: 0.025, slip: 0.12, loose: 22, miss: 0.02, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
+    lines: {
+      start: "Take your time. I'm not going anywhere.",
+      capture: 'Solid trade. One less thing to worry about.',
+      blunder: 'Huh. Cracked my own shell a little there.',
+      check: "Step carefully. My wall's closing in.",
+      win: 'Patience always wins out. Good game.',
+      lose: 'Fair play. You actually broke through.',
+    },
+  },
+  rex: {
+    group: 'dino', flag: 'us', name: 'Rex', elo: 2100, species: 'T-Rex',
+    blurb: "Heavy and dominant. Doesn't waste words.",
+    depth: 40, thorough: true, book: 13, pause: 900, time: 4500,
+    lines: {
+      start: "Let's see how long you last.",
+      capture: 'Mine now.',
+      blunder: "Sloppy. Won't happen again.",
+      check: 'Nowhere left to hide.',
+      win: 'Expected. Thanks for the warmup.',
+      lose: 'Impressive. Enjoy that while it lasts.',
+    },
+  },
+  milo: {
+    group: 'beginner', flag: 'it', name: 'Milo', elo: 600,
+    blurb: 'Just learned the rules and loves a check.',
+    depth: 2, skill: { blunder: 0.18, slip: 0.3, loose: 100, miss: 0.25, mate: 0.6 }, book: 2, pause: 700, time: 1000,
+    lines: {
+      start: 'Hi! I learned this last week.',
+      capture: 'Got one!',
+      blunder: 'Oh. I needed that.',
+      check: 'Check! I love saying that.',
+      win: 'I won? I won!',
+      lose: 'You are really good. One more?',
+    },
+  },
   sam: {
-    name: 'Sam', elo: 900, blurb: 'Knows the opening basics and grabs free pieces.',
-    depth: 1, noise: 45, thorough: false, book: 4, time: 1000, pause: 600,
+    group: 'beginner', flag: 'ie', name: 'Sam', elo: 900,
+    blurb: 'Knows the opening basics and grabs free pieces.',
+    depth: 2, skill: { blunder: 0.13, slip: 0.27, loose: 70, miss: 0.16, mate: 0.8 }, book: 3, pause: 600, time: 1000,
+    lines: {
+      start: 'Good luck. No takebacks in my head.',
+      capture: 'Free piece? Do not mind if I do.',
+      blunder: 'Yeah, that one was on me.',
+      check: 'Check. Careful now.',
+      win: 'Nice game. That one went my way.',
+      lose: 'Well played. I will get you next time.',
+    },
+  },
+  nia: {
+    group: 'intermediate', flag: 'ng', name: 'Nia', elo: 1150,
+    blurb: 'Cheerful club player who likes open games.',
+    depth: 2, skill: { blunder: 0.075, slip: 0.21, loose: 48, miss: 0.09, mate: 0.92 }, book: 6, pause: 700, time: 1500,
+    lines: {
+      start: 'Ready when you are!',
+      capture: 'I will take that, thank you.',
+      blunder: 'Ah, I moved too quickly.',
+      check: 'Check! Your move.',
+      win: 'That was a fun one. Thanks!',
+      lose: 'Brilliant. You earned that.',
+    },
   },
   maya: {
-    name: 'Maya', elo: 1300, blurb: 'Looks ahead, guards her pieces and spots forks.',
-    depth: 3, noise: 14, thorough: false, book: 8, time: 2000, pause: 700,
+    group: 'intermediate', flag: 'in', name: 'Maya', elo: 1300,
+    blurb: 'Looks ahead, guards her pieces and spots forks.',
+    depth: 3, skill: { blunder: 0.05, slip: 0.18, loose: 36, miss: 0.05, mate: 0.96 }, book: 8, pause: 700, time: 2000,
+    lines: {
+      start: 'Let us have a good game.',
+      capture: 'You left that one unguarded.',
+      blunder: 'I did not see that coming.',
+      check: 'Check. Look at what else I am hitting.',
+      win: 'Good fight. I enjoyed that.',
+      lose: 'You saw further than I did.',
+    },
+  },
+  omar: {
+    group: 'intermediate', flag: 'fr', name: 'Omar', elo: 1500,
+    blurb: 'Plays sensible plans and punishes loose pieces.',
+    depth: 3, skill: { blunder: 0.032, slip: 0.14, loose: 28, miss: 0.03, mate: 1 }, thorough: true, book: 9, pause: 800, time: 2000,
+    lines: {
+      start: 'Develop first, attack later.',
+      capture: 'Every pawn counts.',
+      blunder: 'Careless of me.',
+      check: 'Check. Mind your king.',
+      win: 'Small edges add up. Good game.',
+      lose: 'A fine game from you.',
+    },
   },
   viktor: {
-    name: 'Viktor', elo: 1700, blurb: 'Patient and solid, with tidy endgames.',
-    depth: 9, noise: 0, thorough: true, book: 12, time: 2200, pause: 900,
+    group: 'advanced', flag: 'ua', name: 'Viktor', elo: 1700,
+    blurb: 'Patient and solid, with tidy endgames.',
+    depth: 4, skill: { blunder: 0.014, slip: 0.09, loose: 16, miss: 0, mate: 1 }, thorough: true, book: 12, pause: 900, time: 2200,
+    lines: {
+      start: 'Sit. We have time.',
+      capture: 'This I will keep.',
+      blunder: 'Old eyes.',
+      check: 'Check.',
+      win: 'The endgame decides.',
+      lose: 'Good. Very good.',
+    },
+  },
+  ines: {
+    group: 'advanced', flag: 'at', name: 'Ines', elo: 1900,
+    blurb: 'Tournament player. Sharp and precise.',
+    depth: 4, skill: { blunder: 0.006, slip: 0.05, loose: 9, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3000,
+    lines: {
+      start: 'Show me what you have prepared.',
+      capture: 'Thank you.',
+      blunder: 'Inaccurate. I will fix it.',
+      check: 'Check. Count carefully.',
+      win: 'Well contested.',
+      lose: 'Excellent calculation.',
+    },
   },
 };
 

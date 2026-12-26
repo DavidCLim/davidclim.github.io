@@ -1,4 +1,4 @@
-// The four sounds, made with the Web Audio API so there are no files to load.
+// The sounds, made with the Web Audio API so there are no files to load.
 
 let context = null;
 let muted = false;
@@ -60,6 +60,19 @@ const SOUNDS = {
   check(ctx) {
     tone(ctx, { type: 'triangle', from: 880, length: 0.12, volume: 0.25 });
     tone(ctx, { type: 'triangle', from: 1320, at: 0.1, length: 0.28, volume: 0.22 });
+  },
+  promote(ctx) {
+    tone(ctx, { type: 'triangle', from: 440, to: 880, length: 0.16, volume: 0.25 });
+    tone(ctx, { type: 'triangle', from: 660, to: 1320, at: 0.09, length: 0.22, volume: 0.2 });
+  },
+  illegal(ctx) {
+    tone(ctx, { type: 'square', from: 140, to: 110, length: 0.13, volume: 0.12 });
+  },
+  premove(ctx) {
+    knock(ctx, { pitch: 3200, length: 0.03, volume: 0.3 });
+  },
+  lowtime(ctx) {
+    for (let i = 0; i < 3; i++) tone(ctx, { from: 1000, at: i * 0.14, length: 0.08, volume: 0.25 });
   },
   chime(ctx) {
     tone(ctx, { from: 523, length: 0.16, volume: 0.22 });

@@ -1,0 +1,41 @@
+// Game Review: turns the engine's opinion of every position into a verdict on every move.
+
+export const KINDS = {
+  book: { label: 'Book', sign: '≡', color: '#a88865' },
+  best: { label: 'Best', sign: '★', color: '#81b64c' },
+  excellent: { label: 'Excellent', sign: '✓', color: '#81b64c' },
+  good: { label: 'Good', sign: '✓', color: '#77915f' },
+  inaccuracy: { label: 'Inaccuracy', sign: '?!', color: '#e8ac40' },
+  mistake: { label: 'Mistake', sign: '?', color: '#e6892c' },
+  blunder: { label: 'Blunder', sign: '??', color: '#ca3431' },
+};
+
+// The chance White wins, from a score in hundredths of a pawn.
+export const winChance = (score) => 1 / (1 + 10 ** (-score / 400));
+
+/* evals[i]: { score (White's side), best } for the position after i moves. moves: the moves played.
+   booked: how many opening moves are theory. */
+export function judge(evals, moves, booked) {
+  const verdicts = [];
+  const totals = [[], []];
+  moves.forEach((move, i) => {
+    const color = i % 2;
+    const sign = color ? -1 : 1;
+    const before = winChance(evals[i].score * sign);
+    const after = winChance(evals[i + 1].score * sign);
+    const loss = Math.max(0, before - after);
+    let kind;
+    if (i < booked) kind = 'book';
+    else if (move === evals[i].best) kind = 'best';
+    else if (loss < 0.02) kind = 'excellent';
+    else if (loss < 0.06) kind = 'good';
+    else if (loss < 0.11) kind = 'inaccuracy';
+    else if (loss < 0.2) kind = 'mistake';
+    else kind = 'blunder';
+    verdicts.push({ kind, best: evals[i].best });
+    const accuracy = kind === 'book' || kind === 'best' ? 100 : 103.17 * Math.exp(-4.354 * loss) - 3.17;
+    totals[color].push(Math.min(100, Math.max(0, accuracy)));
+  });
+  const average = (list) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : 100);
+  return { verdicts, accuracy: [average(totals[0]), average(totals[1])] };
+}

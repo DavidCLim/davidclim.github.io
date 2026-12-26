@@ -318,6 +318,60 @@ export class Game {
     return knights === 0 && (bishops[0] === 0 || bishops[1] === 0);
   }
 
+  // Squares of the `by` pieces that attack a square.
+  attackers(sq, by) {
+    const out = [];
+    const board = this.board;
+    const color = by << 3;
+    const back = by === WHITE ? -16 : 16;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color)) out.push(s);
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color)) out.push(s); }
+    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color)) out.push(s); }
+    for (const [steps, type] of [[DIAGONALS, BISHOP], [STRAIGHTS, ROOK]]) {
+      for (const d of steps) {
+        for (let s = sq + d; !(s & 0x88); s += d) {
+          const p = board[s];
+          if (!p) continue;
+          if (p === (type | color) || p === (QUEEN | color)) out.push(s);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  // Pieces of `color` that are in danger, as { from: attacker, to: victim }.
+  threats(color) {
+    const worth = [0, 1, 3, 3, 5, 9, 100];
+    const out = [];
+    for (let sq = 0; sq < 120; sq++) {
+      if (sq & 0x88) { sq += 7; continue; }
+      const p = this.board[sq];
+      if (!p || p >> 3 !== color || (p & 7) === KING) continue;
+      const enemies = this.attackers(sq, color ^ 1);
+      if (!enemies.length) continue;
+      enemies.sort((a, b) => worth[this.board[a] & 7] - worth[this.board[b] & 7]);
+      if (worth[this.board[enemies[0]] & 7] < worth[p & 7] || !this.attackers(sq, color).length) out.push({ from: enemies[0], to: sq });
+    }
+    return out;
+  }
+
+  // Whether a side still has enough to win on the clock: more than a lone king, one minor piece or two knights.
+  canMate(color) {
+    let knights = 0;
+    let bishops = 0;
+    for (let sq = 0; sq < 120; sq++) {
+      if (sq & 0x88) { sq += 7; continue; }
+      const p = this.board[sq];
+      if (!p || p >> 3 !== color) continue;
+      const type = p & 7;
+      if (type === PAWN || type === ROOK || type === QUEEN) return true;
+      if (type === KNIGHT) knights++;
+      if (type === BISHOP) bishops++;
+    }
+    return bishops >= 2 || (bishops === 1 && knights >= 1) || knights >= 3;
+  }
+
   // null while the game goes on, otherwise { type, winner }.
   status() {
     if (!this.legal().length) {

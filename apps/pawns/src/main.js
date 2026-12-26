@@ -1,19 +1,36 @@
-// Screens, popups, turns, saving and online games.
+// Screens, turns, clocks, premoves, saving, online games and game review.
 
 import {
-  Game, WHITE, BLACK, CASTLE, PAWN, QUEEN, ROOK, BISHOP, KNIGHT,
-  moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=2';
-import { BOTS } from './bots.js?v=2';
-import { BoardView } from './board.js?v=2';
-import { AVATARS, pieceSVG, pieceName } from './pieces.js?v=2';
-import { play, setMuted } from './sound.js?v=2';
-import { openLink, newCode, newToken } from './online.js?v=2';
-import { ICONS } from './icons.js?v=2';
+  Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
+  KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
+} from './rules.js?v=3';
+import { BOTS, GROUPS } from './bots.js?v=3';
+import { BoardView } from './board.js?v=3';
+import { pieceSVG, pieceName } from './pieces.js?v=3';
+import { AVATARS, FLAGS } from './avatars.js?v=3';
+import { play, setMuted } from './sound.js?v=3';
+import { openLink, newCode, newToken } from './online.js?v=3';
+import { ICONS } from './icons.js?v=3';
+import { openingName, bookLength } from './openings.js?v=3';
+import { KINDS, winChance, judge } from './review.js?v=3';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
-const THEMES = [['sage', 'Sage'], ['midnight', 'Midnight Slate'], ['paper', 'Paper & Ink'], ['contrast', 'High Contrast']];
+const THEMES = [['sage', 'Green'], ['wood', 'Wood'], ['midnight', 'Midnight Slate'], ['paper', 'Paper & Ink'], ['contrast', 'High Contrast']];
+const TOGGLES = [
+  ['sound', 'Sounds'], ['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'],
+  ['animate', 'Animations'], ['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'],
+  ['confirmMove', 'Confirm each move'], ['confirmResign', 'Confirm resign and draw'],
+];
+// [minutes, seconds added per move]
+const TIMES = {
+  none: null, '1|0': [1, 0], '1|1': [1, 1], '2|1': [2, 1], '3|0': [3, 0], '3|2': [3, 2], '5|0': [5, 0],
+  '10|0': [10, 0], '15|10': [15, 10], '30|0': [30, 0],
+};
+const TIME_GROUPS = [['Bullet', ['1|0', '1|1', '2|1']], ['Blitz', ['3|0', '3|2', '5|0']], ['Rapid', ['10|0', '15|10', '30|0']]];
+const timeLabel = (tc) => (!TIMES[tc] ? 'No timer' : TIMES[tc][1] ? tc.replace('|', ' | ') : `${TIMES[tc][0]} min`);
+const QUICK = ['Good luck!', 'Nice move!', 'Oops', 'Well played!', 'Good game!', 'Rematch?'];
+const AWAY_LIMIT = 60000; // how long a friend may be gone before the win can be claimed
 
 const load = (key, fallback) => {
   try {
@@ -30,91 +47,356 @@ const store = (key, value) => {
   }
 };
 
-const settings = { theme: 'sage', muted: false, ...load('pawns-settings', {}) };
-const beaten = new Set(load('pawns-beaten', []));
+const saved = load('pawns-settings', {});
+const settings = {
+  theme: 'sage', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
+  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'pebble', help: 'friendly', side: 'w', tc: 'none', ...saved,
+};
+// Crowns won from each bot: 3 for Challenge, 2 for Friendly, 1 for Assisted.
+const oldCrowns = load('pawns-beaten', {});
+const crowns = Array.isArray(oldCrowns) ? Object.fromEntries(oldCrowns.map((id) => [id, 2])) : oldCrowns;
 
-let match = null; // { mode, bot, side, moves, over, flipped, online } - this is what gets saved
+let match = null; // the game being played; this is what gets saved
 let game = null;
-let log = []; // one entry per move played: notation, squares and what was taken
+let log = []; // one entry per move: notation, squares and what was taken
+let boards = []; // the board after 0, 1, 2... moves
 let screen = 'home';
+let browsing = null; // the move being looked back at, or null for the live position
+let premoves = [];
+let pending = 0; // a move waiting for "Confirm move"
+let hint = null; // { square, move, shown }
+let evaluation = null; // for the evaluation bar
+let slideNext = null;
 
-const view = new BoardView($('#board'), { coords: true, onMove: playerMove });
-const preview = new BoardView($('#preview'));
+const view = new BoardView($('#board'), { onMove: playerMove, onIllegal: illegal, onRightClick: cancelPremoves });
 
 /* ---------- the match ---------- */
 
 const playerColor = () => (match.side === 'b' ? BLACK : WHITE);
-const botsTurn = () => match.mode === 'bot' && !match.over && game.turn !== playerColor();
 const online = () => match?.mode === 'online';
+const active = () => !!match && !match.over;
+const botsTurn = () => active() && match.mode === 'bot' && game.turn !== playerColor();
 // Whether a person at this screen may move now.
-const myTurn = () => !match.over && (match.mode === 'pass' || (game.turn === playerColor() && (!online() || net === 'connected')));
+const myTurn = () => active() && (match.mode === 'pass' || (game.turn === playerColor() && (!online() || net === 'connected')));
+const mayPremove = () => active() && settings.premove && match.mode !== 'pass' && game.turn !== playerColor() && (!online() || net === 'connected');
+const helps = () => match.mode === 'pass' || (match.mode === 'bot' && match.help !== 'challenge');
 
 function record(m) {
+  const piece = game.board[moveFrom(m)];
   const san = game.san(m);
   if (!game.make(m)) throw new Error('illegal move');
-  log.push({ san, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured: game.history[game.history.length - 1].captured });
+  log.push({ san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured: game.history[game.history.length - 1].captured });
+  boards.push(game.board.slice());
 }
 
 function rebuild() {
   game = new Game();
   log = [];
+  boards = [game.board.slice()];
   for (const text of match.moves) record(game.findUci(text));
 }
 
 function save() {
+  if (!match) return;
+  if (match.clock && !paused) match.clock.spent = elapsed();
   store('pawns-save', match);
 }
 
-function newMatch({ mode, bot, side }) {
+function forget() {
+  premoves = [];
+  pending = 0;
+  hint = null;
+  browsing = null;
+  evaluation = null;
+  sure = null;
+  warned = [false, false];
+}
+
+function newMatch({ mode, bot, side, tc, help }) {
   stopBot();
   disconnect(true);
+  resetBrain();
+  forget();
   const chosen = mode === 'pass' ? 'w' : side === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : side;
-  match = { mode, bot, side: chosen, asked: side, moves: [], over: null, flipped: chosen === 'b' };
+  match = {
+    id: Date.now(), mode, bot: BOTS[bot] ? bot : settings.bot, side: chosen, asked: side, tc: TIMES[tc] ? tc : 'none', help,
+    moves: [], over: null, offer: null, flipped: chosen === 'b', said: '', chat: [],
+    clock: TIMES[tc] ? { left: [TIMES[tc][0] * 60000, TIMES[tc][0] * 60000], spent: 0 } : null,
+  };
   if (mode === 'online') match.online = { role: 'host', code: newCode(), token: newToken(), friend: null, game: 1 };
+  if (mode === 'bot') match.said = BOTS[match.bot].lines.start;
   rebuild();
+  turnStarted = performance.now();
+  paused = false;
   save();
   play('chime');
   showScreen('game');
 }
 
 function playMove(m, animate, fromFriend = false) {
-  if (online() && !fromFriend) link?.send({ t: 'move', game: match.online.game, n: match.moves.length, move: uci(m) });
+  const mover = game.turn;
+  if (match.clock) {
+    if (match.moves.length) match.clock.left[mover] = Math.max(0, match.clock.left[mover] - elapsed()) + TIMES[match.tc][1] * 1000;
+    match.clock.spent = 0;
+    turnStarted = performance.now();
+  }
+  if (online() && !fromFriend) {
+    link?.send({ t: 'move', game: match.online.game, n: match.moves.length, move: uci(m), left: match.clock?.left });
+  }
   record(m);
   match.moves.push(uci(m));
+  if (match.offer !== null && mover !== match.offer) match.offer = null; // moving on turns a draw offer down
+  hint = null;
+  browsing = null;
+  pending = 0;
+  evaluation = match.help === 'assisted' ? evaluation : null;
+
   const entry = log[log.length - 1];
   const status = game.status();
   if (status) finish(status);
+  if (match.mode === 'bot') chatter(mover, entry, status);
 
   if (status) play('chime');
   else if (game.inCheck()) play('check');
+  else if (movePromo(m)) play('promote');
   else if (entry.flags & CASTLE) play('chime');
   else play(entry.captured ? 'capture' : 'move');
 
-  const slide = [];
-  if (animate) slide.push([entry.from, entry.to]);
-  if (entry.flags & CASTLE) {
-    slide.push(entry.to > entry.from ? [entry.from + 3, entry.from + 1] : [entry.from - 4, entry.from - 1]);
-  }
-  render(slide);
+  if (animate) slideNext = slidesFor(entry);
   save();
-  if (status) setTimeout(showResult, 700);
-  else askBot();
+  if (screen === 'game') {
+    render();
+    if (status) setTimeout(showResult, 600);
+    else {
+      consider();
+      askBot();
+      if (premoves.length && myTurn()) setTimeout(runPremove, 90);
+    }
+  }
+}
+
+function slidesFor(entry) {
+  const slides = [[entry.from, entry.to]];
+  if (entry.flags & CASTLE) slides.push(entry.to > entry.from ? [entry.from + 3, entry.from + 1] : [entry.from - 4, entry.from - 1]);
+  return slides;
+}
+
+// What a bot says about the move just played.
+function chatter(mover, entry, status) {
+  const bot = BOTS[match.bot];
+  const botColor = playerColor() ^ 1;
+  let line = '';
+  if (status) {
+    if (status.winner !== null) line = status.winner === botColor ? bot.lines.win : bot.lines.lose;
+  } else if (mover === botColor) {
+    if (game.inCheck()) line = bot.lines.check;
+    else if (entry.captured) line = bot.lines.capture;
+  } else if (entry.captured) {
+    const value = WORTH[entry.captured & 7];
+    const before = log[log.length - 2];
+    const trade = before && before.captured && before.to === entry.to && WORTH[before.captured & 7] >= value;
+    const free = !game.attacked(entry.to, botColor);
+    if (value >= 3 && !trade && (free || WORTH[entry.piece & 7] < value)) line = bot.lines.blunder;
+  }
+  if (line) match.said = line;
 }
 
 function finish(result) {
   match.over = result;
-  if (match.mode === 'bot' && result.winner === playerColor()) {
-    beaten.add(match.bot);
-    store('pawns-beaten', [...beaten]);
+  match.offer = null;
+  premoves = [];
+  pending = 0;
+  hint = null;
+  awaySince = 0;
+  if (match.mode === 'bot') {
+    const bot = BOTS[match.bot];
+    if (result.winner === playerColor()) {
+      match.said = bot.lines.lose;
+      const won = { challenge: 3, friendly: 2, assisted: 1 }[match.help] || 1;
+      crowns[match.bot] = Math.max(crowns[match.bot] || 0, won);
+      store('pawns-beaten', crowns);
+    } else if (result.winner !== null) match.said = bot.lines.win;
+  }
+}
+
+// Ends the game for a reason other than a move on the board.
+function endNow(result) {
+  stopBot();
+  finish(result);
+  save();
+  play('chime');
+  if (screen === 'game') {
+    browsing = null;
+    render();
+    showResult();
   }
 }
 
 function playerMove(from, to, dragged) {
+  if (mayPremove()) return addPremove(from, to);
   const options = game.legal().filter((m) => moveFrom(m) === from && moveTo(m) === to);
   if (!options.length) return render();
-  if (movePromo(options[0])) return askPromotion(options, to);
-  playMove(options[0], !dragged);
+  if (movePromo(options[0])) {
+    if (!settings.autoQueen) return askPromotion(options, to);
+    return commit(options.find((m) => movePromo(m) === QUEEN), !dragged);
+  }
+  commit(options[0], !dragged);
 }
+
+function commit(m, animate) {
+  if (settings.confirmMove && match.mode !== 'pass') {
+    pending = m;
+    render();
+  } else playMove(m, animate);
+}
+
+function illegal(hadSelection, sq) {
+  if (screen !== 'game' || browsing !== null) return;
+  // Trying to move a piece that cannot help, or to a square that leaves the king in check, flashes the king.
+  const tried = hadSelection || (game.board[sq] && game.board[sq] >> 3 === game.turn);
+  if (premoves.length && !hadSelection) {
+    cancelPremoves();
+  } else if (tried && myTurn() && game.inCheck()) {
+    const king = game.kings[game.turn];
+    play('illegal');
+    setTimeout(() => view.flash(king), 0);
+  }
+}
+
+/* ---------- premoves ---------- */
+
+// The board as it will look if every premove happens.
+function premoveBoard() {
+  const board = game.board.slice();
+  const color = playerColor();
+  for (const { from, to, promo } of premoves) {
+    const piece = board[from];
+    if (!piece || piece >> 3 !== color) break;
+    board[from] = 0;
+    board[to] = promo ? promo | (color << 3) : piece;
+    if ((piece & 7) === KING && Math.abs(to - from) === 2) {
+      const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
+      board[b] = board[a];
+      board[a] = 0;
+    }
+  }
+  return board;
+}
+
+// Anywhere a piece might be able to go once the opponent has moved.
+function premoveTargets(board) {
+  const color = playerColor();
+  const targets = new Map();
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue; }
+    const piece = board[sq];
+    if (!piece || piece >> 3 !== color) continue;
+    const type = piece & 7;
+    const list = new Map();
+    const add = (to) => { if (!(to & 0x88) && to >= 0) list.set(to, !!board[to]); };
+    if (type === PAWN) {
+      const forward = color === WHITE ? 16 : -16;
+      add(sq + forward);
+      add(sq + forward - 1);
+      add(sq + forward + 1);
+      if (sq >> 4 === (color === WHITE ? 1 : 6)) add(sq + forward * 2);
+    } else if (type === KNIGHT || type === KING) {
+      for (const d of type === KNIGHT ? KNIGHT_STEPS : KING_STEPS) add(sq + d);
+      if (type === KING && sq === (color === WHITE ? 4 : 116)) { add(sq + 2); add(sq - 2); }
+    } else {
+      const steps = type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : KING_STEPS;
+      for (const d of steps) for (let to = sq + d; !(to & 0x88); to += d) add(to);
+    }
+    if (list.size) targets.set(sq, list);
+  }
+  return targets;
+}
+
+function addPremove(from, to) {
+  const board = premoveBoard();
+  const lastRank = playerColor() === WHITE ? 7 : 0;
+  premoves.push({ from, to, promo: (board[from] & 7) === PAWN && to >> 4 === lastRank ? QUEEN : 0 });
+  play('premove');
+  render();
+}
+
+function cancelPremoves() {
+  if (!premoves.length) return false;
+  premoves = [];
+  render();
+  return true;
+}
+
+function runPremove() {
+  if (!premoves.length || !myTurn() || screen !== 'game') return;
+  const next = premoves.shift();
+  const m = game.legal().find((o) => moveFrom(o) === next.from && moveTo(o) === next.to && movePromo(o) === next.promo);
+  if (m) playMove(m, true);
+  else {
+    premoves = [];
+    render();
+  }
+}
+
+/* ---------- clocks ---------- */
+
+let turnStarted = 0;
+let paused = false;
+let warned = [false, false];
+let awaySince = 0;
+
+const elapsed = () => (paused ? match.clock.spent || 0 : performance.now() - turnStarted);
+const ticking = () => active() && match.clock && match.moves.length > 0;
+
+function timeLeft(color) {
+  const left = match.clock.left[color];
+  return ticking() && game.turn === color ? Math.max(0, left - elapsed()) : left;
+}
+
+function clockText(ms) {
+  const tenths = Math.ceil(ms / 100);
+  if (tenths < 200) return `0:${String(Math.floor(tenths / 10)).padStart(2, '0')}.${tenths % 10}`;
+  const s = Math.ceil(ms / 1000);
+  const rest = `${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`;
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${rest}` : rest;
+}
+
+function updateClocks() {
+  if (!match?.clock) return;
+  const low = Math.max(10000, Math.min(20000, TIMES[match.tc][0] * 6000));
+  for (const el of document.querySelectorAll('.clock[data-color]')) {
+    const color = Number(el.dataset.color);
+    const ms = timeLeft(color);
+    el.textContent = clockText(ms);
+    el.classList.toggle('turn', active() && game.turn === color);
+    el.classList.toggle('low', ms < low);
+  }
+}
+
+function tick() {
+  if (!match || !active()) return;
+  if (match.clock && ticking()) {
+    const color = game.turn;
+    const ms = timeLeft(color);
+    const mine = match.mode === 'pass' || color === playerColor();
+    if (mine && !warned[color] && ms < 10000 && TIMES[match.tc][0] * 60000 > 15000) {
+      warned[color] = true;
+      play('lowtime');
+    }
+    // Online, the host's clock is the one that counts.
+    if (ms <= 0 && (!online() || match.online.role === 'host')) {
+      const result = game.canMate(color ^ 1) ? { type: 'timeout', winner: color ^ 1 } : { type: 'timeoutDraw', winner: null };
+      match.clock.left[color] = 0;
+      if (online()) link?.send({ t: 'over', game: match.online.game, over: result, left: match.clock.left });
+      endNow(result);
+    }
+  }
+  if (screen === 'game') {
+    updateClocks();
+    $('#btn-claim').hidden = !(online() && awaySince && performance.now() - awaySince > AWAY_LIMIT && match.moves.length > 1 && active());
+  }
+}
+setInterval(tick, 100);
 
 /* ---------- the bot ---------- */
 
@@ -127,17 +409,18 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=2', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=3', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
+    const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
     setTimeout(() => {
       if (id !== request) return;
       thinking = false;
       playMove(game.findUci(data.move), true);
-    }, Math.max(0, BOTS[match.bot].pause - (performance.now() - started)));
+    }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started)));
   };
-  worker.postMessage({ id, moves: match.moves, bot: match.bot });
-  renderPlayers();
+  const budget = match.clock ? Math.max(80, timeLeft(game.turn) / 30 + TIMES[match.tc][1] * 700) : 0;
+  worker.postMessage({ type: 'move', id, moves: match.moves, bot: match.bot, budget });
 }
 
 function stopBot() {
@@ -147,6 +430,72 @@ function stopBot() {
     worker = null;
   }
   thinking = false;
+}
+
+/* ---------- the second engine: hints, evaluation, draw offers and review ---------- */
+
+let brain = null;
+let brainId = 0;
+const answers = new Map();
+
+function consult(message, reply) {
+  if (!brain) {
+    brain = new Worker(new URL('./worker.js?v=3', import.meta.url), { type: 'module' });
+    brain.onmessage = ({ data }) => {
+      answers.get(data.id)?.(data);
+      if (data.ply === undefined) answers.delete(data.id);
+    };
+  }
+  const id = ++brainId;
+  answers.set(id, reply);
+  brain.postMessage({ ...message, id });
+}
+
+function resetBrain() {
+  brain?.terminate();
+  brain = null;
+  answers.clear();
+}
+
+// Keep the evaluation bar up to date in Assisted games.
+function consider() {
+  if (!active() || match.mode !== 'bot' || match.help !== 'assisted') return;
+  const n = match.moves.length;
+  consult({ type: 'analyse', moves: match.moves, time: 500 }, ({ score }) => {
+    if (!match || match.moves.length !== n || screen !== 'game') return;
+    evaluation = score;
+    renderEval(evaluation);
+  });
+}
+
+function askHint(button) {
+  if (!myTurn()) return;
+  browsing = null;
+  if (hint) {
+    hint.shown = true;
+    return render();
+  }
+  button.disabled = true;
+  const n = match.moves.length;
+  consult({ type: 'analyse', moves: match.moves, time: 900 }, ({ best }) => {
+    if (match.moves.length !== n || !best || screen !== 'game') return;
+    hint = { from: sqFrom(best), to: sqFrom(best.slice(2)), shown: false };
+    render();
+  });
+}
+
+function renderEval(score) {
+  const bar = $('#evalbar');
+  const show = score !== null && ((screen === 'game' && match.help === 'assisted' && match.mode === 'bot') || screen === 'review');
+  bar.hidden = !show;
+  $('.stage').classList.toggle('with-eval', show);
+  if (!show) return;
+  const mate = Math.abs(score) > 90000;
+  const share = mate ? (score > 0 ? 1 : 0) : winChance(score);
+  bar.classList.toggle('flipped', match.flipped);
+  bar.classList.toggle('losing', score < 0);
+  $('#eval-white').style.height = `${share * 100}%`;
+  $('#eval-score').textContent = mate ? 'M' : Math.abs(score / 100).toFixed(1);
 }
 
 /* ---------- online ---------- */
@@ -161,12 +510,16 @@ function disconnect(goodbye = false) {
   link = null;
   joining = null;
   net = 'off';
+  awaySince = 0;
   rematch = { mine: false, theirs: false };
 }
 
 function setNet(value) {
   if (value === net) return;
   net = value;
+  if (net === 'connected' || net === 'offline' || !active()) awaySince = 0;
+  else if (!awaySince && ['lost', 'left', 'notfound'].includes(net)) awaySince = performance.now();
+  if (net !== 'connected') premoves = [];
   if (online() && screen === 'game') render();
   if (dialogs.over.open) updateResult();
 }
@@ -190,9 +543,14 @@ function connect() {
   });
 }
 
+const liveClock = () => (match.clock ? [timeLeft(WHITE), timeLeft(BLACK)] : null);
+
 const sendState = () => link?.send({
-  t: 'state', game: match.online.game, moves: match.moves, over: match.over, hostSide: match.side, rematch: rematch.mine,
+  t: 'state', game: match.online.game, moves: match.moves, over: match.over, hostSide: match.side,
+  rematch: rematch.mine, tc: match.tc, left: liveClock(), offer: match.offer,
 });
+
+const goodClock = (left) => Array.isArray(left) && left.length === 2 && left.every((n) => Number.isFinite(n) && n >= 0);
 
 const JOIN_PROBLEMS = {
   notfound: 'No game with that code. Check it, and make sure your friend still has the game open.',
@@ -232,10 +590,14 @@ function adopt(message, room) {
   const same = !joining && match?.online?.code === room.code && match.online.game === message.game;
   const wasOver = same && !!match.over;
   const side = message.hostSide === 'w' ? 'b' : 'w';
+  const tc = TIMES[message.tc] ? message.tc : 'none';
   const before = match;
   match = {
-    mode: 'online', bot: before?.bot || 'sam', side, asked: 'w', moves: message.moves.map(String), over: message.over || null,
-    flipped: same ? before.flipped : side === 'b', online: { ...room, game: message.game },
+    id: same ? before.id : Date.now(), mode: 'online', bot: before?.bot || settings.bot, side, asked: 'r', tc, help: 'challenge',
+    moves: message.moves.map(String), over: message.over || null, offer: message.offer ?? null,
+    flipped: same ? before.flipped : side === 'b', said: '', chat: same ? before.chat : [],
+    clock: TIMES[tc] && goodClock(message.left) ? { left: message.left.slice(), spent: 0 } : null,
+    online: { ...room, game: message.game },
   };
   try {
     rebuild();
@@ -246,18 +608,21 @@ function adopt(message, room) {
   }
   const first = !!joining;
   joining = null;
+  turnStarted = performance.now();
+  paused = false;
   if (!same) {
+    forget();
+    resetBrain();
     rematch.mine = false;
     if (dialogs.over.open) dialogs.over.close();
     play('chime');
   }
   rematch.theirs = !!message.rematch;
   net = 'connected';
+  awaySince = 0;
   save();
-  if (first) {
-    if (dialogs.new.open) dialogs.new.close();
-    showScreen('game');
-  } else if (screen === 'game') render();
+  if (first) showScreen('game');
+  else if (screen === 'game') render();
   if (match.over && !wasOver) showResult();
 }
 
@@ -265,20 +630,48 @@ function receive(message) {
   if (!online()) return;
   const host = match.online.role === 'host';
   const current = message.game === match.online.game;
+  const them = playerColor() ^ 1;
   if (message.t === 'state' && !host) {
     adopt(message, match.online);
   } else if (message.t === 'move') {
-    const fits = current && !match.over && message.n === match.moves.length && game.turn !== playerColor();
+    const fits = current && !match.over && message.n === match.moves.length && game.turn === them;
     const m = fits && game.findUci(message.move);
-    if (m) playMove(m, true, true);
-    else if (host) sendState();
-    else link?.send({ t: 'sync' });
+    if (!m) {
+      if (host) sendState();
+      else link?.send({ t: 'sync' });
+      return;
+    }
+    playMove(m, true, true);
+    if (!match.clock) return;
+    if (host) link?.send({ t: 'clock', game: match.online.game, n: match.moves.length, left: match.clock.left });
+    else if (goodClock(message.left)) match.clock.left = message.left.slice();
+  } else if (message.t === 'clock' && !host && current && message.n === match.moves.length) {
+    if (match.clock && goodClock(message.left)) match.clock.left = message.left.slice();
+  } else if (message.t === 'over' && !host && current && !match.over) {
+    if (match.clock && goodClock(message.left)) match.clock.left = message.left.slice();
+    if (message.over) endNow(message.over);
   } else if (message.t === 'resign' && current && !match.over) {
-    finish({ type: 'resign', winner: playerColor() });
+    endNow({ type: 'resign', winner: playerColor() });
+  } else if (message.t === 'abort' && current && !match.over && match.moves.length < 2) {
+    endNow({ type: 'aborted', winner: null });
+  } else if (message.t === 'draw' && current && !match.over) {
+    match.offer = them;
     save();
-    play('chime');
-    render();
-    showResult();
+    play('premove');
+    if (screen === 'game') render();
+  } else if (message.t === 'drawyes' && current && !match.over && match.offer === playerColor()) {
+    endNow({ type: 'agreement', winner: null });
+  } else if (message.t === 'drawno' && current && !match.over) {
+    match.offer = null;
+    if (screen === 'game') render();
+    notice('Your friend declined the draw.');
+  } else if (message.t === 'gift' && current && !match.over && match.clock) {
+    match.clock.left[playerColor()] += 15000;
+    if (host) link?.send({ t: 'clock', game: match.online.game, n: match.moves.length, left: match.clock.left });
+    notice('Your friend gave you 15 seconds.');
+  } else if (message.t === 'chat' && typeof message.text === 'string') {
+    addChat('Friend', message.text.slice(0, 200));
+    play('premove');
   } else if (message.t === 'rematch' && current && match.over) {
     rematch.theirs = true;
     maybeRematch();
@@ -291,7 +684,8 @@ function receive(message) {
       rematch.theirs = false;
       save();
     } else {
-      disconnect();
+      link?.close();
+      link = null;
     }
     setNet('left');
   }
@@ -299,26 +693,34 @@ function receive(message) {
 
 // Once both have asked for another game, the host deals it, with colours swapped.
 function maybeRematch() {
-  if (!(rematch.mine && rematch.theirs && match.online.role === 'host')) return showResult();
+  if (!(rematch.mine && rematch.theirs && match.online.role === 'host')) {
+    render();
+    return updateResult();
+  }
   match.side = match.side === 'w' ? 'b' : 'w';
   match.moves = [];
   match.over = null;
+  match.offer = null;
+  match.id = Date.now();
   match.flipped = match.side === 'b';
   match.online.game++;
+  if (match.clock) match.clock = { left: [TIMES[match.tc][0] * 60000, TIMES[match.tc][0] * 60000], spent: 0 };
   rematch = { mine: false, theirs: false };
+  forget();
+  resetBrain();
   rebuild();
   save();
   if (dialogs.over.open) dialogs.over.close();
   play('chime');
-  if (screen === 'game') render();
   sendState();
+  showScreen('game');
 }
 
 const spaced = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 function renderNet() {
   const box = $('#net');
-  box.hidden = !online() || net === 'connected' || net === 'off';
+  box.hidden = !online() || net === 'connected' || net === 'off' || (!!match.over && net !== 'left');
   if (box.hidden) return;
   const host = match.online.role === 'host';
   $('#net-title').textContent = {
@@ -331,94 +733,212 @@ function renderNet() {
     full: 'That game already has two players.',
     left: 'Your friend left the game.',
   }[net];
-  $('#net-invite').hidden = !host;
+  $('#net-invite').hidden = !host || !!match.over || match.moves.length > 0;
   $('#net-code').textContent = spaced(match.online.code);
 }
 
-/* ---------- the game screen ---------- */
-
-function render(slide = []) {
-  closePromotion();
-  const targets = new Map();
-  if (myTurn()) {
-    for (const m of game.legal()) {
-      const from = moveFrom(m);
-      if (!targets.has(from)) targets.set(from, new Map());
-      targets.get(from).set(moveTo(m), !!game.board[moveTo(m)] || (moveFlags(m) & 2) !== 0);
-    }
-  }
-  const last = log[log.length - 1];
-  view.show({
-    board: game.board,
-    flipped: match.flipped,
-    last: last ? [last.from, last.to] : [],
-    check: game.inCheck() ? game.kings[game.turn] : -1,
-    targets,
-    slide,
-  });
-  renderPlayers();
-  renderMoves();
-  renderButtons();
-  renderNet();
-  $('#panel-title').textContent = match.mode === 'bot' ? `${BOTS[match.bot].name} · ${BOTS[match.bot].elo}`
-    : online() ? `Online · ${spaced(match.online.code)}` : 'Pass & Play';
+function addChat(who, text) {
+  match.chat = [...(match.chat || []), { who, text }].slice(-40);
+  save();
+  renderChat();
 }
 
-function material(color) {
+function renderChat() {
+  const box = $('#chat');
+  box.hidden = screen !== 'game' || !online();
+  if (box.hidden) return;
+  const list = $('#chat-log');
+  list.textContent = '';
+  for (const { who, text } of match.chat || []) {
+    const row = document.createElement('li');
+    const name = document.createElement('b');
+    name.textContent = who;
+    row.append(name, text);
+    list.append(row);
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
+function say(text) {
+  if (!online() || net !== 'connected' || !text.trim()) return;
+  link.send({ t: 'chat', text: text.trim().slice(0, 200) });
+  addChat('You', text.trim().slice(0, 200));
+}
+
+let noticeTimer = 0;
+function notice(text) {
+  const el = $('#notice');
+  el.textContent = text;
+  el.hidden = !text;
+  clearTimeout(noticeTimer);
+  if (text) noticeTimer = setTimeout(() => { el.hidden = true; }, 3500);
+}
+
+/* ---------- drawing the screen ---------- */
+
+function legalTargets() {
+  const targets = new Map();
+  for (const m of game.legal()) {
+    const from = moveFrom(m);
+    if (!targets.has(from)) targets.set(from, new Map());
+    targets.get(from).set(moveTo(m), !!game.board[moveTo(m)] || (moveFlags(m) & EP) !== 0);
+  }
+  return targets;
+}
+
+const shownPly = () => (screen === 'review' ? review.ply : browsing ?? log.length);
+
+function render() {
+  if (screen === 'review') return renderReview();
+  if (screen !== 'game') return;
+  closePromotion();
+  const ply = shownPly();
+  const live = ply === log.length;
+  const last = log[ply - 1];
+  const marks = {};
+  const arrows = [];
+  let board = live ? game.board : boards[ply];
+  let targets = new Map();
+  let dots = settings.dots;
+
+  if (live && pending) {
+    board = game.board.slice();
+    board[moveTo(pending)] = board[moveFrom(pending)];
+    board[moveFrom(pending)] = 0;
+  } else if (live && myTurn()) {
+    targets = legalTargets();
+  } else if (live && mayPremove()) {
+    board = premoveBoard();
+    targets = premoveTargets(board);
+    dots = false;
+    for (const p of premoves) marks[p.from] = marks[p.to] = 'premoved';
+  }
+  if (live && active() && hint) {
+    marks[hint.from] = 'hint';
+    if (hint.shown) arrows.push({ from: hint.from, to: hint.to, color: '#4aa8ff' });
+  }
+  if (live && active() && match.mode === 'bot' && match.help === 'assisted') {
+    for (const threat of game.threats(playerColor())) arrows.push({ ...threat, color: '#e0483e' });
+  }
+
+  view.show({
+    board, targets, marks, arrows, dots, flipped: match.flipped, key: `${match.id}:${ply}:${log.length}`,
+    last: pending ? [moveFrom(pending), moveTo(pending)] : last ? [last.from, last.to] : [],
+    slide: slideNext || [],
+  });
+  slideNext = null;
+
+  renderPlayers();
+  renderMoves($('#moves'), ply);
+  renderButtons();
+  renderNet();
+  renderChat();
+  renderEval(match.mode === 'bot' && match.help === 'assisted' ? evaluation ?? 0 : null);
+
+  const bot = BOTS[match.bot];
+  $('#game-title').textContent = `${match.mode === 'bot' ? `vs ${bot.name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
+  const chat = $('#bot-chat');
+  chat.hidden = match.mode !== 'bot';
+  if (!chat.hidden) {
+    chat.innerHTML = `<div class="avatar">${AVATARS[match.bot]}</div><div class="bubble"></div>`;
+    chat.lastChild.textContent = match.said;
+  }
+  $('#opening').textContent = openingName(log.slice(0, ply).map((e) => e.san));
+  $('#offer').hidden = !(active() && online() && match.offer === (playerColor() ^ 1));
+  $('#confirm').hidden = !pending;
+  const outcome = $('#outcome');
+  outcome.hidden = !match.over;
+  if (match.over) {
+    $('#outcome-title').textContent = resultTitle();
+    $('#outcome-sub').textContent = REASONS[match.over.type];
+  }
+  updateClocks();
+}
+
+function material(board, color) {
   let total = 0;
   for (let sq = 0; sq < 120; sq++) {
-    const piece = game.board[sq];
+    const piece = board[sq];
     if (!(sq & 0x88) && piece && piece >> 3 === color) total += WORTH[piece & 7];
   }
   return total;
 }
 
+function who(color) {
+  if (match.mode === 'bot') {
+    const bot = BOTS[match.bot];
+    return color === playerColor() ? { name: 'You', avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
+  }
+  if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
+  return color === playerColor() ? { name: 'You', avatar: AVATARS.you } : { name: 'Friend', avatar: AVATARS.friend };
+}
+
+function playerBar({ name, elo, flag, avatar }, extra = '', clock = '') {
+  return `<div class="avatar">${avatar}</div>
+    <div class="who">
+      <div class="name">${name}${elo ? ` <span class="elo">(${elo})</span>` : ''}${flag ? ` ${FLAGS[flag]}` : ''}</div>
+      <div class="captured">${extra}</div>
+    </div>${clock}`;
+}
+
 function renderPlayers() {
   const bottom = match.flipped ? BLACK : WHITE;
+  const ply = shownPly();
   for (const [id, color] of [['#player-top', bottom ^ 1], ['#player-bottom', bottom]]) {
-    const isBot = match.mode === 'bot' && color !== playerColor();
-    const bot = BOTS[match.bot];
-    const mine = color === playerColor();
-    const name = isBot ? bot.name : match.mode === 'pass' ? (color === WHITE ? 'White' : 'Black') : mine ? 'You' : 'Friend';
-    const avatar = isBot ? AVATARS[match.bot] : AVATARS[color === WHITE ? 'white' : 'black'];
-    const taken = log.filter((e) => e.captured && e.captured >> 3 !== color).map((e) => e.captured);
+    const taken = log.slice(0, ply).filter((e) => e.captured && e.captured >> 3 !== color).map((e) => e.captured);
     taken.sort((a, b) => WORTH[a & 7] - WORTH[b & 7] || (a & 7) - (b & 7));
     const icons = taken.map((p, i) => `<span class="taken${i && (taken[i - 1] & 7) === (p & 7) ? ' same' : ''}" title="${pieceName(p)}">${pieceSVG(p)}</span>`).join('');
-    const lead = material(color) - material(color ^ 1);
-    const turn = !match.over && game.turn === color;
-    const el = $(id);
-    el.classList.toggle('active', turn);
-    el.innerHTML = `<div class="avatar">${avatar}</div>
-      <div class="who">
-        <div class="name">${name}${isBot ? ` <span class="elo">${bot.elo}</span>` : ''}${isBot && thinking ? ' <span class="thinking">thinking…</span>' : ''}</div>
-        <div class="captured">${icons}${lead > 0 ? `<span class="lead">+${lead}</span>` : ''}</div>
-      </div>`;
+    const lead = material(boards[ply], color) - material(boards[ply], color ^ 1);
+    const clock = match.clock ? `<div class="clock ${color === WHITE ? 'white' : 'black'}" data-color="${color}"></div>` : '';
+    $(id).innerHTML = playerBar(who(color), `${icons}${lead > 0 ? `<span class="lead">+${lead}</span>` : ''}`, clock);
   }
 }
 
 const REASONS = {
-  checkmate: 'Checkmate', stalemate: 'Stalemate', resign: 'Resignation',
-  threefold: 'Threefold repetition', fifty: '50-move rule', insufficient: 'Insufficient material',
+  checkmate: 'by checkmate', stalemate: 'by stalemate', resign: 'by resignation', threefold: 'by repetition',
+  fifty: 'by the 50-move rule', insufficient: 'by insufficient material', timeout: 'on time',
+  timeoutDraw: 'time ran out, but there was nothing to mate with', agreement: 'by agreement',
+  aborted: 'No result', abandon: 'the other player left',
 };
 
-function renderMoves() {
-  let html = '';
-  for (let i = 0; i < log.length; i += 2) {
-    const cell = (j) => (log[j] ? `<span class="san${j === log.length - 1 ? ' latest' : ''}">${log[j].san}</span>` : '<span></span>');
-    html += `<li><span class="num">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`;
-  }
-  if (match.over) {
-    const score = match.over.winner === WHITE ? '1-0' : match.over.winner === BLACK ? '0-1' : '½-½';
-    html += `<li class="result">${score} · ${REASONS[match.over.type]}</li>`;
-  }
-  const list = $('#moves');
-  list.innerHTML = html || '<li class="empty">No moves yet</li>';
-  list.scrollTop = list.scrollHeight;
-  const last = log.length - 1;
-  $('#drawer-last').textContent = last < 0 ? 'Moves' : `${Math.floor(last / 2) + 1}${last % 2 ? '…' : '.'} ${log[last].san}`;
+function resultTitle() {
+  const { type, winner } = match.over;
+  if (type === 'aborted') return 'Game Aborted';
+  if (winner === null) return 'Draw';
+  if (match.mode === 'pass') return `${winner === WHITE ? 'White' : 'Black'} Wins`;
+  return winner === playerColor() ? 'You Won!' : 'You Lost';
 }
 
-// How many moves Undo would take back: in a bot game, your move and the reply to it.
+const scoreText = () => (!match.over || match.over.type === 'aborted' ? '*' : match.over.winner === WHITE ? '1-0' : match.over.winner === BLACK ? '0-1' : '1/2-1/2');
+
+function renderMoves(list, ply, verdicts) {
+  const cell = (j) => {
+    if (!log[j]) return '<span></span>';
+    const v = verdicts?.[j];
+    const badge = v && !['good', 'excellent', 'book'].includes(v.kind) ? `<span class="verdict" style="background:${KINDS[v.kind].color}">${KINDS[v.kind].sign}</span>` : '';
+    return `<span><button type="button" data-ply="${j + 1}" class="${j + 1 === ply ? 'current' : ''}">${log[j].san}${badge}</button></span>`;
+  };
+  let html = '';
+  for (let i = 0; i < log.length; i += 2) html += `<li><span class="num">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`;
+  if (match.over && match.over.type !== 'aborted') html += `<li class="result">${scoreText().replaceAll('1/2', '½')}</li>`;
+  list.innerHTML = html || '<li class="empty">No moves yet</li>';
+  const current = list.querySelector('.current');
+  if (!current) list.scrollTop = ply ? list.scrollHeight : 0;
+  else if (current.offsetTop - list.offsetTop < list.scrollTop || current.offsetTop - list.offsetTop > list.scrollTop + list.clientHeight - 30) {
+    list.scrollTop = current.offsetTop - list.offsetTop - list.clientHeight / 2;
+  }
+}
+
+/* ---------- the buttons under the moves ---------- */
+
+let sure = null; // a button that has been pressed once and wants pressing again
+
+const action = (act, icon, label, { disabled = false, wanted = false } = {}) => `
+  <button type="button" data-act="${act}" class="${sure === act ? 'sure' : wanted ? 'wanted' : ''}"${disabled ? ' disabled' : ''}>
+    <span class="ico">${ICONS[icon]}</span><span class="label">${sure === act ? 'Sure?' : label}</span>
+  </button>`;
+
+// How many moves a takeback removes: in a bot game, your move and the reply to it.
 function undoCount() {
   if (match.over || online()) return 0;
   const moves = match.moves.length;
@@ -429,11 +949,41 @@ function undoCount() {
 }
 
 function renderButtons() {
-  $('#btn-undo').disabled = !undoCount();
-  const resign = $('#btn-resign');
-  resign.disabled = !!match.over || (online() && net !== 'connected');
-  resign.querySelector('.label').textContent = 'Resign';
-  resign.classList.remove('sure');
+  let html = '';
+  if (match.over) {
+    html = action('rematch', 'again', 'Rematch', { disabled: online() && (net !== 'connected' || rematch.mine), wanted: rematch.theirs })
+      + action('newGame', 'plus', 'New game')
+      + action('review', 'review', 'Review', { disabled: log.length < 2 })
+      + action('pgn', 'copy', 'Copy PGN', { disabled: !log.length });
+  } else {
+    const away = online() && net !== 'connected';
+    const early = match.moves.length < 2;
+    html = early ? action('abort', 'abort', 'Abort', { disabled: away }) : action('resign', 'resign', 'Resign', { disabled: away });
+    html += action('draw', 'draw', online() && match.offer === playerColor() ? 'Offered' : 'Draw', { disabled: early || away || (online() && match.offer !== null) || match.moves.length < (match.asked_at || 0) });
+    if (helps()) html += action('takeback', 'undo', 'Takeback', { disabled: !undoCount() });
+    if (match.mode === 'bot' && match.help !== 'challenge') html += action('hint', 'hint', 'Hint', { disabled: !myTurn() || !!hint?.shown });
+    if (online() && match.clock) html += action('gift', 'time', '+15 sec', { disabled: away });
+  }
+  $('#actions').innerHTML = html;
+}
+
+/* ---------- stepping through the game ---------- */
+
+function goTo(ply) {
+  const reviewing = screen === 'review';
+  if (screen !== 'game' && !reviewing) return;
+  const now = shownPly();
+  const next = Math.max(0, Math.min(log.length, ply));
+  if (next === now) return;
+  if (next === now + 1) slideNext = slidesFor(log[next - 1]);
+  else if (next === now - 1) slideNext = slidesFor(log[now - 1]).map(([a, b]) => [b, a]);
+  if (reviewing) review.ply = next;
+  else {
+    browsing = next === log.length ? null : next;
+    pending = 0;
+  }
+  if (next === now + 1) play(log[next - 1].captured ? 'capture' : 'move');
+  render();
 }
 
 /* ---------- promotion ---------- */
@@ -452,7 +1002,7 @@ function askPromotion(options, to) {
   picker.className = 'promo-picker';
   picker.style.left = `${col * 12.5}%`;
   picker.style[row === 0 ? 'top' : 'bottom'] = '0';
-  const order = [QUEEN, ROOK, BISHOP, KNIGHT];
+  const order = [QUEEN, KNIGHT, ROOK, BISHOP];
   if (row !== 0) order.reverse();
   for (const type of order) {
     const button = document.createElement('button');
@@ -462,10 +1012,18 @@ function askPromotion(options, to) {
     button.innerHTML = pieceSVG(type | (color << 3));
     button.addEventListener('click', () => {
       closePromotion();
-      playMove(options.find((m) => movePromo(m) === type), false);
+      commit(options.find((m) => movePromo(m) === type), false);
     });
     picker.append(button);
   }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'cancel';
+  cancel.textContent = '×';
+  cancel.setAttribute('aria-label', 'Cancel');
+  cancel.addEventListener('click', () => render());
+  if (row === 0) picker.append(cancel);
+  else picker.prepend(cancel);
   overlay.append(picker);
   overlay.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
@@ -484,10 +1042,9 @@ function askPromotion(options, to) {
 
 /* ---------- popups ---------- */
 
-const dialogs = { new: $('#dlg-new'), over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help') };
+const dialogs = { over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help') };
 
 function open(name) {
-  $('#join-note').textContent = '';
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
   dialogs[name].showModal();
 }
@@ -498,112 +1055,34 @@ for (const dialog of Object.values(dialogs)) {
   });
 }
 
-const form = $('#new-form');
-
-function openNewGame(mode) {
-  $('#bot-list').innerHTML = Object.entries(BOTS).map(([id, bot]) => `
-    <label class="bot">
-      <input type="radio" name="bot" value="${id}">
-      <span class="avatar">${AVATARS[id]}</span>
-      <span class="bot-text"><strong>${bot.name} <span class="elo">${bot.elo}</span></strong><small>${bot.blurb}</small></span>
-      ${beaten.has(id) ? '<span class="tick" title="You have beaten this bot">✓</span>' : ''}
-    </label>`).join('');
-  form.elements.mode.value = mode || match?.mode || 'bot';
-  form.elements.side.value = match?.asked || 'w';
-  form.elements.bot.value = BOTS[match?.bot] ? match.bot : 'sam';
-  $('#join-code').value = '';
-  syncNewGame();
-  open('new');
-}
-
-function syncNewGame() {
-  const mode = form.elements.mode.value;
-  $('#side-field').hidden = mode === 'pass';
-  $('#bot-options').hidden = mode !== 'bot';
-  $('#join-box').hidden = mode !== 'online';
-  $('#start').textContent = mode === 'online' ? 'Create invite' : 'Start game';
-}
-
-function joinTyped() {
-  const code = $('#join-code').value.replace(/\D/g, '');
-  if (code.length === 6) join(code);
-  else $('#join-note').textContent = 'The code is 6 digits.';
-}
-
-$('#btn-join').addEventListener('click', joinTyped);
-$('#join-code').addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter') return;
-  event.preventDefault();
-  joinTyped();
-});
-// Closing the popup gives up on a join that has not got through.
-dialogs.new.addEventListener('close', () => {
-  if (joining && !dialogs.new.open) disconnect();
-});
-
-form.addEventListener('change', syncNewGame);
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  dialogs.new.close();
-  newMatch({ mode: form.elements.mode.value, bot: form.elements.bot.value, side: form.elements.side.value });
-});
-
 function showResult() {
-  const result = match?.over;
-  if (!result || screen !== 'game') return;
-  const winner = result.winner;
-  const colorName = (c) => (c === WHITE ? 'White' : 'Black');
-  let title = REASONS[result.type];
-  let text = '';
-  if (winner === null) {
-    title = result.type === 'stalemate' ? 'Stalemate' : 'Draw';
-    text = {
-      stalemate: 'No legal moves, so it is a draw.',
-      threefold: 'The same position came up three times.',
-      fifty: '50 moves each with no capture or pawn move.',
-      insufficient: 'Neither side has enough pieces to checkmate.',
-    }[result.type];
-  } else if (match.mode === 'bot') {
-    const name = BOTS[match.bot].name;
-    if (result.type === 'resign') text = `You resigned. ${name} wins.`;
-    else text = winner === playerColor() ? 'You win!' : `${name} wins.`;
-  } else if (online()) {
-    const won = winner === playerColor();
-    if (result.type === 'resign') text = won ? 'Your friend resigned. You win!' : 'You resigned. Your friend wins.';
-    else text = won ? 'You win!' : 'Your friend wins.';
-  } else {
-    text = result.type === 'resign' ? `${colorName(winner ^ 1)} resigned. ${colorName(winner)} wins.` : `${colorName(winner)} wins.`;
-  }
-  $('#over-title').textContent = title;
-  $('#over-text').textContent = text;
+  if (!match?.over || screen !== 'game') return;
+  $('#over-title').textContent = resultTitle();
+  $('#over-text').textContent = REASONS[match.over.type];
+  $('#over-review').hidden = log.length < 2 || match.over.type === 'aborted';
   updateResult();
   if (!dialogs.over.open) open('over');
 }
 
 function updateResult() {
+  if (!match?.over) return;
   const button = $('#btn-rematch');
   const waiting = online() && rematch.mine;
   const away = online() && net !== 'connected';
   button.disabled = waiting || away;
-  button.textContent = away ? (net === 'left' ? 'Your friend left' : 'Friend not connected')
-    : waiting ? 'Waiting for your friend…' : online() && rematch.theirs ? 'Accept rematch' : 'Rematch';
+  button.textContent = away ? (net === 'left' ? 'Friend left' : 'Not connected')
+    : waiting ? 'Waiting…' : online() && rematch.theirs ? 'Accept rematch' : 'Rematch';
 }
-
-$('#btn-rematch').addEventListener('click', () => {
-  if (online()) {
-    rematch.mine = true;
-    link?.send({ t: 'rematch', game: match.online.game });
-    return maybeRematch();
-  }
-  dialogs.over.close();
-  newMatch({ mode: match.mode, bot: match.bot, side: match.side });
-});
 
 function applySettings() {
   document.body.dataset.theme = settings.theme;
-  setMuted(settings.muted);
-  $('#sound-on').checked = !settings.muted;
+  document.body.classList.toggle('no-coords', !settings.coords);
+  document.body.classList.toggle('no-last', !settings.lastMove);
+  document.body.classList.toggle('no-animate', !settings.animate);
+  setMuted(!settings.sound);
   for (const button of document.querySelectorAll('.theme')) button.setAttribute('aria-pressed', String(button.dataset.value === settings.theme));
+  for (const box of document.querySelectorAll('[data-setting]')) box.checked = !!settings[box.dataset.setting];
+  delete settings.muted;
   store('pawns-settings', settings);
 }
 
@@ -617,22 +1096,230 @@ $('#themes').addEventListener('click', (event) => {
   settings.theme = button.dataset.value;
   applySettings();
 });
-$('#sound-on').addEventListener('change', (event) => {
-  settings.muted = !event.target.checked;
+$('#toggles').innerHTML = TOGGLES.map(([key, label]) => `<label class="toggle"><input type="checkbox" data-setting="${key}">${label}</label>`).join('');
+$('#toggles').addEventListener('change', (event) => {
+  const key = event.target.dataset.setting;
+  settings[key] = event.target.checked;
+  if (key === 'premove') premoves = [];
   applySettings();
-  play('move');
+  render();
+  if (key === 'sound') play('move');
 });
+
+/* ---------- the setup screens ---------- */
+
+const still = new Game(); // the board behind the menus
+
+function showStill() {
+  view.show({ board: still.board, key: screen, flipped: false, dots: false });
+  renderEval(null);
+  const bot = screen === 'bots' ? BOTS[settings.bot] : null;
+  $('#player-top').innerHTML = playerBar(bot ? { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[settings.bot] } : { name: 'Opponent', avatar: AVATARS.friend });
+  $('#player-bottom').innerHTML = playerBar({ name: 'You', avatar: AVATARS.you });
+}
+
+function renderBots() {
+  $('#bot-groups').innerHTML = GROUPS.map(([group, title]) => {
+    const list = Object.entries(BOTS).filter(([, b]) => b.group === group).sort((a, b) => a[1].elo - b[1].elo);
+    return `<section class="bot-group">
+      <header><h3>${title}</h3><span>${list.length} bots</span></header>
+      <div class="bot-grid">${list.map(([id, bot]) => `
+        <button type="button" class="bot-tile${id === settings.bot ? ' picked' : ''}" data-bot="${id}" aria-pressed="${id === settings.bot}" title="${bot.name} ${bot.elo}">
+          <span class="avatar">${AVATARS[id]}</span>
+          ${crowns[id] ? `<span class="crowns" title="Crowns won">${'♛'.repeat(crowns[id])}</span>` : ''}
+        </button>`).join('')}
+      </div>
+    </section>`;
+  }).join('');
+  const bot = BOTS[settings.bot];
+  $('#bot-stage').innerHTML = `<div class="speech"><div class="avatar">${AVATARS[settings.bot]}</div><div class="bubble">${bot.lines.start}</div></div>
+    <p class="bot-name"><b>${bot.name}</b> <span class="elo">${bot.elo}</span> ${FLAGS[bot.flag]}</p>
+    <p class="bot-blurb">${bot.species ? `${bot.species}. ` : ''}${bot.blurb}</p>`;
+}
+
+$('#view-bots').addEventListener('click', (event) => {
+  const tile = event.target.closest('[data-bot]');
+  if (!tile) return;
+  settings.bot = tile.dataset.bot;
+  store('pawns-settings', settings);
+  renderBots();
+  showStill();
+  $(`[data-bot="${settings.bot}"]`).focus();
+});
+
+for (const select of document.querySelectorAll('select.times')) {
+  select.innerHTML = `<option value="none">No timer</option>${TIME_GROUPS.map(([label, list]) => `<optgroup label="${label}">${list.map((tc) => `<option value="${tc}">${timeLabel(tc)}</option>`).join('')}</optgroup>`).join('')}`;
+}
+
+const botForm = $('#bot-form');
+botForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const { help, side, tc } = botForm.elements;
+  Object.assign(settings, { help: help.value, side: side.value, tc: tc.value });
+  store('pawns-settings', settings);
+  newMatch({ mode: 'bot', bot: settings.bot, side: side.value, tc: tc.value, help: help.value });
+});
+$('#online-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const { side, tc } = event.target.elements;
+  newMatch({ mode: 'online', side: side.value, tc: tc.value, help: 'challenge' });
+});
+$('#friend-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  newMatch({ mode: 'pass', side: 'w', tc: event.target.elements.tc.value, help: 'friendly' });
+});
+
+function joinTyped() {
+  const code = $('#join-code').value.replace(/\D/g, '');
+  if (code.length === 6) join(code);
+  else $('#join-note').textContent = 'The code is 6 digits.';
+}
+$('#btn-join').addEventListener('click', joinTyped);
+$('#join-code').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') joinTyped();
+});
+
+$('#quick').innerHTML = QUICK.map((text) => `<button type="button">${text}</button>`).join('');
+$('#quick').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) say(button.textContent);
+});
+$('#chat-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = event.target.querySelector('input');
+  say(input.value);
+  input.value = '';
+});
+
+/* ---------- game review ---------- */
+
+const review = { id: 0, ply: 0, evals: [], result: null };
+
+function startReview() {
+  if (!match || log.length < 2) return;
+  if (dialogs.over.open) dialogs.over.close();
+  if (review.id !== match.id || !review.result) {
+    resetBrain();
+    Object.assign(review, { id: match.id, evals: [], result: null });
+    const id = match.id;
+    consult({ type: 'review', moves: match.moves, time: Math.max(90, Math.min(350, 20000 / log.length)) }, (data) => {
+      if (review.id !== id) return;
+      review.evals[data.ply] = { score: data.score, best: data.best };
+      if (data.ply === log.length) {
+        review.result = judge(review.evals, match.moves, bookLength(log.map((e) => e.san)));
+        review.ply = 0;
+      }
+      if (screen === 'review') renderReview();
+    });
+  }
+  review.ply = review.result ? 0 : log.length;
+  showScreen('review');
+}
+
+// The best move from the position before move `ply`, written as notation.
+function bestText(ply, best) {
+  const before = new Game();
+  for (const text of match.moves.slice(0, ply - 1)) before.make(before.findUci(text));
+  const m = best && before.findUci(best);
+  return m ? before.san(m) : '';
+}
+
+function renderReview() {
+  if (screen !== 'review') return;
+  const done = review.result;
+  const ply = review.ply;
+  const last = log[ply - 1];
+  const verdict = done && ply ? done.verdicts[ply - 1] : null;
+  const arrows = [];
+  if (verdict && verdict.best && verdict.best !== match.moves[ply - 1] && verdict.kind !== 'book') {
+    arrows.push({ from: sqFrom(verdict.best), to: sqFrom(verdict.best.slice(2)), color: '#81b64c' });
+  }
+  view.show({
+    board: boards[ply], flipped: match.flipped, key: `review:${match.id}:${ply}`, dots: false, arrows,
+    last: last ? [last.from, last.to] : [], slide: slideNext || [],
+    badge: verdict ? { sq: last.to, sign: KINDS[verdict.kind].sign, color: KINDS[verdict.kind].color } : null,
+  });
+  slideNext = null;
+  renderPlayers();
+  for (const el of document.querySelectorAll('.clock[data-color]')) el.remove();
+  renderEval(done ? review.evals[ply].score : null);
+  renderMoves($('#review-moves'), ply, done?.verdicts);
+
+  $('#progress').hidden = !!done;
+  $('#progress span').style.width = `${(review.evals.length / (log.length + 1)) * 100}%`;
+  const summary = $('#summary');
+  summary.hidden = !done;
+  const graph = $('#graph');
+  const comment = $('#comment');
+  comment.hidden = !done;
+  if (!done) {
+    graph.innerHTML = '';
+    return;
+  }
+
+  const count = (color, kind) => done.verdicts.filter((v, i) => i % 2 === color && v.kind === kind).length;
+  summary.innerHTML = `<div class="accuracy">
+      <div class="box white">${done.accuracy[0].toFixed(1)}</div><small>Accuracy</small><div class="box black">${done.accuracy[1].toFixed(1)}</div>
+      <span>${who(WHITE).name}</span><small></small><span>${who(BLACK).name}</span>
+    </div>
+    <table class="counts">${Object.entries(KINDS).map(([kind, k]) => `<tr><td style="color:${k.color}">${count(0, kind)}</td><td>${k.label}</td><td style="color:${k.color}">${count(1, kind)}</td></tr>`).join('')}</table>`;
+
+  const step = 300 / log.length;
+  const height = (i) => (1 - winChance(Math.max(-2000, Math.min(2000, review.evals[i].score)))) * 70;
+  const points = review.evals.map((_, i) => `${i * step},${height(i).toFixed(1)}`).join(' ');
+  graph.innerHTML = `<polygon points="0,70 ${points} 300,70" fill="#f7f6f5"/>
+    <line x1="0" x2="300" y1="35" y2="35" stroke="#8b8986" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    <line x1="${ply * step}" x2="${ply * step}" y1="0" y2="70" stroke="#81b64c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+
+  let text = 'Step through the moves to see how each one did.';
+  if (verdict) {
+    const kind = KINDS[verdict.kind];
+    text = verdict.kind === 'book' ? `${last.san} is a book move.` : verdict.kind === 'best' ? `${last.san} is the best move.`
+      : `${last.san} is ${/^[aeiou]/i.test(kind.label) ? 'an' : 'a'} ${kind.label.toLowerCase()}${verdict.kind === 'good' || verdict.kind === 'excellent' ? ' move' : ''}.`;
+    const better = verdict.kind !== 'book' && verdict.kind !== 'best' && bestText(ply, verdict.best);
+    if (better) text += ` Best was ${better}.`;
+  }
+  comment.innerHTML = '<div class="avatar"></div><div class="bubble"></div>';
+  comment.firstChild.innerHTML = AVATARS.you;
+  comment.lastChild.textContent = text;
+}
+
+$('#graph').addEventListener('click', (event) => {
+  const box = event.currentTarget.getBoundingClientRect();
+  goTo(Math.round(((event.clientX - box.left) / box.width) * log.length));
+});
+
+function pgn() {
+  const date = new Date(match.id).toISOString().slice(0, 10).replaceAll('-', '.');
+  const tags = [['Event', 'Pawns game'], ['Date', date], ['White', who(WHITE).name], ['Black', who(BLACK).name], ['Result', scoreText()]];
+  if (match.clock) tags.push(['TimeControl', `${TIMES[match.tc][0] * 60}+${TIMES[match.tc][1]}`]);
+  const moves = log.map((e, i) => (i % 2 ? e.san : `${i / 2 + 1}. ${e.san}`)).join(' ');
+  return `${tags.map(([k, v]) => `[${k} "${v}"]`).join('\n')}\n\n${moves} ${scoreText()}\n`;
+}
+
+async function copy(text, button, done) {
+  const label = button.querySelector('.label');
+  const before = label.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = done;
+    setTimeout(() => { label.textContent = before; }, 2000);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /* ---------- home preview: two bots playing quietly ---------- */
 
 let demo = null;
 
 function startPreview() {
-  if (demo || document.hidden) return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=2', import.meta.url), { type: 'module' }) };
+  if (demo || document.hidden || screen !== 'home') return;
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=3', import.meta.url), { type: 'module' }) };
   demo = state;
-  const draw = (slide = [], last = []) => preview.show({ board: state.game.board, last, slide });
-  const ask = () => state.worker.postMessage({ id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
+  const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
+  const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
   state.worker.onmessage = ({ data }) => {
     const m = data.move && state.game.findUci(data.move);
     if (m) {
@@ -662,97 +1349,224 @@ function stopPreview() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopPreview();
-  else if (screen === 'home') startPreview();
+  if (document.hidden) {
+    stopPreview();
+    save();
+  } else startPreview();
 });
+window.addEventListener('pagehide', save);
 
 /* ---------- screens and buttons ---------- */
 
 function showScreen(name) {
+  if ((name === 'game' || name === 'review') && !match) name = 'home';
+  const before = screen;
   screen = name;
   store('pawns-screen', name);
-  $('#home').hidden = name !== 'home';
-  $('#game').hidden = name !== 'game';
+  for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
+  for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
+  const tab = name === 'game' || name === 'review' ? { bot: 'bots', online: 'online', pass: 'friend' }[match.mode] : name;
+  for (const el of document.querySelectorAll('.rail [data-go]:not(.brand)')) el.classList.toggle('active', el.dataset.go === tab);
+  closePromotion();
+  notice('');
+  sure = null;
+  if (name !== 'home') stopPreview();
+  if (before === 'online' && name !== 'online' && joining) disconnect();
+
   if (name === 'game') {
-    stopPreview();
+    if (paused && match.clock) turnStarted = performance.now() - (match.clock.spent || 0);
+    paused = false;
     connect();
     render();
+    consider();
     askBot();
-  } else {
-    stopBot();
-    closePromotion();
-    $('#resume').hidden = !match || (!!match.over && !online());
-    startPreview();
+    if (premoves.length && myTurn()) runPremove();
+    return;
   }
+  // Away from the board, a game against a bot or on this screen waits for you.
+  if (match && !online() && match.clock && !paused) {
+    match.clock.spent = elapsed();
+    paused = true;
+  }
+  stopBot();
+  premoves = [];
+  pending = 0;
+  browsing = null;
+  save();
+  if (name === 'review') return renderReview();
+
+  if (name === 'bots') {
+    renderBots();
+    botForm.elements.help.value = settings.help;
+    botForm.elements.side.value = settings.side;
+    botForm.elements.tc.value = settings.tc;
+  }
+  if (name === 'online') $('#join-note').textContent = '';
+  const resumable = !!match && (!match.over || online());
+  $('#resume').hidden = !resumable;
+  if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
+  showStill();
+  if (name === 'home') startPreview();
 }
 
 const actions = {
-  home: () => showScreen('home'),
-  resume: () => showScreen('game'),
-  online: () => openNewGame('online'),
-  bot: () => openNewGame('bot'),
-  pass: () => openNewGame('pass'),
-  new: () => openNewGame(),
   settings: () => open('settings'),
   help: () => open('help'),
+  resume: () => showScreen('game'),
   flip: () => {
+    if (!match || (screen !== 'game' && screen !== 'review')) return;
     match.flipped = !match.flipped;
     save();
     render();
   },
-  undo: () => {
+  focus: () => document.body.classList.toggle('focus'),
+  takeback: () => {
     const count = undoCount();
     if (!count) return;
     stopBot();
     match.moves.length -= count;
     rebuild();
+    premoves = [];
+    pending = 0;
+    hint = null;
+    browsing = null;
+    turnStarted = performance.now();
+    if (match.clock) match.clock.spent = 0;
     save();
     render();
     play('move');
+    consider();
     askBot();
   },
-  resign: (button) => {
+  hint: askHint,
+  abort: () => {
+    if (match.over || match.moves.length > 1) return;
+    if (online()) link?.send({ t: 'abort', game: match.online.game });
+    endNow({ type: 'aborted', winner: null });
+  },
+  resign: () => {
     if (match.over) return;
-    // Ask twice, so a stray click does not throw the game away.
-    if (!button.classList.contains('sure')) {
-      button.classList.add('sure');
-      button.querySelector('.label').textContent = 'Sure?';
-      setTimeout(() => {
-        if (!match.over) renderButtons();
-      }, 3000);
-      return;
-    }
+    if (!twice('resign')) return;
     const loser = match.mode === 'pass' ? game.turn : playerColor();
     if (online()) link?.send({ t: 'resign', game: match.online.game });
-    stopBot();
-    finish({ type: 'resign', winner: loser ^ 1 });
-    save();
-    play('chime');
+    endNow({ type: 'resign', winner: loser ^ 1 });
+  },
+  draw: () => {
+    if (match.over || !twice('draw')) return;
+    if (match.mode === 'pass') return endNow({ type: 'agreement', winner: null });
+    if (online()) {
+      match.offer = playerColor();
+      link?.send({ t: 'draw', game: match.online.game });
+      save();
+      render();
+      return notice('Draw offer sent.');
+    }
+    // A bot takes a draw when it is worse off, or when a long game has come to nothing.
+    const n = match.moves.length;
+    match.asked_at = n + 10;
     render();
-    showResult();
+    consult({ type: 'analyse', moves: match.moves, time: 500 }, ({ score }) => {
+      if (match.over || match.moves.length !== n) return;
+      const lead = playerColor() === WHITE ? -score : score; // the bot's own point of view
+      if (lead < -150 || (n >= 60 && lead < 30)) endNow({ type: 'agreement', winner: null });
+      else notice(`${BOTS[match.bot].name} declined the draw.`);
+    });
+  },
+  acceptDraw: () => {
+    if (match.over || match.offer === null) return;
+    link?.send({ t: 'drawyes', game: match.online.game });
+    endNow({ type: 'agreement', winner: null });
+  },
+  declineDraw: () => {
+    link?.send({ t: 'drawno', game: match.online.game });
+    match.offer = null;
+    save();
+    render();
+  },
+  gift: () => {
+    if (!match.clock || match.over) return;
+    match.clock.left[playerColor() ^ 1] += 15000;
+    link?.send({ t: 'gift', game: match.online.game });
+    if (match.online.role === 'host') link?.send({ t: 'clock', game: match.online.game, n: match.moves.length, left: match.clock.left });
+    updateClocks();
+  },
+  claim: () => {
+    if (!active() || !awaySince || performance.now() - awaySince < AWAY_LIMIT) return;
+    if (match.online.role === 'guest') {
+      link?.close();
+      link = null;
+    }
+    endNow({ type: 'abandon', winner: playerColor() });
+    sendState();
+  },
+  confirmMove: () => {
+    if (pending && myTurn()) playMove(pending, false);
+  },
+  cancelMove: () => {
+    pending = 0;
+    render();
+  },
+  rematch: () => {
+    if (!match?.over) return;
+    if (online()) {
+      if (net !== 'connected' || rematch.mine) return;
+      rematch.mine = true;
+      link?.send({ t: 'rematch', game: match.online.game });
+      return maybeRematch();
+    }
+    const side = match.mode === 'pass' ? 'w' : match.side === 'w' ? 'b' : 'w';
+    newMatch({ mode: match.mode, bot: match.bot, side, tc: match.tc, help: match.help });
+  },
+  newGame: () => showScreen({ bot: 'bots', online: 'online', pass: 'friend' }[match.mode]),
+  review: startReview,
+  closeReview: () => showScreen('game'),
+  pgn: async (button) => {
+    if (!(await copy(pgn(), button, 'Copied'))) window.prompt('Copy the game:', pgn());
   },
   copy: async (button) => {
     const url = `${location.origin}${location.pathname}?join=${match.online.code}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      button.querySelector('.label').textContent = 'Copied';
-      setTimeout(() => {
-        button.querySelector('.label').textContent = 'Copy invite link';
-      }, 2000);
-    } catch {
-      // Copying was not allowed: show the link so it can be copied by hand.
-      $('#net-title').textContent = url;
-    }
-  },
-  drawer: () => {
-    const open = $('#panel').classList.toggle('open');
-    $('#drawer-handle').setAttribute('aria-expanded', String(open));
+    // If copying is not allowed, show the link so it can be copied by hand.
+    if (!(await copy(url, button, 'Copied'))) $('#net-title').textContent = url;
   },
 };
 
+// Resign and Draw want a second press, so a stray click does not throw a game away.
+function twice(name) {
+  if (!settings.confirmResign || sure === name) {
+    sure = null;
+    return true;
+  }
+  sure = name;
+  renderButtons();
+  setTimeout(() => {
+    if (sure !== name) return;
+    sure = null;
+    if (screen === 'game') renderButtons();
+  }, 3000);
+  return false;
+}
+
+const STEPS = { first: () => 0, prev: () => shownPly() - 1, next: () => shownPly() + 1, last: () => log.length };
+
 document.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-act]');
-  if (button && !button.disabled) actions[button.dataset.act](button);
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  const { act, go, step, ply } = button.dataset;
+  if (act) actions[act](button);
+  else if (go) showScreen(go);
+  else if (step) goTo(STEPS[step]());
+  else if (ply) goTo(Number(ply));
+});
+
+const KEYS = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' };
+document.addEventListener('keydown', (event) => {
+  if (screen !== 'game' && screen !== 'review') return;
+  if (event.target.closest('input, select, textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (Object.values(dialogs).some((d) => d.open)) return;
+  if (KEYS[event.key]) {
+    event.preventDefault();
+    goTo(STEPS[KEYS[event.key]]());
+  } else if (event.key === 'f' || event.key === 'F') actions.flip();
 });
 
 for (const el of document.querySelectorAll('[data-pawn]')) el.innerHTML = pieceSVG(PAWN);
@@ -760,21 +1574,25 @@ for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[
 applySettings();
 
 // Bring back a game that was in progress when the page was closed or refreshed.
-const saved = load('pawns-save', null);
-if (saved) {
+const old = load('pawns-save', null);
+if (old) {
   try {
-    match = saved;
+    match = { id: Date.now(), tc: 'none', help: 'friendly', offer: null, said: '', chat: [], clock: null, ...old };
+    if (!BOTS[match.bot]) match.bot = settings.bot;
     rebuild();
+    turnStarted = performance.now() - (match.clock?.spent || 0);
   } catch {
     match = null;
   }
 }
-showScreen(match && load('pawns-screen', 'home') === 'game' ? 'game' : 'home');
+const where = load('pawns-screen', 'home');
+showScreen(match && (where === 'game' || where === 'review') ? 'game' : 'home');
+if (screen === 'game' && match.over) showResult();
 
 // An invite link opens the join box with the code filled in.
 const invite = new URLSearchParams(location.search).get('join');
 if (/^\d{6}$/.test(invite || '')) {
   history.replaceState(null, '', location.pathname);
-  openNewGame('online');
+  showScreen('online');
   $('#join-code').value = invite;
 }
