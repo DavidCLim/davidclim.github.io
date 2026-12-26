@@ -3,16 +3,16 @@
 import {
   Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=4';
-import { BOTS, GROUPS } from './bots.js?v=4';
-import { BoardView } from './board.js?v=4';
-import { pieceSVG, pieceName } from './pieces.js?v=4';
-import { AVATARS, FLAGS } from './avatars.js?v=4';
-import { play, setMuted } from './sound.js?v=4';
-import { openLink, newCode, newToken } from './online.js?v=4';
-import { ICONS } from './icons.js?v=4';
-import { openingName, bookLength } from './openings.js?v=4';
-import { KINDS, winChance, judge } from './review.js?v=4';
+} from './rules.js?v=5';
+import { BOTS, GROUPS } from './bots.js?v=5';
+import { BoardView } from './board.js?v=5';
+import { pieceSVG, pieceName } from './pieces.js?v=5';
+import { AVATARS, FLAGS } from './avatars.js?v=5';
+import { play, setMuted } from './sound.js?v=5';
+import { openLink, newCode, newToken } from './online.js?v=5';
+import { ICONS } from './icons.js?v=5';
+import { openingName, bookLength } from './openings.js?v=5';
+import { KINDS, winChance, judge } from './review.js?v=5';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -50,8 +50,9 @@ const store = (key, value) => {
 const saved = load('pawns-settings', {});
 const settings = {
   theme: 'sage', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
-  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'pebble', help: 'friendly', side: 'w', tc: 'none', ...saved,
+  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', help: 'friendly', side: 'w', tc: 'none', ...saved,
 };
+if (!BOTS[settings.bot]) settings.bot = 'milo';
 // Crowns won from each bot: 3 for Challenge, 2 for Friendly, 1 for Assisted.
 const oldCrowns = load('pawns-beaten', {});
 const crowns = Array.isArray(oldCrowns) ? Object.fromEntries(oldCrowns.map((id) => [id, 2])) : oldCrowns;
@@ -409,7 +410,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=4', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -440,7 +441,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=4', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1316,7 +1317,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=4', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

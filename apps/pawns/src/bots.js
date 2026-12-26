@@ -5,61 +5,9 @@
 // depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
 // known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-export const GROUPS = [['dino', 'Dinosaurs'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
+export const GROUPS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
-  pebble: {
-    group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
-    blurb: 'Sweet and distracted. Wanders about pushing pawns.',
-    depth: 1, skill: { blunder: 0.4, slip: 0.36, loose: 200, miss: 0.45, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
-    lines: {
-      start: 'Ooh, little wooden guys! Can I push this one?',
-      capture: 'I bumped your piece! Does that mean I keep it?',
-      blunder: 'Wait... where did my horsey go? Oh no.',
-      check: 'Hey! Look out, your crown guy is in trouble!',
-      win: "Yay! I didn't even know I was winning!",
-      lose: 'Aww, good game. Can we line them up and play again?',
-    },
-  },
-  chomp: {
-    group: 'dino', flag: 'mn', name: 'Chomp', elo: 1050, species: 'Velociraptor',
-    blurb: 'Fast and impatient. Jumps at any attack.',
-    depth: 2, skill: { blunder: 0.115, slip: 0.27, loose: 62, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
-    lines: {
-      start: "Let's go, let's go! Move already.",
-      capture: 'Yoink! Too slow.',
-      blunder: "Okay, yeah, I definitely didn't see that one coming.",
-      check: 'Gotcha cornered! Where you running now?',
-      win: 'Clean hunt. You never stood a chance.',
-      lose: 'Tch... lucky trap. Rematch, right now.',
-    },
-  },
-  ank: {
-    group: 'dino', flag: 'ca', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
-    blurb: 'Calm, armoured and completely unbothered.',
-    depth: 3, skill: { blunder: 0.042, slip: 0.17, loose: 30, miss: 0.03, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
-    lines: {
-      start: "Take your time. I'm not going anywhere.",
-      capture: 'Solid trade. One less thing to worry about.',
-      blunder: 'Huh. Cracked my own shell a little there.',
-      check: "Step carefully. My wall's closing in.",
-      win: 'Patience always wins out. Good game.',
-      lose: 'Fair play. You actually broke through.',
-    },
-  },
-  rex: {
-    group: 'dino', flag: 'us', name: 'Rex', elo: 2100, species: 'T-Rex',
-    blurb: "Heavy and dominant. Doesn't waste words.",
-    depth: 40, thorough: true, book: 13, pause: 900, time: 4500,
-    lines: {
-      start: "Let's see how long you last.",
-      capture: 'Mine now.',
-      blunder: "Sloppy. Won't happen again.",
-      check: 'Nowhere left to hide.',
-      win: 'Expected. Thanks for the warmup.',
-      lose: 'Impressive. Enjoy that while it lasts.',
-    },
-  },
   milo: {
     group: 'beginner', flag: 'it', name: 'Milo', elo: 600,
     blurb: 'Just learned the rules and loves a check.',
