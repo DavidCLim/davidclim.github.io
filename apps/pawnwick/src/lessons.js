@@ -1,8 +1,9 @@
 // Short lessons played on the board: first how each piece moves (stars to reach, pawns to take),
-// then check and checkmate, which use the real rules of chess.
+// then check, checkmate and the special moves, which use the real rules of chess.
 
-import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo } from './rules.js?v=16';
-import { pieceSVG } from './pieces.js?v=16';
+import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags } from './rules.js?v=17';
+import { toFen } from './notation.js?v=17';
+import { pieceSVG } from './pieces.js?v=17';
 
 const LETTERS = { P: PAWN, N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING };
 
@@ -92,13 +93,37 @@ const CHECK_LESSONS = [
   },
 ];
 
+/* `watch` draws an attack that matters, `blocked` explains a move the rules will not allow, `jump` is
+   Black's move just before the step, and `prepare` lets you make other moves before castling. */
+const SPECIAL_LESSONS = [
+  {
+    id: 'castling', piece: ROOK, name: 'Castling', short: 'Castling', about: 'Tuck your king away',
+    steps: [
+      { goal: 'castle', fen: '4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1', text: 'Castling moves your king and a rook at once. Move your king two squares toward the rook, and the rook hops over it.' },
+      { goal: 'castle', fen: '4k3/8/8/8/8/8/PPP5/R3K3 w Q - 0 1', text: 'You can castle on the long side too. The king still moves just two squares.' },
+      { goal: 'castle', watch: 'f8 f1', blocked: 'The king cannot cross a square that is attacked.', fen: '5rk1/8/8/8/8/8/PPPPP1PP/R3K2R w KQ - 0 1', text: 'A king may not castle through check. The black rook guards one side, so castle on the other.' },
+      { goal: 'castle', prepare: true, blocked: 'The squares between your king and rook must be empty.', fen: '7k/8/8/8/8/6P1/5P1P/4KB1R w K - 0 1', text: 'The squares between must be empty, and neither piece may have moved. Clear the way, then castle.' },
+    ],
+  },
+  {
+    id: 'enpassant', piece: PAWN, name: 'En passant', short: 'En passant', about: 'A special pawn capture',
+    steps: [
+      { goal: 'enpassant', jump: 'd7 d5', fen: '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', text: 'A black pawn just jumped two squares and landed beside yours. Take it as if it had moved one: go diagonally behind it.' },
+      { goal: 'enpassant', jump: 'b7 b5', fen: '4k3/8/8/1pP5/8/8/8/4K3 w - b6 0 2', text: 'It works on either side. You only get one chance, on the very next move.' },
+      { goal: 'enpassant', jump: 'f7 f5', blocked: 'Only the pawn that just jumped can be taken this way.', fen: '4k3/8/8/3pPp2/8/8/8/4K3 w - f6 0 2', text: 'Two black pawns are beside yours, but only one has just jumped. Take that one.' },
+    ],
+  },
+];
+
 export const COURSES = [
   { name: 'How the pieces move', lessons: PIECE_LESSONS },
   { name: 'Check and checkmate', lessons: CHECK_LESSONS },
+  { name: 'Special moves', lessons: SPECIAL_LESSONS },
 ];
 export const LESSONS = COURSES.flatMap((course) => course.lessons);
 
-const GOALS = { check: 'Goal: give check', escape: 'Goal: get out of check', mate: 'Goal: checkmate in one move' };
+const GOALS = { check: 'Goal: give check', escape: 'Goal: get out of check', mate: 'Goal: checkmate in one move', castle: 'Goal: castle', enpassant: 'Goal: capture en passant' };
+const BLOCKED = { escape: 'That does not get your king out of check.' };
 const THREAT = '#e0457a';
 
 const RULES = {
@@ -208,6 +233,15 @@ export function createLessons(host) {
     turn++;
     slide = null;
     last = [];
+    showJump();
+  }
+
+  // Black's pawn jumping, which is what makes en passant possible.
+  function showJump() {
+    const { jump } = lesson.steps[index];
+    if (!jump) return;
+    last = jump.split(' ').map(square);
+    slide = [[...last]];
   }
 
   // The board, the line of stars and pawns left, and the words under it.
@@ -225,9 +259,14 @@ export function createLessons(host) {
           targets.get(moveFrom(m)).set(moveTo(m), !!game.board[moveTo(m)]);
         }
         if (step.threat) shown = [{ from: square(step.threat), to: game.kings[WHITE], color: THREAT }];
+        if (step.watch) {
+          const [from, to] = step.watch.split(' ').map(square);
+          shown = [{ from, to, color: THREAT }];
+        }
       }
       view.show({ board: game.board, targets, arrows: shown, last, slide: slide || [], dots: true, flipped: false, key });
-      return { goal: finished ? '' : GOALS[step.goal], note: wrong || (tried ? (step.goal === 'escape' ? 'That does not get your king out of check.' : 'That piece cannot go there.') : ''), style: wrong ? ' stuck' : tried ? ' hint' : '' };
+      const refused = step.blocked || BLOCKED[step.goal] || 'That piece cannot go there.';
+      return { goal: finished ? '' : GOALS[step.goal], note: wrong || (tried ? refused : ''), style: wrong ? ' stuck' : tried ? ' hint' : '' };
     }
     for (const sq of state.stars) marks[sq] = 'star';
     if (!finished && !stuck) {
@@ -263,7 +302,7 @@ export function createLessons(host) {
 
     const feedback = $('#lesson-feedback');
     const complete = finished && index === lesson.steps.length - 1;
-    const praise = step.goal === 'mate' ? 'Checkmate!' : step.goal === 'check' ? 'Check! Well done.' : 'Well done!';
+    const praise = { mate: 'Checkmate!', check: 'Check! Well done.', castle: 'Castled! Well done.', enpassant: 'Taken! Well done.' }[step.goal] || 'Well done!';
     feedback.textContent = complete ? `${step.goal === 'mate' ? 'Checkmate! ' : ''}Lesson complete!` : finished ? praise : note;
     feedback.className = `cheer${finished ? '' : style}`;
 
@@ -292,13 +331,25 @@ export function createLessons(host) {
     tried = false;
     const check = game.inCheck();
     const status = game.status();
-    finished = step.goal === 'check' ? check : step.goal === 'mate' ? status?.type === 'checkmate' : true;
+    const special = { castle: CASTLE, enpassant: EP }[step.goal];
+    finished = step.goal === 'check' ? check : step.goal === 'mate' ? status?.type === 'checkmate' : special ? !!(moveFlags(m) & special) : true;
+    // Clearing the way for castling: the move stands and it is White's turn again.
+    if (!finished && step.prepare && game.castling & 3 && !check) {
+      const parts = toFen(game).split(' ');
+      parts[1] = 'w';
+      parts[3] = '-';
+      state.game = new Game(parts.join(' '));
+      host.play('move');
+      return render();
+    }
     if (finished) {
-      if (step.goal !== 'escape') arrows = [{ from: to, to: game.kings[game.turn], color: THREAT }];
+      if (step.goal === 'check' || step.goal === 'mate') arrows = [{ from: to, to: game.kings[game.turn], color: THREAT }];
       host.play('chime');
       record();
     } else {
-      wrong = step.goal === 'check' ? 'That is not check: the king is not attacked.'
+      wrong = step.goal === 'castle' ? (step.prepare ? (game.castling & 3 ? 'Castle first, before anything else.' : 'Once your king or rook has moved, you cannot castle.') : 'That is not castling: move your king two squares.')
+        : step.goal === 'enpassant' ? 'En passant only works right away. Take that pawn now.'
+        : step.goal === 'check' ? 'That is not check: the king is not attacked.'
         : status?.type === 'stalemate' ? 'Careful: no move and no check is stalemate, only a draw.'
           : check ? 'Check, but not mate. The king can still get out.' : 'That is not even check.';
       // Show the way out.
@@ -316,6 +367,7 @@ export function createLessons(host) {
         const note = wrong;
         wrong = '';
         if (!host.showing()) return;
+        if (step.jump) last = step.jump.split(' ').map(square);
         slide = [[to, from]];
         render();
         // Keep the reason on screen after the piece has gone back.
