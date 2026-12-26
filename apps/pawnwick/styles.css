@@ -299,6 +299,30 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 .choice[data-go] .ico { width: 46px; height: 46px; padding: 9px; border-radius: 10px; color: var(--tint); background: rgba(255, 255, 255, 0.07); }
 .choice.primary .ico { width: 46px; height: 46px; padding: 11px; border-radius: 10px; background: rgba(0, 0, 0, 0.12); }
 
+[data-go="challenge"], [data-tint="challenge"] { --tint: #ffb86b; }
+
+/* ---------- the menu's big buttons ---------- */
+.home > .choice[data-go], #view-online .choice { padding: 10px 12px; margin-bottom: 8px; }
+
+/* ---------- play online ---------- */
+.quick-match { display: flex; flex-direction: column; gap: 12px; }
+.my-rating { margin: 0; display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); }
+.my-rating strong { font-size: 26px; color: var(--text); font-variant-numeric: tabular-nums; }
+#quick-times { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#quick-times:disabled { opacity: 0.55; }
+.time-row { display: grid; grid-template-columns: 48px repeat(3, 1fr); align-items: center; gap: 6px; }
+.time-row > span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.time-row label { position: relative; }
+.time-row input { position: absolute; opacity: 0; }
+.time-row label span { display: block; padding: 9px 4px; border-radius: 8px; border: 2px solid transparent; background: var(--button); text-align: center; font-weight: 700; cursor: pointer; }
+.time-row input:checked + span { border-color: var(--accent); }
+.time-row input:focus-visible + span { outline: 2px solid var(--accent-hover); }
+#match-note { margin: 0; text-align: center; color: var(--muted); }
+#match-note:empty { display: none; }
+.quick-match .fine { margin: 0; }
+#over-elo { margin: 0; font-weight: 800; text-align: center; }
+.elo-now { margin: 6px 0; font-size: 34px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+
 /* ---------- in a game ---------- */
 #bot-chat { padding: 10px 12px 4px; }
 #bot-chat .avatar { width: 64px; height: 64px; }

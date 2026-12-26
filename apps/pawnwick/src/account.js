@@ -1,9 +1,10 @@
-import { ICONS } from './icons.js?v=28';
+import { ICONS } from './icons.js?v=29';
+import { freshRating, tidyRating } from './rating.js?v=29';
 
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
 
-const EMPTY = () => ({ name: '', bot: { w: 0, l: 0, d: 0 }, online: { w: 0, l: 0, d: 0 }, versus: {}, streak: { now: 0, best: 0 }, lessons: [] });
+const EMPTY = () => ({ name: '', bot: { w: 0, l: 0, d: 0 }, online: { w: 0, l: 0, d: 0 }, versus: {}, streak: { now: 0, best: 0 }, rating: freshRating(), lessons: [] });
 
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
 const tally = (t) => ({ w: count(t?.w), l: count(t?.l), d: count(t?.d) });
@@ -18,6 +19,7 @@ export const tidy = (data) => ({
   online: tally(data?.online),
   versus: scores(data?.versus),
   streak: streak(data?.streak),
+  rating: tidyRating(data?.rating),
   lessons: Array.isArray(data?.lessons) ? data.lessons.filter((id) => typeof id === 'string').slice(0, 100) : [],
 });
 
@@ -32,11 +34,13 @@ export function reconcile({ local, cloud, owner, dirty, uid }) {
   // A new account takes the guest's progress, but never another account's.
   if (!cloud) return { data: owner && owner !== uid ? EMPTY() : tidy(local), upload: true };
   const theirs = tidy(cloud);
+  // A server that has not been updated yet does not keep ratings: hold on to the one here.
+  if (!cloud.rating && (!owner || owner === uid)) theirs.rating = tidy(local).rating;
   if (owner === uid && dirty) {
     const mine = tidy(local);
     // Counts only ever go up, so the larger one is the newer one.
     const run = { now: mine.streak.now, best: Math.max(mine.streak.best, theirs.streak.best) };
-    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), versus: mostScores(mine.versus, theirs.versus), streak: run, lessons: both(mine.lessons, theirs.lessons) }, upload: true };
+    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), versus: mostScores(mine.versus, theirs.versus), streak: run, rating: mine.rating.games >= theirs.rating.games ? mine.rating : theirs.rating, lessons: both(mine.lessons, theirs.lessons) }, upload: true };
   }
   if (!owner) {
     // Logging in to an existing account: its record wins, and lessons done as a guest are not lost.

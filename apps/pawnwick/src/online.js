@@ -4,7 +4,7 @@
 
 const PEER_SRC = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
-const OPTIONS = {
+export const OPTIONS = {
   debug: 0,
   config: {
     iceServers: [
@@ -27,7 +27,7 @@ export const newToken = () => Array.from(crypto.getRandomValues(new Uint32Array(
 
 let library = null;
 
-function loadPeer() {
+export function loadPeer() {
   if (window.Peer) return Promise.resolve();
   library ||= new Promise((resolve, reject) => {
     const script = document.createElement('script');

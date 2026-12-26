@@ -1,10 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=28';
-import { ICONS } from './icons.js?v=28';
-import { BOTS, BOTS_ON } from './bots.js?v=28';
-import { LESSONS } from './lessons.js?v=28';
-import { pieceName, pieceSVG } from './pieces.js?v=28';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=29';
+import { ICONS } from './icons.js?v=29';
+import { BOTS, BOTS_ON } from './bots.js?v=29';
+import { LESSONS } from './lessons.js?v=29';
+import { pieceName, pieceSVG } from './pieces.js?v=29';
 
 const SIZE = 200; // a photo is kept as a small square
 
@@ -81,6 +81,9 @@ export function createStats(host) {
         <div class="mode-rate"><strong>${winRate(t)}</strong><span>win rate</span></div>
         ${split(t)}
       </div>`).join('');
+    $('#stats-elo').textContent = profile.rating.now;
+    $('#stats-elo-peak').textContent = profile.rating.peak;
+    $('#stats-elo-games').textContent = profile.rating.games;
     $('#stats-streak-now').textContent = profile.streak.now;
     $('#stats-streak-best').textContent = profile.streak.best;
 

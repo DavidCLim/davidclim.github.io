@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=28">
-    <link rel="stylesheet" href="src/pieces.css?v=28">
+    <link rel="stylesheet" href="styles.css?v=29">
+    <link rel="stylesheet" href="src/pieces.css?v=29">
   </head>
   <body>
     <div class="app">
@@ -40,12 +40,10 @@
               <button type="button" class="choice primary" id="resume" data-act="resume" hidden>
                 <span class="ico" data-icon="play"></span><span><strong>Continue Game</strong><small id="resume-note"></small></span>
               </button>
-              <h3>Play</h3>
-              <div class="tiles">
-                <button type="button" class="tile" data-go="online"><span class="ico" data-icon="online"></span><strong>Play Online</strong><small>With a friend</small></button>
-                <button type="button" class="tile" data-go="bots"><span class="ico" data-icon="bot"></span><strong>Play Bots</strong><small>300 to 2100</small></button>
-                <button type="button" class="tile" data-go="friend"><span class="ico" data-icon="people"></span><strong>Pass &amp; Play</strong><small>One screen</small></button>
-              </div>
+              <button type="button" class="choice primary" data-go="online"><span class="ico" data-icon="online"></span><span><strong>Play Online</strong><small>Play someone new</small></span></button>
+              <button type="button" class="choice" data-go="bots"><span class="ico" data-icon="bot"></span><span><strong>Play Bots</strong><small>Rated 300 to 2100</small></span></button>
+              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small>Send a link or a code</small></span></button>
+              <button type="button" class="choice" data-go="friend"><span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span></button>
               <h3>Learn</h3>
               <div class="tiles">
                 <button type="button" class="tile" data-go="learn"><span class="ico" data-icon="learn"></span><strong>Lessons</strong><small id="learn-note">Learn chess</small></button>
@@ -105,6 +103,14 @@
                 </div>
                 <div class="profile-aside">
                   <div class="box account" id="account-box-stats" hidden></div>
+                  <div class="box">
+                    <header class="box-head"><h3>Online rating</h3><span>Elo</span></header>
+                    <p class="elo-now" id="stats-elo"></p>
+                    <div class="streaks">
+                      <div><strong id="stats-elo-peak"></strong><span>Best</span></div>
+                      <div><strong id="stats-elo-games"></strong><span>Rated games</span></div>
+                    </div>
+                  </div>
                   <div class="box">
                     <h3>Win streak</h3>
                     <div class="streaks">
@@ -191,6 +197,21 @@
 
           <section class="view" id="view-online">
             <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="online" data-tint="online"></span>Play Online</h2><span class="head-space"></span></header>
+            <div class="view-body">
+              <div class="box quick-match">
+                <p class="my-rating">Your rating <strong id="quick-elo">800</strong></p>
+                <fieldset id="quick-times"><legend class="visually-hidden">Timer</legend></fieldset>
+                <div id="quick-rated"><label class="toggle"><input type="checkbox" data-setting="rated">Rated: count this for my Elo</label></div>
+                <button type="button" class="primary big" id="btn-search">Play</button>
+                <p id="match-note" role="status"></p>
+                <p class="fine">A game is rated only if you both have rating on. Your opponent sees your nickname, and your two devices connect directly.</p>
+              </div>
+              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small>Send a link or a code</small></span></button>
+            </div>
+          </section>
+
+          <section class="view" id="view-challenge">
+            <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="link" data-tint="challenge"></span>Play a Friend</h2><span class="head-space"></span></header>
             <div class="view-body">
               <form id="online-form" class="box">
                 <h3>Challenge a friend</h3>
@@ -346,6 +367,7 @@
         <button type="button" class="close plain" data-close aria-label="Close">×</button>
         <h2 id="over-title"></h2>
         <p id="over-text"></p>
+        <p id="over-elo" hidden></p>
         <div class="versus" id="over-players"></div>
         <button type="button" class="primary big" data-act="review" id="over-review"><span class="ico" data-icon="review"></span>Game Review</button>
         <div class="pair">
@@ -418,12 +440,14 @@
         </details>
         <details class="topic" name="help"><summary>Lessons and analysis</summary>
           <p>Lessons under Learn teach how the pieces move, then check, checkmate, castling, en passant, promotion, draws and tactics. New to chess? Start with the rook.</p>
-          <p>On the analysis board you move either side and the engine shows who is ahead and what it would play. Set up your own position, or paste in a game. It is off while you are playing a friend online.</p>
+          <p>On the analysis board you move either side and the engine shows who is ahead and what it would play. Set up your own position, or paste in a game. It is off while you are playing someone online.</p>
         </details>
         <details class="topic" name="help"><summary>Playing online</summary>
-          <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
+          <p><strong>Play Online</strong> matches you with someone else who is looking for the same timer right now. Leaving that game loses it, and you can only send the ready-made chat lines.</p>
+          <p><strong>Play a Friend:</strong> create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
+          <p>Your Elo rating starts at 800 and changes only in rated Play Online games.</p>
           <p>Refreshing or closing the page ends your game. Your settings, nickname, picture, stats and lesson progress are kept.</p>
-          <p>Your nickname, picture and record stay on this device. Only a friend you are playing online sees your nickname.</p>
+          <p>Your picture stays on this device. People you play online see your nickname, and in Play Online your rating.</p>
         </details>
         <details class="topic" name="help"><summary>Special moves</summary>
           <p><strong>Castling:</strong> move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
@@ -442,6 +466,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=28"></script>
+    <script type="module" src="src/main.js?v=29"></script>
   </body>
 </html>

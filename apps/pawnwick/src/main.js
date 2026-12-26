@@ -3,22 +3,24 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=28';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=28';
-import { createAnalysis } from './analysis.js?v=28';
-import { createLessons } from './lessons.js?v=28';
-import { createAccounts } from './account.js?v=28';
-import { serverBackend } from './cloud.js?v=28';
-import { SERVER } from './account-config.js?v=28';
-import { BoardView } from './board.js?v=28';
-import { pieceSVG, pieceName } from './pieces.js?v=28';
-import { AVATARS, FLAGS } from './avatars.js?v=28';
-import { createStats } from './stats.js?v=28';
-import { play, setMuted } from './sound.js?v=28';
-import { openLink, newCode, newToken } from './online.js?v=28';
-import { ICONS } from './icons.js?v=28';
-import { openingName, bookLength } from './openings.js?v=28';
-import { KINDS, winChance, judge } from './review.js?v=28';
+} from './rules.js?v=29';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=29';
+import { createAnalysis } from './analysis.js?v=29';
+import { createLessons } from './lessons.js?v=29';
+import { createAccounts } from './account.js?v=29';
+import { serverBackend } from './cloud.js?v=29';
+import { SERVER } from './account-config.js?v=29';
+import { BoardView } from './board.js?v=29';
+import { pieceSVG, pieceName } from './pieces.js?v=29';
+import { AVATARS, FLAGS } from './avatars.js?v=29';
+import { createStats } from './stats.js?v=29';
+import { play, setMuted } from './sound.js?v=29';
+import { openLink, newCode, newToken } from './online.js?v=29';
+import { findMatch } from './match.js?v=29';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=29';
+import { ICONS } from './icons.js?v=29';
+import { openingName, bookLength } from './openings.js?v=29';
+import { KINDS, winChance, judge } from './review.js?v=29';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -26,6 +28,7 @@ const THEMES = [['lagoon', 'Lagoon'], ['plum', 'Plum'], ['midnight', 'Midnight S
 const TOGGLES = [
   ['Board', [['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'], ['animate', 'Animations']]],
   ['Moves', [['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'], ['confirmMove', 'Confirm each move'], ['confirmResign', 'Confirm resign and draw']]],
+  ['Online', [['rated', 'Rated games (count my Elo)']]],
   ['Sound', [['sound', 'Sounds']]],
 ];
 // [minutes, seconds added per move]
@@ -56,10 +59,11 @@ const store = (key, value) => {
 const saved = load('pawns-settings', {});
 const settings = {
   theme: 'lagoon', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
-  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', help: 'friendly', side: 'w', tc: 'none', ...saved,
+  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', help: 'friendly', side: 'w', tc: 'none', rated: true, quick: '10|0', ...saved,
 };
 if (!BOTS[settings.bot]) settings.bot = 'milo';
 if (!THEMES.some(([id]) => id === settings.theme)) settings.theme = 'lagoon';
+if (!TIMES[settings.quick]) settings.quick = '10|0';
 // Your nickname and your finished games, kept on this device only. Pass & Play games are not counted.
 const cleanName = (value) => [...String(typeof value === 'string' ? value : '')
   .replace(/[\p{C}"\\\[\]]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim();
@@ -71,10 +75,12 @@ const versusOf = (v) => Object.fromEntries(Object.keys(BOTS).filter((id) => v?.[
 const streakOf = (s) => Object.fromEntries(['now', 'best'].map((k) => [k, Number.isInteger(s?.[k]) && s[k] > 0 ? s[k] : 0]));
 const profile = {
   name: cleanName(savedProfile?.name), bot: tallyOf(savedProfile?.bot), online: tallyOf(savedProfile?.online),
-  versus: versusOf(savedProfile?.versus), streak: streakOf(savedProfile?.streak),
+  versus: versusOf(savedProfile?.versus), streak: streakOf(savedProfile?.streak), rating: tidyRating(savedProfile?.rating),
 };
 const myName = () => profile.name || 'You';
-const friendName = () => match?.online?.friendName || 'Friend';
+const randomGame = () => !!match?.online?.random; // against somebody found by Play Online
+const friendName = () => match?.online?.friendName || (randomGame() ? 'Opponent' : 'Friend');
+const rival = () => (randomGame() ? 'Your opponent' : 'Your friend');
 
 let match = null; // the game being played; this is what gets saved
 let game = null;
@@ -126,7 +132,16 @@ function forget() {
   warned = [false, false];
 }
 
-function newMatch({ mode, bot, side, tc, help }) {
+// A game against a stranger cannot just be walked away from: it has to be finished or resigned.
+function stillPlaying() {
+  if (!(online() && randomGame() && active())) return false;
+  showScreen('game');
+  notice('Finish or resign this game first.');
+  return true;
+}
+
+function newMatch({ mode, bot, side, tc, help, random }) {
+  if (stillPlaying()) return;
   stopBot();
   disconnect(true);
   resetBrain();
@@ -137,7 +152,8 @@ function newMatch({ mode, bot, side, tc, help }) {
     moves: [], over: null, offer: null, flipped: chosen === 'b', said: '', chat: [],
     clock: TIMES[tc] ? { left: [TIMES[tc][0] * 60000, TIMES[tc][0] * 60000], spent: 0 } : null,
   };
-  if (mode === 'online') match.online = { role: 'host', code: newCode(), token: newToken(), friend: null, game: 1 };
+  if (mode === 'online') match.online = { role: 'host', code: random?.code || newCode(), token: newToken(), friend: null, game: 1 };
+  if (random) Object.assign(match.online, { random: true, rated: random.rated, friendName: cleanName(random.them.name), friendElo: random.them.elo });
   if (mode === 'bot') match.said = BOTS[match.bot].lines.start;
   rebuild();
   turnStarted = performance.now();
@@ -230,8 +246,18 @@ function finish(result) {
 function countResult() {
   if (!match.over || match.over.type === 'aborted' || match.mode === 'pass') return;
   const { winner } = match.over;
+  if (online() && randomGame()) {
+    // The same game can be heard about twice; it only counts once.
+    if (match.online.counted === match.online.game) return;
+    match.online.counted = match.online.game;
+  }
   const key = winner === null ? 'd' : winner === playerColor() ? 'w' : 'l';
   profile[match.mode][key]++;
+  if (online() && randomGame() && match.online.rated) {
+    const before = profile.rating.now;
+    profile.rating = rate(profile.rating, match.online.friendElo || START_ELO, { w: 1, d: 0.5, l: 0 }[key]);
+    match.online.change = profile.rating.now - before;
+  }
   if (match.mode === 'bot') (profile.versus[match.bot] ??= tallyOf())[key]++;
   profile.streak.now = key === 'w' ? profile.streak.now + 1 : 0;
   profile.streak.best = Math.max(profile.streak.best, profile.streak.now);
@@ -437,7 +463,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=28', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=29', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -468,7 +494,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=28', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=29', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -570,11 +596,109 @@ function connect() {
   });
 }
 
+/* ---------- finding somebody to play ---------- */
+
+const CONNECT_WAIT = 20000; // how long a found opponent has to actually arrive
+let search = null; // { finder, since, note }
+
+function stopSearch() {
+  if (!search) return;
+  search.finder?.cancel();
+  clearInterval(search.ticker);
+  clearTimeout(search.giveUp);
+  search = null;
+  if (joining?.random) disconnect();
+  renderSearch();
+}
+
+function startSearch() {
+  if (search || stillPlaying()) return;
+  const tc = settings.quick;
+  search = { since: performance.now(), note: '' };
+  search.ticker = setInterval(renderSearch, 500);
+  search.finder = findMatch({
+    tc,
+    me: () => ({ name: profile.name, elo: profile.rating.now, rated: settings.rated }),
+    onFound: (found) => (found.role === 'host' ? hostRandom(found, tc) : joinRandom(found)),
+    onProblem: () => {
+      stopSearch();
+      $('#match-note').textContent = 'Could not reach the online service. Check your internet and try again.';
+    },
+  });
+  renderSearch();
+}
+
+// We were waiting and somebody came: set the board up and let them connect.
+function hostRandom(found, tc) {
+  stopSearch();
+  newMatch({ mode: 'online', side: found.side, tc, help: 'challenge', random: found });
+  const { id } = match;
+  setTimeout(() => {
+    if (match?.id !== id || match.online.friend || match.over) return;
+    // They never arrived: forget the game and look again.
+    disconnect();
+    match = null;
+    showScreen('online');
+    startSearch();
+  }, CONNECT_WAIT);
+}
+
+// We found somebody waiting: connect to the game they are setting up.
+function joinRandom(found) {
+  stopBot();
+  disconnect(true);
+  const room = {
+    role: 'guest', code: found.code, token: newToken(), friend: null, game: 0,
+    random: true, rated: found.rated, friendName: cleanName(found.them.name), friendElo: found.them.elo,
+  };
+  joining = room;
+  search.note = 'Found an opponent. Connecting…';
+  search.finder = null;
+  search.giveUp = setTimeout(() => {
+    if (joining !== room) return;
+    stopSearch();
+    startSearch();
+  }, CONNECT_WAIT);
+  link = openLink({
+    role: 'guest',
+    code: room.code,
+    token: room.token,
+    onStatus: (status) => { if (!joining) setNet(status); },
+    onMessage: (message) => {
+      if (!joining) return receive(message);
+      if (message.t !== 'state') return undefined;
+      const waiting = search;
+      adopt(message, joining);
+      if (!joining && waiting) {
+        clearInterval(waiting.ticker);
+        clearTimeout(waiting.giveUp);
+      }
+      return undefined;
+    },
+  });
+  renderSearch();
+}
+
+function renderSearch() {
+  const button = $('#btn-search');
+  button.textContent = search ? 'Cancel' : 'Play';
+  button.classList.toggle('primary', !search);
+  $('#quick-times').disabled = !!search;
+  $('#quick-elo').textContent = profile.rating.now;
+  if (!search) {
+    $('#match-note').textContent = '';
+    return;
+  }
+  const seconds = Math.floor((performance.now() - search.since) / 1000);
+  $('#match-note').textContent = search.note
+    || `Searching for an opponent… ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}${seconds >= 20 ? ' Nobody else is looking for this timer yet.' : ''}`;
+}
+
 const liveClock = () => (match.clock ? [timeLeft(WHITE), timeLeft(BLACK)] : null);
 
 const sendState = () => link?.send({
   t: 'state', game: match.online.game, moves: match.moves, over: match.over, hostSide: match.side,
-  rematch: rematch.mine, tc: match.tc, left: liveClock(), offer: match.offer, name: profile.name,
+  rematch: rematch.mine, tc: match.tc, left: liveClock(), offer: match.offer, name: profile.name, elo: profile.rating.now,
 });
 
 const goodClock = (left) => Array.isArray(left) && left.length === 2 && left.every((n) => Number.isFinite(n) && n >= 0);
@@ -587,6 +711,7 @@ const JOIN_PROBLEMS = {
 };
 
 function join(code) {
+  if (stillPlaying()) return;
   stopBot();
   disconnect(true);
   const room = { role: 'guest', code, token: newToken(), friend: null, game: 0 };
@@ -624,7 +749,12 @@ function adopt(message, room) {
     moves: message.moves.map(String), over: message.over || null, offer: message.offer ?? null,
     flipped: same ? before.flipped : side === 'b', said: '', chat: same ? before.chat : [],
     clock: TIMES[tc] && goodClock(message.left) ? { left: message.left.slice(), spent: 0 } : null,
-    online: { ...room, game: message.game, friendName: cleanName(message.name) },
+    online: {
+      ...room, game: message.game, friendName: cleanName(message.name),
+      // Their rating as it was when this game began.
+      friendElo: !same && goodElo(message.elo) ? message.elo : room.friendElo,
+      change: same ? room.change : undefined,
+    },
   };
   try {
     rebuild();
@@ -648,6 +778,7 @@ function adopt(message, room) {
   net = 'connected';
   awaySince = 0;
   if (first) link?.send({ t: 'name', name: profile.name });
+  if (first && search) search = null;
   // A game we watched end, even while the line was down, goes on the record.
   if (same && !wasOver) countResult();
   // A new game (joining, or a rematch) brings both players to the board.
@@ -658,6 +789,8 @@ function adopt(message, room) {
 
 function receive(message) {
   if (!online()) return;
+  // With a stranger, only the ready-made lines can be said.
+  if (message.t === 'chat' && randomGame() && !QUICK.includes(message.text)) return;
   const host = match.online.role === 'host';
   const current = message.game === match.online.game;
   const them = playerColor() ^ 1;
@@ -696,22 +829,29 @@ function receive(message) {
   } else if (message.t === 'drawno' && current && !match.over) {
     match.offer = null;
     if (screen === 'game') render();
-    notice('Your friend declined the draw.');
+    notice(`${rival()} declined the draw.`);
   } else if (message.t === 'gift' && current && !match.over && match.clock) {
     match.clock.left[playerColor()] += 15000;
     if (host) link?.send({ t: 'clock', game: match.online.game, n: match.moves.length, left: match.clock.left });
-    notice('Your friend gave you 15 seconds.');
+    notice(`${rival()} gave you 15 seconds.`);
   } else if (message.t === 'chat' && typeof message.text === 'string') {
     addChat(friendName(), message.text.slice(0, 200));
     play('premove');
   } else if (message.t === 'rematch' && current && match.over) {
+    if (goodElo(message.elo)) match.online.nextElo = message.elo;
     rematch.theirs = true;
     maybeRematch();
   } else if (message.t === 'sync' && host) {
     sendState();
   } else if (message.t === 'bye') {
-    // The host keeps the seat open for someone else; a guest has nothing left to connect to.
-    if (host) {
+    if (randomGame()) {
+      // Walking out of a game against a stranger loses it.
+      if (active()) endNow(match.moves.length < 2 ? { type: 'aborted', winner: null } : { type: 'abandon', winner: playerColor() });
+      link?.close();
+      link = null;
+      rematch.theirs = false;
+    } else if (host) {
+      // The host keeps the seat open for someone else; a guest has nothing left to connect to.
       match.online.friend = null;
       match.online.friendName = '';
       rematch.theirs = false;
@@ -736,6 +876,8 @@ function maybeRematch() {
   match.id = Date.now();
   match.flipped = match.side === 'b';
   match.online.game++;
+  match.online.change = undefined;
+  if (match.online.nextElo) match.online.friendElo = match.online.nextElo;
   if (match.clock) match.clock = { left: [TIMES[match.tc][0] * 60000, TIMES[match.tc][0] * 60000], spent: 0 };
   rematch = { mine: false, theirs: false };
   forget();
@@ -756,15 +898,15 @@ function renderNet() {
   const host = match.online.role === 'host';
   $('#net-title').textContent = {
     connecting: 'Connecting…',
-    waiting: 'Waiting for your friend to join',
-    lost: host ? 'Your friend lost connection. Waiting for them…' : 'Connection lost. Trying again…',
-    notfound: 'Your friend is not online. Trying again…',
+    waiting: randomGame() ? 'Connecting to your opponent…' : 'Waiting for your friend to join',
+    lost: host ? `${rival()} lost connection. Waiting for them…` : 'Connection lost. Trying again…',
+    notfound: `${rival()} is not online. Trying again…`,
     blocked: 'Could not connect. Some school or work networks block direct play.',
     offline: 'Cannot reach the online service. Trying again…',
     full: 'That game already has two players.',
-    left: 'Your friend left the game.',
+    left: `${rival()} left the game.`,
   }[net];
-  $('#net-invite').hidden = !host || !!match.over || match.moves.length > 0;
+  $('#net-invite').hidden = !host || randomGame() || !!match.over || match.moves.length > 0;
   $('#net-code').textContent = spaced(match.online.code);
 }
 
@@ -777,6 +919,7 @@ function renderChat() {
   const box = $('#chat');
   box.hidden = screen !== 'game' || !online();
   if (box.hidden) return;
+  $('#chat-form').hidden = randomGame(); // ready-made lines only with a stranger
   const list = $('#chat-log');
   list.textContent = '';
   for (const { who, text } of match.chat || []) {
@@ -866,7 +1009,7 @@ function render() {
   renderEval(match.mode === 'bot' && match.help === 'assisted' ? evaluation ?? 0 : null);
 
   const bot = BOTS[match.bot];
-  $('#game-title').textContent = `${match.mode === 'bot' ? `vs ${bot.name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
+  $('#game-title').textContent = `${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
   if (!chat.hidden) {
@@ -900,7 +1043,9 @@ function who(color) {
     return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
-  return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: friendName(), avatar: AVATARS.friend };
+  const mine = color === playerColor();
+  const elo = randomGame() ? (mine ? profile.rating.now : match.online.friendElo) : 0;
+  return mine ? { name: myName(), elo, avatar: AVATARS.you } : { name: friendName(), elo, avatar: AVATARS.friend };
 }
 
 function playerBar({ name, elo, flag, avatar }, extra = '', clock = '') {
@@ -989,7 +1134,7 @@ function renderButtons() {
   } else {
     const away = online() && net !== 'connected';
     const early = match.moves.length < 2;
-    html = early ? action('abort', 'abort', 'Abort', { disabled: away }) : action('resign', 'resign', 'Resign', { disabled: away });
+    html = early ? action('abort', 'abort', 'Abort', { disabled: away && !randomGame() }) : action('resign', 'resign', 'Resign', { disabled: away });
     html += action('draw', 'draw', online() && match.offer === playerColor() ? 'Offered' : 'Draw', { disabled: early || away || (online() && match.offer !== null) || match.moves.length < (match.asked_at || 0) });
     if (helps()) html += action('takeback', 'undo', 'Takeback', { disabled: !undoCount() });
     if (match.mode === 'bot' && match.help !== 'challenge') html += action('hint', 'hint', 'Hint', { disabled: !myTurn() || !!hint?.shown });
@@ -1091,6 +1236,10 @@ function showResult() {
   if (!match?.over || screen !== 'game') return;
   $('#over-title').textContent = resultTitle();
   $('#over-text').textContent = REASONS[match.over.type];
+  const rating = $('#over-elo');
+  rating.hidden = !(online() && randomGame()) || match.over.type === 'aborted';
+  const { change = 0 } = match.online || {};
+  rating.textContent = match.online?.rated ? `Rating ${profile.rating.now} (${change >= 0 ? '+' : ''}${change})` : 'Casual game: ratings did not change';
   // both players, White on the left, with a ring round the winner
   const faces = [WHITE, BLACK].map((color) => {
     const { name, avatar } = who(color);
@@ -1108,7 +1257,7 @@ function updateResult() {
   const waiting = online() && rematch.mine;
   const away = online() && net !== 'connected';
   button.disabled = waiting || away;
-  button.textContent = away ? (net === 'left' ? 'Friend left' : 'Not connected')
+  button.textContent = away ? (net === 'left' ? (randomGame() ? 'Opponent left' : 'Friend left') : 'Not connected')
     : waiting ? 'Waiting…' : online() && rematch.theirs ? 'Accept rematch' : 'Rematch';
 }
 
@@ -1136,7 +1285,7 @@ $('#themes').addEventListener('click', (event) => {
 });
 $('#toggles').innerHTML = TOGGLES.map(([title, list]) => `<section><h3>${title}</h3><div class="toggles">${list
   .map(([key, label]) => `<label class="toggle"><input type="checkbox" data-setting="${key}">${label}</label>`).join('')}</div></section>`).join('');
-$('#toggles').addEventListener('change', (event) => {
+for (const box of [$('#toggles'), $('#quick-rated')]) box.addEventListener('change', (event) => {
   const key = event.target.dataset.setting;
   settings[key] = event.target.checked;
   if (key === 'premove') premoves = [];
@@ -1154,7 +1303,7 @@ function showStill() {
   renderEval(null);
   const bot = screen === 'bots' ? BOTS[settings.bot] : null;
   $('#player-top').innerHTML = playerBar(bot ? { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[settings.bot] } : { name: 'Opponent', avatar: AVATARS.friend });
-  $('#player-bottom').innerHTML = playerBar({ name: myName(), avatar: AVATARS.you });
+  $('#player-bottom').innerHTML = playerBar({ name: myName(), elo: profile.rating.now, avatar: AVATARS.you });
 }
 
 function renderBots() {
@@ -1213,6 +1362,13 @@ function joinTyped() {
   if (code.length === 6) join(code);
   else $('#join-note').textContent = 'The code is 6 digits.';
 }
+$('#btn-search').addEventListener('click', () => (search ? stopSearch() : startSearch()));
+$('#quick-times').insertAdjacentHTML('beforeend', TIME_GROUPS.map(([group, list]) => `<div class="time-row"><span>${group}</span>${list
+  .map((tc) => `<label><input type="radio" name="quick" value="${tc}"${tc === settings.quick ? ' checked' : ''}><span>${timeLabel(tc)}</span></label>`).join('')}</div>`).join(''));
+$('#quick-times').addEventListener('change', (event) => {
+  settings.quick = event.target.value;
+  applySettings();
+});
 $('#btn-join').addEventListener('click', joinTyped);
 $('#join-code').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') joinTyped();
@@ -1377,7 +1533,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=28', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=29', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1415,6 +1571,13 @@ document.addEventListener('visibilitychange', () => {
 });
 // Refreshing or closing the page ends the game here, so tell an online friend straight away.
 window.addEventListener('pagehide', () => {
+  stopSearch();
+  // Closing the page in the middle of a game against a stranger loses it.
+  if (online() && randomGame() && active() && !joining) {
+    const early = match.moves.length < 2;
+    link?.send({ t: early ? 'abort' : 'resign', game: match.online.game });
+    finish(early ? { type: 'aborted', winner: null } : { type: 'resign', winner: playerColor() ^ 1 });
+  }
   if (online()) disconnect(true);
 });
 // A page brought back whole by the Back button starts fresh as well.
@@ -1445,7 +1608,8 @@ function showScreen(name) {
   if (name !== 'analysis') lab.close();
   $('.stage').classList.toggle('in-lesson', name === 'lesson');
   $('.stage').classList.toggle('in-stats', name === 'stats');
-  if (before === 'online' && name !== 'online' && joining) disconnect();
+  if (name !== 'online' && name !== 'game') stopSearch();
+  if (before === 'challenge' && name !== 'challenge' && joining && !joining.random) disconnect();
 
   if (name === 'game') {
     if (paused && match.clock) turnStarted = performance.now() - (match.clock.spent || 0);
@@ -1479,10 +1643,11 @@ function showScreen(name) {
     botForm.elements.side.value = settings.side;
     botForm.elements.tc.value = settings.tc;
   }
-  if (name === 'online') $('#join-note').textContent = '';
+  if (name === 'online') renderSearch();
+  if (name === 'challenge') $('#join-note').textContent = '';
   const resumable = !!match && (!match.over || online());
   $('#resume').hidden = !resumable;
-  if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
+  if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : randomGame() ? `vs ${friendName()}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
   renderRecord();
   $('#learn-note').textContent = school.summary();
   showStill();
@@ -1588,13 +1753,13 @@ const actions = {
     if (online()) {
       if (net !== 'connected' || rematch.mine) return;
       rematch.mine = true;
-      link?.send({ t: 'rematch', game: match.online.game });
+      link?.send({ t: 'rematch', game: match.online.game, elo: profile.rating.now });
       return maybeRematch();
     }
     const side = match.mode === 'pass' ? 'w' : match.side === 'w' ? 'b' : 'w';
     newMatch({ mode: match.mode, bot: match.bot, side, tc: match.tc, help: match.help });
   },
-  newGame: () => showScreen({ bot: 'bots', online: 'online', pass: 'friend' }[match.mode]),
+  newGame: () => showScreen({ bot: 'bots', online: randomGame() ? 'online' : 'challenge', pass: 'friend' }[match.mode]),
   review: startReview,
   analyse: () => {
     if (!match || !log.length || (online() && active())) return;
@@ -1719,7 +1884,7 @@ const readProgress = () => structuredClone({ ...profile, lessons: school.done })
 function writeProgress(data) {
   const name = cleanName(data.name);
   const renamed = name !== profile.name;
-  Object.assign(profile, { name, bot: tallyOf(data.bot), online: tallyOf(data.online), versus: versusOf(data.versus), streak: streakOf(data.streak) });
+  Object.assign(profile, { name, bot: tallyOf(data.bot), online: tallyOf(data.online), versus: versusOf(data.versus), streak: streakOf(data.streak), rating: tidyRating(data.rating) });
   store('pawns-profile', profile);
   school.done = data.lessons;
   store('pawns-lessons', school.done);
@@ -1743,6 +1908,6 @@ showScreen('home');
 const invite = new URLSearchParams(location.search).get('join');
 if (/^\d{6}$/.test(invite || '')) {
   history.replaceState(null, '', location.pathname);
-  showScreen('online');
+  showScreen('challenge');
   $('#join-code').value = invite;
 }
