@@ -1,9 +1,9 @@
 // Short lessons played on the board: first how each piece moves (stars to reach, pawns to take),
 // then check, checkmate and the special moves, which use the real rules of chess.
 
-import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags } from './rules.js?v=18';
-import { toFen } from './notation.js?v=18';
-import { pieceSVG } from './pieces.js?v=18';
+import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags } from './rules.js?v=19';
+import { toFen } from './notation.js?v=19';
+import { pieceSVG } from './pieces.js?v=19';
 
 const LETTERS = { P: PAWN, N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING };
 
@@ -102,6 +102,7 @@ const SPECIAL_LESSONS = [
       { goal: 'castle', fen: '4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1', text: 'Castling moves your king and a rook at once. Move your king two squares toward the rook, and the rook hops over it.' },
       { goal: 'castle', fen: '4k3/8/8/8/8/8/PPP5/R3K3 w Q - 0 1', text: 'You can castle on the long side too. The king still moves just two squares.' },
       { goal: 'castle', watch: 'f8 f1', blocked: 'The king cannot cross a square that is attacked.', fen: '5rk1/8/8/8/8/8/PPPPP1PP/R3K2R w KQ - 0 1', text: 'A king may not castle through check. The black rook guards one side, so castle on the other.' },
+      { goal: 'castle', prepare: true, fen: 'k3r3/8/8/8/8/8/5PPP/4KB1R w K - 0 1', threat: 'e8', text: 'You cannot castle while your king is in check. Block the rook with your bishop first, then castle.' },
       { goal: 'castle', prepare: true, blocked: 'The squares between your king and rook must be empty.', fen: '7k/8/8/8/8/6P1/5P1P/4KB1R w K - 0 1', text: 'The squares between must be empty, and neither piece may have moved. Clear the way, then castle.' },
     ],
   },
@@ -258,14 +259,15 @@ export function createLessons(host) {
           if (!targets.has(moveFrom(m))) targets.set(moveFrom(m), new Map());
           targets.get(moveFrom(m)).set(moveTo(m), !!game.board[moveTo(m)]);
         }
-        if (step.threat) shown = [{ from: square(step.threat), to: game.kings[WHITE], color: THREAT }];
+        if (step.threat && game.inCheck()) shown = [{ from: square(step.threat), to: game.kings[WHITE], color: THREAT }];
         if (step.watch) {
           const [from, to] = step.watch.split(' ').map(square);
           shown = [{ from, to, color: THREAT }];
         }
       }
       view.show({ board: game.board, targets, arrows: shown, last, slide: slide || [], dots: true, flipped: false, key });
-      const refused = step.blocked || BLOCKED[step.goal] || 'That piece cannot go there.';
+      const refused = step.goal === 'castle' && game.inCheck() ? 'You cannot castle while you are in check.'
+        : step.blocked || BLOCKED[step.goal] || 'That piece cannot go there.';
       return { goal: finished ? '' : GOALS[step.goal], note: wrong || (tried ? refused : ''), style: wrong ? ' stuck' : tried ? ' hint' : '' };
     }
     for (const sq of state.stars) marks[sq] = 'star';

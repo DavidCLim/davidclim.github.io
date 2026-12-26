@@ -19,7 +19,7 @@
 [data-theme="plum"] { --light: #e9e2ee; --dark: #7e6a94; --last: rgba(245, 224, 92, 0.55); }
 [data-theme="midnight"] { --light: #d3d7e0; --dark: #555d78; --last: rgba(245, 224, 92, 0.5); }
 [data-theme="paper"] { --light: #ffffff; --dark: #b4b4b4; --last: rgba(245, 224, 92, 0.45); }
-[data-theme="contrast"] { --light: #ffe680; --dark: #1b63b8; --last: rgba(255, 80, 200, 0.5); }
+[data-theme="classic"] { --light: #f1f2e4; --dark: #5b8c4e; --last: rgba(245, 224, 92, 0.6); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
