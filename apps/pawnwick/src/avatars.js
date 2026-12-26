@@ -166,7 +166,14 @@ const PEOPLE = {
 };
 
 let copies = 0;
-export const AVATARS = Object.defineProperties({}, Object.fromEntries(Object.entries(PEOPLE).map(([id, svg]) => [
+// For now the bots have no portraits, just a tile saying what they are.
+const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${color}"/><text x="50" y="59" text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff">${word}</text></svg>`;
+const PLAIN = Object.fromEntries([
+  ...['milo', 'sam', 'nia', 'maya', 'omar', 'viktor', 'ines'].map((id) => [id, tile('Human', '#4666ad')]),
+  ...['pebble', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
+]);
+
+export const AVATARS = Object.defineProperties({}, Object.fromEntries(Object.entries({ ...PEOPLE, ...PLAIN }).map(([id, svg]) => [
   id, { enumerable: true, get: () => svg.replaceAll('§', `av${++copies}-`) },
 ])));
 

@@ -203,11 +203,11 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .elo { color: var(--muted); font-weight: 400; }
 .flag { width: 21px; height: 14px; flex: none; border-radius: 2px; vertical-align: -2px; }
 
-.bot-group { background: var(--panel-2); border-radius: 8px; padding: 6px 10px 8px; margin-bottom: 8px; }
-.bot-group header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.bot-group { background: var(--panel-2); border-radius: 8px; padding: 4px 8px 6px; margin-bottom: 6px; }
+.bot-group header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
 .bot-group h3 { margin: 0; font-size: 14px; color: var(--text); }
 .bot-group header span { color: var(--muted); font-size: 13px; }
-.bot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bot-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .bot-tile { position: relative; padding: 2px 2px 0; background: linear-gradient(#3b4369, #2a3050); box-shadow: none; border: 2px solid transparent; border-radius: 8px; overflow: hidden; }
 .bot-tile:hover:not(:disabled) { background: linear-gradient(#4a5380, #353d63); }
 .bot-tile .avatar { width: 100%; height: auto; aspect-ratio: 1; }
