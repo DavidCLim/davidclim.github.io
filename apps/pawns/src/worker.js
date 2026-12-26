@@ -1,7 +1,7 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
 
-import { Game, uci } from './rules.js?v=5';
-import { chooseMove, analyse } from './ai.js?v=5';
+import { Game, uci } from './rules.js?v=6';
+import { chooseMove, analyse } from './ai.js?v=6';
 
 function replay(moves) {
   const game = new Game();

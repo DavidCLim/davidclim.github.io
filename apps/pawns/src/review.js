@@ -1,13 +1,13 @@
 // Game Review: turns the engine's opinion of every position into a verdict on every move.
 
 export const KINDS = {
-  book: { label: 'Book', sign: '≡', color: '#a88865' },
-  best: { label: 'Best', sign: '★', color: '#81b64c' },
-  excellent: { label: 'Excellent', sign: '✓', color: '#81b64c' },
-  good: { label: 'Good', sign: '✓', color: '#77915f' },
-  inaccuracy: { label: 'Inaccuracy', sign: '?!', color: '#e8ac40' },
-  mistake: { label: 'Mistake', sign: '?', color: '#e6892c' },
-  blunder: { label: 'Blunder', sign: '??', color: '#ca3431' },
+  book: { label: 'Book', sign: '○', color: '#8b79ba' },
+  best: { label: 'Best', sign: '◆', color: '#23927f' },
+  excellent: { label: 'Excellent', sign: '▲', color: '#3b87bd' },
+  good: { label: 'Good', sign: '●', color: '#6b7596' },
+  inaccuracy: { label: 'Inaccuracy', sign: '?!', color: '#b8901c' },
+  mistake: { label: 'Mistake', sign: '?', color: '#cf6a2a' },
+  blunder: { label: 'Blunder', sign: '??', color: '#b93a5a' },
 };
 
 // The chance White wins, from a score in hundredths of a pawn.

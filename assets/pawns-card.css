@@ -5,22 +5,22 @@
   justify-content: center;
   gap: 20px;
   height: 240px;
-  border-color: #2b2f36;
-  background: #1e2024;
+  border-color: #333a57;
+  background: #1f2439;
 }
 
 .pawns-card img { width: auto; height: 130px; }
 
 .pawns-card h3 {
   margin: 0;
-  color: #e8eaed;
+  color: #f2f0f8;
   font-family: "Russo One", sans-serif;
   font-weight: 400;
   font-size: clamp(2.4rem, 10vw, 4rem);
   letter-spacing: 0.04em;
 }
 
-.pawns-card:hover { border-color: #2ea043; }
+.pawns-card:hover { border-color: #f2a33c; }
 
-.pawns-card .play-badge { background: #2ea043; }
-.pawns-card:hover .play-badge { background: #38b34f; }
+.pawns-card .play-badge { background: #f2a33c; color: #241704; }
+.pawns-card:hover .play-badge { background: #ffb75a; }

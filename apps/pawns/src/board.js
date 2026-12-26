@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName } from './pieces.js?v=5';
-import { sqName } from './rules.js?v=5';
+import { pieceSVG, pieceName } from './pieces.js?v=6';
+import { sqName } from './rules.js?v=6';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -137,7 +137,7 @@ export class BoardView {
     const list = [...(this.position.arrows || [])];
     for (const key of this.drawnArrows) {
       const [from, to] = key.split('-').map(Number);
-      list.push({ from, to, color: '#ffaa00' });
+      list.push({ from, to, color: '#e4579b' });
     }
     this.arrows.innerHTML = list.map(({ from, to, color }) => {
       const [ax, ay] = this.place(from).map((v) => v + 0.5);

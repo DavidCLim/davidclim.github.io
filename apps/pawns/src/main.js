@@ -3,20 +3,20 @@
 import {
   Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=5';
-import { BOTS, GROUPS } from './bots.js?v=5';
-import { BoardView } from './board.js?v=5';
-import { pieceSVG, pieceName } from './pieces.js?v=5';
-import { AVATARS, FLAGS } from './avatars.js?v=5';
-import { play, setMuted } from './sound.js?v=5';
-import { openLink, newCode, newToken } from './online.js?v=5';
-import { ICONS } from './icons.js?v=5';
-import { openingName, bookLength } from './openings.js?v=5';
-import { KINDS, winChance, judge } from './review.js?v=5';
+} from './rules.js?v=6';
+import { BOTS, GROUPS } from './bots.js?v=6';
+import { BoardView } from './board.js?v=6';
+import { pieceSVG, pieceName } from './pieces.js?v=6';
+import { AVATARS, FLAGS } from './avatars.js?v=6';
+import { play, setMuted } from './sound.js?v=6';
+import { openLink, newCode, newToken } from './online.js?v=6';
+import { ICONS } from './icons.js?v=6';
+import { openingName, bookLength } from './openings.js?v=6';
+import { KINDS, winChance, judge } from './review.js?v=6';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
-const THEMES = [['sage', 'Green'], ['wood', 'Wood'], ['midnight', 'Midnight Slate'], ['paper', 'Paper & Ink'], ['contrast', 'High Contrast']];
+const THEMES = [['lagoon', 'Lagoon'], ['plum', 'Plum'], ['midnight', 'Midnight Slate'], ['paper', 'Paper & Ink'], ['contrast', 'High Contrast']];
 const TOGGLES = [
   ['sound', 'Sounds'], ['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'],
   ['animate', 'Animations'], ['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'],
@@ -49,10 +49,11 @@ const store = (key, value) => {
 
 const saved = load('pawns-settings', {});
 const settings = {
-  theme: 'sage', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
+  theme: 'lagoon', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
   autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', help: 'friendly', side: 'w', tc: 'none', ...saved,
 };
 if (!BOTS[settings.bot]) settings.bot = 'milo';
+if (!THEMES.some(([id]) => id === settings.theme)) settings.theme = 'lagoon';
 // Crowns won from each bot: 3 for Challenge, 2 for Friendly, 1 for Assisted.
 const oldCrowns = load('pawns-beaten', {});
 const crowns = Array.isArray(oldCrowns) ? Object.fromEntries(oldCrowns.map((id) => [id, 2])) : oldCrowns;
@@ -410,7 +411,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -441,7 +442,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -816,10 +817,10 @@ function render() {
   }
   if (live && active() && hint) {
     marks[hint.from] = 'hint';
-    if (hint.shown) arrows.push({ from: hint.from, to: hint.to, color: '#4aa8ff' });
+    if (hint.shown) arrows.push({ from: hint.from, to: hint.to, color: '#ffd23f' });
   }
   if (live && active() && match.mode === 'bot' && match.help === 'assisted') {
-    for (const threat of game.threats(playerColor())) arrows.push({ ...threat, color: '#e0483e' });
+    for (const threat of game.threats(playerColor())) arrows.push({ ...threat, color: '#e0457a' });
   }
 
   view.show({
@@ -1233,7 +1234,7 @@ function renderReview() {
   const verdict = done && ply ? done.verdicts[ply - 1] : null;
   const arrows = [];
   if (verdict && verdict.best && verdict.best !== match.moves[ply - 1] && verdict.kind !== 'book') {
-    arrows.push({ from: sqFrom(verdict.best), to: sqFrom(verdict.best.slice(2)), color: '#81b64c' });
+    arrows.push({ from: sqFrom(verdict.best), to: sqFrom(verdict.best.slice(2)), color: '#ffd23f' });
   }
   view.show({
     board: boards[ply], flipped: match.flipped, key: `review:${match.id}:${ply}`, dots: false, arrows,
@@ -1268,9 +1269,9 @@ function renderReview() {
   const step = 300 / log.length;
   const height = (i) => (1 - winChance(Math.max(-2000, Math.min(2000, review.evals[i].score)))) * 70;
   const points = review.evals.map((_, i) => `${i * step},${height(i).toFixed(1)}`).join(' ');
-  graph.innerHTML = `<polygon points="0,70 ${points} 300,70" fill="#f7f6f5"/>
-    <line x1="0" x2="300" y1="35" y2="35" stroke="#8b8986" stroke-width="1" vector-effect="non-scaling-stroke"/>
-    <line x1="${ply * step}" x2="${ply * step}" y1="0" y2="70" stroke="#81b64c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  graph.innerHTML = `<polygon points="0,70 ${points} 300,70" fill="#f4f1e8"/>
+    <line x1="0" x2="300" y1="35" y2="35" stroke="#7b81a0" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    <line x1="${ply * step}" x2="${ply * step}" y1="0" y2="70" stroke="#f2a33c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
 
   let text = 'Step through the moves to see how each one did.';
   if (verdict) {
@@ -1317,7 +1318,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
