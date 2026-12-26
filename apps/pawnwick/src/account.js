@@ -1,5 +1,5 @@
-// Optional accounts. Everyone can play as a guest; an account only makes your nickname, record and
-// lessons follow you from one device to another.
+// Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
+// and makes your record and lessons follow you from one device to another.
 
 const EMPTY = () => ({ name: '', bot: { w: 0, l: 0, d: 0 }, online: { w: 0, l: 0, d: 0 }, lessons: [] });
 
@@ -37,27 +37,22 @@ export function reconcile({ local, cloud, owner, dirty, uid }) {
 }
 
 const MESSAGES = {
-  'auth/email-already-in-use': 'There is already an account with that email. Try logging in.',
-  'auth/invalid-email': 'That email address does not look right.',
-  'auth/weak-password': 'Pick a longer password.',
-  'auth/invalid-credential': 'That email or password is not right.',
-  'auth/wrong-password': 'That password is not right.',
-  'auth/user-not-found': 'That email or password is not right.',
-  'auth/too-many-requests': 'Too many tries. Wait a little and try again.',
-  'auth/network-request-failed': 'No connection. Check your internet and try again.',
-  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups and try again.',
-  'auth/unauthorized-domain': 'Google sign-in is not set up for this website yet.',
-  'pawnwick/sign-up-first': 'There is no account for that Google address yet. Choose Sign up.',
+  'name-taken': 'Someone already has that name. Try another.',
+  'bad-name': 'Names are 3 to 16 letters, numbers or _.',
+  'bad-login': 'That name or password is not right.',
+  'wrong-password': 'That password is not right.',
+  'too-many': 'Too many tries. Wait a few minutes and try again.',
+  'signed-out': 'Please log in again.',
+  network: 'Cannot reach the server. Check your internet and try again.',
 };
-const QUIET = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
-const explain = (error) => (QUIET.includes(error?.code) ? '' : MESSAGES[error?.code] || 'That did not work. Try again.');
+const explain = (error) => MESSAGES[error?.code] || 'That did not work. Try again.';
 
 const MODES = {
-  signup: { title: 'Sign up', go: 'Create account', switch: 'Log in instead' },
-  login: { title: 'Log in', go: 'Log in', switch: 'Sign up instead' },
-  reset: { title: 'Reset password', go: 'Email me a link', switch: 'Back to log in' },
-  delete: { title: 'Delete account', go: 'Delete for good', switch: 'Keep my account' },
+  signup: { title: 'Sign up', go: 'Create account', switch: 'Log in instead', intro: 'Do not use your real name. There is no password reset, so keep your password safe.' },
+  login: { title: 'Log in', go: 'Log in', switch: 'Sign up instead', intro: '' },
+  delete: { title: 'Delete account', go: 'Delete for good', switch: 'Keep my account', intro: 'This removes your account, record and lessons, and frees your name. It cannot be undone.' },
 };
+const goodName = (name) => /^[A-Za-z0-9_]{3,16}$/.test(name);
 
 /* host: { read, write, open, close, load, store, escape } */
 export function createAccounts(backend, host) {
@@ -73,27 +68,27 @@ export function createAccounts(backend, host) {
   let queue = Promise.resolve();
 
   const keep = () => host.store('pawns-account', meta);
-  const usable = () => !!user?.verified;
 
   // Bring this device and the account into line. Runs one at a time.
   function sync() {
     queue = queue.then(async () => {
-      if (!usable()) return;
-      const { uid } = user;
+      if (!user) return;
+      const { uid, name } = user;
       try {
         const cloud = await backend.load(uid);
         if (user?.uid !== uid) return;
         const at = revision;
-        const { data, upload } = reconcile({ local: host.read(), cloud, owner: meta.uid, dirty: meta.dirty, uid });
+        const result = reconcile({ local: host.read(), cloud, owner: meta.uid, dirty: meta.dirty, uid });
+        const data = { ...result.data, name };
         host.write(data);
-        meta = { uid, dirty: upload };
+        meta = { uid, dirty: result.upload };
         keep();
-        if (upload) await backend.save(uid, data);
+        if (result.upload) await backend.save(uid, data);
         meta.dirty = revision !== at;
         keep();
         note = '';
-      } catch {
-        note = 'Not saved to your account yet. It will try again.';
+      } catch (error) {
+        note = error?.code === 'signed-out' ? MESSAGES['signed-out'] : 'Not saved to your account yet. It will try again.';
       }
       render();
     });
@@ -110,49 +105,59 @@ export function createAccounts(backend, host) {
     timer = setTimeout(sync, 800);
   }
 
+  // A guest may not go by a name that belongs to an account.
+  async function checkName(name) {
+    if (user || !name) return;
+    try {
+      if (!(await backend.taken(name)) || user || host.read().name !== name) return;
+    } catch {
+      return; // no connection: nothing to check against
+    }
+    host.write({ ...host.read(), name: '' });
+    note = `${host.escape(name)} belongs to someone else. Pick another nickname.`;
+    render();
+  }
+
   function onUser(next) {
     user = next;
     note = '';
+    if (user) host.write({ ...host.read(), name: user.name });
     render();
-    if (usable()) sync();
+    if (user) sync();
   }
 
   function render() {
     const box = $('#account-box');
     box.hidden = false;
+    // Signed in, you go by your account's name.
+    $('#nickname').readOnly = !!user;
     const button = (action, label, primary) => `<button type="button" data-account="${action}"${primary ? ' class="primary"' : ''}>${label}</button>`;
-    const who = user ? `<b>${host.escape(user.email)}</b>` : '';
-    const [text, buttons] = !user
-      ? ['Playing as guest. An account keeps your record and lessons on any device.', button('signup', 'Sign up', true) + button('login', 'Log in')]
-      : !user.verified
-        ? [`Open the link we emailed to ${who} to activate your account.`, button('check', 'I have activated it', true) + button('resend', 'Send again') + button('out', 'Sign out')]
-        : [`Signed in as ${who}`, button('out', 'Sign out') + button('delete', 'Delete account')];
+    const [text, buttons] = user
+      ? [`Signed in as <b>${host.escape(user.name)}</b>`, button('out', 'Sign out') + button('delete', 'Delete account')]
+      : ['Playing as guest. An account gets you your own name and keeps your record.', button('signup', 'Sign up', true) + button('login', 'Log in')];
     box.innerHTML = `<p>${text}</p><div class="account-buttons">${buttons}</div><p class="account-note">${note}</p>`;
   }
 
-  function form(next, message = '') {
+  function form(next) {
     mode = next;
     const words = MODES[mode];
-    const password = mode === 'signup' || mode === 'login' || (mode === 'delete' && user?.password);
     $('#account-title').textContent = words.title;
     $('#account-go').textContent = words.go;
     $('#account-switch').textContent = words.switch;
-    $('#account-intro').textContent = mode === 'delete' ? `This removes your account${user?.password ? '' : ' (Google will ask you to confirm)'}, record and lessons. It cannot be undone.` : '';
-    $('#account-google').hidden = $('#account-or').hidden = !(mode === 'signup' || mode === 'login');
-    $('#account-email-row').hidden = mode === 'delete';
-    $('#account-password-row').hidden = !password;
-    $('#account-age-row').hidden = mode !== 'signup';
-    $('#account-forgot').hidden = mode !== 'login';
+    $('#account-intro').textContent = words.intro;
+    $('#account-name-row').hidden = mode === 'delete';
+    const typed = host.read().name;
+    $('#account-name').value = mode === 'signup' && goodName(typed) ? typed : '';
     $('#account-password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
     $('#account-password').value = '';
-    $('#account-error').textContent = message;
+    $('#account-error').textContent = '';
   }
 
   // One thing at a time, with any problem written in the form.
   async function attempt(work) {
     if (busy) return false;
     busy = true;
-    $('#account-go').disabled = $('#account-google').disabled = true;
+    $('#account-go').disabled = true;
     $('#account-error').textContent = '';
     try {
       await work();
@@ -162,7 +167,7 @@ export function createAccounts(backend, host) {
       return false;
     } finally {
       busy = false;
-      $('#account-go').disabled = $('#account-google').disabled = false;
+      $('#account-go').disabled = false;
     }
   }
 
@@ -174,39 +179,31 @@ export function createAccounts(backend, host) {
     host.write(EMPTY());
   }
 
-  const ageMissing = () => {
-    if (mode !== 'signup' || $('#account-age').checked) return false;
-    $('#account-error').textContent = 'Accounts are for ages 13 and up. You can still play as a guest.';
-    return true;
-  };
-
   async function submit() {
-    const email = $('#account-email').value.trim();
+    const name = $('#account-name').value.trim();
     const password = $('#account-password').value;
     const fail = (text) => { $('#account-error').textContent = text; };
-    if (mode !== 'delete' && !/^\S+@\S+\.\S+$/.test(email)) return fail('Type your email address.');
+    if (mode !== 'delete' && !goodName(name)) return fail(MESSAGES['bad-name']);
     if (mode === 'signup' && password.length < 8) return fail('Use a password of at least 8 characters.');
-    if (mode === 'login' && !password) return fail('Type your password.');
-    if (ageMissing()) return undefined;
-    if (mode === 'signup') { if (await attempt(() => backend.signUp(email, password))) host.close(); }
-    else if (mode === 'login') { if (await attempt(() => backend.signIn(email, password))) host.close(); }
-    else if (mode === 'reset') { if (await attempt(() => backend.reset(email))) form('login', 'If that email has an account, a reset link is on its way.'); }
+    if (!password) return fail('Type your password.');
+    if (mode === 'signup') { if (await attempt(() => backend.signUp(name, password))) host.close(); }
+    else if (mode === 'login') { if (await attempt(() => backend.signIn(name, password))) host.close(); }
     else {
       const gone = await attempt(async () => {
-        await backend.confirm(password);
         clearTimeout(timer);
         await queue;
-        await backend.remove();
+        await backend.remove(password);
       });
-      if (gone) { forget(); host.close(); }
+      if (gone) { forget(); render(); host.close(); }
     }
     return undefined;
   }
 
   async function signOut() {
-    if (usable() && meta.dirty) {
-      await sync();
-      if (meta.dirty && !note.startsWith('Sign out anyway')) {
+    if (meta.dirty) {
+      const warned = note.startsWith('Sign out anyway');
+      if (!warned) await sync();
+      if (meta.dirty && !warned) {
         note = 'Sign out anyway? Your latest games are not saved yet. Press Sign out again.';
         return render();
       }
@@ -214,55 +211,32 @@ export function createAccounts(backend, host) {
     clearTimeout(timer);
     await queue;
     const owned = !!meta.uid;
-    await backend.signOut();
+    const done = backend.signOut();
     if (owned) forget();
+    await done;
     return undefined;
   }
 
-  $('#account-box').addEventListener('click', async (event) => {
+  $('#account-box').addEventListener('click', (event) => {
     const action = event.target.closest('[data-account]')?.dataset.account;
-    if (!action) return;
-    if (action === 'signup' || action === 'login' || action === 'delete') {
+    if (action === 'out') signOut();
+    else if (action) {
       form(action);
       host.open();
-      return;
-    }
-    try {
-      if (action === 'out') await signOut();
-      if (action === 'resend') {
-        await backend.resend();
-        note = 'Sent. Check your spam folder too.';
-        render();
-      }
-      if (action === 'check') {
-        onUser(await backend.refresh());
-        if (!user.verified) {
-          note = 'Not activated yet. Open the link in the email first.';
-          render();
-        }
-      }
-    } catch (error) {
-      note = explain(error);
-      render();
     }
   });
   $('#account-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submit();
   });
-  $('#account-google').addEventListener('click', async () => {
-    if (ageMissing()) return;
-    if (await attempt(() => backend.google(mode === 'signup'))) host.close();
-  });
-  $('#account-forgot').addEventListener('click', () => form('reset'));
   $('#account-switch').addEventListener('click', () => {
     if (mode === 'delete') host.close();
     else form(mode === 'login' ? 'signup' : 'login');
   });
   window.addEventListener('online', sync);
 
-  // If the sign-in library cannot be reached, the game carries on for guests.
-  backend.start(onUser).then(undefined, () => { $('#account-box').hidden = true; });
+  backend.start(onUser);
+  if (!user) checkName(host.read().name);
 
-  return { changed };
+  return { changed, checkName };
 }

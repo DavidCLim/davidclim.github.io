@@ -1,76 +1,85 @@
-// The only file that talks to Firebase: sign-in, and one saved document per player.
-// The library is fetched from Google only when accounts are switched on.
+// The only file that talks to Pawnwick's own sign-in server (server/worker.js).
 
-const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const SESSION = 'pawns-session';
 
-const account = (u) => u && {
-  uid: u.uid,
-  email: u.email || '',
-  verified: u.emailVerified,
-  password: u.providerData.some((p) => p.providerId === 'password'),
-};
+/* The password never leaves the browser. It is stretched into a key first, slowly on purpose, so that
+   guessing passwords is expensive even for someone who got hold of the database. */
+export async function stretch(name, password) {
+  const bytes = (text) => new TextEncoder().encode(text);
+  const base = await crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveBits']);
+  const key = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(`pawnwick:${name.toLowerCase()}`), iterations: 600000 }, base, 256);
+  return [...new Uint8Array(key)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
-export function firebaseBackend(config) {
-  let api = null;
-  let auth = null;
-  let db = null;
-  const player = (uid) => api.doc(db, 'players', uid);
+export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
+  let session = null;
+  let tell = () => {};
+  try {
+    session = JSON.parse(localStorage.getItem(SESSION));
+  } catch {
+    // Nothing remembered: start as a guest.
+  }
+
+  const who = () => session && { uid: session.uid, name: session.name };
+  function remember(next) {
+    session = next;
+    try {
+      if (next) localStorage.setItem(SESSION, JSON.stringify(next));
+      else localStorage.removeItem(SESSION);
+    } catch {
+      // Private browsing: signed in until the page is closed.
+    }
+    tell(who());
+  }
+
+  async function ask(method, path, body) {
+    const token = session?.token;
+    let response;
+    try {
+      response = await fetcher(url + path, {
+        method,
+        headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
+        body: body && JSON.stringify(body),
+      });
+    } catch {
+      throw Object.assign(new Error('network'), { code: 'network' });
+    }
+    const answer = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (answer.error === 'signed-out' && session?.token === token) remember(null);
+      throw Object.assign(new Error(answer.error), { code: answer.error || 'failed' });
+    }
+    return answer;
+  }
+
   return {
     async start(onUser) {
-      const [app, signIn, store] = await Promise.all(['app', 'auth', 'firestore-lite'].map((name) => import(`${SDK}firebase-${name}.js`)));
-      const instance = app.initializeApp(config);
-      api = { ...signIn, ...store };
-      auth = api.getAuth(instance);
-      db = api.getFirestore(instance);
-      api.onAuthStateChanged(auth, (u) => onUser(account(u)));
+      tell = onUser;
+      tell(who());
     },
-    async signUp(email, password) {
-      const { user } = await api.createUserWithEmailAndPassword(auth, email, password);
-      await api.sendEmailVerification(user);
+    async signUp(name, password) {
+      remember(await ask('POST', '/signup', { name, key: await stretch(name, password) }));
     },
-    async signIn(email, password) {
-      await api.signInWithEmailAndPassword(auth, email, password);
-    },
-    // Has to be called straight from a click, or the browser blocks the window.
-    // `mayCreate` is false on the log-in screen, so a new account is only ever made by signing up.
-    async google(mayCreate) {
-      const result = await api.signInWithPopup(auth, new api.GoogleAuthProvider());
-      if (!mayCreate && api.getAdditionalUserInfo(result)?.isNewUser) {
-        await api.deleteUser(result.user);
-        throw Object.assign(new Error('no account yet'), { code: 'pawnwick/sign-up-first' });
-      }
-    },
-    async reset(email) {
-      await api.sendPasswordResetEmail(auth, email);
-    },
-    async resend() {
-      await api.sendEmailVerification(auth.currentUser);
-    },
-    // Ask again whether the email has been confirmed, and get a token that says so.
-    async refresh() {
-      await auth.currentUser.reload();
-      await auth.currentUser.getIdToken(true);
-      return account(auth.currentUser);
+    async signIn(name, password) {
+      remember(await ask('POST', '/login', { name, key: await stretch(name, password) }));
     },
     async signOut() {
-      await api.signOut(auth);
+      const goodbye = session ? ask('POST', '/logout').catch(() => {}) : null;
+      remember(null);
+      await goodbye;
     },
-    // Deleting an account needs the person to prove again that it is theirs.
-    async confirm(password) {
-      const user = auth.currentUser;
-      if (account(user).password) await api.reauthenticateWithCredential(user, api.EmailAuthProvider.credential(user.email, password));
-      else await api.reauthenticateWithPopup(user, new api.GoogleAuthProvider());
+    async remove(password) {
+      await ask('POST', '/delete', { key: await stretch(session.name, password) });
+      remember(null);
     },
-    async remove() {
-      await api.deleteDoc(player(auth.currentUser.uid));
-      await api.deleteUser(auth.currentUser);
-    },
-    async load(uid) {
-      const found = await api.getDoc(player(uid));
-      return found.exists() ? found.data() : null;
+    async load() {
+      return (await ask('GET', '/me')).data;
     },
     async save(uid, data) {
-      await api.setDoc(player(uid), { ...data, updated: Date.now() });
+      await ask('PUT', '/me', { data });
+    },
+    async taken(name) {
+      return (await ask('GET', `/taken?name=${encodeURIComponent(name)}`)).taken;
     },
   };
 }

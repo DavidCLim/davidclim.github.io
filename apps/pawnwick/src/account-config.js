@@ -1,4 +1,4 @@
-// Accounts stay switched off (and hidden) until a Firebase project's web settings are pasted in here:
-//   export const FIREBASE = { apiKey: '…', authDomain: '…', projectId: '…', appId: '…' };
-// These settings are meant to be public. What protects people's data is firestore.rules.
-export const FIREBASE = null;
+// Accounts stay switched off (and hidden) until the address of the sign-in server is put here:
+//   export const SERVER = 'https://pawnwick.yourname.workers.dev';
+// See ACCOUNTS.md.
+export const SERVER = null;

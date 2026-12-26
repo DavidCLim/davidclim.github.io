@@ -234,10 +234,9 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
 .field input { font-size: 16px; padding: 9px 10px; color: var(--text); background: var(--panel-2); border: 2px solid var(--line); border-radius: 8px; }
 .field input:focus { outline: none; border-color: var(--accent); }
-.account-links { display: flex; justify-content: space-between; gap: 8px; }
+.account-links { display: flex; justify-content: center; }
 #account-error { color: #ff8a9a; font-weight: 700; }
 #account-error:empty, #account-intro:empty { display: none; }
-.or { text-align: center; color: var(--muted); }
 .fine { font-size: 12px; color: var(--muted); }
 .fine a { color: var(--accent); }
 .record { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
