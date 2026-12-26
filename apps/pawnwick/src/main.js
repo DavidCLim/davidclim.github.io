@@ -3,18 +3,18 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=19';
-import { BOTS, BOTS_ON, GROUPS, NICKNAMES } from './bots.js?v=19';
-import { createAnalysis } from './analysis.js?v=19';
-import { createLessons } from './lessons.js?v=19';
-import { BoardView } from './board.js?v=19';
-import { pieceSVG, pieceName } from './pieces.js?v=19';
-import { AVATARS, FLAGS } from './avatars.js?v=19';
-import { play, setMuted } from './sound.js?v=19';
-import { openLink, newCode, newToken } from './online.js?v=19';
-import { ICONS } from './icons.js?v=19';
-import { openingName, bookLength } from './openings.js?v=19';
-import { KINDS, winChance, judge } from './review.js?v=19';
+} from './rules.js?v=20';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=20';
+import { createAnalysis } from './analysis.js?v=20';
+import { createLessons } from './lessons.js?v=20';
+import { BoardView } from './board.js?v=20';
+import { pieceSVG, pieceName } from './pieces.js?v=20';
+import { AVATARS, FLAGS } from './avatars.js?v=20';
+import { play, setMuted } from './sound.js?v=20';
+import { openLink, newCode, newToken } from './online.js?v=20';
+import { ICONS } from './icons.js?v=20';
+import { openingName, bookLength } from './openings.js?v=20';
+import { KINDS, winChance, judge } from './review.js?v=20';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -196,7 +196,8 @@ function chatter(mover, entry, status) {
     if (game.inCheck()) line = bot.lines.check;
     else if (entry.captured && !(before && before.captured && before.to === entry.to)) line = bot.lines.capture;
   } else if (entry.captured) line = bot.lines.lost;
-  if (entry.captured) line = line.replace('{piece}', NICKNAMES[entry.captured & 7]);
+  if (entry.captured) line = line.replace('{piece}', bot.names[(entry.captured & 7) - 1]);
+  line = line.replace('{king}', bot.names[KING - 1]);
   if (line) match.said = line;
 }
 
@@ -421,7 +422,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=19', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -452,7 +453,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=19', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1352,7 +1353,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=19', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=20', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

@@ -2,6 +2,8 @@
 // A bot with `skill` plays like a person of that strength: on each move it may blunder (lose 200 or more, in
 // hundredths of a pawn), slip (lose 60 to 200), or play a good move, chosen looser the higher `loose` is.
 // miss: chance of not noticing something it could take. mate: chance of seeing a checkmate it has.
+// names: what this bot calls a pawn, knight, bishop, rook, queen and king; `{piece}` and `{king}` in a line use them.
+// Bots rated 900 and up use the proper names; only the weaker ones have nicknames.
 // favourite: an opening this bot steers for, whichever colour it has. depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
 // known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
@@ -10,19 +12,17 @@ export const BOTS_ON = true;
 
 export const GROUPS = [['dino', 'Dinosaurs'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
-// What the bots call the pieces, by piece type (pawn to king). `{piece}` in a line becomes one of these.
-export const NICKNAMES = ['', 'little guy', 'horsey', 'pointy hat', 'castle', 'queenie', 'crown guy'];
-
 export const BOTS = {
   ollie: {
     group: 'beginner', flag: 'se', name: 'Ollie', elo: 500,
     blurb: "Twelve years old, moves fast and loves the Fried Liver.",
     depth: 2, skill: { blunder: 0.36, slip: 0.35, loose: 175, miss: 0.42, mate: 0.4 }, style: 'attack', favourite: 'friedLiver', book: 0, pause: 300, time: 900,
+    names: ['pawn', 'horse', 'bishop', 'castle', 'queen', 'king'],
     lines: {
       start: "Do you know the Fried Liver? I love the Fried Liver!",
       capture: "Ha! Your {piece} is mine!",
       lost: "Hey, my {piece}! I went too fast.",
-      check: "Check! Run, crown guy, run!",
+      check: "Check! Run, {king}, run!",
       win: "Yes! Did you see that?!",
       lose: "Aw. Again? I will get you this time.",
     },
@@ -31,12 +31,13 @@ export const BOTS = {
     group: 'beginner', flag: 'nl', name: 'Tess', elo: 750,
     blurb: "Takes her time and likes her knights.",
     depth: 2, skill: { blunder: 0.17, slip: 0.29, loose: 88, miss: 0.2, mate: 0.72 }, book: 2, pause: 700, time: 1000,
+    names: ['pawn', 'pony', 'bishop', 'rook', 'queen', 'king'],
     lines: {
-      start: "Hello. My horseys are ready.",
+      start: "Hello. My ponies are ready.",
       capture: "Your {piece} was asking for it.",
       lost: "Hmm. You took my {piece}.",
-      check: "Check, crown guy.",
-      win: "A good day for the horseys.",
+      check: "Check.",
+      win: "A good day for the ponies.",
       lose: "Well done. You were careful.",
     },
   },
@@ -44,11 +45,12 @@ export const BOTS = {
     group: 'intermediate', flag: 'de', name: 'Theo', elo: 1000,
     blurb: "Castles early and waits for your mistakes.",
     depth: 2, skill: { blunder: 0.095, slip: 0.245, loose: 56, miss: 0.11, mate: 0.9 }, style: 'defend', book: 5, pause: 800, time: 1200,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
-      start: "Keep your crown guy safe. I will.",
+      start: "King safety first.",
       capture: "Thank you for the {piece}.",
       lost: "You took my {piece}. I will manage.",
-      check: "Check. Is your crown guy safe?",
+      check: "Check. Is your {king} safe?",
       win: "Patience paid off.",
       lose: "You broke through. Nice.",
     },
@@ -57,11 +59,12 @@ export const BOTS = {
     group: 'intermediate', flag: 'es', name: 'Lucia', elo: 1400,
     blurb: "Quick to spot a pin and happy to trade.",
     depth: 3, skill: { blunder: 0.065, slip: 0.2, loose: 44, miss: 0.06, mate: 0.97 }, thorough: true, book: 9, pause: 600, time: 2000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Shall we trade a few pieces?",
       capture: "Your {piece}, please. Mostly fair.",
       lost: "Take my {piece}, then. I will want something back.",
-      check: "Check. Careful with your crown guy.",
+      check: "Check. Look carefully.",
       win: "A tidy game. Thank you.",
       lose: "You played that very well.",
     },
@@ -70,11 +73,12 @@ export const BOTS = {
     group: 'advanced', flag: 'jp', name: 'Kenji', elo: 2000,
     blurb: "Calm, exact and very hard to trick.",
     depth: 4, skill: { blunder: 0.018, slip: 0.12, loose: 18, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Let us begin.",
       capture: "I accept your {piece}.",
       lost: "My {piece} is yours. It happens.",
-      check: "Check, crown guy.",
+      check: "Check.",
       win: "Thank you for the game.",
       lose: "Excellent. I learned something.",
     },
@@ -83,11 +87,12 @@ export const BOTS = {
     group: 'dino', flag: 'ca', name: 'Fern', elo: 700, species: 'Stegosaurus',
     blurb: "Slow and gentle, but watch that spiky tail.",
     depth: 2, skill: { blunder: 0.185, slip: 0.3, loose: 95, miss: 0.22, mate: 0.68 }, style: 'defend', book: 2, pause: 1100, time: 1000,
+    names: ['little sprout', 'hoppy one', 'tall one', 'big rock', 'fancy one', 'sleepy king'],
     lines: {
       start: "Hrrrooom... munch... oh! A game?",
       capture: "Hrrm. I stepped on your {piece}. Sorry.",
       lost: "Mroooo! You took my {piece}.",
-      check: "Grrrm. My tail says check, crown guy.",
+      check: "Grrrm. My tail says check, {king}.",
       win: "HRRROOOM! I won? How nice.",
       lose: "Hrrm... good game. Back to my leaves.",
     },
@@ -96,11 +101,12 @@ export const BOTS = {
     group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
     blurb: 'Sweet and distracted. Wanders about pushing pawns.',
     depth: 1, skill: { blunder: 0.4, slip: 0.36, loose: 200, miss: 0.45, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
+    names: ['little guy', 'horsey', 'pointy hat', 'tower', 'queenie', 'crown guy'],
     lines: {
       start: "Rawr! Ooh, little wooden guys! Can I push one?",
       capture: "Rawr! I bumped your {piece}. Can I keep it?",
       lost: "Oh no, you took my {piece}! Mrrrooo...",
-      check: "Rrr-rawr! Look out, your crown guy is in trouble!",
+      check: "Rrr-rawr! Look out, your {king} is in trouble!",
       win: "RAWR! I didn't even know I was winning!",
       lose: "Aww... rawr. Can we line them up again?",
     },
@@ -109,11 +115,12 @@ export const BOTS = {
     group: 'dino', flag: 'mn', name: 'Chomp', elo: 1050, species: 'Velociraptor',
     blurb: 'Fast and impatient. Jumps at any attack.',
     depth: 2, skill: { blunder: 0.115, slip: 0.27, loose: 62, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "SKREEE! Let's go, let's go! Move already.",
       capture: "Kek-kek-kek! Your {piece} is mine!",
       lost: "SKRAAA! You took my {piece}?!",
-      check: "Grrrk! Gotcha, crown guy. Where you running?",
+      check: "Grrrk! Gotcha, {king}. Where you running?",
       win: "SKREEEE! Clean hunt. You never stood a chance.",
       lose: "Grrr... lucky trap. Rematch, right now.",
     },
@@ -122,11 +129,12 @@ export const BOTS = {
     group: 'dino', flag: 'ca', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
     blurb: 'Calm, armoured and completely unbothered.',
     depth: 3, skill: { blunder: 0.042, slip: 0.17, loose: 30, miss: 0.03, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Hrrmph. Take your time. I'm not going anywhere.",
       capture: "Grrrum. I'll take that {piece}. Solid.",
       lost: "Hrrrgh. You took my {piece}. Cracked my shell a little.",
-      check: "GRRRUM. Step carefully, crown guy.",
+      check: "GRRRUM. Step carefully, {king}.",
       win: "Hrrroom. Patience always wins out.",
       lose: "Hrrmph. Fair play. You actually broke through.",
     },
@@ -135,11 +143,12 @@ export const BOTS = {
     group: 'dino', flag: 'us', name: 'Rex', elo: 2100, species: 'T-Rex',
     blurb: "Heavy and dominant. Doesn't waste words.",
     depth: 40, thorough: true, book: 13, pause: 900, time: 4500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "GRRRRR... Let's see how long you last.",
       capture: "CHOMP. Your {piece} is mine now.",
       lost: "RRRAAAH! You dare take my {piece}?",
-      check: "ROOOAAAR! Nowhere left to hide, crown guy.",
+      check: "ROOOAAAR! Nowhere left to hide, {king}.",
       win: "RAAAWR! Expected. Thanks for the warmup.",
       lose: "Grrrr... Enjoy that while it lasts.",
     },
@@ -148,11 +157,12 @@ export const BOTS = {
     group: 'beginner', flag: 'it', name: 'Milo', elo: 600,
     blurb: 'Just learned the rules and loves a check.',
     depth: 2, skill: { blunder: 0.22, slip: 0.31, loose: 110, miss: 0.27, mate: 0.6 }, book: 2, pause: 700, time: 1000,
+    names: ['little guy', 'horsey', 'pointy one', 'castle', 'queen', 'king'],
     lines: {
       start: "Hi! I learned this last week.",
       capture: "Got your {piece}!",
       lost: "Oh no, my {piece}! I needed that.",
-      check: "Check, crown guy! I love saying that.",
+      check: "Check, {king}! I love saying that.",
       win: "I won? I won!",
       lose: "You are really good. One more?",
     },
@@ -161,11 +171,12 @@ export const BOTS = {
     group: 'beginner', flag: 'ie', name: 'Sam', elo: 900,
     blurb: 'Knows the opening basics and grabs free pieces.',
     depth: 2, skill: { blunder: 0.135, slip: 0.28, loose: 72, miss: 0.16, mate: 0.8 }, book: 3, pause: 600, time: 1000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Good luck. No takebacks in my head.",
       capture: "Your {piece}? Do not mind if I do.",
       lost: "There goes my {piece}. That one was on me.",
-      check: "Check. Careful, crown guy.",
+      check: "Check. Careful now.",
       win: "Nice game. That one went my way.",
       lose: "Well played. I will get you next time.",
     },
@@ -174,11 +185,12 @@ export const BOTS = {
     group: 'intermediate', flag: 'ng', name: 'Nia', elo: 1150,
     blurb: 'Cheerful club player who likes open games.',
     depth: 2, skill: { blunder: 0.088, slip: 0.23, loose: 52, miss: 0.1, mate: 0.92 }, book: 6, pause: 700, time: 1500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Ready when you are!",
       capture: "I will take that {piece}, thank you.",
       lost: "Ah, there goes my {piece}!",
-      check: "Check! Your move, crown guy.",
+      check: "Check! Your move.",
       win: "That was a fun one. Thanks!",
       lose: "Brilliant. You earned that.",
     },
@@ -187,11 +199,12 @@ export const BOTS = {
     group: 'intermediate', flag: 'in', name: 'Maya', elo: 1300,
     blurb: 'Looks ahead, guards her pieces and spots forks.',
     depth: 3, skill: { blunder: 0.054, slip: 0.19, loose: 38, miss: 0.05, mate: 0.96 }, book: 8, pause: 700, time: 2000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Let us have a good game.",
       capture: "You left your {piece} for me.",
       lost: "My {piece}! I see what you did.",
-      check: "Check, crown guy. Look what else I am hitting.",
+      check: "Check. Look at what else I am hitting.",
       win: "Good fight. I enjoyed that.",
       lose: "You saw further than I did.",
     },
@@ -200,11 +213,12 @@ export const BOTS = {
     group: 'intermediate', flag: 'fr', name: 'Omar', elo: 1500,
     blurb: 'Plays sensible plans and punishes loose pieces.',
     depth: 3, skill: { blunder: 0.046, slip: 0.17, loose: 34, miss: 0.04, mate: 1 }, thorough: true, book: 9, pause: 800, time: 2000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Develop first, attack later.",
       capture: "Your {piece}. Everything counts.",
       lost: "There goes my {piece}.",
-      check: "Check. Mind your crown guy.",
+      check: "Check. Mind your {king}.",
       win: "Small edges add up. Good game.",
       lose: "A fine game from you.",
     },
@@ -213,11 +227,12 @@ export const BOTS = {
     group: 'advanced', flag: 'ua', name: 'Viktor', elo: 1700,
     blurb: 'Patient and solid, with tidy endgames.',
     depth: 4, skill: { blunder: 0.045, slip: 0.18, loose: 30, miss: 0.02, mate: 1 }, thorough: true, book: 12, pause: 900, time: 2200,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Sit. We have time.",
       capture: "Your {piece}, I keep.",
       lost: "My {piece}. Old eyes.",
-      check: "Check, crown guy.",
+      check: "Check.",
       win: "The endgame decides.",
       lose: "Good. Very good.",
     },
@@ -226,11 +241,12 @@ export const BOTS = {
     group: 'advanced', flag: 'at', name: 'Ines', elo: 1900,
     blurb: 'Tournament player. Sharp and precise.',
     depth: 4, skill: { blunder: 0.03, slip: 0.15, loose: 24, miss: 0.01, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Show me what you have prepared.",
       capture: "Thank you for the {piece}.",
       lost: "You have my {piece}. Noted.",
-      check: "Check. Count carefully, crown guy.",
+      check: "Check. Count carefully.",
       win: "Well contested.",
       lose: "Excellent calculation.",
     },

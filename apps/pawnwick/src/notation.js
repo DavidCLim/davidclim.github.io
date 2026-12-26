@@ -1,6 +1,6 @@
 // Reading and writing games (PGN) and positions (FEN).
 
-import { Game, START, WHITE, PAWN, KING, uci, sqName } from './rules.js?v=19';
+import { Game, START, WHITE, PAWN, KING, uci, sqName } from './rules.js?v=20';
 
 export function toFen(game) {
   const rows = [];
