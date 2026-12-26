@@ -198,6 +198,7 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .hero-text { flex: 1; min-width: 0; }
 .bot-stage .speech .bubble { min-height: 52px; display: flex; align-items: center; margin-bottom: 0; }
 .bot-stage .speech .bubble::before { top: 16px; bottom: auto; }
+#level { flex: 1; min-width: 60px; max-width: 170px; accent-color: var(--accent); cursor: pointer; }
 .bot-name { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 19px; }
 .bot-blurb { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .elo { color: var(--muted); font-weight: 400; }

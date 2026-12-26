@@ -1,10 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=34';
-import { ICONS } from './icons.js?v=34';
-import { BOTS, BOTS_ON } from './bots.js?v=34';
-import { LESSONS } from './lessons.js?v=34';
-import { pieceName, pieceSVG } from './pieces.js?v=34';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=35';
+import { ICONS } from './icons.js?v=35';
+import { BOTS, BOTS_ON } from './bots.js?v=35';
+import { LESSONS } from './lessons.js?v=35';
+import { pieceName, pieceSVG } from './pieces.js?v=35';
 
 const SIZE = 200; // a photo is kept as a small square
 
@@ -62,7 +62,7 @@ export function createStats(host) {
   function render() {
     const { profile } = host;
     const all = totals(profile.bot, profile.online);
-    const bots = Object.entries(BOTS).sort((a, b) => a[1].elo - b[1].elo);
+    const bots = Object.entries(BOTS).sort((a, b) => (a[0] === 'engine') - (b[0] === 'engine') || a[1].elo - b[1].elo);
     const beaten = bots.filter(([id]) => profile.versus[id]?.w).length;
     const done = LESSONS.filter((l) => host.lessonsDone().includes(l.id));
     const signedIn = $('#nickname').readOnly;
@@ -92,14 +92,14 @@ export function createStats(host) {
     $('#stats-beaten').textContent = `${beaten} of ${bots.length}`;
     $('#stats-strip').innerHTML = bots.map(([id, bot]) => {
       const won = !!profile.versus[id]?.w;
-      return `<figure class="${won ? 'won' : ''}" title="${bot.name} ${bot.elo}${won ? ', beaten' : ''}">
+      return `<figure class="${won ? 'won' : ''}" title="${bot.name} ${id === 'engine' ? '' : bot.elo}${won ? ', beaten' : ''}">
         <span class="avatar">${AVATARS[id]}</span><figcaption>${bot.name}</figcaption></figure>`;
     }).join('');
     $('#stats-bots').innerHTML = bots.map(([id, bot]) => {
       const t = profile.versus[id];
       return `<li class="box">
         <div class="bot-id"><span class="avatar">${AVATARS[id]}</span>
-          <span><b>${bot.name}</b> ${FLAGS[bot.flag]}<small>${bot.elo}${t ? '' : ' · Not played'}</small></span></div>
+          <span><b>${bot.name}</b> ${FLAGS[bot.flag]}<small>${id === 'engine' ? 'Any strength' : bot.elo}${t ? '' : ' · Not played'}</small></span></div>
         ${split(t || { w: 0, d: 0, l: 0 })}
       </li>`;
     }).join('');

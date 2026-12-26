@@ -11,7 +11,7 @@
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
 
-export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['alien', 'Aliens'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
+export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['alien', 'Aliens'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['engine', 'Engine']];
 
 export const BOTS = {
   poppy: {
@@ -448,6 +448,20 @@ export const BOTS = {
       lose: "Invasion postponed. You have defended Earth.",
     },
   },
+  engine: {
+    group: 'engine', flag: 'world', name: 'Engine',
+    blurb: 'Plays at whatever strength you choose.',
+    pause: 500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Ready when you are.",
+      capture: "I took your {piece}.",
+      lost: "You took my {piece}.",
+      check: "Check.",
+      win: "Game over. I win.",
+      lose: "Game over. You win.",
+    },
+  },
 };
 
 // The aliens are switched off for now. Set this to true to bring them back.
@@ -456,6 +470,42 @@ if (!ALIENS_ON) {
   GROUPS.splice(GROUPS.findIndex(([group]) => group === 'alien'), 1);
   for (const [id, bot] of Object.entries(BOTS)) if (bot.group === 'alien') delete BOTS[id];
 }
+
+// The engine plays at whatever strength the slider says. Its settings are blended from bots whose
+// strength was measured: rating, depth, blunder, slip, loose, miss, mate, book, time.
+export const LEVELS = { min: 200, max: 2100, step: 100 };
+export const goodLevel = (value) => Number.isInteger(value) && value >= LEVELS.min && value <= LEVELS.max && value % LEVELS.step === 0;
+
+const CURVE = [
+  [200, 1, 0.52, 0.35, 300, 0.58, 0.2, 0, 900],
+  [300, 1, 0.4, 0.36, 200, 0.45, 0.3, 0, 900],
+  [500, 2, 0.33, 0.34, 162, 0.39, 0.43, 0, 900],
+  [600, 2, 0.28, 0.33, 142, 0.34, 0.52, 1, 900],
+  [700, 2, 0.185, 0.3, 95, 0.22, 0.68, 2, 900],
+  [900, 2, 0.135, 0.28, 72, 0.16, 0.8, 3, 1000],
+  [1100, 2, 0.095, 0.24, 55, 0.11, 0.9, 5, 1200],
+  [1300, 3, 0.058, 0.195, 40, 0.055, 0.96, 8, 2000],
+  [1400, 3, 0.072, 0.21, 48, 0.07, 0.96, 9, 2000],
+  [1500, 3, 0.046, 0.17, 34, 0.04, 1, 9, 2000],
+  [1700, 4, 0.045, 0.18, 30, 0.02, 1, 12, 2500],
+  [1900, 4, 0.03, 0.15, 24, 0.01, 1, 13, 3000],
+  [2000, 4, 0.018, 0.12, 18, 0, 1, 13, 3500],
+];
+
+export function setLevel(value) {
+  const elo = goodLevel(value) ? value : 800;
+  // At the top there are no deliberate mistakes: it searches as far as it can.
+  if (elo >= LEVELS.max) return Object.assign(BOTS.engine, { elo, depth: 40, thorough: true, book: 13, time: 4500, skill: null });
+  const at = CURVE.findIndex(([rating]) => rating > elo);
+  const low = CURVE[at < 0 ? CURVE.length - 1 : at - 1], high = CURVE[at < 0 ? CURVE.length - 1 : at];
+  const t = high[0] === low[0] ? 0 : (elo - low[0]) / (high[0] - low[0]);
+  const mix = (i) => low[i] + (high[i] - low[i]) * t;
+  return Object.assign(BOTS.engine, {
+    elo, depth: low[1], thorough: elo >= 1400, book: Math.round(mix(7)), time: Math.round(mix(8)),
+    skill: { blunder: mix(2), slip: mix(3), loose: mix(4), miss: mix(5), mate: mix(6) },
+  });
+}
+setLevel(800);
 
 // Well-known openings, as from-square/to-square pairs.
 export const BOOK = [

@@ -3,24 +3,24 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=34';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=34';
-import { createAnalysis } from './analysis.js?v=34';
-import { createLessons } from './lessons.js?v=34';
-import { createAccounts } from './account.js?v=34';
-import { serverBackend } from './cloud.js?v=34';
-import { SERVER } from './account-config.js?v=34';
-import { BoardView } from './board.js?v=34';
-import { pieceSVG, pieceName } from './pieces.js?v=34';
-import { AVATARS, FLAGS } from './avatars.js?v=34';
-import { createStats } from './stats.js?v=34';
-import { play, setMuted } from './sound.js?v=34';
-import { openLink, newCode, newToken } from './online.js?v=34';
-import { findMatch } from './match.js?v=34';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=34';
-import { ICONS } from './icons.js?v=34';
-import { openingName, bookLength } from './openings.js?v=34';
-import { KINDS, winChance, judge } from './review.js?v=34';
+} from './rules.js?v=35';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=35';
+import { createAnalysis } from './analysis.js?v=35';
+import { createLessons } from './lessons.js?v=35';
+import { createAccounts } from './account.js?v=35';
+import { serverBackend } from './cloud.js?v=35';
+import { SERVER } from './account-config.js?v=35';
+import { BoardView } from './board.js?v=35';
+import { pieceSVG, pieceName } from './pieces.js?v=35';
+import { AVATARS, FLAGS } from './avatars.js?v=35';
+import { createStats } from './stats.js?v=35';
+import { play, setMuted } from './sound.js?v=35';
+import { openLink, newCode, newToken } from './online.js?v=35';
+import { findMatch } from './match.js?v=35';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=35';
+import { ICONS } from './icons.js?v=35';
+import { openingName, bookLength } from './openings.js?v=35';
+import { KINDS, winChance, judge } from './review.js?v=35';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -59,9 +59,10 @@ const store = (key, value) => {
 const saved = load('pawns-settings', {});
 const settings = {
   theme: 'lagoon', sound: !saved.muted, coords: true, dots: true, lastMove: true, animate: true, premove: true,
-  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', help: 'friendly', side: 'w', tc: 'none', rated: true, quick: '10|0', ...saved,
+  autoQueen: false, confirmMove: false, confirmResign: true, bot: 'milo', level: 800, help: 'friendly', side: 'w', tc: 'none', rated: true, quick: '10|0', ...saved,
 };
 if (!BOTS[settings.bot]) settings.bot = 'milo';
+if (!goodLevel(settings.level)) settings.level = 800;
 if (!THEMES.some(([id]) => id === settings.theme)) settings.theme = 'lagoon';
 if (!TIMES[settings.quick]) settings.quick = '10|0';
 // Your nickname and your finished games, kept on this device only. Pass & Play games are not counted.
@@ -140,7 +141,7 @@ function stillPlaying() {
   return true;
 }
 
-function newMatch({ mode, bot, side, tc, help, random }) {
+function newMatch({ mode, bot, side, tc, help, level, random }) {
   if (stillPlaying()) return;
   stopBot();
   disconnect(true);
@@ -155,6 +156,7 @@ function newMatch({ mode, bot, side, tc, help, random }) {
   if (mode === 'online') match.online = { role: 'host', code: random?.code || newCode(), token: newToken(), friend: null, game: 1 };
   if (random) Object.assign(match.online, { random: true, rated: random.rated, friendName: cleanName(random.them.name), friendElo: random.them.elo });
   if (mode === 'bot') match.said = BOTS[match.bot].lines.start;
+  if (match.bot === 'engine') match.level = goodLevel(level) ? level : settings.level;
   rebuild();
   turnStarted = performance.now();
   paused = false;
@@ -209,9 +211,12 @@ function slidesFor(entry) {
   return slides;
 }
 
+// The bot of this game. The engine's rating is whatever was picked when the game began.
+const botOf = () => (match.bot === 'engine' ? { ...BOTS.engine, elo: match.level } : BOTS[match.bot]);
+
 // What a bot says about the move just played.
 function chatter(mover, entry, status) {
-  const bot = BOTS[match.bot];
+  const bot = botOf();
   const botColor = playerColor() ^ 1;
   let line = '';
   const before = log[log.length - 2];
@@ -463,7 +468,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=34', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=35', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -474,7 +479,7 @@ function askBot() {
     }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started)));
   };
   const budget = match.clock ? Math.max(80, timeLeft(game.turn) / 30 + TIMES[match.tc][1] * 700) : 0;
-  worker.postMessage({ type: 'move', id, moves: match.moves, bot: match.bot, budget });
+  worker.postMessage({ type: 'move', id, moves: match.moves, bot: match.bot, level: match.level, budget });
 }
 
 function stopBot() {
@@ -494,7 +499,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=34', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=35', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1054,7 +1059,7 @@ function material(board, color) {
 
 function who(color) {
   if (match.mode === 'bot') {
-    const bot = BOTS[match.bot];
+    const bot = botOf();
     return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
@@ -1316,7 +1321,7 @@ const still = new Game(); // the board behind the menus
 function showStill() {
   view.show({ board: still.board, key: screen, flipped: false, dots: false });
   renderEval(null);
-  const bot = screen === 'bots' ? BOTS[settings.bot] : null;
+  const bot = screen !== 'bots' ? null : settings.bot === 'engine' ? { ...BOTS.engine, elo: settings.level } : BOTS[settings.bot];
   $('#player-top').innerHTML = playerBar(bot ? { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[settings.bot] } : { name: 'Opponent', avatar: AVATARS.friend });
   $('#player-bottom').innerHTML = playerBar({ name: myName(), elo: profile.rating.now, avatar: AVATARS.you });
 }
@@ -1325,9 +1330,9 @@ function renderBots() {
   $('#bot-groups').innerHTML = GROUPS.map(([group, title]) => {
     const list = Object.entries(BOTS).filter(([, b]) => b.group === group).sort((a, b) => a[1].elo - b[1].elo);
     return `<section class="bot-group">
-      <header><h3>${title}</h3><span>${list.length} bots</span></header>
+      <header><h3>${title}</h3><span>${list.length} ${list.length === 1 ? 'bot' : 'bots'}</span></header>
       <div class="bot-grid">${list.map(([id, bot]) => `
-        <button type="button" class="bot-tile${id === settings.bot ? ' picked' : ''}" data-bot="${id}" aria-pressed="${id === settings.bot}" title="${bot.name} ${bot.elo}">
+        <button type="button" class="bot-tile${id === settings.bot ? ' picked' : ''}" data-bot="${id}" aria-pressed="${id === settings.bot}" title="${id === 'engine' ? bot.name : `${bot.name} ${bot.elo}`}">
           <span class="avatar">${AVATARS[id]}</span>
         </button>`).join('')}
       </div>
@@ -1336,7 +1341,9 @@ function renderBots() {
   const bot = BOTS[settings.bot];
   $('#bot-stage').innerHTML = `<div class="speech"><div class="avatar">${AVATARS[settings.bot]}</div>
     <div class="hero-text"><div class="bubble">${bot.lines.start}</div>
-    <p class="bot-name"><b>${bot.name}</b> <span class="elo">${bot.elo}</span> ${FLAGS[bot.flag]}</p>
+    <p class="bot-name"><b>${bot.name}</b> ${settings.bot === 'engine'
+      ? `<input type="range" id="level" min="${LEVELS.min}" max="${LEVELS.max}" step="${LEVELS.step}" value="${settings.level}" aria-label="Engine strength"> <span class="elo" id="level-value">${settings.level}</span>`
+      : `<span class="elo">${bot.elo}</span>`} ${FLAGS[bot.flag]}</p>
     <p class="bot-blurb">${bot.blurb}</p></div></div>`;
 }
 
@@ -1348,6 +1355,15 @@ $('#view-bots').addEventListener('click', (event) => {
   renderBots();
   showStill();
   $(`[data-bot="${settings.bot}"]`).focus();
+});
+
+// The engine's strength. Only the number and the name bar change while dragging, so the slider stays put.
+$('#view-bots').addEventListener('input', (event) => {
+  if (event.target.id !== 'level') return;
+  settings.level = Number(event.target.value);
+  $('#level-value').textContent = settings.level;
+  store('pawns-settings', settings);
+  showStill();
 });
 
 for (const select of document.querySelectorAll('select.times')) {
@@ -1548,7 +1564,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=34', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=35', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1772,7 +1788,7 @@ const actions = {
       return maybeRematch();
     }
     const side = match.mode === 'pass' ? 'w' : match.side === 'w' ? 'b' : 'w';
-    newMatch({ mode: match.mode, bot: match.bot, side, tc: match.tc, help: match.help });
+    newMatch({ mode: match.mode, bot: match.bot, side, tc: match.tc, help: match.help, level: match.level });
   },
   newGame: () => showScreen({ bot: 'bots', online: randomGame() ? 'online' : 'challenge', pass: 'friend' }[match.mode]),
   review: startReview,

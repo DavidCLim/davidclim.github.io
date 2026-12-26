@@ -1,7 +1,8 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
 
-import { Game, uci } from './rules.js?v=34';
-import { chooseMove, analyse } from './ai.js?v=34';
+import { Game, uci } from './rules.js?v=35';
+import { chooseMove, analyse } from './ai.js?v=35';
+import { setLevel } from './bots.js?v=35';
 
 function replay(moves, fen) {
   const game = new Game(fen);
@@ -11,6 +12,7 @@ function replay(moves, fen) {
 
 onmessage = ({ data }) => {
   if (data.type === 'move') {
+    if (data.level) setLevel(data.level);
     const move = chooseMove(replay(data.moves), data.bot, data.budget);
     postMessage({ id: data.id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
