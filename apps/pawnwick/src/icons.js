@@ -26,5 +26,8 @@ export const ICONS = {
   prev: icon('<path d="M15 5l-9 7 9 7z"/>'),
   next: icon('<path d="M9 5l9 7-9 7z"/>'),
   last: icon('<path d="M18 5v14M5 5l9 7-9 7z"/>'),
+  analysis: icon('<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'),
+  setup: icon('<path d="M4 20l4-1 11-11-3-3L5 16zM13 7l3 3"/>'),
+  load: icon('<path d="M12 3v11M7 9l5 5 5-5M4 20h16"/>'),
   send: icon('<path d="M4 12l16-8-6 16-2-6z"/>'),
 };

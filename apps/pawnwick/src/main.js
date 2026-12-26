@@ -1,18 +1,19 @@
 // Screens, turns, clocks, premoves, saving, online games and game review.
 
 import {
-  Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
+  Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=12';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=12';
-import { BoardView } from './board.js?v=12';
-import { pieceSVG, pieceName } from './pieces.js?v=12';
-import { AVATARS, FLAGS } from './avatars.js?v=12';
-import { play, setMuted } from './sound.js?v=12';
-import { openLink, newCode, newToken } from './online.js?v=12';
-import { ICONS } from './icons.js?v=12';
-import { openingName, bookLength } from './openings.js?v=12';
-import { KINDS, winChance, judge } from './review.js?v=12';
+} from './rules.js?v=13';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=13';
+import { createAnalysis } from './analysis.js?v=13';
+import { BoardView } from './board.js?v=13';
+import { pieceSVG, pieceName } from './pieces.js?v=13';
+import { AVATARS, FLAGS } from './avatars.js?v=13';
+import { play, setMuted } from './sound.js?v=13';
+import { openLink, newCode, newToken } from './online.js?v=13';
+import { ICONS } from './icons.js?v=13';
+import { openingName, bookLength } from './openings.js?v=13';
+import { KINDS, winChance, judge } from './review.js?v=13';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -248,11 +249,12 @@ function endNow(result) {
 }
 
 function playerMove(from, to, dragged) {
+  if (screen === 'analysis') return lab.move(from, to, dragged);
   if (mayPremove()) return addPremove(from, to);
   const options = game.legal().filter((m) => moveFrom(m) === from && moveTo(m) === to);
   if (!options.length) return render();
   if (movePromo(options[0])) {
-    if (!settings.autoQueen) return askPromotion(options, to);
+    if (!settings.autoQueen) return askPromotion(options, to, (chosen) => commit(chosen, false));
     return commit(options.find((m) => movePromo(m) === QUEEN), !dragged);
   }
   commit(options[0], !dragged);
@@ -266,6 +268,7 @@ function commit(m, animate) {
 }
 
 function illegal(hadSelection, sq) {
+  if (screen === 'analysis') return lab.press(sq);
   if (screen !== 'game' || browsing !== null) return;
   // Trying to move a piece that cannot help, or to a square that leaves the king in check, flashes the king.
   const tried = hadSelection || (game.board[sq] && game.board[sq] >> 3 === game.turn);
@@ -424,7 +427,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=12', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -455,7 +458,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=12', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -499,15 +502,15 @@ function askHint(button) {
   });
 }
 
-function renderEval(score) {
+function renderEval(score, flipped = match?.flipped) {
   const bar = $('#evalbar');
-  const show = score !== null && ((screen === 'game' && match.help === 'assisted' && match.mode === 'bot') || screen === 'review');
+  const show = score !== null && ((screen === 'game' && match.help === 'assisted' && match.mode === 'bot') || screen === 'review' || screen === 'analysis');
   bar.hidden = !show;
   $('.stage').classList.toggle('with-eval', show);
   if (!show) return;
   const mate = Math.abs(score) > 90000;
   const share = mate ? (score > 0 ? 1 : 0) : winChance(score);
-  bar.classList.toggle('flipped', match.flipped);
+  bar.classList.toggle('flipped', !!flipped);
   bar.classList.toggle('losing', score < 0);
   $('#eval-white').style.height = `${share * 100}%`;
   $('#eval-score').textContent = mate ? 'M' : Math.abs(score / 100).toFixed(1);
@@ -637,7 +640,8 @@ function adopt(message, room) {
   if (first) link?.send({ t: 'name', name: profile.name });
   // A game we watched end, even while the line was down, goes on the record.
   if (same && !wasOver) countResult();
-  if (first) showScreen('game');
+  // A new game (joining, or a rematch) brings both players to the board.
+  if (first || !same) showScreen('game');
   else if (screen === 'game') render();
   if (match.over && !wasOver) showResult();
 }
@@ -970,6 +974,7 @@ function renderButtons() {
     html = action('rematch', 'again', 'Rematch', { disabled: online() && (net !== 'connected' || rematch.mine), wanted: rematch.theirs })
       + action('newGame', 'plus', 'New game')
       + action('review', 'review', 'Review', { disabled: log.length < 2 })
+      + action('analyse', 'analysis', 'Analyse', { disabled: !log.length })
       + action('pgn', 'copy', 'Copy PGN', { disabled: !log.length });
   } else {
     const away = online() && net !== 'connected';
@@ -986,6 +991,7 @@ function renderButtons() {
 /* ---------- stepping through the game ---------- */
 
 function goTo(ply) {
+  if (screen === 'analysis') return lab.goTo(ply);
   const reviewing = screen === 'review';
   if (screen !== 'game' && !reviewing) return;
   const now = shownPly();
@@ -1008,10 +1014,10 @@ function closePromotion() {
   view.board.querySelector('.promo')?.remove();
 }
 
-function askPromotion(options, to) {
+function askPromotion(options, to, pick, on = game, cancelled = render) {
   closePromotion();
   const [col, row] = view.place(to);
-  const color = game.turn;
+  const color = on.turn;
   const overlay = document.createElement('div');
   overlay.className = 'promo';
   const picker = document.createElement('div');
@@ -1028,7 +1034,7 @@ function askPromotion(options, to) {
     button.innerHTML = pieceSVG(type | (color << 3));
     button.addEventListener('click', () => {
       closePromotion();
-      commit(options.find((m) => movePromo(m) === type), false);
+      pick(options.find((m) => movePromo(m) === type));
     });
     picker.append(button);
   }
@@ -1037,20 +1043,20 @@ function askPromotion(options, to) {
   cancel.className = 'cancel';
   cancel.textContent = '×';
   cancel.setAttribute('aria-label', 'Cancel');
-  cancel.addEventListener('click', () => render());
+  cancel.addEventListener('click', () => cancelled());
   if (row === 0) picker.append(cancel);
   else picker.prepend(cancel);
   overlay.append(picker);
   overlay.addEventListener('pointerdown', (event) => {
     event.stopPropagation();
-    if (event.target === overlay) render();
+    if (event.target === overlay) cancelled();
   });
   view.board.append(overlay);
 
   // Show the pawn waiting on the last rank while the player chooses.
   const from = moveFrom(options[0]);
   const pawn = view.sprites.get(from);
-  if (pawn && (game.board[from] & 7) === PAWN) {
+  if (pawn && (on.board[from] & 7) === PAWN) {
     view.sprites.get(to)?.classList.add('hidden');
     view.moveSprite(pawn, to);
   }
@@ -1058,7 +1064,7 @@ function askPromotion(options, to) {
 
 /* ---------- popups ---------- */
 
-const dialogs = { over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help') };
+const dialogs = { over: $('#dlg-over'), settings: $('#dlg-settings'), help: $('#dlg-help'), load: $('#dlg-load') };
 
 function open(name) {
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
@@ -1353,7 +1359,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=12', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1403,6 +1409,9 @@ window.addEventListener('pageshow', (event) => {
 function showScreen(name) {
   if (name === 'bots' && !BOTS_ON) name = 'home';
   if ((name === 'game' || name === 'review') && !match) name = 'home';
+  // No engine help while a game against a friend is still going.
+  const blocked = name === 'analysis' && !!match && online() && active();
+  if (blocked) name = 'game';
   const before = screen;
   screen = name;
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
@@ -1413,6 +1422,7 @@ function showScreen(name) {
   notice('');
   sure = null;
   if (name !== 'home') stopPreview();
+  if (name !== 'analysis') lab.close();
   if (before === 'online' && name !== 'online' && joining) disconnect();
 
   if (name === 'game') {
@@ -1423,6 +1433,7 @@ function showScreen(name) {
     consider();
     askBot();
     if (premoves.length && myTurn()) runPremove();
+    if (blocked) notice('Analysis is off during an online game. Abort or finish it first.');
     return;
   }
   // Away from the board, a game against a bot or on this screen waits for you.
@@ -1435,6 +1446,7 @@ function showScreen(name) {
   pending = 0;
   browsing = null;
   if (name === 'review') return renderReview();
+  if (name === 'analysis') return lab.open();
 
   if (name === 'bots') {
     renderBots();
@@ -1456,6 +1468,7 @@ const actions = {
   help: () => open('help'),
   resume: () => showScreen('game'),
   flip: () => {
+    if (screen === 'analysis') return lab.flip();
     if (!match || (screen !== 'game' && screen !== 'review')) return;
     match.flipped = !match.flipped;
     render();
@@ -1557,6 +1570,35 @@ const actions = {
   },
   newGame: () => showScreen({ bot: 'bots', online: 'online', pass: 'friend' }[match.mode]),
   review: startReview,
+  analyse: () => {
+    if (!match || !log.length || (online() && active())) return;
+    const names = { w: who(WHITE).name, b: who(BLACK).name };
+    lab.load({ start: START, moves: match.moves.slice(), names, flipped: match.flipped });
+    showScreen('analysis');
+  },
+  labSetup: () => lab.setUp(),
+  labDone: () => lab.finishSetUp(),
+  labCancel: () => lab.cancelSetUp(),
+  labEmpty: () => lab.emptyBoard(),
+  labStart: () => lab.startingBoard(),
+  labReset: () => lab.reset(),
+  labBack: () => lab.backToGame(),
+  labLoad: () => {
+    $('#load-text').value = '';
+    $('#load-error').textContent = '';
+    open('load');
+  },
+  labRead: () => {
+    const problem = lab.paste($('#load-text').value);
+    if (problem) $('#load-error').textContent = problem;
+    else dialogs.load.close();
+  },
+  labPgn: async (button) => {
+    if (!(await copy(lab.pgn(), button, 'Copied'))) window.prompt('Copy the game:', lab.pgn());
+  },
+  labFen: async (button) => {
+    if (!(await copy(lab.fen(), button, 'Copied'))) window.prompt('Copy the position:', lab.fen());
+  },
   closeReview: () => showScreen('game'),
   pgn: async (button) => {
     if (!(await copy(pgn(), button, 'Copied'))) window.prompt('Copy the game:', pgn());
@@ -1584,7 +1626,8 @@ function twice(name) {
   return false;
 }
 
-const STEPS = { first: () => 0, prev: () => shownPly() - 1, next: () => shownPly() + 1, last: () => log.length };
+const stepFrom = () => (screen === 'analysis' ? lab.ply() : shownPly());
+const STEPS = { first: () => 0, prev: () => stepFrom() - 1, next: () => stepFrom() + 1, last: () => (screen === 'analysis' ? lab.length() : log.length) };
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
@@ -1598,13 +1641,17 @@ document.addEventListener('click', (event) => {
 
 const KEYS = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' };
 document.addEventListener('keydown', (event) => {
-  if (screen !== 'game' && screen !== 'review') return;
+  if (screen !== 'game' && screen !== 'review' && screen !== 'analysis') return;
   if (event.target.closest('input, select, textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (Object.values(dialogs).some((d) => d.open)) return;
   if (KEYS[event.key]) {
     event.preventDefault();
     goTo(STEPS[KEYS[event.key]]());
   } else if (event.key === 'f' || event.key === 'F') actions.flip();
+});
+
+const lab = createAnalysis({
+  view, settings, playerBar, renderEval, askPromotion, closePromotion, slidesFor, play, avatars: AVATARS,
 });
 
 for (const el of document.querySelectorAll('[data-go="bots"]')) el.hidden = !BOTS_ON;

@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=12';
-import { BOTS, BOOK } from './bots.js?v=12';
+} from './rules.js?v=13';
+import { BOTS, BOOK } from './bots.js?v=13';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -248,7 +248,7 @@ class Search {
     if (check && ply < 20) depth++;
     if (depth <= 0) return this.quiet(alpha, beta, ply);
 
-    const key = (game.hi >>> 0) * 2097152 + (game.lo >>> 11);
+    const key = this.key();
     const hit = this.table.get(key);
     let first = 0;
     if (hit) {
@@ -310,6 +310,24 @@ class Search {
     if (this.table.size > 300000) this.table.clear();
     this.table.set(key, { depth, score: stored, move: bestMove, flag: best >= beta ? 1 : best <= low ? 2 : 0 });
     return best;
+  }
+
+  key() {
+    return (this.game.hi >>> 0) * 2097152 + (this.game.lo >>> 11);
+  }
+
+  // The moves the search expects, starting with `first`, read back out of what it remembered.
+  follow(first, length) {
+    const line = [];
+    let m = first;
+    while (m && line.length < length && this.game.legal().includes(m)) {
+      line.push(m);
+      this.game.make(m);
+      if (this.game.repeats() > 1) break;
+      m = this.table.get(this.key())?.move;
+    }
+    for (let i = 0; i < line.length; i++) this.game.undo();
+    return line;
   }
 
   hasPieces() {
@@ -481,5 +499,5 @@ export function analyse(game, time) {
   if (game.insufficient() || game.half >= 100 || game.repeats() >= 3) return { score: 0, move: legal[0] };
   const search = new Search(game, true, performance.now() + time);
   const found = deepen(search, game, legal, 30);
-  return { score: found.score * sign, move: found.move };
+  return { score: found.score * sign, move: found.move, line: search.follow(found.move, 6) };
 }

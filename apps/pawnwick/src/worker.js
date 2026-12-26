@@ -1,10 +1,10 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
 
-import { Game, uci } from './rules.js?v=12';
-import { chooseMove, analyse } from './ai.js?v=12';
+import { Game, uci } from './rules.js?v=13';
+import { chooseMove, analyse } from './ai.js?v=13';
 
-function replay(moves) {
-  const game = new Game();
+function replay(moves, fen) {
+  const game = new Game(fen);
   for (const text of moves) game.make(game.findUci(text));
   return game;
 }
@@ -14,8 +14,8 @@ onmessage = ({ data }) => {
     const move = chooseMove(replay(data.moves), data.bot, data.budget);
     postMessage({ id: data.id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
-    const { score, move } = analyse(replay(data.moves), data.time);
-    postMessage({ id: data.id, score, best: move ? uci(move) : null });
+    const { score, move, line = [] } = analyse(replay(data.moves, data.fen), data.time);
+    postMessage({ id: data.id, score, best: move ? uci(move) : null, line: line.map(uci) });
   } else if (data.type === 'review') {
     // Every position of a finished game, one answer at a time.
     const game = new Game();

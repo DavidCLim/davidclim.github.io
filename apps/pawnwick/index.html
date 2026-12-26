@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess online with a friend, or pass and play on one screen.">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2381b64c'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=12">
-    <link rel="stylesheet" href="src/pieces.css?v=12">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css?v=13">
+    <link rel="stylesheet" href="src/pieces.css?v=13">
   </head>
   <body>
     <div class="app">
@@ -17,6 +17,7 @@
         <button type="button" data-go="bots"><span class="ico" data-icon="bot"></span><span>Bots</span></button>
         <button type="button" data-go="online"><span class="ico" data-icon="online"></span><span>Online</span></button>
         <button type="button" data-go="friend"><span class="ico" data-icon="people"></span><span>Pass &amp; Play</span></button>
+        <button type="button" data-go="analysis"><span class="ico" data-icon="analysis"></span><span>Analysis</span></button>
         <span class="spacer"></span>
         <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span><span>Settings</span></button>
         <button type="button" data-act="help"><span class="ico" data-icon="help"></span><span>Help</span></button>
@@ -59,6 +60,9 @@
               </button>
               <button type="button" class="choice" data-go="friend">
                 <span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span>
+              </button>
+              <button type="button" class="choice" data-go="analysis">
+                <span class="ico" data-icon="analysis"></span><span><strong>Analysis Board</strong><small>Study any game or position</small></span>
               </button>
             </div>
           </section>
@@ -167,6 +171,54 @@
             <div class="actions" id="actions"></div>
           </section>
 
+          <section class="view" id="view-analysis">
+            <header class="side-head">
+              <h2><span class="ico" data-icon="analysis" data-tint="analysis"></span>Analysis Board</h2>
+              <button type="button" class="plain" data-act="flip" title="Flip board (F)"><span class="ico" data-icon="flip"></span></button>
+            </header>
+            <div class="lab-main" id="lab-main">
+              <div class="engine">
+                <strong class="engine-score" id="lab-score">0.0</strong>
+                <label class="toggle"><input type="checkbox" id="lab-engine" checked>Engine</label>
+                <p id="lab-line"></p>
+              </div>
+              <div class="opening" id="lab-opening"></div>
+              <ol class="moves" id="lab-moves"></ol>
+              <div class="bar" id="lab-back" hidden><button type="button" data-act="labBack">Back to the game</button></div>
+            </div>
+            <div class="view-body" id="lab-setup" hidden>
+              <p class="lab-hint">Pick a piece, then tap squares to put it down or take it off.</p>
+              <div class="palette" id="lab-palette"></div>
+              <fieldset class="seg">
+                <legend>Who moves first</legend>
+                <label><input type="radio" name="lab-turn" value="0" checked><span>White</span></label>
+                <label><input type="radio" name="lab-turn" value="1"><span>Black</span></label>
+              </fieldset>
+              <div class="pair">
+                <button type="button" data-act="labStart">Starting position</button>
+                <button type="button" data-act="labEmpty">Clear board</button>
+              </div>
+              <p class="lab-error" id="lab-error" role="status"></p>
+              <div class="pair">
+                <button type="button" data-act="labCancel">Cancel</button>
+                <button type="button" class="primary" data-act="labDone">Done</button>
+              </div>
+            </div>
+            <div class="navbar" id="lab-nav">
+              <button type="button" data-step="first" title="Start (up arrow)"><span class="ico" data-icon="first"></span></button>
+              <button type="button" data-step="prev" title="Back (left arrow)"><span class="ico" data-icon="prev"></span></button>
+              <button type="button" data-step="next" title="Forward (right arrow)"><span class="ico" data-icon="next"></span></button>
+              <button type="button" data-step="last" title="End (down arrow)"><span class="ico" data-icon="last"></span></button>
+            </div>
+            <div class="actions" id="lab-actions">
+              <button type="button" data-act="labSetup"><span class="ico" data-icon="setup"></span><span class="label">Set up</span></button>
+              <button type="button" data-act="labLoad"><span class="ico" data-icon="load"></span><span class="label">Load</span></button>
+              <button type="button" data-act="labPgn"><span class="ico" data-icon="copy"></span><span class="label">Copy PGN</span></button>
+              <button type="button" data-act="labFen"><span class="ico" data-icon="link"></span><span class="label">Copy FEN</span></button>
+              <button type="button" data-act="labReset"><span class="ico" data-icon="again"></span><span class="label">Reset</span></button>
+            </div>
+          </section>
+
           <section class="view" id="view-review">
             <header class="side-head">
               <h2>Game Review</h2>
@@ -189,6 +241,7 @@
               <button type="button" data-act="closeReview"><span class="ico" data-icon="abort"></span><span class="label">Close</span></button>
               <button type="button" data-act="rematch"><span class="ico" data-icon="again"></span><span class="label">Rematch</span></button>
               <button type="button" data-act="newGame"><span class="ico" data-icon="plus"></span><span class="label">New game</span></button>
+              <button type="button" data-act="analyse"><span class="ico" data-icon="analysis"></span><span class="label">Analyse</span></button>
               <button type="button" data-act="pgn"><span class="ico" data-icon="copy"></span><span class="label">Copy PGN</span></button>
             </div>
           </section>
@@ -210,6 +263,15 @@
       </div>
     </dialog>
 
+    <dialog id="dlg-load" aria-labelledby="load-title">
+      <div class="card">
+        <header><h2 id="load-title">Load a game or position</h2><button type="button" class="close plain" data-close aria-label="Close">×</button></header>
+        <textarea id="load-text" rows="7" spellcheck="false" placeholder="Paste a game (PGN) or a position (FEN)" aria-label="Game or position"></textarea>
+        <p class="lab-error" id="load-error" role="status"></p>
+        <button type="button" class="primary big" data-act="labRead">Load</button>
+      </div>
+    </dialog>
+
     <dialog id="dlg-settings" aria-labelledby="settings-title">
       <div class="card">
         <header><h2 id="settings-title">Settings</h2><button type="button" class="close plain" data-close aria-label="Close">×</button></header>
@@ -227,6 +289,8 @@
         <h3>Moving</h3>
         <p>Click a piece and then a square, or drag it. While your opponent is thinking you can line up premoves; right-click cancels them.</p>
         <p>Right-click a square to mark it, or right-drag to draw an arrow. Arrow keys step through the moves and F flips the board.</p>
+        <h3>Analysis board</h3>
+        <p>Move either side and the engine shows who is ahead and what it would play. Set up your own position, or paste in a game. It is off while you are playing a friend online.</p>
         <h3>Playing online</h3>
         <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
         <p>Refreshing or closing the page ends your game. Your settings, nickname and win record are kept.</p>
@@ -248,6 +312,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=12"></script>
+    <script type="module" src="src/main.js?v=13"></script>
   </body>
 </html>
