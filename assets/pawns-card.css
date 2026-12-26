@@ -16,7 +16,7 @@
   color: #f2f0f8;
   font-family: "Russo One", sans-serif;
   font-weight: 400;
-  font-size: clamp(2.4rem, 10vw, 4rem);
+  font-size: clamp(1.8rem, 8vw, 3.6rem);
   letter-spacing: 0.04em;
 }
 

@@ -1,15 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 26 90 119">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 24 94 118">
   <!-- the pawn from the game's own set -->
-  <g fill="none" stroke="#10101e" stroke-width="7" stroke-linejoin="round">
-    <circle cx="75" cy="52" r="19"/><path d="M65 72H85L100 112H50Z"/><path d="M49 112H101V124H111V138H39V124H49Z"/>
-  </g>
-  <g fill="#f7f1e1">
-    <circle cx="75" cy="52" r="19"/><path d="M65 72H85L100 112H50Z"/><path d="M49 112H101V124H111V138H39V124H49Z"/>
-  </g>
-  <g fill="#d8cbab">
-    <path d="M75 33a19 19 0 0 1 0 38Z"/><path d="M75 72H85L100 112H75Z"/><path d="M75 112H101V124H111V138H75Z"/>
-  </g>
-  <g fill="none" stroke="#2a2744" stroke-width="2.4" stroke-linejoin="round">
-    <circle cx="75" cy="52" r="19"/><path d="M65 72H85L100 112H50Z"/><path d="M49 112H101V124H111V138H39V124H49Z"/>
-  </g>
+  <g fill="none" stroke="#454349" stroke-width="7" stroke-linejoin="round"><path d="M63 74C63 94 49 100 44 122H106C101 100 87 94 87 74Z"/><path d="M55 73Q55 66 68 66H82Q95 66 95 73Q95 80 82 80H68Q55 80 55 73Z"/><path d="M55 49a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/><path d="M36 137Q32 137 32 131Q32 121 46 121H104Q118 121 118 131Q118 137 114 137Z"/></g>
+  <clipPath id="c0"><path d="M63 74C63 94 49 100 44 122H106C101 100 87 94 87 74Z"/></clipPath><path d="M63 74C63 94 49 100 44 122H106C101 100 87 94 87 74Z" fill="#d5d2cb"/><g clip-path="url(#c0)"><path d="M63 74C63 94 49 100 44 122H106C101 100 87 94 87 74Z" fill="#f9f8f5" transform="translate(-10 -2)"/></g><path d="M63 74C63 94 49 100 44 122H106C101 100 87 94 87 74Z" fill="none" stroke="#454349" stroke-width="2"/><clipPath id="c1"><path d="M55 73Q55 66 68 66H82Q95 66 95 73Q95 80 82 80H68Q55 80 55 73Z"/></clipPath><path d="M55 73Q55 66 68 66H82Q95 66 95 73Q95 80 82 80H68Q55 80 55 73Z" fill="#d5d2cb"/><g clip-path="url(#c1)"><path d="M55 73Q55 66 68 66H82Q95 66 95 73Q95 80 82 80H68Q55 80 55 73Z" fill="#f9f8f5" transform="translate(-10 -2)"/></g><path d="M55 73Q55 66 68 66H82Q95 66 95 73Q95 80 82 80H68Q55 80 55 73Z" fill="none" stroke="#454349" stroke-width="2"/><clipPath id="c2"><path d="M55 49a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/></clipPath><path d="M55 49a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z" fill="#d5d2cb"/><g clip-path="url(#c2)"><path d="M55 49a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z" fill="#f9f8f5" transform="translate(-10 -2)"/></g><path d="M55 49a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z" fill="none" stroke="#454349" stroke-width="2"/><clipPath id="c3"><path d="M36 137Q32 137 32 131Q32 121 46 121H104Q118 121 118 131Q118 137 114 137Z"/></clipPath><path d="M36 137Q32 137 32 131Q32 121 46 121H104Q118 121 118 131Q118 137 114 137Z" fill="#d5d2cb"/><g clip-path="url(#c3)"><path d="M36 137Q32 137 32 131Q32 121 46 121H104Q118 121 118 131Q118 137 114 137Z" fill="#f9f8f5" transform="translate(-10 -2)"/></g><path d="M36 137Q32 137 32 131Q32 121 46 121H104Q118 121 118 131Q118 137 114 137Z" fill="none" stroke="#454349" stroke-width="2"/>
 </svg>

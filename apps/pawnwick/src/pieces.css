@@ -1,14 +1,14 @@
 .piece-art { display: block; width: 100%; height: 100%; overflow: visible; }
-.piece-art.pc-w { --fill: #f7f1e1; --shade: #d8cbab; --edge: #2a2744; --detail: #2a2744; --shine: transparent; }
-.piece-art.pc-b { --fill: #46416a; --shade: #2f2b4d; --edge: #100e22; --detail: #100e22; --shine: #928cc0; }
+.piece-art.pc-w { --fill: #f9f8f5; --shade: #d5d2cb; --edge: #454349; --detail: #454349; --shine: transparent; }
+.piece-art.pc-b { --fill: #57545d; --shade: #3f3d45; --edge: #222127; --detail: #222127; --shine: #8d8996; }
 .piece-art .edge { fill: none; stroke: var(--edge); stroke-width: 7; stroke-linejoin: round; }
 .piece-art .lit { fill: var(--fill); }
 .piece-art .shade { fill: var(--shade); }
-.piece-art .seam { fill: none; stroke: var(--edge); stroke-width: 2.4; stroke-linejoin: round; }
+.piece-art .seam { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
 .piece-art .shine { fill: none; stroke: var(--shine); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 .piece-art .mark { fill: var(--detail); }
 .piece-art .cut { fill: none; stroke: var(--detail); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.piece-art.pc-b .mark, .piece-art.pc-b .cut { --detail: #b4aee0; }
+.piece-art.pc-b .mark, .piece-art.pc-b .cut { --detail: #c6c3ce; }
 [data-theme="contrast"] .piece-art.pc-w { --fill: #ffffff; --shade: #e6e6e6; --edge: #000000; --detail: #000000; }
 [data-theme="contrast"] .piece-art.pc-b { --fill: #1c1c1c; --shade: #000000; --edge: #ffffff; --detail: #ffffff; --shine: #666666; }
 [data-theme="contrast"] .piece-art.pc-b .mark, [data-theme="contrast"] .piece-art.pc-b .cut { --detail: #ffffff; }
