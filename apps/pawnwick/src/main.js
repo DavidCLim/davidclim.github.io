@@ -3,16 +3,16 @@
 import {
   Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=7';
-import { BOTS, GROUPS } from './bots.js?v=7';
-import { BoardView } from './board.js?v=7';
-import { pieceSVG, pieceName } from './pieces.js?v=7';
-import { AVATARS, FLAGS } from './avatars.js?v=7';
-import { play, setMuted } from './sound.js?v=7';
-import { openLink, newCode, newToken } from './online.js?v=7';
-import { ICONS } from './icons.js?v=7';
-import { openingName, bookLength } from './openings.js?v=7';
-import { KINDS, winChance, judge } from './review.js?v=7';
+} from './rules.js?v=8';
+import { BOTS, GROUPS } from './bots.js?v=8';
+import { BoardView } from './board.js?v=8';
+import { pieceSVG, pieceName } from './pieces.js?v=8';
+import { AVATARS, FLAGS } from './avatars.js?v=8';
+import { play, setMuted } from './sound.js?v=8';
+import { openLink, newCode, newToken } from './online.js?v=8';
+import { ICONS } from './icons.js?v=8';
+import { openingName, bookLength } from './openings.js?v=8';
+import { KINDS, winChance, judge } from './review.js?v=8';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -411,7 +411,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -442,7 +442,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1061,6 +1061,12 @@ function showResult() {
   if (!match?.over || screen !== 'game') return;
   $('#over-title').textContent = resultTitle();
   $('#over-text').textContent = REASONS[match.over.type];
+  // both players, White on the left, with a ring round the winner
+  const faces = [WHITE, BLACK].map((color) => {
+    const { name, avatar } = who(color);
+    return `<figure${match.over.winner === color ? ' class="winner"' : ''}><div class="avatar">${avatar}</div><figcaption>${name}</figcaption></figure>`;
+  });
+  $('#over-players').innerHTML = faces.join('<span>vs</span>');
   $('#over-review').hidden = log.length < 2 || match.over.type === 'aborted';
   updateResult();
   if (!dialogs.over.open) open('over');
@@ -1134,9 +1140,10 @@ function renderBots() {
     </section>`;
   }).join('');
   const bot = BOTS[settings.bot];
-  $('#bot-stage').innerHTML = `<div class="speech"><div class="avatar">${AVATARS[settings.bot]}</div><div class="bubble">${bot.lines.start}</div></div>
+  $('#bot-stage').innerHTML = `<div class="speech"><div class="avatar">${AVATARS[settings.bot]}</div>
+    <div class="hero-text"><div class="bubble">${bot.lines.start}</div>
     <p class="bot-name"><b>${bot.name}</b> <span class="elo">${bot.elo}</span> ${FLAGS[bot.flag]}</p>
-    <p class="bot-blurb">${bot.species ? `${bot.species}. ` : ''}${bot.blurb}</p>`;
+    <p class="bot-blurb">${bot.blurb}</p></div></div>`;
 }
 
 $('#view-bots').addEventListener('click', (event) => {
@@ -1318,7 +1325,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=8', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

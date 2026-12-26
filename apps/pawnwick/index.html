@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess online, against bots, or pass and play with a friend.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2381b64c'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=7">
-    <link rel="stylesheet" href="src/pieces.css?v=7">
+    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="src/pieces.css?v=8">
   </head>
   <body>
     <div class="app">
@@ -35,7 +35,7 @@
 
         <aside class="side">
           <section class="view" id="view-home">
-            <header class="side-head"><h2>Play Chess</h2></header>
+            <header class="side-head"><h2><span class="ico" data-icon="play" data-tint="play"></span>Play Chess</h2></header>
             <div class="view-body">
               <button type="button" class="choice primary" id="resume" data-act="resume" hidden>
                 <span class="ico" data-icon="play"></span><span><strong>Continue Game</strong><small id="resume-note"></small></span>
@@ -53,7 +53,7 @@
           </section>
 
           <section class="view" id="view-bots">
-            <header class="side-head"><h2>Play Bots</h2></header>
+            <header class="side-head"><h2><span class="ico" data-icon="bot" data-tint="bot"></span>Play Bots</h2></header>
             <div class="bot-stage" id="bot-stage"></div>
             <div class="view-body">
               <div id="bot-groups"></div>
@@ -79,7 +79,7 @@
           </section>
 
           <section class="view" id="view-online">
-            <header class="side-head"><h2>Play Online</h2></header>
+            <header class="side-head"><h2><span class="ico" data-icon="online" data-tint="online"></span>Play Online</h2></header>
             <div class="view-body">
               <form id="online-form" class="stack">
                 <label class="field">Time control<select name="tc" class="times"></select></label>
@@ -103,7 +103,7 @@
           </section>
 
           <section class="view" id="view-friend">
-            <header class="side-head"><h2>Pass &amp; Play</h2></header>
+            <header class="side-head"><h2><span class="ico" data-icon="people" data-tint="people"></span>Pass &amp; Play</h2></header>
             <form id="friend-form" class="view-body stack">
               <p>Two players take turns on this screen.</p>
               <label class="field">Time control<select name="tc" class="times"></select></label>
@@ -181,6 +181,7 @@
         <button type="button" class="close plain" data-close aria-label="Close">×</button>
         <h2 id="over-title"></h2>
         <p id="over-text"></p>
+        <div class="versus" id="over-players"></div>
         <button type="button" class="primary big" data-act="review" id="over-review"><span class="ico" data-icon="review"></span>Game Review</button>
         <div class="pair">
           <button type="button" data-act="rematch" id="btn-rematch">Rematch</button>
@@ -225,6 +226,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=7"></script>
+    <script type="module" src="src/main.js?v=8"></script>
   </body>
 </html>
