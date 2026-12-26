@@ -29,5 +29,7 @@ export const ICONS = {
   analysis: icon('<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>'),
   setup: icon('<path d="M4 20l4-1 11-11-3-3L5 16zM13 7l3 3"/>'),
   load: icon('<path d="M12 3v11M7 9l5 5 5-5M4 20h16"/>'),
+  learn: icon('<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>'),
+  back: icon('<path d="M19 12H5M11 5l-7 7 7 7"/>'),
   send: icon('<path d="M4 12l16-8-6 16-2-6z"/>'),
 };

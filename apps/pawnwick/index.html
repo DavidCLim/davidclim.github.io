@@ -6,17 +6,15 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=13">
-    <link rel="stylesheet" href="src/pieces.css?v=13">
+    <link rel="stylesheet" href="styles.css?v=14">
+    <link rel="stylesheet" href="src/pieces.css?v=14">
   </head>
   <body>
     <div class="app">
       <nav class="rail" aria-label="Main">
         <button type="button" class="brand" data-go="home"><span class="brand-icon" data-pawn></span><span>Pawnwick</span></button>
         <button type="button" data-go="home"><span class="ico" data-icon="play"></span><span>Play</span></button>
-        <button type="button" data-go="bots"><span class="ico" data-icon="bot"></span><span>Bots</span></button>
-        <button type="button" data-go="online"><span class="ico" data-icon="online"></span><span>Online</span></button>
-        <button type="button" data-go="friend"><span class="ico" data-icon="people"></span><span>Pass &amp; Play</span></button>
+        <button type="button" data-go="learn"><span class="ico" data-icon="learn"></span><span>Learn</span></button>
         <button type="button" data-go="analysis"><span class="ico" data-icon="analysis"></span><span>Analysis</span></button>
         <span class="spacer"></span>
         <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span><span>Settings</span></button>
@@ -37,7 +35,22 @@
         <aside class="side">
           <section class="view" id="view-home">
             <header class="side-head"><h2><span class="ico" data-icon="play" data-tint="play"></span>Play Chess</h2></header>
-            <div class="view-body">
+            <div class="view-body home">
+              <button type="button" class="choice primary" id="resume" data-act="resume" hidden>
+                <span class="ico" data-icon="play"></span><span><strong>Continue Game</strong><small id="resume-note"></small></span>
+              </button>
+              <h3>Play</h3>
+              <div class="tiles">
+                <button type="button" class="tile" data-go="online"><span class="ico" data-icon="online"></span><strong>Play Online</strong><small>With a friend</small></button>
+                <button type="button" class="tile" data-go="bots"><span class="ico" data-icon="bot"></span><strong>Play Bots</strong><small>600 to 1900</small></button>
+                <button type="button" class="tile" data-go="friend"><span class="ico" data-icon="people"></span><strong>Pass &amp; Play</strong><small>One screen</small></button>
+              </div>
+              <h3>Learn</h3>
+              <div class="tiles">
+                <button type="button" class="tile" data-go="learn"><span class="ico" data-icon="learn"></span><strong>Lessons</strong><small id="learn-note">How pieces move</small></button>
+                <button type="button" class="tile" data-go="analysis"><span class="ico" data-icon="analysis"></span><strong>Analysis</strong><small>Study a position</small></button>
+              </div>
+              <h3>You</h3>
               <div class="box profile">
                 <div class="profile-row">
                   <div class="avatar" id="profile-face" aria-hidden="true"></div>
@@ -49,26 +62,42 @@
                   <tbody id="record"></tbody>
                 </table>
               </div>
-              <button type="button" class="choice primary" id="resume" data-act="resume" hidden>
-                <span class="ico" data-icon="play"></span><span><strong>Continue Game</strong><small id="resume-note"></small></span>
-              </button>
-              <button type="button" class="choice" data-go="online">
-                <span class="ico" data-icon="online"></span><span><strong>Play Online</strong><small>Challenge a friend with a link or code</small></span>
-              </button>
-              <button type="button" class="choice" data-go="bots">
-                <span class="ico" data-icon="bot"></span><span><strong>Play Bots</strong><small>Ratings from 600 to 1900</small></span>
-              </button>
-              <button type="button" class="choice" data-go="friend">
-                <span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span>
-              </button>
-              <button type="button" class="choice" data-go="analysis">
-                <span class="ico" data-icon="analysis"></span><span><strong>Analysis Board</strong><small>Study any game or position</small></span>
-              </button>
+            </div>
+          </section>
+
+          <section class="view" id="view-learn">
+            <header class="side-head"><h2><span class="ico" data-icon="learn" data-tint="learn"></span>Learn</h2></header>
+            <div class="view-body">
+              <div class="course">
+                <strong>How the pieces move</strong><span id="learn-count"></span>
+                <div class="progress"><span id="learn-bar"></span></div>
+              </div>
+              <ol class="lessons" id="lesson-list"></ol>
+            </div>
+          </section>
+
+          <section class="view" id="view-lesson">
+            <header class="side-head">
+              <button type="button" class="plain" data-go="learn" title="All lessons" aria-label="All lessons"><span class="ico" data-icon="back"></span></button>
+              <h2 id="lesson-name"></h2>
+              <span class="head-space"></span>
+            </header>
+            <div class="view-body">
+              <div class="pips" id="lesson-pips" aria-hidden="true"></div>
+              <div class="speech" id="lesson-say"><div class="avatar" id="lesson-face" aria-hidden="true"></div><div class="bubble" id="lesson-text" role="status"></div></div>
+              <p class="goal" id="lesson-goal"></p>
+              <p class="cheer" id="lesson-feedback" role="status"></p>
+            </div>
+            <div class="view-foot">
+              <div class="pair">
+                <button type="button" data-act="lessonRestart">Start over</button>
+                <button type="button" class="primary" data-act="lessonNext" id="lesson-next">Next</button>
+              </div>
             </div>
           </section>
 
           <section class="view" id="view-bots">
-            <header class="side-head"><h2><span class="ico" data-icon="bot" data-tint="bot"></span>Play Bots</h2></header>
+            <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="bot" data-tint="bot"></span>Play Bots</h2><span class="head-space"></span></header>
             <div class="bot-stage" id="bot-stage"></div>
             <div class="view-body">
               <div id="bot-groups"></div>
@@ -98,7 +127,7 @@
           </section>
 
           <section class="view" id="view-online">
-            <header class="side-head"><h2><span class="ico" data-icon="online" data-tint="online"></span>Play Online</h2></header>
+            <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="online" data-tint="online"></span>Play Online</h2><span class="head-space"></span></header>
             <div class="view-body">
               <form id="online-form" class="box">
                 <h3>Challenge a friend</h3>
@@ -124,7 +153,7 @@
           </section>
 
           <section class="view" id="view-friend">
-            <header class="side-head"><h2><span class="ico" data-icon="people" data-tint="people"></span>Pass &amp; Play</h2></header>
+            <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="people" data-tint="people"></span>Pass &amp; Play</h2><span class="head-space"></span></header>
             <form id="friend-form" class="view-body">
               <div class="box">
               <h3>Two players, one screen</h3>
@@ -286,32 +315,36 @@
     <dialog id="dlg-help" aria-labelledby="help-title">
       <div class="card">
         <header><h2 id="help-title">Rules &amp; help</h2><button type="button" class="close plain" data-close aria-label="Close">×</button></header>
-        <h3>Moving</h3>
-        <p>Click a piece and then a square, or drag it. While your opponent is thinking you can line up premoves; right-click cancels them.</p>
-        <p>Right-click a square to mark it, or right-drag to draw an arrow. Arrow keys step through the moves and F flips the board.</p>
-        <h3>Analysis board</h3>
-        <p>Move either side and the engine shows who is ahead and what it would play. Set up your own position, or paste in a game. It is off while you are playing a friend online.</p>
-        <h3>Playing online</h3>
-        <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
-        <p>Refreshing or closing the page ends your game. Your settings, nickname and win record are kept.</p>
-        <p>Your nickname and record stay on this device. Only a friend you are playing online sees your nickname.</p>
-        <h3>Castling</h3>
-        <p>Move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
-        <h3>En passant</h3>
-        <p>If an enemy pawn jumps two squares and lands beside your pawn, you may take it as if it had moved one. Only on your very next move.</p>
-        <h3>Promotion</h3>
-        <p>A pawn that reaches the far end becomes a queen, rook, bishop or knight.</p>
-        <h3>Draws</h3>
-        <ul>
-          <li><strong>Stalemate:</strong> no legal move, but not in check.</li>
-          <li><strong>Repetition:</strong> the same position three times.</li>
-          <li><strong>50-move rule:</strong> 50 moves each with no capture or pawn move.</li>
-          <li><strong>Insufficient material:</strong> neither side can ever checkmate.</li>
-          <li><strong>Time:</strong> if your opponent runs out but you could never mate, it is a draw.</li>
-        </ul>
+        <details class="topic" name="help" open><summary>Moving the pieces</summary>
+          <p>Click a piece and then a square, or drag it. While your opponent is thinking you can line up premoves; right-click cancels them.</p>
+          <p>Right-click a square to mark it, or right-drag to draw an arrow. Arrow keys step through the moves and F flips the board.</p>
+        </details>
+        <details class="topic" name="help"><summary>Lessons and analysis</summary>
+          <p>Lessons under Learn show how each piece moves. New to chess? Start with the rook.</p>
+          <p>On the analysis board you move either side and the engine shows who is ahead and what it would play. Set up your own position, or paste in a game. It is off while you are playing a friend online.</p>
+        </details>
+        <details class="topic" name="help"><summary>Playing online</summary>
+          <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
+          <p>Refreshing or closing the page ends your game. Your settings, nickname, win record and lesson progress are kept.</p>
+          <p>Your nickname and record stay on this device. Only a friend you are playing online sees your nickname.</p>
+        </details>
+        <details class="topic" name="help"><summary>Special moves</summary>
+          <p><strong>Castling:</strong> move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
+          <p><strong>En passant:</strong> if an enemy pawn jumps two squares and lands beside your pawn, you may take it as if it had moved one. Only on your very next move.</p>
+          <p><strong>Promotion:</strong> a pawn that reaches the far end becomes a queen, rook, bishop or knight.</p>
+        </details>
+        <details class="topic" name="help"><summary>Draws</summary>
+          <ul>
+            <li><strong>Stalemate:</strong> no legal move, but not in check.</li>
+            <li><strong>Repetition:</strong> the same position three times.</li>
+            <li><strong>50-move rule:</strong> 50 moves each with no capture or pawn move.</li>
+            <li><strong>Insufficient material:</strong> neither side can ever checkmate.</li>
+            <li><strong>Time:</strong> if your opponent runs out but you could never mate, it is a draw.</li>
+          </ul>
+        </details>
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=13"></script>
+    <script type="module" src="src/main.js?v=14"></script>
   </body>
 </html>

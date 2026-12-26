@@ -245,6 +245,7 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 [data-go="online"], [data-tint="online"] { --tint: #a995ff; }
 [data-go="friend"], [data-tint="people"] { --tint: #f47fae; }
 [data-go="analysis"], [data-tint="analysis"] { --tint: #e9d66b; }
+[data-go="learn"], [data-tint="learn"] { --tint: #62cbe8; }
 .rail [data-go] .ico, .side-head h2 .ico { color: var(--tint); }
 .side-head h2 .ico { width: 22px; height: 22px; margin-right: 9px; vertical-align: -4px; }
 .choice[data-go] .ico { width: 46px; height: 46px; padding: 9px; border-radius: 10px; color: var(--tint); background: rgba(255, 255, 255, 0.07); }
@@ -327,6 +328,48 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 textarea { width: 100%; resize: vertical; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 13px/1.45 ui-monospace, Consolas, monospace; }
 textarea:focus { outline: 2px solid var(--accent); }
 
+/* ---------- the play screen ---------- */
+.home h3 { margin: 14px 0 6px; }
+.home h3:first-of-type { margin-top: 0; }
+.home > .choice + h3 { margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.tile { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 14px 6px 12px; border-radius: 10px; text-align: center; }
+.tile .ico { width: 32px; height: 32px; margin-bottom: 4px; color: var(--tint, var(--accent)); }
+.tile strong { font-size: 15px; }
+.tile small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.head-space { width: 46px; flex: none; }
+
+/* ---------- lessons ---------- */
+.course { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; margin-bottom: 10px; }
+.course span { color: var(--muted); font-size: 12px; }
+.course .progress { grid-column: 1 / -1; height: 6px; }
+.lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lessons button { width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 12px; text-align: left; border-radius: 10px; }
+.lessons strong { display: block; font-size: 15px; }
+.lessons small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.lessons .face { width: 42px; height: 42px; flex: none; border-radius: 6px; background: var(--dark); }
+.lessons .face svg { width: 100%; height: 100%; display: block; }
+.lessons .tick { margin-left: auto; color: #7fd46b; font-size: 20px; }
+.pips { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+.pips i { width: 30px; height: 6px; border-radius: 3px; background: var(--button); }
+.pips i.now { background: var(--accent); }
+.pips i.done { background: #7fd46b; }
+#lesson-say { align-items: flex-start; }
+#lesson-say .avatar { background: var(--dark); border-radius: 8px; }
+#lesson-say .bubble::before { top: 16px; bottom: auto; }
+.goal { margin: 8px 0 0; min-height: 20px; text-align: center; color: var(--muted); font-weight: 700; }
+.cheer { margin: 12px 0 0; min-height: 26px; text-align: center; font-size: 18px; font-weight: 800; color: #7fd46b; }
+.cheer.stuck { color: #ff8fa8; font-size: 15px; }
+.cheer.hint { color: var(--text); font-size: 15px; font-weight: 700; }
+.sq.star { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 7l12.5 27 29.5 3.5-22 20 6 29.5-26-15-26 15 6-29.5-22-20 29.5-3.5z' fill='%23ffd23f' stroke='%238a5d10' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 74%; background-position: center; background-repeat: no-repeat; }
+
+/* ---------- help ---------- */
+.topic { border-top: 1px solid var(--line); padding-top: 10px; }
+.topic summary { cursor: pointer; font-weight: 800; }
+.topic summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.topic p, .topic ul { margin-top: 8px; }
+#dlg-help .card { gap: 10px; }
+
 /* ---------- popups ---------- */
 dialog { padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
@@ -378,6 +421,15 @@ dialog[open] { animation: pop 160ms ease; }
   .opening:empty { display: none; }
   .ranks, .files { font-size: 10px; }
   .ranks span, .files span { padding: 2px; }
+  /* In a lesson the instructions come first, so they are on screen with the board. */
+  .stage.in-lesson .side { order: -1; }
+  .stage.in-lesson .player { display: none; }
+  .stage.in-lesson .view-body { padding: 8px 10px; }
+  .stage.in-lesson .side-head { min-height: 42px; padding: 4px 8px; }
+  .stage.in-lesson .view-foot { padding: 8px 10px; }
+  .stage.in-lesson .pips { margin-bottom: 8px; }
+  .stage.in-lesson .cheer { margin-top: 4px; }
+  .stage.in-lesson .goal { margin-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

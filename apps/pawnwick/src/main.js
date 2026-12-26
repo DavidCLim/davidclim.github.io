@@ -3,17 +3,18 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=13';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=13';
-import { createAnalysis } from './analysis.js?v=13';
-import { BoardView } from './board.js?v=13';
-import { pieceSVG, pieceName } from './pieces.js?v=13';
-import { AVATARS, FLAGS } from './avatars.js?v=13';
-import { play, setMuted } from './sound.js?v=13';
-import { openLink, newCode, newToken } from './online.js?v=13';
-import { ICONS } from './icons.js?v=13';
-import { openingName, bookLength } from './openings.js?v=13';
-import { KINDS, winChance, judge } from './review.js?v=13';
+} from './rules.js?v=14';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=14';
+import { createAnalysis } from './analysis.js?v=14';
+import { createLessons } from './lessons.js?v=14';
+import { BoardView } from './board.js?v=14';
+import { pieceSVG, pieceName } from './pieces.js?v=14';
+import { AVATARS, FLAGS } from './avatars.js?v=14';
+import { play, setMuted } from './sound.js?v=14';
+import { openLink, newCode, newToken } from './online.js?v=14';
+import { ICONS } from './icons.js?v=14';
+import { openingName, bookLength } from './openings.js?v=14';
+import { KINDS, winChance, judge } from './review.js?v=14';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -250,6 +251,7 @@ function endNow(result) {
 
 function playerMove(from, to, dragged) {
   if (screen === 'analysis') return lab.move(from, to, dragged);
+  if (screen === 'lesson') return school.move(from, to, dragged);
   if (mayPremove()) return addPremove(from, to);
   const options = game.legal().filter((m) => moveFrom(m) === from && moveTo(m) === to);
   if (!options.length) return render();
@@ -269,6 +271,7 @@ function commit(m, animate) {
 
 function illegal(hadSelection, sq) {
   if (screen === 'analysis') return lab.press(sq);
+  if (screen === 'lesson') return school.press(sq);
   if (screen !== 'game' || browsing !== null) return;
   // Trying to move a piece that cannot help, or to a square that leaves the king in check, flashes the king.
   const tried = hadSelection || (game.board[sq] && game.board[sq] >> 3 === game.turn);
@@ -427,7 +430,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=14', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -458,7 +461,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=14', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1359,7 +1362,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=13', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=14', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1408,6 +1411,7 @@ window.addEventListener('pageshow', (event) => {
 
 function showScreen(name) {
   if (name === 'bots' && !BOTS_ON) name = 'home';
+  if (name === 'lesson' && !school.current) name = 'learn';
   if ((name === 'game' || name === 'review') && !match) name = 'home';
   // No engine help while a game against a friend is still going.
   const blocked = name === 'analysis' && !!match && online() && active();
@@ -1416,13 +1420,15 @@ function showScreen(name) {
   screen = name;
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
   for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
-  const tab = name === 'game' || name === 'review' ? { bot: 'bots', online: 'online', pass: 'friend' }[match.mode] : name;
+  // The menu has three places; everything to do with playing sits under Play.
+  const tab = name === 'learn' || name === 'lesson' ? 'learn' : name === 'analysis' ? 'analysis' : 'home';
   for (const el of document.querySelectorAll('.rail [data-go]:not(.brand)')) el.classList.toggle('active', el.dataset.go === tab);
   closePromotion();
   notice('');
   sure = null;
   if (name !== 'home') stopPreview();
   if (name !== 'analysis') lab.close();
+  $('.stage').classList.toggle('in-lesson', name === 'lesson');
   if (before === 'online' && name !== 'online' && joining) disconnect();
 
   if (name === 'game') {
@@ -1447,6 +1453,8 @@ function showScreen(name) {
   browsing = null;
   if (name === 'review') return renderReview();
   if (name === 'analysis') return lab.open();
+  if (name === 'lesson') return school.open();
+  if (name === 'learn') school.list();
 
   if (name === 'bots') {
     renderBots();
@@ -1459,6 +1467,7 @@ function showScreen(name) {
   $('#resume').hidden = !resumable;
   if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
   renderRecord();
+  $('#learn-note').textContent = school.summary();
   showStill();
   if (name === 'home') startPreview();
 }
@@ -1576,6 +1585,8 @@ const actions = {
     lab.load({ start: START, moves: match.moves.slice(), names, flipped: match.flipped });
     showScreen('analysis');
   },
+  lessonNext: () => school.next(),
+  lessonRestart: () => school.restart(),
   labSetup: () => lab.setUp(),
   labDone: () => lab.finishSetUp(),
   labCancel: () => lab.cancelSetUp(),
@@ -1632,8 +1643,12 @@ const STEPS = { first: () => 0, prev: () => stepFrom() - 1, next: () => stepFrom
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
-  const { act, go, step, ply } = button.dataset;
+  const { act, go, step, ply, lesson } = button.dataset;
   if (act) actions[act](button);
+  else if (lesson) {
+    school.start(lesson);
+    showScreen('lesson');
+  }
   else if (go) showScreen(go);
   else if (step) goTo(STEPS[step]());
   else if (ply) goTo(Number(ply));
@@ -1666,6 +1681,7 @@ try {
 } catch {
   // Private browsing: nothing was stored.
 }
+const school = createLessons({ view, store, load, play, renderEval, closePromotion, showScreen });
 showScreen('home');
 
 // An invite link opens the join box with the code filled in.
