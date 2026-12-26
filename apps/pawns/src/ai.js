@@ -1,0 +1,380 @@
+// The computer player: scores positions and searches ahead.
+
+import {
+  WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
+  KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
+} from './rules.js?v=1';
+import { BOTS, BOOK } from './bots.js?v=1';
+
+const VALUE = [0, 100, 320, 330, 500, 900, 0];
+const MATE = 100000;
+const MATE_NEAR = MATE - 1000;
+const INF = 1000000;
+
+// Square bonuses, written as White sees the board (rank 8 first).
+const PST = {
+  [PAWN]: [
+    0, 0, 0, 0, 0, 0, 0, 0,
+    60, 60, 60, 60, 60, 60, 60, 60,
+    20, 20, 28, 40, 40, 28, 20, 20,
+    6, 8, 14, 30, 30, 14, 8, 6,
+    0, 0, 8, 26, 26, 4, 0, 0,
+    4, -2, -6, 6, 6, -10, -2, 4,
+    4, 8, 8, -24, -24, 10, 10, 4,
+    0, 0, 0, 0, 0, 0, 0, 0,
+  ],
+  [KNIGHT]: [
+    -50, -36, -28, -26, -26, -28, -36, -50,
+    -36, -18, 0, 2, 2, 0, -18, -36,
+    -26, 4, 14, 18, 18, 14, 4, -26,
+    -24, 6, 18, 24, 24, 18, 6, -24,
+    -24, 2, 16, 22, 22, 16, 2, -24,
+    -26, 4, 14, 14, 14, 14, 4, -26,
+    -36, -18, 0, 6, 6, 0, -18, -36,
+    -50, -32, -24, -22, -22, -24, -32, -50,
+  ],
+  [BISHOP]: [
+    -18, -10, -10, -10, -10, -10, -10, -18,
+    -10, 0, 0, 0, 0, 0, 0, -10,
+    -10, 0, 6, 10, 10, 6, 0, -10,
+    -10, 8, 6, 12, 12, 6, 8, -10,
+    -10, 0, 14, 12, 12, 14, 0, -10,
+    -10, 10, 10, 8, 8, 10, 10, -10,
+    -10, 10, 0, 4, 4, 0, 10, -10,
+    -18, -10, -14, -10, -10, -14, -10, -18,
+  ],
+  [ROOK]: [
+    0, 0, 0, 0, 0, 0, 0, 0,
+    8, 14, 14, 14, 14, 14, 14, 8,
+    -4, 0, 0, 0, 0, 0, 0, -4,
+    -4, 0, 0, 0, 0, 0, 0, -4,
+    -4, 0, 0, 0, 0, 0, 0, -4,
+    -4, 0, 0, 0, 0, 0, 0, -4,
+    -4, 0, 0, 0, 0, 0, 0, -4,
+    -2, -2, 4, 8, 8, 4, -2, -2,
+  ],
+  [QUEEN]: [
+    -16, -10, -8, -4, -4, -8, -10, -16,
+    -10, 0, 0, 0, 0, 0, 0, -10,
+    -8, 0, 4, 4, 4, 4, 0, -8,
+    -4, 0, 4, 6, 6, 4, 0, -4,
+    -4, 0, 4, 6, 6, 4, 0, -4,
+    -8, 4, 4, 4, 4, 4, 0, -8,
+    -10, 0, 4, 0, 0, 0, 0, -10,
+    -16, -10, -8, -2, -4, -8, -10, -16,
+  ],
+};
+const KING_MIDDLE = [
+  -40, -50, -50, -60, -60, -50, -50, -40,
+  -40, -50, -50, -60, -60, -50, -50, -40,
+  -40, -50, -50, -60, -60, -50, -50, -40,
+  -40, -50, -50, -60, -60, -50, -50, -40,
+  -30, -40, -40, -50, -50, -40, -40, -30,
+  -14, -24, -28, -32, -32, -28, -24, -14,
+  16, 14, -8, -16, -16, -8, 14, 16,
+  18, 32, 10, -8, 0, -6, 34, 20,
+];
+const KING_END = [
+  -50, -36, -26, -20, -20, -26, -36, -50,
+  -28, -14, -4, 4, 4, -4, -14, -28,
+  -24, -2, 20, 28, 28, 20, -2, -24,
+  -24, -2, 28, 36, 36, 28, -2, -24,
+  -24, -2, 28, 36, 36, 28, -2, -24,
+  -24, -2, 18, 26, 26, 18, -2, -24,
+  -28, -24, 0, 2, 2, 0, -24, -28,
+  -50, -34, -26, -24, -24, -26, -34, -50,
+];
+const PASSED = [0, 10, 14, 22, 38, 62, 100, 0];
+
+const slot = (sq, color) => (color === WHITE ? (7 - (sq >> 4)) * 8 + (sq & 7) : (sq >> 4) * 8 + (sq & 7));
+const centreDistance = (sq) => Math.max(3 - (sq & 7), (sq & 7) - 4) + Math.max(3 - (sq >> 4), (sq >> 4) - 4);
+
+// Score in hundredths of a pawn, from the side to move's point of view.
+export function evaluate(game, thorough) {
+  const board = game.board;
+  let score = 0;
+  let phase = 0;
+  const material = [0, 0];
+  const bishops = [0, 0];
+  const pawns = [[], []];
+  const pieces = [];
+
+  for (let sq = 0; sq < 120; sq++) {
+    if (sq & 0x88) { sq += 7; continue; }
+    const p = board[sq];
+    if (!p) continue;
+    const type = p & 7;
+    const color = p >> 3;
+    const sign = color === WHITE ? 1 : -1;
+    if (type === KING) continue;
+    score += sign * (VALUE[type] + PST[type][slot(sq, color)]);
+    material[color] += VALUE[type];
+    if (type === PAWN) pawns[color].push(sq);
+    else {
+      phase += type === QUEEN ? 4 : type === ROOK ? 2 : 1;
+      if (type === BISHOP) bishops[color]++;
+      pieces.push(sq);
+    }
+  }
+
+  const middle = Math.min(phase, 24) / 24;
+  for (const color of [0, 1]) {
+    const sign = color === WHITE ? 1 : -1;
+    const at = slot(game.kings[color], color);
+    score += sign * (KING_MIDDLE[at] * middle + KING_END[at] * (1 - middle));
+  }
+
+  if (thorough) {
+    // Ranks counted from each side's own back rank.
+    const own = (sq, color) => (color === WHITE ? sq >> 4 : 7 - (sq >> 4));
+    const files = [new Array(10).fill(0), new Array(10).fill(0)];
+    for (const color of [0, 1]) for (const sq of pawns[color]) files[color][(sq & 7) + 1]++;
+
+    for (const color of [0, 1]) {
+      const sign = color === WHITE ? 1 : -1;
+      const them = color ^ 1;
+      let extra = 0;
+      if (bishops[color] >= 2) extra += 32;
+      for (const sq of pawns[color]) {
+        const f = (sq & 7) + 1;
+        if (files[color][f] > 1) extra -= 10;
+        if (!files[color][f - 1] && !files[color][f + 1]) extra -= 14;
+        const rank = own(sq, color);
+        const blocked = pawns[them].some((o) => Math.abs((o & 7) - (sq & 7)) <= 1 && 7 - own(o, them) > rank);
+        if (!blocked) extra += PASSED[rank] * (1.4 - middle);
+      }
+      for (const sq of pieces) {
+        const p = board[sq];
+        if (p >> 3 !== color) continue;
+        const type = p & 7;
+        const f = (sq & 7) + 1;
+        if (type === ROOK && !files[color][f]) extra += files[them][f] ? 10 : 22;
+        const steps = type === KNIGHT ? KNIGHT_STEPS : type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : null;
+        if (!steps) continue;
+        let free = 0;
+        for (const d of steps) {
+          for (let to = sq + d; !(to & 0x88); to += d) {
+            if (!board[to]) free++;
+            else { if (board[to] >> 3 !== color) free++; break; }
+            if (type === KNIGHT) break;
+          }
+        }
+        extra += free * (type === ROOK ? 2 : 3);
+      }
+      const king = game.kings[color];
+      const forward = color === WHITE ? 16 : -16;
+      for (const d of [forward - 1, forward, forward + 1]) {
+        const s = king + d;
+        if (!(s & 0x88) && board[s] === (PAWN | (color << 3))) extra += 12 * middle;
+      }
+      // With a big lead and nothing left to fight back with, drive the king to the edge.
+      if (material[color] - material[them] >= 400 && !pawns[them].length && middle < 0.4) {
+        const enemy = game.kings[them];
+        const gap = Math.abs((enemy & 7) - (king & 7)) + Math.abs((enemy >> 4) - (king >> 4));
+        extra += 12 * centreDistance(enemy) + 5 * (14 - gap);
+      }
+      score += sign * extra;
+    }
+  }
+
+  return Math.round(game.turn === WHITE ? score : -score);
+}
+
+class TimeUp extends Error {}
+
+class Search {
+  constructor(game, thorough, deadline) {
+    this.game = game;
+    this.thorough = thorough;
+    this.deadline = deadline;
+    this.nodes = 0;
+    this.table = new Map();
+    this.killers = [];
+    this.history = new Int32Array(128 * 128);
+  }
+
+  tick() {
+    if ((++this.nodes & 1023) === 0 && performance.now() > this.deadline) throw new TimeUp();
+  }
+
+  order(moves, first, ply) {
+    const board = this.game.board;
+    const killers = this.killers[ply];
+    const scored = moves.map((m) => {
+      let s;
+      if (m === first) s = 1e9;
+      else if (moveFlags(m) & CAPTURE) s = 1e7 + VALUE[(board[moveTo(m)] & 7) || PAWN] * 10 - VALUE[board[moveFrom(m)] & 7];
+      else if (movePromo(m)) s = 9e6 + movePromo(m);
+      else if (killers && (killers[0] === m || killers[1] === m)) s = 8e6;
+      else s = this.history[moveFrom(m) * 128 + moveTo(m)];
+      return [s, m];
+    });
+    scored.sort((a, b) => b[0] - a[0]);
+    return scored.map((x) => x[1]);
+  }
+
+  // Only look at captures until the position is calm, so trades are not cut off half way.
+  quiet(alpha, beta, ply) {
+    this.tick();
+    const game = this.game;
+    const check = ply < 12 && game.inCheck();
+    if (!check) {
+      const stand = evaluate(game, this.thorough);
+      if (stand >= beta) return stand;
+      if (stand > alpha) alpha = stand;
+      if (ply > 24) return alpha;
+    }
+    let played = 0;
+    for (const m of this.order(game.pseudo(!check), 0, ply)) {
+      if (!game.make(m)) continue;
+      played++;
+      const score = -this.quiet(-beta, -alpha, ply + 1);
+      game.undo();
+      if (score >= beta) return score;
+      if (score > alpha) alpha = score;
+    }
+    if (check && !played) return -MATE + ply;
+    return alpha;
+  }
+
+  negamax(depth, alpha, beta, ply, canPass = true) {
+    this.tick();
+    const game = this.game;
+    if (game.half >= 100 || game.repeats() > 1 || (game.half === 0 && game.insufficient())) return 0;
+    const check = game.inCheck();
+    if (check && ply < 20) depth++;
+    if (depth <= 0) return this.quiet(alpha, beta, ply);
+
+    const key = (game.hi >>> 0) * 2097152 + (game.lo >>> 11);
+    const hit = this.table.get(key);
+    let first = 0;
+    if (hit) {
+      first = hit.move;
+      if (hit.depth >= depth) {
+        let s = hit.score;
+        if (s > MATE_NEAR) s -= ply;
+        if (s < -MATE_NEAR) s += ply;
+        if (hit.flag === 0 || (hit.flag === 1 && s >= beta) || (hit.flag === 2 && s <= alpha)) return s;
+      }
+    }
+
+    // If passing the turn would still be good enough, this line is not worth a full look.
+    if (this.thorough && canPass && !check && depth >= 3 && beta < MATE_NEAR && this.hasPieces()) {
+      game.makeNull();
+      const score = -this.negamax(depth - 3, -beta, -beta + 1, ply + 1, false);
+      game.undoNull();
+      if (score >= beta) return beta;
+    }
+
+    let best = -INF;
+    let bestMove = 0;
+    let played = 0;
+    const low = alpha;
+    for (const m of this.order(game.pseudo(), first, ply)) {
+      if (!game.make(m)) continue;
+      played++;
+      let score;
+      if (played === 1) {
+        score = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+      } else {
+        const late = played > 4 && depth >= 3 && !check && !(moveFlags(m) & CAPTURE) && !movePromo(m) ? 1 : 0;
+        score = -this.negamax(depth - 1 - late, -alpha - 1, -alpha, ply + 1);
+        if (score > alpha && (late || score < beta)) score = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+      }
+      game.undo();
+      if (score > best) { best = score; bestMove = m; }
+      if (score > alpha) alpha = score;
+      if (alpha >= beta) {
+        if (!(moveFlags(m) & CAPTURE)) {
+          const k = this.killers[ply] || (this.killers[ply] = [0, 0]);
+          if (k[0] !== m) { k[1] = k[0]; k[0] = m; }
+          this.history[moveFrom(m) * 128 + moveTo(m)] += depth * depth;
+        }
+        break;
+      }
+    }
+    if (!played) return check ? -MATE + ply : 0;
+
+    let stored = best;
+    if (stored > MATE_NEAR) stored += ply;
+    if (stored < -MATE_NEAR) stored -= ply;
+    if (this.table.size > 300000) this.table.clear();
+    this.table.set(key, { depth, score: stored, move: bestMove, flag: best >= beta ? 1 : best <= low ? 2 : 0 });
+    return best;
+  }
+
+  hasPieces() {
+    const game = this.game;
+    for (let sq = 0; sq < 120; sq++) {
+      if (sq & 0x88) { sq += 7; continue; }
+      const p = game.board[sq];
+      if (p && p >> 3 === game.turn && (p & 7) !== PAWN && (p & 7) !== KING) return true;
+    }
+    return false;
+  }
+}
+
+function fromBook(game, bot) {
+  const played = game.history.map((h) => uci(h.m));
+  if (played.length >= bot.book) return 0;
+  const next = [];
+  for (const line of BOOK) {
+    const moves = line.split(' ');
+    if (moves.length > played.length && played.every((m, i) => moves[i] === m)) next.push(moves[played.length]);
+  }
+  if (!next.length) return 0;
+  return game.findUci(next[Math.floor(Math.random() * next.length)]) || 0;
+}
+
+// Pick the move a bot would play. `game` must have been built from the starting position.
+export function chooseMove(game, botId) {
+  const bot = BOTS[botId];
+  const legal = game.legal();
+  if (legal.length < 2) return legal[0] || 0;
+  const booked = fromBook(game, bot);
+  if (booked) return booked;
+
+  // The deadline only bites on the deep search; the weaker bots stop at their depth.
+  const search = new Search(game, bot.thorough, performance.now() + (bot.noise ? 60000 : bot.time));
+
+  if (bot.noise) {
+    // Weaker bots judge each move on its own, a little inaccurately.
+    let best = -INF;
+    let pick = legal[0];
+    for (const m of legal) {
+      game.make(m);
+      let score = -search.negamax(bot.depth - 1, -INF, INF, 1);
+      game.undo();
+      if (Math.abs(score) < MATE_NEAR) score += (Math.random() - 0.5) * 2 * bot.noise;
+      if (score > best) { best = score; pick = m; }
+    }
+    return pick;
+  }
+
+  let pick = search.order(legal, 0, 0)[0];
+  const length = game.history.length;
+  try {
+    for (let depth = 1; depth <= bot.depth; depth++) {
+      let alpha = -INF;
+      for (const m of search.order(legal, pick, 0)) {
+        game.make(m);
+        let score;
+        if (alpha === -INF) score = -search.negamax(depth - 1, -INF, INF, 1);
+        else {
+          score = -search.negamax(depth - 1, -alpha - 1, -alpha, 1);
+          if (score > alpha) score = -search.negamax(depth - 1, -INF, -alpha, 1);
+        }
+        game.undo();
+        if (score > alpha) { alpha = score; pick = m; }
+      }
+      if (alpha > MATE_NEAR) break;
+    }
+  } catch (error) {
+    if (!(error instanceof TimeUp)) throw error;
+    while (game.history.length > length) {
+      if (game.history[game.history.length - 1].m) game.undo();
+      else game.undoNull();
+    }
+  }
+  return pick;
+}

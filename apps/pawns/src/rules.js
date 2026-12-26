@@ -1,0 +1,377 @@
+// Chess rules: board, legal moves, game endings and notation.
+// Squares use the 0x88 layout: square = rank * 16 + file, rank 0 is White's back rank.
+// A piece is type | colour << 3, and 0 is an empty square.
+
+export const WHITE = 0, BLACK = 1;
+export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+export const CAPTURE = 1, EP = 2, CASTLE = 4, DOUBLE = 8;
+export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export const KNIGHT_STEPS = [31, 33, 14, 18, -31, -33, -14, -18];
+export const KING_STEPS = [1, -1, 16, -16, 15, 17, -15, -17];
+export const DIAGONALS = [15, 17, -15, -17];
+export const STRAIGHTS = [1, -1, 16, -16];
+const LETTERS = ['', '', 'N', 'B', 'R', 'Q', 'K'];
+
+export const moveFrom = (m) => m & 127;
+export const moveTo = (m) => (m >>> 7) & 127;
+export const movePromo = (m) => (m >>> 14) & 7;
+export const moveFlags = (m) => (m >>> 17) & 15;
+const pack = (from, to, promo = 0, flags = 0) => from | (to << 7) | (promo << 14) | (flags << 17);
+
+export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
+export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
+export const uci = (m) => sqName(moveFrom(m)) + sqName(moveTo(m)) + (movePromo(m) ? LETTERS[movePromo(m)].toLowerCase() : '');
+
+let seed = 0x2545f491;
+const random = () => {
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  return seed | 0;
+};
+const table = (n) => Int32Array.from({ length: n }, random);
+const Z_PIECE = [table(16 * 128), table(16 * 128)];
+const Z_SIDE = [random(), random()];
+const Z_CASTLE = [table(16), table(16)];
+const Z_EP = [table(8), table(8)];
+
+// Which castling rights survive a move touching each square.
+const KEEP = new Uint8Array(128).fill(15);
+KEEP[0] = 13; KEEP[4] = 12; KEEP[7] = 14;
+KEEP[112] = 7; KEEP[116] = 3; KEEP[119] = 11;
+
+export class Game {
+  constructor(fen = START) {
+    this.load(fen);
+  }
+
+  load(fen) {
+    const [rows, turn, castling, ep, half, full] = fen.split(' ');
+    this.board = new Uint8Array(128);
+    this.kings = [0, 0];
+    this.history = [];
+    this.lo = 0;
+    this.hi = 0;
+    rows.split('/').forEach((row, i) => {
+      let file = 0;
+      for (const ch of row) {
+        if (ch >= '1' && ch <= '8') { file += Number(ch); continue; }
+        const type = ' pnbrqk'.indexOf(ch.toLowerCase());
+        const color = ch === ch.toLowerCase() ? BLACK : WHITE;
+        const sq = (7 - i) * 16 + file++;
+        this.set(sq, type | (color << 3));
+        if (type === KING) this.kings[color] = sq;
+      }
+    });
+    this.turn = turn === 'b' ? BLACK : WHITE;
+    this.castling = 0;
+    for (const [ch, bit] of [['K', 1], ['Q', 2], ['k', 4], ['q', 8]]) if ((castling || '').includes(ch)) this.castling |= bit;
+    this.ep = ep && ep !== '-' ? sqFrom(ep) : -1;
+    this.half = Number(half || 0);
+    this.full = Number(full || 1);
+    if (this.turn === BLACK) this.flipSideHash();
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    this.hashEp();
+  }
+
+  // Put a piece (or 0) on a square, keeping the position hash up to date.
+  set(sq, piece) {
+    const old = this.board[sq];
+    if (old) { this.lo ^= Z_PIECE[0][old * 128 + sq]; this.hi ^= Z_PIECE[1][old * 128 + sq]; }
+    if (piece) { this.lo ^= Z_PIECE[0][piece * 128 + sq]; this.hi ^= Z_PIECE[1][piece * 128 + sq]; }
+    this.board[sq] = piece;
+  }
+
+  flipSideHash() {
+    this.lo ^= Z_SIDE[0];
+    this.hi ^= Z_SIDE[1];
+  }
+
+  hashEp() {
+    if (this.ep < 0) return;
+    this.lo ^= Z_EP[0][this.ep & 7];
+    this.hi ^= Z_EP[1][this.ep & 7];
+  }
+
+  attacked(sq, by) {
+    const board = this.board;
+    const color = by << 3;
+    const back = by === WHITE ? -16 : 16;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color)) return true;
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color)) return true; }
+    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color)) return true; }
+    for (const d of DIAGONALS) {
+      for (let s = sq + d; !(s & 0x88); s += d) {
+        const p = board[s];
+        if (!p) continue;
+        if (p === (BISHOP | color) || p === (QUEEN | color)) return true;
+        break;
+      }
+    }
+    for (const d of STRAIGHTS) {
+      for (let s = sq + d; !(s & 0x88); s += d) {
+        const p = board[s];
+        if (!p) continue;
+        if (p === (ROOK | color) || p === (QUEEN | color)) return true;
+        break;
+      }
+    }
+    return false;
+  }
+
+  inCheck(color = this.turn) {
+    return this.attacked(this.kings[color], color ^ 1);
+  }
+
+  // Moves that follow how pieces move but may leave the king in check.
+  pseudo(noisyOnly = false) {
+    const out = [];
+    const board = this.board;
+    const us = this.turn;
+    const forward = us === WHITE ? 16 : -16;
+    const startRank = us === WHITE ? 1 : 6;
+    const lastRank = us === WHITE ? 7 : 0;
+    const addPawn = (from, to, flags) => {
+      if (to >> 4 === lastRank) for (let promo = QUEEN; promo >= KNIGHT; promo--) out.push(pack(from, to, promo, flags));
+      else out.push(pack(from, to, 0, flags));
+    };
+
+    for (let sq = 0; sq < 120; sq++) {
+      if (sq & 0x88) { sq += 7; continue; }
+      const piece = board[sq];
+      if (!piece || piece >> 3 !== us) continue;
+      const type = piece & 7;
+
+      if (type === PAWN) {
+        const one = sq + forward;
+        if (!board[one] && (!noisyOnly || one >> 4 === lastRank)) {
+          addPawn(sq, one, 0);
+          if (sq >> 4 === startRank && !board[one + forward] && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
+        }
+        for (const to of [one - 1, one + 1]) {
+          if (to & 0x88) continue;
+          if (board[to] && board[to] >> 3 !== us) addPawn(sq, to, CAPTURE);
+          else if (to === this.ep) out.push(pack(sq, to, 0, CAPTURE | EP));
+        }
+        continue;
+      }
+
+      const slides = type === BISHOP || type === ROOK || type === QUEEN;
+      const steps = type === KNIGHT ? KNIGHT_STEPS : type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : KING_STEPS;
+      for (const d of steps) {
+        for (let to = sq + d; !(to & 0x88); to += d) {
+          const target = board[to];
+          if (!target) {
+            if (!noisyOnly) out.push(pack(sq, to));
+          } else {
+            if (target >> 3 !== us) out.push(pack(sq, to, 0, CAPTURE));
+            break;
+          }
+          if (!slides) break;
+        }
+      }
+    }
+
+    if (!noisyOnly) this.castles(out);
+    return out;
+  }
+
+  castles(out) {
+    const us = this.turn;
+    const them = us ^ 1;
+    const home = us === WHITE ? 4 : 116;
+    const short = us === WHITE ? 1 : 4;
+    const long = us === WHITE ? 2 : 8;
+    const board = this.board;
+    const rook = ROOK | (us << 3);
+    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.attacked(home, them)) return;
+    if (this.castling & short && board[home + 3] === rook && !board[home + 1] && !board[home + 2]
+      && !this.attacked(home + 1, them) && !this.attacked(home + 2, them)) {
+      out.push(pack(home, home + 2, 0, CASTLE));
+    }
+    if (this.castling & long && board[home - 4] === rook && !board[home - 1] && !board[home - 2] && !board[home - 3]
+      && !this.attacked(home - 1, them) && !this.attacked(home - 2, them)) {
+      out.push(pack(home, home - 2, 0, CASTLE));
+    }
+  }
+
+  // Play a move. Returns false, leaving the position as it was, if it exposes the king.
+  make(m) {
+    const from = moveFrom(m), to = moveTo(m), promo = movePromo(m), flags = moveFlags(m);
+    const us = this.turn;
+    const piece = this.board[from];
+    const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
+    const captured = this.board[capturedAt];
+    this.history.push({ m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi });
+
+    this.hashEp();
+    this.ep = -1;
+    if (captured) this.set(capturedAt, 0);
+    this.set(from, 0);
+    this.set(to, promo ? promo | (us << 3) : piece);
+    if (flags & CASTLE) {
+      const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
+      const rook = this.board[a];
+      this.set(a, 0);
+      this.set(b, rook);
+    }
+    if ((piece & 7) === KING) this.kings[us] = to;
+
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    this.castling &= KEEP[from] & KEEP[to];
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+
+    // Only remember an en passant square if a pawn is there to use it, so repeats are counted properly.
+    if (flags & DOUBLE) {
+      const enemy = PAWN | ((us ^ 1) << 3);
+      if ((!((to - 1) & 0x88) && this.board[to - 1] === enemy) || (!((to + 1) & 0x88) && this.board[to + 1] === enemy)) {
+        this.ep = (from + to) >> 1;
+        this.hashEp();
+      }
+    }
+
+    this.half = (piece & 7) === PAWN || captured ? 0 : this.half + 1;
+    if (us === BLACK) this.full++;
+    this.turn = us ^ 1;
+    this.flipSideHash();
+
+    if (this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
+    return true;
+  }
+
+  undo() {
+    const h = this.history.pop();
+    const from = moveFrom(h.m), to = moveTo(h.m), flags = moveFlags(h.m);
+    this.turn ^= 1;
+    const us = this.turn;
+    if (us === BLACK) this.full--;
+    this.board[to] = 0;
+    this.board[from] = h.piece;
+    if (h.captured) this.board[h.capturedAt] = h.captured;
+    if (flags & CASTLE) {
+      const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
+      this.board[a] = this.board[b];
+      this.board[b] = 0;
+    }
+    if ((h.piece & 7) === KING) this.kings[us] = from;
+    this.castling = h.castling;
+    this.ep = h.ep;
+    this.half = h.half;
+    this.lo = h.lo;
+    this.hi = h.hi;
+  }
+
+  // Pass the turn without moving (used by the bots to skim hopeless lines).
+  makeNull() {
+    this.history.push({ m: 0, piece: 0, captured: 0, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi });
+    this.hashEp();
+    this.ep = -1;
+    this.half = 0;
+    this.turn ^= 1;
+    this.flipSideHash();
+  }
+
+  undoNull() {
+    const h = this.history.pop();
+    this.turn ^= 1;
+    this.ep = h.ep;
+    this.half = h.half;
+    this.lo = h.lo;
+    this.hi = h.hi;
+  }
+
+  legal() {
+    const out = [];
+    for (const m of this.pseudo()) {
+      if (this.make(m)) { out.push(m); this.undo(); }
+    }
+    return out;
+  }
+
+  // How many times the current position has appeared, including now.
+  repeats() {
+    let count = 1;
+    const end = Math.max(0, this.history.length - this.half);
+    for (let i = this.history.length - 2; i >= end; i -= 2) {
+      if (this.history[i].lo === this.lo && this.history[i].hi === this.hi) count++;
+    }
+    return count;
+  }
+
+  insufficient() {
+    let knights = 0;
+    const bishops = [0, 0];
+    for (let sq = 0; sq < 120; sq++) {
+      if (sq & 0x88) { sq += 7; continue; }
+      const type = this.board[sq] & 7;
+      if (type === PAWN || type === ROOK || type === QUEEN) return false;
+      if (type === KNIGHT) knights++;
+      if (type === BISHOP) bishops[((sq >> 4) + (sq & 7)) & 1]++;
+    }
+    const total = knights + bishops[0] + bishops[1];
+    if (total <= 1) return true;
+    // Any number of bishops that all sit on one square colour can never give mate.
+    return knights === 0 && (bishops[0] === 0 || bishops[1] === 0);
+  }
+
+  // null while the game goes on, otherwise { type, winner }.
+  status() {
+    if (!this.legal().length) {
+      return this.inCheck() ? { type: 'checkmate', winner: this.turn ^ 1 } : { type: 'stalemate', winner: null };
+    }
+    if (this.insufficient()) return { type: 'insufficient', winner: null };
+    if (this.repeats() >= 3) return { type: 'threefold', winner: null };
+    if (this.half >= 100) return { type: 'fifty', winner: null };
+    return null;
+  }
+
+  // Standard notation for a legal move in the current position.
+  san(m) {
+    const from = moveFrom(m), to = moveTo(m), flags = moveFlags(m), promo = movePromo(m);
+    const type = this.board[from] & 7;
+    let text;
+    if (flags & CASTLE) {
+      text = to > from ? 'O-O' : 'O-O-O';
+    } else if (type === PAWN) {
+      text = (flags & CAPTURE ? 'abcdefgh'[from & 7] + 'x' : '') + sqName(to) + (promo ? '=' + LETTERS[promo] : '');
+    } else {
+      const rivals = this.legal().filter((o) => moveTo(o) === to && moveFrom(o) !== from && (this.board[moveFrom(o)] & 7) === type);
+      let which = '';
+      if (rivals.length) {
+        if (!rivals.some((o) => (moveFrom(o) & 7) === (from & 7))) which = 'abcdefgh'[from & 7];
+        else if (!rivals.some((o) => moveFrom(o) >> 4 === from >> 4)) which = String((from >> 4) + 1);
+        else which = sqName(from);
+      }
+      text = LETTERS[type] + which + (flags & CAPTURE ? 'x' : '') + sqName(to);
+    }
+    if (this.make(m)) {
+      if (this.inCheck()) text += this.legal().length ? '+' : '#';
+      this.undo();
+    }
+    return text;
+  }
+
+  findUci(text) {
+    return this.legal().find((m) => uci(m) === text);
+  }
+
+  findSan(text) {
+    return this.legal().find((m) => this.san(m).replace(/[+#]$/, '') === text);
+  }
+
+  // Count of positions `depth` moves ahead; used by the tests to check move generation.
+  perft(depth) {
+    if (depth === 0) return 1;
+    let n = 0;
+    for (const m of this.pseudo()) {
+      if (!this.make(m)) continue;
+      n += this.perft(depth - 1);
+      this.undo();
+    }
+    return n;
+  }
+}

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pawns</title>
+    <meta name="description" content="Pawns: play chess against a bot, or pass and play with a friend.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232ea043'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css?v=1">
+  </head>
+  <body>
+    <div class="screen home" id="home" hidden>
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-icon" data-pawn></span>Pawns</div>
+        <nav>
+          <button type="button" id="resume" data-act="resume" hidden>Continue game</button>
+          <button type="button" data-act="settings">Settings</button>
+          <button type="button" data-act="help">Rules &amp; help</button>
+        </nav>
+      </aside>
+      <main class="lobby">
+        <h1 class="visually-hidden">Pawns</h1>
+        <div id="preview" aria-label="Two bots playing a game"></div>
+        <div class="lobby-buttons">
+          <button type="button" class="primary" data-act="bot">Play vs. Bot</button>
+          <button type="button" class="primary" data-act="pass">Pass &amp; Play</button>
+        </div>
+      </main>
+    </div>
+
+    <div class="screen game" id="game" hidden>
+      <header class="topbar">
+        <button type="button" class="brand" data-act="home" title="Back to the lobby"><span class="brand-icon" data-pawn></span>Pawns</button>
+        <span class="spacer"></span>
+        <button type="button" data-act="settings">Settings</button>
+        <button type="button" data-act="help">Help</button>
+      </header>
+      <div class="table">
+        <section class="play">
+          <div class="player" id="player-top"></div>
+          <div id="board"></div>
+          <div class="player" id="player-bottom"></div>
+        </section>
+        <aside class="panel" id="panel">
+          <button type="button" class="drawer-handle" id="drawer-handle" data-act="drawer" aria-expanded="false"><span id="drawer-last">Moves</span></button>
+          <ol class="moves" id="moves"></ol>
+          <div class="actions">
+            <button type="button" data-act="flip">Flip board</button>
+            <button type="button" data-act="undo" id="btn-undo">Undo</button>
+            <button type="button" data-act="resign" id="btn-resign">Resign</button>
+            <button type="button" data-act="new">New game</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <dialog id="dlg-new" aria-labelledby="new-title">
+      <form id="new-form" class="card">
+        <header><h2 id="new-title">New game</h2><button type="button" class="close" data-close aria-label="Close">×</button></header>
+        <fieldset class="seg">
+          <legend>Mode</legend>
+          <label><input type="radio" name="mode" value="bot"><span>Vs. Bot</span></label>
+          <label><input type="radio" name="mode" value="pass"><span>Pass &amp; Play</span></label>
+        </fieldset>
+        <div id="bot-options">
+          <fieldset class="seg">
+            <legend>Your side</legend>
+            <label><input type="radio" name="side" value="w"><span>White</span></label>
+            <label><input type="radio" name="side" value="b"><span>Black</span></label>
+            <label><input type="radio" name="side" value="r"><span>Random</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Opponent</legend>
+            <div id="bot-list" class="bot-list"></div>
+          </fieldset>
+        </div>
+        <button type="submit" class="primary">Start game</button>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-over" aria-labelledby="over-title">
+      <div class="card result-card">
+        <h2 id="over-title"></h2>
+        <p id="over-text"></p>
+        <button type="button" class="primary" id="btn-rematch">Rematch</button>
+        <button type="button" data-close>Look at the board</button>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-settings" aria-labelledby="settings-title">
+      <div class="card">
+        <header><h2 id="settings-title">Settings</h2><button type="button" class="close" data-close aria-label="Close">×</button></header>
+        <fieldset>
+          <legend>Board theme</legend>
+          <div id="themes" class="themes"></div>
+        </fieldset>
+        <label class="toggle"><input type="checkbox" id="sound-on"> Sound</label>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-help" aria-labelledby="help-title">
+      <div class="card">
+        <header><h2 id="help-title">Rules &amp; help</h2><button type="button" class="close" data-close aria-label="Close">×</button></header>
+        <h3>Moving</h3>
+        <p>Click a piece and then a square, or drag it. Dots show where it can go; rings show what it can take.</p>
+        <h3>Castling</h3>
+        <p>Move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
+        <h3>En passant</h3>
+        <p>If an enemy pawn jumps two squares and lands beside your pawn, you may take it as if it had moved one. Only on your very next move.</p>
+        <h3>Promotion</h3>
+        <p>A pawn that reaches the far end becomes a queen, rook, bishop or knight.</p>
+        <h3>Draws</h3>
+        <ul>
+          <li><strong>Stalemate:</strong> no legal move, but not in check.</li>
+          <li><strong>Repetition:</strong> the same position three times.</li>
+          <li><strong>50-move rule:</strong> 50 moves each with no capture or pawn move.</li>
+          <li><strong>Insufficient material:</strong> neither side can ever checkmate.</li>
+        </ul>
+      </div>
+    </dialog>
+
+    <script type="module" src="src/main.js?v=1"></script>
+  </body>
+</html>
