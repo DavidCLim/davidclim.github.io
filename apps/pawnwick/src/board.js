@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName } from './pieces.js?v=35';
-import { sqName } from './rules.js?v=35';
+import { pieceSVG, pieceName } from './pieces.js?v=36';
+import { sqName } from './rules.js?v=36';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -89,8 +89,11 @@ export class BoardView {
     }
     this.mark();
     this.drawArrows();
+    this.drawBadge();
+  }
 
-    const badge = position.badge;
+  drawBadge() {
+    const badge = this.position.badge;
     this.badge.hidden = !badge;
     if (badge) {
       const [col, row] = this.place(badge.sq);

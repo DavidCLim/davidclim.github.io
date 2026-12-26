@@ -1,12 +1,15 @@
 // The analysis board: move either side, step through a game, set up a position and see what the engine thinks.
 
-import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=35';
-import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=35';
-import { openingName } from './openings.js?v=35';
-import { pieceSVG, pieceName } from './pieces.js?v=35';
+import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=36';
+import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=36';
+import { openingName, bookLength } from './openings.js?v=36';
+import { KINDS, winChance, gradeOf } from './review.js?v=36';
+import { pieceSVG, pieceName } from './pieces.js?v=36';
 
 const MATE = 100000;
-const BEST_COLOR = '#ffd23f';
+const ARROWS = ['#ffd23f', '#9fc3ff', '#c9cde0']; // the best move, then the next two
+const THINK = 8000; // how long one position is looked at, ms
+const EARLIER = 1500; // for the position before, when it has not been looked at yet
 
 /* host: what the rest of the game lends us: { view, settings, playerBar, avatars, renderEval, askPromotion,
    closePromotion, slidesFor, play } */
@@ -38,7 +41,7 @@ export function createAnalysis(host) {
     for (const entry of lab.line.slice(0, ply)) game.make(game.findUci(entry.uci));
     return game;
   };
-  const key = () => `${lab.start}|${lab.line.slice(0, lab.ply).map((e) => e.uci).join(' ')}`;
+  const key = (ply = lab.ply) => `${lab.start}|${lab.line.slice(0, ply).map((e) => e.uci).join(' ')}`;
 
   function entryFor(game, m) {
     const entry = { uci: uci(m), san: game.san(m), from: moveFrom(m), to: moveTo(m), flags: moveFlags(m) };
@@ -63,30 +66,114 @@ export function createAnalysis(host) {
     }
   }
 
+  // Looks at the position before this one first if it is new, so the move just made can be graded.
   function think() {
     stop();
-    if (!shown || !lab.engine || lab.editing || cache.has(key())) return;
-    worker ||= new Worker(new URL('./worker.js?v=35', import.meta.url), { type: 'module' });
+    if (!shown || !lab.engine || lab.editing) return;
+    const wanted = [];
+    if (lab.ply && !(cache.get(key(lab.ply - 1))?.depth >= 5)) wanted.push([lab.ply - 1, EARLIER]);
+    if (!cache.get(key())?.done) wanted.push([lab.ply, THINK]);
+    if (!wanted.length) return;
+    worker ||= new Worker(new URL('./worker.js?v=36', import.meta.url), { type: 'module' });
     const id = asked;
-    const wanted = key();
-    worker.onmessage = ({ data }) => {
-      if (data.id !== id || id !== asked) return;
-      busy = false;
-      if (cache.size > 400) cache.clear();
-      cache.set(wanted, data);
-      showEngine();
+    const ask = () => {
+      const [ply, time] = wanted.shift();
+      const at = key(ply);
+      worker.onmessage = ({ data }) => {
+        if (data.id !== id || id !== asked) return;
+        if (!data.done) {
+          if (cache.size > 400) cache.clear();
+          if (!cache.get(at) || data.depth >= cache.get(at).depth) cache.set(at, { depth: data.depth, score: data.score, lines: data.lines });
+          showEngine();
+          return;
+        }
+        // Only a full-length look counts as finished.
+        if (time === THINK && cache.get(at)) cache.get(at).done = true;
+        if (wanted.length) return ask();
+        busy = false;
+        showEngine();
+      };
+      busy = true;
+      worker.postMessage({ type: 'explore', id, fen: lab.start, moves: lab.line.slice(0, ply).map((e) => e.uci), count: 3, time });
     };
-    busy = true;
-    worker.postMessage({ type: 'analyse', id, fen: lab.start, moves: lab.line.slice(0, lab.ply).map((e) => e.uci), time: 1200 });
+    ask();
   }
 
-  // The score, the line the engine likes and the arrow for its first move.
+  const scoreText = (value) => {
+    if (Math.abs(value) > MATE - 1000) return `${value > 0 ? '' : '-'}M${Math.ceil((MATE - Math.abs(value)) / 2)}`;
+    return `${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
+  };
+
+  // A line of moves from this position, numbered the usual way.
+  function words(moves) {
+    const game = position();
+    const out = [];
+    let number = game.full;
+    for (const [i, move] of moves.entries()) {
+      const m = game.findUci(move);
+      if (!m) break;
+      if (game.turn === WHITE) out.push(`${number}.`);
+      else if (i === 0) out.push(`${number}…`);
+      out.push(game.san(m));
+      if (game.turn === BLACK) number++;
+      game.make(m);
+    }
+    return out.join(' ');
+  }
+
+  // What the engine thinks of the move that led here.
+  function grade() {
+    if (!lab.engine || lab.editing || !lab.ply) return null;
+    const before = cache.get(key(lab.ply - 1));
+    const now = cache.get(key());
+    if (!before?.lines.length || before.depth < 5 || !now || now.depth < 5) return null;
+    const entry = lab.line[lab.ply - 1];
+    if (lab.start === START && lab.ply <= bookLength(lab.line.slice(0, lab.ply).map((e) => e.san))) return { entry, kind: 'book' };
+    const earlier = position(lab.ply - 1);
+    const sign = earlier.turn === WHITE ? 1 : -1;
+    const [first] = before.lines;
+    if (first.move === entry.uci) return { entry, kind: 'best' };
+    // A move among the engine's own choices keeps the score it had in that same search.
+    const known = before.lines.find((l) => l.move === entry.uci);
+    const after = known ? known.score : now.score;
+    const kind = gradeOf(Math.max(0, winChance(before.score * sign) - winChance(after * sign)));
+    const m = earlier.findUci(first.move);
+    return { entry, kind, better: m ? earlier.san(m) : '' };
+  }
+
+  function showGrade() {
+    const verdict = grade();
+    const note = $('#lab-grade');
+    note.hidden = !verdict;
+    let badge = null;
+    if (verdict) {
+      const { entry, kind, better } = verdict;
+      const { label, sign, color } = KINDS[kind];
+      let text = kind === 'book' ? `${entry.san} is a book move.` : kind === 'best' ? `${entry.san} is the best move.`
+        : `${entry.san} is ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}${kind === 'good' || kind === 'excellent' ? ' move' : ''}.`;
+      if (better && kind !== 'excellent') text += ` Best was ${better}.`;
+      note.innerHTML = '<b></b><span></span>';
+      note.firstChild.textContent = sign;
+      note.firstChild.style.background = color;
+      note.lastChild.textContent = text;
+      badge = { sq: entry.to, sign, color };
+    }
+    if (view.position) {
+      view.position.badge = badge;
+      view.drawBadge();
+    }
+  }
+
+  // The score, the best few moves and their arrows.
   function showEngine() {
     const answer = lab.engine && !lab.editing ? cache.get(key()) : null;
     $('#lab-engine').checked = lab.engine;
     const score = $('#lab-score');
     const text = $('#lab-line');
+    const list = $('#lab-lines');
     let arrows = [];
+    let html = '';
+    $('#lab-depth').textContent = '';
     if (!lab.engine) {
       score.textContent = '–';
       text.textContent = 'Engine off';
@@ -94,29 +181,24 @@ export function createAnalysis(host) {
       score.textContent = '…';
       text.textContent = 'Thinking…';
     } else {
-      const game = position();
-      const over = game.status();
-      const value = answer.score;
+      const over = position().status();
       if (over) {
         score.textContent = over.type === 'checkmate' ? (over.winner === WHITE ? '1-0' : '0-1') : '½';
         text.textContent = over.type === 'checkmate' ? 'Checkmate' : over.type === 'stalemate' ? 'Stalemate' : 'Drawn position';
       } else {
-        if (Math.abs(value) > MATE - 1000) score.textContent = `${value > 0 ? '' : '-'}M${Math.ceil((MATE - Math.abs(value)) / 2)}`;
-        else score.textContent = `${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
-        const words = [];
-        let number = game.full;
-        for (const [i, move] of (answer.line || []).entries()) {
-          const m = game.findUci(move);
-          if (!m) break;
-          if (game.turn === WHITE) words.push(`${number}.`);
-          else if (i === 0) words.push(`${number}…`);
-          words.push(game.san(m));
-          if (game.turn === BLACK) number++;
-          game.make(m);
-        }
-        text.textContent = words.join(' ');
-        if (answer.best) arrows = [{ from: sqFrom(answer.best), to: sqFrom(answer.best.slice(2)), color: BEST_COLOR }];
+        score.textContent = scoreText(answer.score);
+        text.textContent = '';
+        $('#lab-depth').textContent = `Depth ${answer.depth}`;
+        html = answer.lines.map((l) => `<li><button type="button" data-move="${l.move}" title="Play this move"><b>${scoreText(l.score)}</b><span>${words(l.line.length ? l.line : [l.move])}</span></button></li>`).join('');
+        // Drawn last to first, so the best one lies on top.
+        arrows = answer.lines.map((l, i) => ({ from: sqFrom(l.move), to: sqFrom(l.move.slice(2)), color: ARROWS[i] })).reverse();
       }
+    }
+    text.hidden = !text.textContent;
+    // Left alone when nothing changed, so a press on a line is not lost while the engine keeps thinking.
+    if (list.dataset.html !== html) {
+      list.innerHTML = html;
+      list.dataset.html = html;
     }
     if (answer) lastScore = answer.score;
     host.renderEval(lab.engine && !lab.editing ? lastScore : null, lab.flipped);
@@ -124,6 +206,7 @@ export function createAnalysis(host) {
       view.position.arrows = arrows;
       view.drawArrows();
     }
+    showGrade();
   }
 
   /* ---------- drawing ---------- */
@@ -294,6 +377,12 @@ export function createAnalysis(host) {
     if (event.target.name !== 'lab-turn' || !lab.editing) return;
     lab.editing.turn = Number(event.target.value);
     $('#lab-error').textContent = '';
+  });
+  $('#lab-lines').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-move]');
+    if (!button || lab.editing) return;
+    const m = position().findUci(button.dataset.move);
+    if (m) make(m, true);
   });
   $('#lab-engine').addEventListener('change', (event) => {
     lab.engine = event.target.checked;

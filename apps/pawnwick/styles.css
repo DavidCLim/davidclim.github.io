@@ -382,9 +382,16 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 
 /* ---------- analysis board ---------- */
 .lab-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.engine { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 10px 10px 0; padding: 10px 12px; background: var(--panel-2); border-radius: 8px; }
+.engine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 10px 10px 0; padding: 10px 12px; background: var(--panel-2); border-radius: 8px; }
 .engine-score { font-size: 24px; font-variant-numeric: tabular-nums; }
-.engine p { grid-column: 1 / -1; margin: 0; min-height: 40px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.engine p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.engine-depth { grid-column: 1 / -1; color: var(--muted); font-size: 12px; min-height: 15px; }
+.engine-lines { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-height: 92px; align-content: start; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.engine-lines button { display: flex; gap: 8px; align-items: center; width: 100%; padding: 5px 6px; font-size: 13px; font-weight: 500; text-align: left; box-shadow: none; }
+.engine-lines b { flex: none; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.engine-lines span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.lab-grade { display: flex; gap: 8px; align-items: center; margin: 8px 10px 0; font-size: 13px; }
+.lab-grade b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 12px; }
 #lab-moves { flex: 1; min-height: 60px; overflow-y: auto; }
 .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0 14px; }
 .palette button { padding: 2px; aspect-ratio: 1; background: #8b93ad; border: 3px solid transparent; }

@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=35';
-import { BOTS, BOOK } from './bots.js?v=35';
+} from './rules.js?v=36';
+import { BOTS, BOOK } from './bots.js?v=36';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -610,6 +610,51 @@ export function chooseMove(game, botId, budget) {
   const time = Math.min(bot.time, budget || bot.time);
   const search = new Search(game, !!bot.thorough, performance.now() + time);
   return bot.skill ? humanMove(game, bot, legal, search) : deepen(search, game, legal, bot.depth).move;
+}
+
+/* The analysis board's look at a position: the best few moves, each with its own score and line, searched one
+   move deeper at a time. `report` is called after every depth with { depth, score, lines: [{ move, score, line }] }.
+   Scores are from White's side. */
+export function explore(game, count, time, report) {
+  const sign = game.turn === WHITE ? 1 : -1;
+  const over = game.status();
+  if (over) return report({ depth: 99, score: over.type === 'checkmate' ? -sign * MATE : 0, lines: [] });
+  const search = new Search(game, true, performance.now() + time);
+  let order = search.order(game.legal(), 0, 0);
+  const length = game.history.length;
+  try {
+    for (let depth = 1; depth <= 40; depth++) {
+      const best = [];
+      for (const m of order) {
+        game.make(m);
+        // Once there are enough moves, another only needs an exact score if it beats the last of them.
+        const floor = best.length < count ? -INF : best[best.length - 1].score;
+        let score;
+        if (floor === -INF) score = -search.negamax(depth - 1, -INF, INF, 1);
+        else {
+          score = -search.negamax(depth - 1, -floor - 1, -floor, 1);
+          if (score > floor) score = -search.negamax(depth - 1, -INF, -floor, 1);
+        }
+        game.undo();
+        if (score > floor) {
+          best.push({ m, score });
+          best.sort((a, b) => b.score - a.score);
+          if (best.length > count) best.pop();
+        }
+      }
+      order = [...best.map((b) => b.m), ...order.filter((m) => !best.some((b) => b.m === m))];
+      const lines = best.map(({ m, score }) => ({ move: m, score: score * sign, line: search.follow(m, 10) }));
+      report({ depth, score: lines[0].score, lines });
+      // A forced mate will not change by looking further.
+      if (depth >= 8 && Math.abs(best[0].score) > MATE_NEAR) break;
+    }
+  } catch (error) {
+    if (!(error instanceof TimeUp)) throw error;
+    while (game.history.length > length) {
+      if (game.history[game.history.length - 1].m) game.undo();
+      else game.undoNull();
+    }
+  }
 }
 
 // How good a position is (from White's side, hundredths of a pawn) and the best move in it.

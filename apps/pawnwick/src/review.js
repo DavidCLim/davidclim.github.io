@@ -13,6 +13,9 @@ export const KINDS = {
 // The chance White wins, from a score in hundredths of a pawn.
 export const winChance = (score) => 1 / (1 + 10 ** (-score / 400));
 
+// The verdict on a move that was not the best one, from the winning chance it gave away.
+export const gradeOf = (loss) => (loss < 0.02 ? 'excellent' : loss < 0.06 ? 'good' : loss < 0.11 ? 'inaccuracy' : loss < 0.2 ? 'mistake' : 'blunder');
+
 /* evals[i]: { score (White's side), best } for the position after i moves. moves: the moves played.
    booked: how many opening moves are theory. */
 export function judge(evals, moves, booked) {
@@ -27,11 +30,7 @@ export function judge(evals, moves, booked) {
     let kind;
     if (i < booked) kind = 'book';
     else if (move === evals[i].best) kind = 'best';
-    else if (loss < 0.02) kind = 'excellent';
-    else if (loss < 0.06) kind = 'good';
-    else if (loss < 0.11) kind = 'inaccuracy';
-    else if (loss < 0.2) kind = 'mistake';
-    else kind = 'blunder';
+    else kind = gradeOf(loss);
     verdicts.push({ kind, best: evals[i].best });
     const accuracy = kind === 'book' || kind === 'best' ? 100 : 103.17 * Math.exp(-4.354 * loss) - 3.17;
     totals[color].push(Math.min(100, Math.max(0, accuracy)));
