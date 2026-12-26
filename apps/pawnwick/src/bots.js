@@ -14,6 +14,20 @@ export const BOTS_ON = true;
 export const GROUPS = [['dino', 'Dinosaurs'], ['robot', 'Robots'], ['alien', 'Aliens'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
+  poppy: {
+    group: 'beginner', flag: 'se', name: 'Poppy', elo: 200,
+    blurb: "Six years old. Learned how the pieces move last week.",
+    depth: 1, skill: { blunder: 0.52, slip: 0.35, loose: 300, miss: 0.58, mate: 0.2 }, book: 0, pause: 600, time: 900,
+    names: ['little guy', 'horsey', 'pointy hat', 'tower', 'queen', 'king'],
+    lines: {
+      start: "I learned chess last week! I know how nearly all of them move.",
+      capture: "I got your {piece}! Can I keep it?",
+      lost: "Oh. Where did my {piece} go?",
+      check: "Check! Did I do it right, {king}?",
+      win: "I won? I WON! I am telling everybody.",
+      lose: "That was fun. Can we play again?",
+    },
+  },
   ollie: {
     group: 'beginner', flag: 'ca', name: 'Ollie', elo: 500,
     blurb: "Twelve years old, moves fast and loves the Fried Liver.",
