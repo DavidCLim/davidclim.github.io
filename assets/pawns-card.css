@@ -1,23 +1,41 @@
 .pawns-card {
   position: relative;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  height: 240px;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
   border-color: #333a57;
   background: #1f2439;
 }
 
-.pawns-card img { width: auto; height: 130px; }
+/* The pieces stand along the bottom; on a narrow screen the ends are trimmed and the kings stay in the middle. */
+.pawns-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 844 / 188;
+  object-fit: cover;
+  object-position: center bottom;
+}
 
 .pawns-card h3 {
+  flex: 1;
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
   color: #f2f0f8;
   font-family: "Russo One", sans-serif;
   font-weight: 400;
-  font-size: clamp(1.8rem, 8vw, 3.6rem);
-  letter-spacing: 0.04em;
+  font-size: clamp(2rem, 9vw, 4rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 26px rgba(79, 143, 247, 0.65);
+}
+
+@media (max-width: 560px) {
+  .pawns-card img { height: 150px; aspect-ratio: auto; }
+  .pawns-card h3 { min-height: 96px; align-items: flex-end; }
 }
 
 .pawns-card:hover { border-color: #4f8ff7; }
