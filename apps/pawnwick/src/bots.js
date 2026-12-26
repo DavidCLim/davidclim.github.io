@@ -84,7 +84,7 @@ export const BOTS = {
     },
   },
   fern: {
-    group: 'dino', flag: 'ca', name: 'Fern', elo: 700, species: 'Stegosaurus',
+    group: 'dino', flag: 'world', name: 'Fern', elo: 700, species: 'Stegosaurus',
     blurb: "Slow and gentle, but watch that spiky tail.",
     depth: 2, skill: { blunder: 0.185, slip: 0.3, loose: 95, miss: 0.22, mate: 0.68 }, style: 'defend', book: 2, pause: 1100, time: 1000,
     names: ['little sprout', 'hoppy one', 'tall one', 'big rock', 'fancy one', 'sleepy king'],
@@ -98,7 +98,7 @@ export const BOTS = {
     },
   },
   pebble: {
-    group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
+    group: 'dino', flag: 'world', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
     blurb: 'Sweet and distracted. Wanders about pushing pawns.',
     depth: 1, skill: { blunder: 0.4, slip: 0.36, loose: 200, miss: 0.45, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
     names: ['little guy', 'horsey', 'pointy hat', 'tower', 'queenie', 'crown guy'],
@@ -112,7 +112,7 @@ export const BOTS = {
     },
   },
   chomp: {
-    group: 'dino', flag: 'mn', name: 'Chomp', elo: 1050, species: 'Velociraptor',
+    group: 'dino', flag: 'world', name: 'Chomp', elo: 1050, species: 'Velociraptor',
     blurb: 'Fast and impatient. Jumps at any attack.',
     depth: 2, skill: { blunder: 0.115, slip: 0.27, loose: 62, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
@@ -126,7 +126,7 @@ export const BOTS = {
     },
   },
   ank: {
-    group: 'dino', flag: 'ca', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
+    group: 'dino', flag: 'world', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
     blurb: 'Calm, armoured and completely unbothered.',
     depth: 3, skill: { blunder: 0.042, slip: 0.17, loose: 30, miss: 0.03, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
@@ -140,7 +140,7 @@ export const BOTS = {
     },
   },
   rex: {
-    group: 'dino', flag: 'us', name: 'Rex', elo: 2100, species: 'T-Rex',
+    group: 'dino', flag: 'world', name: 'Rex', elo: 2100, species: 'T-Rex',
     blurb: "Heavy and dominant. Doesn't waste words.",
     depth: 40, thorough: true, book: 13, pause: 900, time: 4500,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
