@@ -1,13 +1,14 @@
-// Short lessons on how each piece moves: a few pieces on the board, stars to reach and pawns to take.
+// Short lessons played on the board: first how each piece moves (stars to reach, pawns to take),
+// then check and checkmate, which use the real rules of chess.
 
-import { WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS } from './rules.js?v=14';
-import { pieceSVG } from './pieces.js?v=14';
+import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo } from './rules.js?v=15';
+import { pieceSVG } from './pieces.js?v=15';
 
 const LETTERS = { P: PAWN, N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING };
 
-/* In a step, `pieces` lists White's pieces (the first one is the one you move) and then, after a slash,
+/* In a piece lesson's step, `pieces` lists White's pieces (the first one is the one you move) and then, after a slash,
    Black's. `stars` are squares to land on. */
-export const LESSONS = [
+const PIECE_LESSONS = [
   {
     id: 'rook', piece: ROOK, name: 'The Rook', about: 'Straight lines',
     steps: [
@@ -60,6 +61,46 @@ export const LESSONS = [
   },
 ];
 
+/* Here a step is a position and a `goal`: give check, get out of check, or checkmate. Black never moves.
+   `threat` is the piece giving check, and `only` is the one way out that the position allows. */
+const CHECK_LESSONS = [
+  {
+    id: 'check', piece: KING | (BLACK << 3), name: 'Check', short: 'Check', about: 'Attack the king',
+    steps: [
+      { goal: 'check', fen: '4k3/8/8/8/8/8/8/R5K1 w - - 0 1', text: 'When a king is attacked, it is in check. Move your rook so that it attacks the black king.' },
+      { goal: 'check', fen: '6k1/8/8/8/8/8/8/5BK1 w - - 0 1', text: 'Now give check with your bishop. Line it up on a diagonal with the king.' },
+      { goal: 'check', fen: '4k3/8/8/1N6/8/8/8/6K1 w - - 0 1', text: 'A knight can give check too. Find the jump that attacks the king.' },
+      { goal: 'check', fen: '8/4k3/8/3P4/8/8/8/6K1 w - - 0 1', text: 'Even a pawn can give check. Remember that it attacks diagonally.' },
+    ],
+  },
+  {
+    id: 'escape', piece: KING, name: 'Getting out of check', short: 'Escaping', about: 'Move, block or take',
+    steps: [
+      { goal: 'escape', only: 'move', threat: 'e8', fen: '4r1k1/8/8/8/8/8/8/4K3 w - - 0 1', text: 'You are in check, and you have to get out at once. The first way: move your king to a safe square.' },
+      { goal: 'escape', only: 'block', threat: 'a1', fen: '6k1/8/8/8/8/3B4/5PPP/r5K1 w - - 0 1', text: 'The second way: put a piece in between. Your king is stuck, so block the rook.' },
+      { goal: 'escape', only: 'capture', threat: 'f2', fen: '6k1/8/8/8/8/4B3/5nPP/6RK w - - 0 1', text: 'The third way: take the piece that is attacking you. A knight cannot be blocked.' },
+    ],
+  },
+  {
+    id: 'mate', piece: QUEEN, name: 'Checkmate', short: 'Checkmate', about: 'Win the game',
+    steps: [
+      { goal: 'mate', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', text: 'Checkmate is a check with no way out, and it wins the game. Find the checkmate with your rook.' },
+      { goal: 'mate', fen: '6k1/Q7/5K2/8/8/8/8/8 w - - 0 1', text: 'Your king can protect your queen. Give checkmate.' },
+      { goal: 'mate', fen: '7k/R7/8/8/8/8/8/1R4K1 w - - 0 1', text: 'Two rooks make a great team. One already guards a row, so finish with the other.' },
+      { goal: 'mate', fen: '6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1', text: 'The black king is boxed in by its own pieces. Give checkmate with your knight.' },
+    ],
+  },
+];
+
+export const COURSES = [
+  { name: 'How the pieces move', lessons: PIECE_LESSONS },
+  { name: 'Check and checkmate', lessons: CHECK_LESSONS },
+];
+export const LESSONS = COURSES.flatMap((course) => course.lessons);
+
+const GOALS = { check: 'Goal: give check', escape: 'Goal: get out of check', mate: 'Goal: checkmate in one move' };
+const THREAT = '#e0457a';
+
 const RULES = {
   [ROOK]: 'A rook moves in straight lines and cannot jump.',
   [BISHOP]: 'A bishop moves only diagonally and cannot jump.',
@@ -69,7 +110,7 @@ const RULES = {
   [PAWN]: 'A pawn moves forward, and only takes diagonally.',
 };
 
-const square = (name) => (name.charCodeAt(1) - 49) * 16 + name.charCodeAt(0) - 97;
+export const square = (name) => (name.charCodeAt(1) - 49) * 16 + name.charCodeAt(0) - 97;
 
 export function setUp(step) {
   const board = new Int8Array(128);
@@ -133,7 +174,7 @@ export function solvable(state, seen = new Set()) {
   return reach(state).some((to) => solvable(advance(state, to), seen));
 }
 
-/* host: { view, store, load, play, renderEval, closePromotion, showScreen } */
+/* host: { view, store, load, play, renderEval, closePromotion, showScreen, showing } */
 export function createLessons(host) {
   const $ = (selector) => document.querySelector(selector);
   const { view } = host;
@@ -148,23 +189,46 @@ export function createLessons(host) {
   let slide = null;
   let last = [];
   let moved = false;
+  let wrong = ''; // why the last move was not what was asked, while it is still on the board
+  let arrows = [];
+  let turn = 0; // stops a late take-back from touching a different step
 
   const count = () => LESSONS.filter((l) => done.has(l.id)).length;
   const nextLesson = () => LESSONS[LESSONS.indexOf(lesson) + 1];
 
+  const playing = () => !!lesson.steps[index].fen; // a step with the real rules
+
   function begin(step) {
     index = step;
-    state = setUp(lesson.steps[step]);
+    const { fen } = lesson.steps[step];
+    state = fen ? { game: new Game(fen) } : setUp(lesson.steps[step]);
     finished = stuck = tried = moved = false;
+    wrong = '';
+    arrows = [];
+    turn++;
     slide = null;
     last = [];
   }
 
-  function render() {
-    host.closePromotion();
+  // The board, the line of stars and pawns left, and the words under it.
+  function draw() {
     const step = lesson.steps[index];
+    const key = `lesson:${lesson.id}:${index}`;
     const targets = new Map();
     const marks = {};
+    if (playing()) {
+      const { game } = state;
+      let shown = arrows;
+      if (!finished && !wrong) {
+        for (const m of game.legal()) {
+          if (!targets.has(moveFrom(m))) targets.set(moveFrom(m), new Map());
+          targets.get(moveFrom(m)).set(moveTo(m), !!game.board[moveTo(m)]);
+        }
+        if (step.threat) shown = [{ from: square(step.threat), to: game.kings[WHITE], color: THREAT }];
+      }
+      view.show({ board: game.board, targets, arrows: shown, last, slide: slide || [], dots: true, flipped: false, key });
+      return { goal: finished ? '' : GOALS[step.goal], note: wrong || (tried ? (step.goal === 'escape' ? 'That does not get your king out of check.' : 'That piece cannot go there.') : ''), style: wrong ? ' stuck' : tried ? ' hint' : '' };
+    }
     for (const sq of state.stars) marks[sq] = 'star';
     if (!finished && !stuck) {
       const to = reach(state);
@@ -172,7 +236,20 @@ export function createLessons(host) {
       // The first step of each lesson shows where the piece can go before you touch it.
       if (index === 0 && !moved) for (const sq of to) marks[sq] = `${marks[sq] || ''} ${state.board[sq] ? 'ring' : 'dot'}`;
     }
-    view.show({ board: state.board, targets, marks, last, slide: slide || [], dots: true, flipped: false, key: `lesson:${lesson.id}:${index}` });
+    view.show({ board: state.board, targets, marks, last, slide: slide || [], dots: true, flipped: false, key });
+    const left = state.stars.size;
+    const pawns = enemies(state.board);
+    return {
+      goal: finished ? '' : [left ? `Stars left: ${left}` : '', pawns ? `Pawns to take: ${pawns}` : ''].filter(Boolean).join(' · '),
+      note: stuck ? 'You cannot finish from here. Start over.' : tried ? RULES[state.board[state.hero] & 7] : '',
+      style: stuck ? ' stuck' : tried ? ' hint' : '',
+    };
+  }
+
+  function render() {
+    host.closePromotion();
+    const step = lesson.steps[index];
+    const { goal, note, style } = draw();
     slide = null;
     host.renderEval(null);
     $('#player-top').innerHTML = '';
@@ -182,22 +259,75 @@ export function createLessons(host) {
     $('#lesson-pips').innerHTML = lesson.steps.map((_, i) => `<i class="${i < index || (i === index && finished) ? 'done' : i === index ? 'now' : ''}"></i>`).join('');
     $('#lesson-face').innerHTML = pieceSVG(lesson.piece);
     $('#lesson-text').textContent = step.text;
-
-    const left = state.stars.size;
-    const pawns = enemies(state.board);
-    $('#lesson-goal').textContent = finished ? '' : [left ? `Stars left: ${left}` : '', pawns ? `Pawns to take: ${pawns}` : ''].filter(Boolean).join(' · ');
+    $('#lesson-goal').textContent = goal;
 
     const feedback = $('#lesson-feedback');
     const complete = finished && index === lesson.steps.length - 1;
-    feedback.textContent = complete ? 'Lesson complete!' : finished ? 'Well done!' : stuck ? 'You cannot finish from here. Start over.' : tried ? RULES[state.board[state.hero] & 7] : '';
-    feedback.className = `cheer${stuck ? ' stuck' : tried ? ' hint' : ''}`;
+    const praise = step.goal === 'mate' ? 'Checkmate!' : step.goal === 'check' ? 'Check! Well done.' : 'Well done!';
+    feedback.textContent = complete ? `${step.goal === 'mate' ? 'Checkmate! ' : ''}Lesson complete!` : finished ? praise : note;
+    feedback.className = `cheer${finished ? '' : style}`;
 
     const next = $('#lesson-next');
     next.disabled = !finished;
-    next.textContent = !complete ? 'Next' : nextLesson() ? `Next: ${nextLesson().name.replace('The ', '')}` : 'All lessons';
+    const after = nextLesson();
+    next.textContent = !complete ? 'Next' : after ? `Next: ${after.short || after.name.replace('The ', '')}` : 'All lessons';
+  }
+
+  function record() {
+    if (index !== lesson.steps.length - 1) return;
+    done.add(lesson.id);
+    host.store('pawns-lessons', [...done]);
+  }
+
+  // A move in a step with the real rules. A move that misses the goal is shown, explained and taken back.
+  function playReal(from, to, dragged) {
+    const { game } = state;
+    const step = lesson.steps[index];
+    const m = !finished && !wrong && game.legal().find((move) => moveFrom(move) === from && moveTo(move) === to);
+    if (!m) return render();
+    const taken = !!game.board[to];
+    game.make(m);
+    if (!dragged) slide = [[from, to]];
+    last = [from, to];
+    tried = false;
+    const check = game.inCheck();
+    const status = game.status();
+    finished = step.goal === 'check' ? check : step.goal === 'mate' ? status?.type === 'checkmate' : true;
+    if (finished) {
+      if (step.goal !== 'escape') arrows = [{ from: to, to: game.kings[game.turn], color: THREAT }];
+      host.play('chime');
+      record();
+    } else {
+      wrong = step.goal === 'check' ? 'That is not check: the king is not attacked.'
+        : status?.type === 'stalemate' ? 'Careful: no move and no check is stalemate, only a draw.'
+          : check ? 'Check, but not mate. The king can still get out.' : 'That is not even check.';
+      // Show the way out.
+      if (step.goal === 'mate' && check) {
+        const out = game.legal()[0];
+        arrows = [{ from: moveFrom(out), to: moveTo(out), color: THREAT }];
+      }
+      host.play(taken ? 'capture' : 'move');
+      const mine = ++turn;
+      setTimeout(() => {
+        if (turn !== mine) return;
+        game.undo();
+        arrows = [];
+        last = [];
+        const note = wrong;
+        wrong = '';
+        if (!host.showing()) return;
+        slide = [[to, from]];
+        render();
+        // Keep the reason on screen after the piece has gone back.
+        $('#lesson-feedback').textContent = note;
+        $('#lesson-feedback').className = 'cheer stuck';
+      }, 1400);
+    }
+    render();
   }
 
   function move(from, to, dragged) {
+    if (playing()) return playReal(from, to, dragged);
     if (finished || stuck || from !== state.hero || !reach(state).includes(to)) return render();
     const after = advance(state, to);
     if (!dragged) slide = [[from, to]];
@@ -208,10 +338,7 @@ export function createLessons(host) {
     finished = solved(state);
     stuck = !finished && !solvable(state);
     host.play(finished ? 'chime' : after.promoted ? 'promote' : after.captured || after.starred ? 'capture' : 'move');
-    if (finished && index === lesson.steps.length - 1) {
-      done.add(lesson.id);
-      host.store('pawns-lessons', [...done]);
-    }
+    if (finished) record();
     render();
   }
 
@@ -222,8 +349,11 @@ export function createLessons(host) {
     move,
     // A press on a square with nothing to pick up: go there if the piece can, otherwise say how it moves.
     press(sq) {
-      if (finished || stuck || sq < 0 || sq === state.hero) return;
-      if (reach(state).includes(sq)) return move(state.hero, sq, false);
+      if (finished || stuck || wrong || sq < 0) return;
+      if (!playing()) {
+        if (sq === state.hero) return;
+        if (reach(state).includes(sq)) return move(state.hero, sq, false);
+      }
       tried = true;
       render();
     },
@@ -247,11 +377,16 @@ export function createLessons(host) {
     },
     summary: () => `${count()} of ${LESSONS.length} done`,
     list() {
-      $('#learn-count').textContent = `${count()} of ${LESSONS.length} done`;
-      $('#learn-bar').style.width = `${(count() / LESSONS.length) * 100}%`;
-      $('#lesson-list').innerHTML = LESSONS.map((l) => `<li><button type="button" data-lesson="${l.id}">
-        <span class="face">${pieceSVG(l.piece)}</span><span><strong>${l.name}</strong><small>${l.about}</small></span>
-        ${done.has(l.id) ? '<span class="tick" title="Done">✓</span>' : ''}</button></li>`).join('');
+      $('#courses').innerHTML = COURSES.map(({ name, lessons }) => {
+        const finishedHere = lessons.filter((l) => done.has(l.id)).length;
+        return `<section class="course">
+          <header><strong>${name}</strong><span>${finishedHere} of ${lessons.length} done</span>
+            <div class="progress"><span style="width: ${(finishedHere / lessons.length) * 100}%"></span></div></header>
+          <ol class="lessons">${lessons.map((l) => `<li><button type="button" data-lesson="${l.id}">
+            <span class="face">${pieceSVG(l.piece)}</span><span><strong>${l.name}</strong><small>${l.about}</small></span>
+            ${done.has(l.id) ? '<span class="tick" title="Done">✓</span>' : ''}</button></li>`).join('')}</ol>
+        </section>`;
+      }).join('');
     },
   };
 }
