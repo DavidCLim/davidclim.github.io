@@ -3,21 +3,22 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=23';
-import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=23';
-import { createAnalysis } from './analysis.js?v=23';
-import { createLessons } from './lessons.js?v=23';
-import { createAccounts } from './account.js?v=23';
-import { serverBackend } from './cloud.js?v=23';
-import { SERVER } from './account-config.js?v=23';
-import { BoardView } from './board.js?v=23';
-import { pieceSVG, pieceName } from './pieces.js?v=23';
-import { AVATARS, FLAGS } from './avatars.js?v=23';
-import { play, setMuted } from './sound.js?v=23';
-import { openLink, newCode, newToken } from './online.js?v=23';
-import { ICONS } from './icons.js?v=23';
-import { openingName, bookLength } from './openings.js?v=23';
-import { KINDS, winChance, judge } from './review.js?v=23';
+} from './rules.js?v=24';
+import { BOTS, BOTS_ON, GROUPS } from './bots.js?v=24';
+import { createAnalysis } from './analysis.js?v=24';
+import { createLessons } from './lessons.js?v=24';
+import { createAccounts } from './account.js?v=24';
+import { serverBackend } from './cloud.js?v=24';
+import { SERVER } from './account-config.js?v=24';
+import { BoardView } from './board.js?v=24';
+import { pieceSVG, pieceName } from './pieces.js?v=24';
+import { AVATARS, FLAGS } from './avatars.js?v=24';
+import { createStats } from './stats.js?v=24';
+import { play, setMuted } from './sound.js?v=24';
+import { openLink, newCode, newToken } from './online.js?v=24';
+import { ICONS } from './icons.js?v=24';
+import { openingName, bookLength } from './openings.js?v=24';
+import { KINDS, winChance, judge } from './review.js?v=24';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -65,7 +66,13 @@ const cleanName = (value) => [...String(typeof value === 'string' ? value : '')
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const savedProfile = load('pawns-profile', {});
 const tallyOf = (t) => Object.fromEntries(['w', 'l', 'd'].map((k) => [k, Number.isInteger(t?.[k]) && t[k] > 0 ? t[k] : 0]));
-const profile = { name: cleanName(savedProfile?.name), bot: tallyOf(savedProfile?.bot), online: tallyOf(savedProfile?.online) };
+// Scores against each bot, and wins in a row.
+const versusOf = (v) => Object.fromEntries(Object.keys(BOTS).filter((id) => v?.[id]).map((id) => [id, tallyOf(v[id])]));
+const streakOf = (s) => Object.fromEntries(['now', 'best'].map((k) => [k, Number.isInteger(s?.[k]) && s[k] > 0 ? s[k] : 0]));
+const profile = {
+  name: cleanName(savedProfile?.name), bot: tallyOf(savedProfile?.bot), online: tallyOf(savedProfile?.online),
+  versus: versusOf(savedProfile?.versus), streak: streakOf(savedProfile?.streak),
+};
 const myName = () => profile.name || 'You';
 const friendName = () => match?.online?.friendName || 'Friend';
 
@@ -223,7 +230,11 @@ function finish(result) {
 function countResult() {
   if (!match.over || match.over.type === 'aborted' || match.mode === 'pass') return;
   const { winner } = match.over;
-  profile[match.mode][winner === null ? 'd' : winner === playerColor() ? 'w' : 'l']++;
+  const key = winner === null ? 'd' : winner === playerColor() ? 'w' : 'l';
+  profile[match.mode][key]++;
+  if (match.mode === 'bot') (profile.versus[match.bot] ??= tallyOf())[key]++;
+  profile.streak.now = key === 'w' ? profile.streak.now + 1 : 0;
+  profile.streak.best = Math.max(profile.streak.best, profile.streak.now);
   store('pawns-profile', profile);
   accounts?.changed();
 }
@@ -426,7 +437,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=23', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=24', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -457,7 +468,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=23', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=24', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1207,22 +1218,27 @@ $('#join-code').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') joinTyped();
 });
 
-$('#nickname').value = profile.name;
-$('#profile-face').innerHTML = AVATARS.you;
-$('#nickname').addEventListener('input', (event) => {
-  profile.name = cleanName(event.target.value);
-  store('pawns-profile', profile);
-  accounts?.changed();
-  link?.send({ t: 'name', name: profile.name });
-  showStill();
-});
-$('#nickname').addEventListener('change', (event) => {
-  event.target.value = profile.name;
-  accounts?.checkName(profile.name);
-});
-$('#nickname').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') event.target.blur();
-});
+// Your name can be typed on the home screen or on the Stats page.
+const nameBoxes = [$('#nickname'), $('#stats-name')];
+const showName = () => { for (const box of nameBoxes) box.value = profile.name; };
+showName();
+for (const box of nameBoxes) {
+  box.addEventListener('input', () => {
+    profile.name = cleanName(box.value);
+    for (const other of nameBoxes) if (other !== box) other.value = profile.name;
+    store('pawns-profile', profile);
+    accounts?.changed();
+    link?.send({ t: 'name', name: profile.name });
+    showStill();
+  });
+  box.addEventListener('change', () => {
+    box.value = profile.name;
+    accounts?.checkName(profile.name);
+  });
+  box.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.target.blur();
+  });
+}
 
 $('#quick').innerHTML = QUICK.map((text) => `<button type="button">${text}</button>`).join('');
 $('#quick').addEventListener('click', (event) => {
@@ -1361,7 +1377,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=23', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=24', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1419,8 +1435,8 @@ function showScreen(name) {
   screen = name;
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
   for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
-  // The menu has three places; everything to do with playing sits under Play.
-  const tab = name === 'learn' || name === 'lesson' ? 'learn' : name === 'analysis' ? 'analysis' : 'home';
+  // The menu has four places; everything to do with playing sits under Play.
+  const tab = name === 'learn' || name === 'lesson' ? 'learn' : name === 'analysis' || name === 'stats' ? name : 'home';
   for (const el of document.querySelectorAll('.rail [data-go]:not(.brand)')) el.classList.toggle('active', el.dataset.go === tab);
   closePromotion();
   notice('');
@@ -1428,6 +1444,7 @@ function showScreen(name) {
   if (name !== 'home') stopPreview();
   if (name !== 'analysis') lab.close();
   $('.stage').classList.toggle('in-lesson', name === 'lesson');
+  $('.stage').classList.toggle('in-stats', name === 'stats');
   if (before === 'online' && name !== 'online' && joining) disconnect();
 
   if (name === 'game') {
@@ -1454,6 +1471,7 @@ function showScreen(name) {
   if (name === 'analysis') return lab.open();
   if (name === 'lesson') return school.open();
   if (name === 'learn') school.list();
+  if (name === 'stats') stats.render();
 
   if (name === 'bots') {
     renderBots();
@@ -1668,6 +1686,15 @@ const lab = createAnalysis({
   view, settings, playerBar, renderEval, askPromotion, closePromotion, slidesFor, play, avatars: AVATARS,
 });
 
+const stats = createStats({
+  profile, load, store, lessonsDone: () => school.done,
+  // A new picture shows everywhere your figure does.
+  changed: () => {
+    $('#profile-face').innerHTML = AVATARS.you;
+    if (screen !== 'game' && screen !== 'review' && screen !== 'analysis' && screen !== 'lesson') showStill();
+  },
+});
+$('#profile-face').innerHTML = AVATARS.you;
 for (const el of document.querySelectorAll('[data-go="bots"]')) el.hidden = !BOTS_ON;
 for (const el of document.querySelectorAll('[data-pawn]')) el.innerHTML = pieceSVG(PAWN);
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[el.dataset.icon];
@@ -1688,26 +1715,27 @@ const storeProgress = (key, value) => {
 const school = createLessons({ view, store: storeProgress, load, play, renderEval, closePromotion, showScreen, showing: () => screen === 'lesson' });
 
 // What an account keeps, read from and written back to this device.
-const readProgress = () => ({ name: profile.name, bot: { ...profile.bot }, online: { ...profile.online }, lessons: school.done });
+const readProgress = () => structuredClone({ ...profile, lessons: school.done });
 function writeProgress(data) {
   const name = cleanName(data.name);
   const renamed = name !== profile.name;
-  Object.assign(profile, { name, bot: tallyOf(data.bot), online: tallyOf(data.online) });
+  Object.assign(profile, { name, bot: tallyOf(data.bot), online: tallyOf(data.online), versus: versusOf(data.versus), streak: streakOf(data.streak) });
   store('pawns-profile', profile);
   school.done = data.lessons;
   store('pawns-lessons', school.done);
   if (renamed) {
-    $('#nickname').value = profile.name;
+    showName();
     link?.send({ t: 'name', name: profile.name });
     showStill();
   }
   renderRecord();
   $('#learn-note').textContent = school.summary();
   if (screen === 'learn') school.list();
+  if (screen === 'stats') stats.render();
 }
 const accounts = SERVER ? createAccounts(serverBackend(SERVER), {
   read: readProgress, write: writeProgress, load, store, escape: escapeHtml,
-  open: () => open('account'), close: () => dialogs.account.close(),
+  open: () => open('account'), close: () => dialogs.account.close(), forgot: () => stats.reset(),
 }) : null;
 showScreen('home');
 

@@ -258,6 +258,7 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 [data-go="friend"], [data-tint="people"] { --tint: #f47fae; }
 [data-go="analysis"], [data-tint="analysis"] { --tint: #e9d66b; }
 [data-go="learn"], [data-tint="learn"] { --tint: #62cbe8; }
+[data-go="stats"], [data-tint="stats"] { --tint: #ff8f8f; }
 .rail [data-go] .ico, .side-head h2 .ico { color: var(--tint); }
 .side-head h2 .ico { width: 22px; height: 22px; margin-right: 9px; vertical-align: -4px; }
 .choice[data-go] .ico { width: 46px; height: 46px; padding: 9px; border-radius: 10px; color: var(--tint); background: rgba(255, 255, 255, 0.07); }
@@ -418,7 +419,34 @@ dialog[open] { animation: pop 160ms ease; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 
 /* ---------- narrow windows and phones ---------- */
+.stats-me { display: flex; align-items: center; gap: 12px; }
+.stats-me > .avatar { width: 96px; height: 96px; border-radius: 10px; overflow: hidden; }
+.stats-who { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.stats-who input { font-size: 18px; font-weight: 800; }
+#picture-panel { display: flex; flex-direction: column; gap: 8px; }
+#picture-panel[hidden] { display: none; }
+#picture-panel .lab-error:empty { display: none; }
+.picture-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.picture-choices button { padding: 4px; border: 2px solid transparent; }
+.picture-choices button[aria-pressed="true"] { border-color: var(--accent); }
+.picture-choices .avatar { width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.numbers div { display: flex; flex-direction: column; align-items: center; padding: 10px 2px; background: var(--panel-2); border-radius: 8px; }
+.numbers strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.numbers span { font-size: 11.5px; color: var(--muted); }
+.versus-list { list-style: none; margin: 0; padding: 0; }
+.versus-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.versus-list .avatar { width: 34px; height: 34px; border-radius: 6px; overflow: hidden; }
+.versus-list .bot-who { flex: 1; min-width: 0; }
+.versus-list small { display: block; color: var(--muted); }
+.versus-list .flag { width: 18px; height: 12px; vertical-align: -1px; }
+.bot-score { color: var(--muted); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.meter { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--accent); }
+
 @media (max-width: 900px) {
+  /* The Stats page is about you, so it stands on its own on a small screen. */
+  .stage.in-stats .boardcol { display: none; }
   .app, .focus .app { display: block; }
   .rail { flex-direction: row; align-items: center; height: auto; position: static; padding: 6px; gap: 0; }
   .rail button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 10px; min-width: 0; }

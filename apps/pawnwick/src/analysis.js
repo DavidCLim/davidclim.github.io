@@ -1,9 +1,9 @@
 // The analysis board: move either side, step through a game, set up a position and see what the engine thinks.
 
-import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=23';
-import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=23';
-import { openingName } from './openings.js?v=23';
-import { pieceSVG, pieceName } from './pieces.js?v=23';
+import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=24';
+import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=24';
+import { openingName } from './openings.js?v=24';
+import { pieceSVG, pieceName } from './pieces.js?v=24';
 
 const MATE = 100000;
 const BEST_COLOR = '#ffd23f';
@@ -66,7 +66,7 @@ export function createAnalysis(host) {
   function think() {
     stop();
     if (!shown || !lab.engine || lab.editing || cache.has(key())) return;
-    worker ||= new Worker(new URL('./worker.js?v=23', import.meta.url), { type: 'module' });
+    worker ||= new Worker(new URL('./worker.js?v=24', import.meta.url), { type: 'module' });
     const id = asked;
     const wanted = key();
     worker.onmessage = ({ data }) => {
@@ -135,7 +135,7 @@ export function createAnalysis(host) {
     for (const [id, color] of [['#player-top', bottom ^ 1], ['#player-bottom', bottom]]) {
       const name = (lab.names && (color === WHITE ? lab.names.w : lab.names.b)) || (color === WHITE ? 'White' : 'Black');
       const turn = board === color ? '<span class="lead">to move</span>' : '';
-      $(id).innerHTML = host.playerBar({ name, avatar: color === WHITE ? host.avatars.you : host.avatars.black }, turn);
+      $(id).innerHTML = host.playerBar({ name, avatar: color === WHITE ? host.avatars.white : host.avatars.black }, turn);
     }
   }
 

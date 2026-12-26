@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=23">
-    <link rel="stylesheet" href="src/pieces.css?v=23">
+    <link rel="stylesheet" href="styles.css?v=24">
+    <link rel="stylesheet" href="src/pieces.css?v=24">
   </head>
   <body>
     <div class="app">
@@ -16,6 +16,7 @@
         <button type="button" data-go="home"><span class="ico" data-icon="play"></span><span>Play</span></button>
         <button type="button" data-go="learn"><span class="ico" data-icon="learn"></span><span>Learn</span></button>
         <button type="button" data-go="analysis"><span class="ico" data-icon="analysis"></span><span>Analysis</span></button>
+        <button type="button" data-go="stats"><span class="ico" data-icon="stats"></span><span>Stats</span></button>
         <span class="spacer"></span>
         <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span><span>Settings</span></button>
         <button type="button" data-act="help"><span class="ico" data-icon="help"></span><span>Help</span></button>
@@ -62,6 +63,50 @@
                   <tbody id="record"></tbody>
                 </table>
                 <div class="account" id="account-box" hidden></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-stats">
+            <header class="side-head"><h2><span class="ico" data-icon="stats" data-tint="stats"></span>Stats</h2></header>
+            <div class="view-body">
+              <div class="box">
+                <div class="stats-me">
+                  <div class="avatar" id="stats-face" aria-hidden="true"></div>
+                  <div class="stats-who">
+                    <label for="stats-name" class="visually-hidden">Your nickname</label>
+                    <input type="text" id="stats-name" maxlength="16" placeholder="Pick a nickname" autocomplete="off" spellcheck="false">
+                    <button type="button" id="picture-change" aria-expanded="false" aria-controls="picture-panel">Change picture</button>
+                  </div>
+                </div>
+                <div id="picture-panel" hidden>
+                  <div class="picture-choices" id="picture-choices"></div>
+                  <button type="button" id="picture-upload">Upload a photo</button>
+                  <input type="file" id="picture-file" accept="image/*" hidden>
+                  <p class="lab-error" id="picture-error" role="status"></p>
+                  <p class="fine">Your picture stays on this device. Friends you play online do not see it.</p>
+                </div>
+              </div>
+              <div class="numbers" id="stats-numbers"></div>
+              <div class="box">
+                <h3>Record</h3>
+                <table class="record">
+                  <thead><tr><td></td><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Win rate</th></tr></thead>
+                  <tbody id="stats-record"></tbody>
+                </table>
+                <p id="stats-streak"></p>
+              </div>
+              <div class="box" id="stats-bots-box">
+                <h3>Against the bots</h3>
+                <p id="stats-beaten"></p>
+                <ul class="versus-list" id="stats-bots"></ul>
+                <p class="fine">Scores for each bot and win streaks count from this update on.</p>
+              </div>
+              <div class="box">
+                <h3>Lessons</h3>
+                <p id="stats-lessons"></p>
+                <div class="meter" aria-hidden="true"><span id="stats-bar"></span></div>
+                <button type="button" data-go="learn">Go to lessons</button>
               </div>
             </div>
           </section>
@@ -339,8 +384,8 @@
         </details>
         <details class="topic" name="help"><summary>Playing online</summary>
           <p>Create a challenge and send your friend the link or the 6-digit code. Keep the game open while you play.</p>
-          <p>Refreshing or closing the page ends your game. Your settings, nickname, win record and lesson progress are kept.</p>
-          <p>Your nickname and record stay on this device. Only a friend you are playing online sees your nickname.</p>
+          <p>Refreshing or closing the page ends your game. Your settings, nickname, picture, stats and lesson progress are kept.</p>
+          <p>Your nickname, picture and record stay on this device. Only a friend you are playing online sees your nickname.</p>
         </details>
         <details class="topic" name="help"><summary>Special moves</summary>
           <p><strong>Castling:</strong> move your king two squares toward a rook. Neither may have moved, the squares between them must be empty, and the king cannot castle out of, through or into check.</p>
@@ -359,6 +404,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=23"></script>
+    <script type="module" src="src/main.js?v=24"></script>
   </body>
 </html>

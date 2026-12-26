@@ -1,5 +1,7 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
+import { pieceSVG } from './pieces.js?v=24';
+
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
 const line = (d, color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -162,6 +164,7 @@ const PEOPLE = {
   }),
   you: silhouette('#8b8987', '#f4f3f1'),
   friend: silhouette('#5d5b59', '#e9e7e4'),
+  white: silhouette('#8b8987', '#f4f3f1'),
   black: silhouette('#d9d6d1', '#3a3835'),
 };
 
@@ -173,8 +176,28 @@ const PLAIN = Object.fromEntries([
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
 ]);
 
+// Your own picture: nothing (the plain figure), 'piece:1' to 'piece:6', or a photo from your device.
+export const PIECE_COLOURS = ['#4666ad', '#3f8059', '#7a55b0', '#a8485f', '#2f7f95', '#55607a'];
+const PHOTO = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const goodPicture = (value) => (typeof value === 'string' && (/^piece:[1-6]$/.test(value) || PHOTO.test(value)) ? value : '');
+
+export function pictureSVG(value) {
+  if (!goodPicture(value)) return PEOPLE.you;
+  if (value.startsWith('piece:')) {
+    const type = Number(value.slice(6));
+    return `<svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" fill="${PIECE_COLOURS[type - 1]}"/>${pieceSVG(type)}</svg>`;
+  }
+  return art(`<image href="${value}" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`);
+}
+
+let picture = '';
+export function setPicture(value) {
+  picture = goodPicture(value);
+  return picture;
+}
+
 export const AVATARS = Object.defineProperties({}, Object.fromEntries(Object.entries({ ...PEOPLE, ...PLAIN }).map(([id, svg]) => [
-  id, { enumerable: true, get: () => svg.replaceAll('§', `av${++copies}-`) },
+  id, { enumerable: true, get: () => (id === 'you' && picture ? pictureSVG(picture) : svg.replaceAll('§', `av${++copies}-`)) },
 ])));
 
 /* ---------- flags ---------- */

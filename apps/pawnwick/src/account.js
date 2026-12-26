@@ -1,21 +1,28 @@
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
 
-const EMPTY = () => ({ name: '', bot: { w: 0, l: 0, d: 0 }, online: { w: 0, l: 0, d: 0 }, lessons: [] });
+const EMPTY = () => ({ name: '', bot: { w: 0, l: 0, d: 0 }, online: { w: 0, l: 0, d: 0 }, versus: {}, streak: { now: 0, best: 0 }, lessons: [] });
 
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
 const tally = (t) => ({ w: count(t?.w), l: count(t?.l), d: count(t?.d) });
+
+const scores = (v) => Object.fromEntries(Object.entries(v || {}).filter(([id]) => /^[a-z]{1,16}$/.test(id)).slice(0, 40).map(([id, t]) => [id, tally(t)]));
+const streak = (s) => ({ now: count(s?.now), best: count(s?.best) });
 
 // Whatever was stored, in the shape the game expects.
 export const tidy = (data) => ({
   name: typeof data?.name === 'string' ? data.name.slice(0, 32) : '',
   bot: tally(data?.bot),
   online: tally(data?.online),
+  versus: scores(data?.versus),
+  streak: streak(data?.streak),
   lessons: Array.isArray(data?.lessons) ? data.lessons.filter((id) => typeof id === 'string').slice(0, 100) : [],
 });
 
 const both = (a, b) => [...new Set([...a, ...b])];
 const most = (a, b) => ({ w: Math.max(a.w, b.w), l: Math.max(a.l, b.l), d: Math.max(a.d, b.d) });
+
+const mostScores = (a, b) => Object.fromEntries(both(Object.keys(a), Object.keys(b)).map((id) => [id, most(tally(a[id]), tally(b[id]))]));
 
 /* What to keep when this device meets an account. `owner` is the account the progress on this device
    belongs to (null for a guest) and `dirty` means it has changes the account has not seen. */
@@ -26,7 +33,8 @@ export function reconcile({ local, cloud, owner, dirty, uid }) {
   if (owner === uid && dirty) {
     const mine = tidy(local);
     // Counts only ever go up, so the larger one is the newer one.
-    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), lessons: both(mine.lessons, theirs.lessons) }, upload: true };
+    const run = { now: mine.streak.now, best: Math.max(mine.streak.best, theirs.streak.best) };
+    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), versus: mostScores(mine.versus, theirs.versus), streak: run, lessons: both(mine.lessons, theirs.lessons) }, upload: true };
   }
   if (!owner) {
     // Logging in to an existing account: its record wins, and lessons done as a guest are not lost.
@@ -177,6 +185,7 @@ export function createAccounts(backend, host) {
     meta = { uid: null, dirty: false };
     keep();
     host.write(EMPTY());
+    host.forgot?.();
   }
 
   async function submit() {
