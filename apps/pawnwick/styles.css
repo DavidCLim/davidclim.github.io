@@ -218,7 +218,6 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .opt .seg { flex: 1; }
 #view-bots button.big { padding: 11px; }
 .bot-tile.picked, .bot-tile.picked:hover:not(:disabled) { border-color: var(--accent); background: linear-gradient(#56609a, #3b4470); }
-.bot-tile .crowns { position: absolute; top: 1px; right: 3px; font-size: 12px; line-height: 1; letter-spacing: -1px; color: #ffd23f; text-shadow: 0 1px 2px #000; }
 
 .box { display: flex; flex-direction: column; gap: 12px; margin-bottom: 10px; padding: 12px; background: var(--panel-2); border-radius: 8px; }
 .view-body .box h3, .box h3 { margin: 0; font-size: 15px; color: var(--text); }

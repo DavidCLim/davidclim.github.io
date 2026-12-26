@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=17';
-import { BOTS, BOOK } from './bots.js?v=17';
+} from './rules.js?v=18';
+import { BOTS, BOOK } from './bots.js?v=18';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -355,6 +355,52 @@ function fromBook(game, bot) {
 
 const distance = (a, b) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)));
 
+// Favourite openings, as a bot's own moves in order: first with White, then with Black.
+const FAVOURITES = {
+  friedLiver: [
+    ['e2e4', 'g1f3', 'f1c4', 'f3g5', 'e4d5', 'g5f7', 'd1f3', 'b1c3'],
+    ['e7e5', 'b8c6', 'g8f6', 'd7d5', 'f6d5', 'e8f7', 'f7e6', 'c6b4'],
+  ],
+};
+
+// The next move of the bot's favourite opening, if it still makes sense on this board.
+export function favouriteMove(game, bot) {
+  const us = game.turn;
+  const plan = FAVOURITES[bot.favourite]?.[us];
+  if (!plan) return 0;
+  // Every move so far has to belong to the plan, in order; a step that was never possible may be passed over.
+  let at = 0;
+  for (let i = us; i < game.history.length; i += 2) {
+    const k = plan.indexOf(uci(game.history[i].m), at);
+    if (k < 0) return 0;
+    at = k + 1;
+  }
+  const mine = (type, sq) => game.board[sq] === (type | (us << 3));
+  const theirs = (type, sq) => game.board[sq] === (type | ((us ^ 1) << 3));
+  for (const text of plan.slice(at, at + 2)) {
+    const m = game.findUci(text);
+    if (!m) continue;
+    const to = moveTo(m);
+    const takes = !!(moveFlags(m) & CAPTURE);
+    const attackers = game.attackers(to, us ^ 1);
+    let fits;
+    if (text === 'f3g5') fits = !attackers.length && theirs(KNIGHT, 85) && theirs(PAWN, 101); // f6 and f7
+    else if (text === 'd7d5') fits = theirs(KNIGHT, 70); // only to answer a knight on g5
+    else if (['e4d5', 'f6d5', 'g5f7', 'e8f7'].includes(text)) fits = takes;
+    else if (text === 'f7e6') fits = game.inCheck();
+    else if (text === 'd1f3') {
+      fits = game.make(m);
+      if (fits) {
+        fits = game.inCheck() && !game.attackers(to, us ^ 1).length;
+        game.undo();
+      }
+    } else if (mine(PAWN, moveFrom(m))) fits = !attackers.some((sq) => theirs(PAWN, sq));
+    else fits = !attackers.length;
+    if (fits) return m;
+  }
+  return 0;
+}
+
 // What a bot's temperament adds to a move, in hundredths of a pawn.
 function temperament(game, m, style) {
   if (!style) return 0;
@@ -483,7 +529,7 @@ export function chooseMove(game, botId, budget) {
   const bot = BOTS[botId];
   const legal = game.legal();
   if (legal.length < 2) return legal[0] || 0;
-  const booked = fromBook(game, bot);
+  const booked = fromBook(game, bot) || favouriteMove(game, bot);
   if (booked) return booked;
 
   const time = Math.min(bot.time, budget || bot.time);

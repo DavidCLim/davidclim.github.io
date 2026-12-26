@@ -2,7 +2,7 @@
 // A bot with `skill` plays like a person of that strength: on each move it may blunder (lose 200 or more, in
 // hundredths of a pawn), slip (lose 60 to 200), or play a good move, chosen looser the higher `loose` is.
 // miss: chance of not noticing something it could take. mate: chance of seeing a checkmate it has.
-// depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
+// favourite: an opening this bot steers for, whichever colour it has. depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
 // known. style: 'push' pawns, 'attack' or 'defend'. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
 // Set this to false to hide everything about the bots.
@@ -11,6 +11,84 @@ export const BOTS_ON = true;
 export const GROUPS = [['dino', 'Dinosaurs'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
 
 export const BOTS = {
+  ollie: {
+    group: 'beginner', flag: 'se', name: 'Ollie', elo: 500,
+    blurb: "Twelve years old, moves fast and loves the Fried Liver.",
+    depth: 2, skill: { blunder: 0.36, slip: 0.35, loose: 175, miss: 0.42, mate: 0.4 }, style: 'attack', favourite: 'friedLiver', book: 0, pause: 300, time: 900,
+    lines: {
+      start: "Do you know the Fried Liver? I love the Fried Liver!",
+      capture: "Ha! Mine!",
+      blunder: "Oops. I went too fast.",
+      check: "Check! Run, king, run!",
+      win: "Yes! Did you see that?!",
+      lose: "Aw. Again? I will get you this time.",
+    },
+  },
+  tess: {
+    group: 'beginner', flag: 'nl', name: 'Tess', elo: 750,
+    blurb: "Takes her time and likes her knights.",
+    depth: 2, skill: { blunder: 0.17, slip: 0.29, loose: 88, miss: 0.2, mate: 0.72 }, book: 2, pause: 700, time: 1000,
+    lines: {
+      start: "Hello. My knights are ready.",
+      capture: "That one was asking for it.",
+      blunder: "Hmm. I did not mean to leave that.",
+      check: "Check.",
+      win: "A good day for the knights.",
+      lose: "Well done. You were careful.",
+    },
+  },
+  theo: {
+    group: 'intermediate', flag: 'de', name: 'Theo', elo: 1000,
+    blurb: "Castles early and waits for your mistakes.",
+    depth: 2, skill: { blunder: 0.095, slip: 0.245, loose: 56, miss: 0.11, mate: 0.9 }, style: 'defend', book: 5, pause: 800, time: 1200,
+    lines: {
+      start: "King safety first.",
+      capture: "Thank you for leaving that.",
+      blunder: "That was careless of me.",
+      check: "Check. Is your king safe?",
+      win: "Patience paid off.",
+      lose: "You broke through. Nice.",
+    },
+  },
+  lucia: {
+    group: 'intermediate', flag: 'es', name: 'Lucia', elo: 1400,
+    blurb: "Quick to spot a pin and happy to trade.",
+    depth: 3, skill: { blunder: 0.065, slip: 0.2, loose: 44, miss: 0.06, mate: 0.97 }, thorough: true, book: 9, pause: 600, time: 2000,
+    lines: {
+      start: "Shall we trade a few pieces?",
+      capture: "A fair swap, mostly for me.",
+      blunder: "I saw it one move too late.",
+      check: "Check. Look carefully.",
+      win: "A tidy game. Thank you.",
+      lose: "You played that very well.",
+    },
+  },
+  kenji: {
+    group: 'advanced', flag: 'jp', name: 'Kenji', elo: 2000,
+    blurb: "Calm, exact and very hard to trick.",
+    depth: 4, skill: { blunder: 0.018, slip: 0.12, loose: 18, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3500,
+    lines: {
+      start: "Let us begin.",
+      capture: "I accept.",
+      blunder: "An error. It happens.",
+      check: "Check.",
+      win: "Thank you for the game.",
+      lose: "Excellent. I learned something.",
+    },
+  },
+  fern: {
+    group: 'dino', flag: 'ca', name: 'Fern', elo: 700, species: 'Stegosaurus',
+    blurb: "Slow and gentle, but watch that spiky tail.",
+    depth: 2, skill: { blunder: 0.185, slip: 0.3, loose: 95, miss: 0.22, mate: 0.68 }, style: 'defend', book: 2, pause: 1100, time: 1000,
+    lines: {
+      start: "Munch, munch... oh! A game?",
+      capture: "I stepped on it. Sorry.",
+      blunder: "Was that important?",
+      check: "My tail says check.",
+      win: "Oh! I won. How nice.",
+      lose: "Good game. Back to my leaves.",
+    },
+  },
   pebble: {
     group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
     blurb: 'Sweet and distracted. Wanders about pushing pawns.',

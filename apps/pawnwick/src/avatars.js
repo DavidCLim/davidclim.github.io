@@ -169,8 +169,8 @@ let copies = 0;
 // For now the bots have no portraits, just a tile saying what they are.
 const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${color}"/><text x="50" y="59" text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff">${word}</text></svg>`;
 const PLAIN = Object.fromEntries([
-  ...['milo', 'sam', 'nia', 'maya', 'omar', 'viktor', 'ines'].map((id) => [id, tile('Human', '#4666ad')]),
-  ...['pebble', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
+  ...['ollie', 'milo', 'tess', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji'].map((id) => [id, tile('Human', '#4666ad')]),
+  ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
 ]);
 
 export const AVATARS = Object.defineProperties({}, Object.fromEntries(Object.entries({ ...PEOPLE, ...PLAIN }).map(([id, svg]) => [
@@ -185,6 +185,11 @@ const down = (a, b, c) => `${rect(0, 0, 10, 20, a)}${rect(10, 0, 10, 20, b)}${re
 const across = (a, b, c) => `${rect(0, 0, 30, 6.67, a)}${rect(0, 6.67, 30, 6.67, b)}${rect(0, 13.34, 30, 6.66, c)}`;
 
 export const FLAGS = {
+  se: flag(`${rect(0, 0, 30, 20, '#006aa7')}${rect(8, 0, 4, 20, '#fecc00')}${rect(0, 8, 30, 4, '#fecc00')}`),
+  nl: flag(across('#ae1c28', '#fff', '#21468b')),
+  de: flag(across('#111', '#dd0000', '#ffce00')),
+  es: flag(`${rect(0, 0, 30, 20, '#aa151b')}${rect(0, 5, 30, 10, '#f1bf00')}`),
+  jp: flag(`${rect(0, 0, 30, 20, '#fff')}<circle cx="15" cy="10" r="6" fill="#bc002d"/>`),
   us: flag(`${rect(0, 0, 30, 20, '#fff')}${[0, 2, 4, 6, 8].map((i) => rect(0, i * 20 / 9, 30, 20 / 9, '#c8313e')).join('')}${rect(0, 0, 13, 11, '#2c3c78')}
     ${[[3, 3], [7, 3], [11, 3], [5, 6], [9, 6], [3, 9], [7, 9], [11, 9]].map(([x, y]) => `<circle cx="${x - 0.5}" cy="${y - 0.5}" r="0.8" fill="#fff"/>`).join('')}`),
   mn: flag(`${down('#c4272f', '#015197', '#c4272f')}<circle cx="5" cy="7" r="2.4" fill="#f9cf02"/>${rect(3, 11, 4, 5, '#f9cf02')}`),
