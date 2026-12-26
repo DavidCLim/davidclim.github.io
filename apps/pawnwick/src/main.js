@@ -3,16 +3,16 @@
 import {
   Game, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=9';
-import { BOTS, GROUPS } from './bots.js?v=9';
-import { BoardView } from './board.js?v=9';
-import { pieceSVG, pieceName } from './pieces.js?v=9';
-import { AVATARS, FLAGS } from './avatars.js?v=9';
-import { play, setMuted } from './sound.js?v=9';
-import { openLink, newCode, newToken } from './online.js?v=9';
-import { ICONS } from './icons.js?v=9';
-import { openingName, bookLength } from './openings.js?v=9';
-import { KINDS, winChance, judge } from './review.js?v=9';
+} from './rules.js?v=10';
+import { BOTS, GROUPS } from './bots.js?v=10';
+import { BoardView } from './board.js?v=10';
+import { pieceSVG, pieceName } from './pieces.js?v=10';
+import { AVATARS, FLAGS } from './avatars.js?v=10';
+import { play, setMuted } from './sound.js?v=10';
+import { openLink, newCode, newToken } from './online.js?v=10';
+import { ICONS } from './icons.js?v=10';
+import { openingName, bookLength } from './openings.js?v=10';
+import { KINDS, winChance, judge } from './review.js?v=10';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -57,6 +57,15 @@ if (!THEMES.some(([id]) => id === settings.theme)) settings.theme = 'lagoon';
 // Crowns won from each bot: 3 for Challenge, 2 for Friendly, 1 for Assisted.
 const oldCrowns = load('pawns-beaten', {});
 const crowns = Array.isArray(oldCrowns) ? Object.fromEntries(oldCrowns.map((id) => [id, 2])) : oldCrowns;
+// Your nickname and your finished games, kept on this device only. Pass & Play games are not counted.
+const cleanName = (value) => [...String(typeof value === 'string' ? value : '')
+  .replace(/[\p{C}"\\\[\]]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim();
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const savedProfile = load('pawns-profile', {});
+const tallyOf = (t) => Object.fromEntries(['w', 'l', 'd'].map((k) => [k, Number.isInteger(t?.[k]) && t[k] > 0 ? t[k] : 0]));
+const profile = { name: cleanName(savedProfile?.name), bot: tallyOf(savedProfile?.bot), online: tallyOf(savedProfile?.online) };
+const myName = () => profile.name || 'You';
+const friendName = () => match?.online?.friendName || 'Friend';
 
 let match = null; // the game being played; this is what gets saved
 let game = null;
@@ -202,6 +211,7 @@ function finish(result) {
   pending = 0;
   hint = null;
   awaySince = 0;
+  countResult();
   if (match.mode === 'bot') {
     const bot = BOTS[match.bot];
     if (result.winner === playerColor()) {
@@ -211,6 +221,18 @@ function finish(result) {
       store('pawns-beaten', crowns);
     } else if (result.winner !== null) match.said = bot.lines.win;
   }
+}
+
+function countResult() {
+  if (!match.over || match.over.type === 'aborted' || match.mode === 'pass') return;
+  const { winner } = match.over;
+  profile[match.mode][winner === null ? 'd' : winner === playerColor() ? 'w' : 'l']++;
+  store('pawns-profile', profile);
+}
+
+function renderRecord() {
+  $('#record').innerHTML = [['Bots', profile.bot], ['Online', profile.online]]
+    .map(([label, t]) => `<tr><th scope="row">${label}</th><td>${t.w}</td><td>${t.l}</td><td>${t.d}</td></tr>`).join('');
 }
 
 // Ends the game for a reason other than a move on the board.
@@ -402,7 +424,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=10', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -433,7 +455,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=10', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -539,7 +561,7 @@ const liveClock = () => (match.clock ? [timeLeft(WHITE), timeLeft(BLACK)] : null
 
 const sendState = () => link?.send({
   t: 'state', game: match.online.game, moves: match.moves, over: match.over, hostSide: match.side,
-  rematch: rematch.mine, tc: match.tc, left: liveClock(), offer: match.offer,
+  rematch: rematch.mine, tc: match.tc, left: liveClock(), offer: match.offer, name: profile.name,
 });
 
 const goodClock = (left) => Array.isArray(left) && left.length === 2 && left.every((n) => Number.isFinite(n) && n >= 0);
@@ -589,7 +611,7 @@ function adopt(message, room) {
     moves: message.moves.map(String), over: message.over || null, offer: message.offer ?? null,
     flipped: same ? before.flipped : side === 'b', said: '', chat: same ? before.chat : [],
     clock: TIMES[tc] && goodClock(message.left) ? { left: message.left.slice(), spent: 0 } : null,
-    online: { ...room, game: message.game },
+    online: { ...room, game: message.game, friendName: cleanName(message.name) },
   };
   try {
     rebuild();
@@ -612,6 +634,9 @@ function adopt(message, room) {
   rematch.theirs = !!message.rematch;
   net = 'connected';
   awaySince = 0;
+  if (first) link?.send({ t: 'name', name: profile.name });
+  // A game we watched end, even while the line was down, goes on the record.
+  if (same && !wasOver) countResult();
   if (first) showScreen('game');
   else if (screen === 'game') render();
   if (match.over && !wasOver) showResult();
@@ -624,6 +649,9 @@ function receive(message) {
   const them = playerColor() ^ 1;
   if (message.t === 'state' && !host) {
     adopt(message, match.online);
+  } else if (message.t === 'name') {
+    match.online.friendName = cleanName(message.name);
+    if (screen === 'game') render();
   } else if (message.t === 'move') {
     const fits = current && !match.over && message.n === match.moves.length && game.turn === them;
     const m = fits && game.findUci(message.move);
@@ -660,7 +688,7 @@ function receive(message) {
     if (host) link?.send({ t: 'clock', game: match.online.game, n: match.moves.length, left: match.clock.left });
     notice('Your friend gave you 15 seconds.');
   } else if (message.t === 'chat' && typeof message.text === 'string') {
-    addChat('Friend', message.text.slice(0, 200));
+    addChat(friendName(), message.text.slice(0, 200));
     play('premove');
   } else if (message.t === 'rematch' && current && match.over) {
     rematch.theirs = true;
@@ -671,6 +699,7 @@ function receive(message) {
     // The host keeps the seat open for someone else; a guest has nothing left to connect to.
     if (host) {
       match.online.friend = null;
+      match.online.friendName = '';
       rematch.theirs = false;
     } else {
       link?.close();
@@ -854,16 +883,16 @@ function material(board, color) {
 function who(color) {
   if (match.mode === 'bot') {
     const bot = BOTS[match.bot];
-    return color === playerColor() ? { name: 'You', avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
+    return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
-  return color === playerColor() ? { name: 'You', avatar: AVATARS.you } : { name: 'Friend', avatar: AVATARS.friend };
+  return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: friendName(), avatar: AVATARS.friend };
 }
 
 function playerBar({ name, elo, flag, avatar }, extra = '', clock = '') {
   return `<div class="avatar">${avatar}</div>
     <div class="who">
-      <div class="name">${name}${elo ? ` <span class="elo">(${elo})</span>` : ''}${flag ? ` ${FLAGS[flag]}` : ''}</div>
+      <div class="name">${escapeHtml(name)}${elo ? ` <span class="elo">(${elo})</span>` : ''}${flag ? ` ${FLAGS[flag]}` : ''}</div>
       <div class="captured">${extra}</div>
     </div>${clock}`;
 }
@@ -1049,7 +1078,7 @@ function showResult() {
   // both players, White on the left, with a ring round the winner
   const faces = [WHITE, BLACK].map((color) => {
     const { name, avatar } = who(color);
-    return `<figure${match.over.winner === color ? ' class="winner"' : ''}><div class="avatar">${avatar}</div><figcaption>${name}</figcaption></figure>`;
+    return `<figure${match.over.winner === color ? ' class="winner"' : ''}><div class="avatar">${avatar}</div><figcaption>${escapeHtml(name)}</figcaption></figure>`;
   });
   $('#over-players').innerHTML = faces.join('<span>vs</span>');
   $('#over-review').hidden = log.length < 2 || match.over.type === 'aborted';
@@ -1109,7 +1138,7 @@ function showStill() {
   renderEval(null);
   const bot = screen === 'bots' ? BOTS[settings.bot] : null;
   $('#player-top').innerHTML = playerBar(bot ? { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[settings.bot] } : { name: 'Opponent', avatar: AVATARS.friend });
-  $('#player-bottom').innerHTML = playerBar({ name: 'You', avatar: AVATARS.you });
+  $('#player-bottom').innerHTML = playerBar({ name: myName(), avatar: AVATARS.you });
 }
 
 function renderBots() {
@@ -1172,6 +1201,19 @@ function joinTyped() {
 $('#btn-join').addEventListener('click', joinTyped);
 $('#join-code').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') joinTyped();
+});
+
+$('#nickname').value = profile.name;
+$('#profile-face').innerHTML = AVATARS.you;
+$('#nickname').addEventListener('input', (event) => {
+  profile.name = cleanName(event.target.value);
+  store('pawns-profile', profile);
+  link?.send({ t: 'name', name: profile.name });
+  showStill();
+});
+$('#nickname').addEventListener('change', (event) => { event.target.value = profile.name; });
+$('#nickname').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') event.target.blur();
 });
 
 $('#quick').innerHTML = QUICK.map((text) => `<button type="button">${text}</button>`).join('');
@@ -1264,7 +1306,7 @@ function renderReview() {
   const points = review.evals.map((_, i) => `${i * step},${height(i).toFixed(1)}`).join(' ');
   graph.innerHTML = `<polygon points="0,70 ${points} 300,70" fill="#f4f1e8"/>
     <line x1="0" x2="300" y1="35" y2="35" stroke="#7b81a0" stroke-width="1" vector-effect="non-scaling-stroke"/>
-    <line x1="${ply * step}" x2="${ply * step}" y1="0" y2="70" stroke="#f2a33c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    <line x1="${ply * step}" x2="${ply * step}" y1="0" y2="70" stroke="#4f8ff7" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
 
   let text = 'Step through the moves to see how each one did.';
   if (verdict) {
@@ -1311,7 +1353,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=9', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=10', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1403,6 +1445,7 @@ function showScreen(name) {
   const resumable = !!match && (!match.over || online());
   $('#resume').hidden = !resumable;
   if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
+  renderRecord();
   showStill();
   if (name === 'home') startPreview();
 }

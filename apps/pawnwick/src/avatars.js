@@ -7,164 +7,161 @@ const oval = (cx, cy, rx, ry, color, extra = '') => `<ellipse cx="${cx}" cy="${c
 
 /* ---------- people ---------- */
 
-// Bust portraits on a 200 x 200 square: a lit side and a shaded side, built up back to front.
-const bust = (inner) => `<svg viewBox="0 0 200 200" aria-hidden="true">${inner}</svg>`;
+// Three-quarter portraits on a white 200 x 200 tile, facing left (or right when flipped). Soft gradients, no
+// outlines, small simple features, thick brows, a long neck and one bold shape for the hair.
+// '§' stands for a prefix that is made unique each time a portrait is used, so gradients never clash.
+const gradient = (id, from, to, x1, y1, x2, y2) => `<linearGradient id="§${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+  <stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+const SKIN = 'url(#§skin)';
+const HAIR = 'url(#§hair)';
+const SHIRT = 'url(#§shirt)';
 
-// Head outlines, each with the shade that follows its right edge.
 const HEADS = {
-  oval: ['M62 72C62 46 78 34 100 34C122 34 138 46 138 72C138 90 135 104 127 117C118 129 109 136 100 136C91 136 82 129 73 117C65 104 62 90 62 72Z',
-    'M138 72C138 90 135 104 127 117C118 129 109 136 100 136C112 127 122 112 125 92C127 72 125 56 116 40C130 46 138 58 138 72Z'],
-  square: ['M62 72C62 46 78 34 100 34C122 34 138 46 138 72C138 90 137 102 132 114L117 132Q100 142 83 132L68 114C63 102 62 90 62 72Z',
-    'M138 72C138 90 137 102 132 114L117 132Q109 137 100 137C113 129 123 114 125 94C127 72 125 56 116 40C130 46 138 58 138 72Z'],
-  round: ['M61 76C61 48 78 36 100 36C122 36 139 48 139 76C139 102 128 118 116 127Q100 139 84 127C72 118 61 102 61 76Z',
-    'M139 76C139 102 128 118 116 127Q108 133 100 133C115 122 125 108 126 90C127 72 124 56 115 42C130 48 139 62 139 76Z'],
-  soft: ['M63 72C63 47 79 35 100 35C121 35 137 47 137 72C137 90 133 103 123 117C114 128 107 134 100 134C93 134 86 128 77 117C67 103 63 90 63 72Z',
-    'M137 72C137 90 133 103 123 117C114 128 107 134 100 134C112 124 121 110 124 92C126 72 124 56 116 41C129 47 137 59 137 72Z'],
+  lean: 'M104 36C130 36 146 54 146 79C146 93 142 103 135 112C126 125 110 141 97 144C86 146 79 139 76 127C74 119 67 109 68 101C69 95 73 93 72 88C71 83 69 79 69 73C69 51 83 36 104 36Z',
+  square: 'M104 36C131 36 147 54 146 80C146 96 143 107 137 117L112 140Q100 147 86 143Q77 139 75 126C73 117 68 110 68 101C69 95 73 93 72 88C71 83 69 79 69 73C69 51 83 36 104 36Z',
+  soft: 'M104 36C130 36 145 54 145 79C145 94 140 105 132 115C122 127 108 140 95 141C85 141 78 134 75 123C72 114 68 108 69 100C70 95 73 93 72 88C71 83 69 79 69 73C69 51 83 36 104 36Z',
 };
 
-const eyes = (iris, shade, lashes) => [84, 116].map((x) => {
-  const out = x < 100 ? -1 : 1;
-  return `${fill(`M${x - 10} 85Q${x} 77 ${x + 10} 85Q${x} 90.5 ${x - 10} 85Z`, '#fbf7f2')}
-    ${oval(x + 0.5, 84.6, 4.3, 4.3, iris)}${oval(x + 0.5, 84.6, 2.1, 2.1, '#1a110c')}${oval(x + 2, 83, 1.2, 1.2, '#fff')}
-    ${line(`M${x - 11} 85.4Q${x} 74.8 ${x + 11} 84.6`, '#2a1a12', 2.6)}
-    ${lashes ? line(`M${x + out * 10.5} 84.6L${x + out * 14.5} 80.6`, '#2a1a12', 2.2) : ''}
-    ${line(`M${x - 9} 76.4Q${x} 71.4 ${x + 9} 75.4`, shade, 1.5)}${line(`M${x - 7} 89.4Q${x} 92.4 ${x + 7} 89`, shade, 1.2)}`;
-}).join('');
+const INK = '#2a1a1c';
 
-// lift raises the right eyebrow
-const brows = (color, weight, lift = 0) => `${fill(`M72 ${74}Q82 ${67} 95 ${71}L94.4 ${71 + weight}Q83 ${69 + weight * 0.4} 73 ${76}Z`, color)}
-  ${fill(`M128 ${74 - lift}Q118 ${67 - lift * 1.6} 105 ${71}L105.6 ${71 + weight}Q117 ${69 + weight * 0.4 - lift} 127 ${76 - lift}Z`, color)}`;
+const eyes = (iris, closed, lashes) => {
+  if (closed) return `${line('M73 82Q79 76 86 81', INK, 2.4)}${line('M98 81Q106 74 115 80', INK, 2.6)}${lashes ? line('M114 79L118.6 77', INK, 1.8) : ''}`;
+  return `${fill('M73 81Q79 75.4 86 80.6Q80 85 73 81Z', '#fff')}${fill('M98 81Q106 73.6 115 79.6Q108 86 98 81Z', '#fff')}
+    ${oval(78.4, 80.2, 2.6, 3, iris)}${oval(104.6, 80, 3.3, 3.6, iris)}${oval(79.3, 79, 0.8, 0.8, '#fff')}${oval(105.8, 78.6, 1, 1, '#fff')}
+    ${line('M72.6 81Q79 74.4 86.4 80.4', INK, 1.7)}${line('M97.6 80.8Q106 72.4 115.4 79.4', INK, 2)}
+    ${lashes ? line('M115 79.2L119 76.6M112 75.8L114.6 72.6', INK, 1.7) : ''}`;
+};
 
-const nose = (shade) => `${fill('M101 84C102 94 108 101 109.5 105.5Q107 110.5 99 108.5Q104.5 106 103.4 102C102 96 100.6 90 101 84Z', shade)}
-  ${line('M93 106Q96.4 109.4 100 108.6Q103.6 109.6 107 106.6', '#8a4f38', 1.5)}${line('M98 88L97.4 101', '#ffffff55', 2)}`;
+// lift raises the near eyebrow
+const brows = (color, thick, lift = 0) => `${fill(`M69 ${72}Q76 ${65} 87 ${70}L85.6 ${70 + thick}Q77 ${67 + thick * 0.6} 70.4 ${74.6}Z`, color)}
+  ${fill(`M97 ${70 - lift}Q108 ${62 - lift * 1.5} 121 ${69 - lift}L119.6 ${69 + thick - lift}Q108 ${65 + thick - lift} 98 ${70 + thick - lift}Z`, color)}`;
+
+// A soft wedge of shadow, no line round it.
+const nose = (shade) => `${fill('M89 79C89 87 92 93 93 99C93 104 85 106 79 102C79 98 85 92 87 87C88 84 88 81 89 79Z', shade)}`;
 
 const MOUTHS = {
-  smile: (lip, low) => `${fill('M86 119Q93 114.6 100 117.4Q107 114.6 114 119Q100 122 86 119Z', lip)}${fill('M89 120.4Q100 123 111 120.4Q106 126.6 100 126.6Q94 126.6 89 120.4Z', low)}${line('M84.6 118Q100 124 115.4 118', '#6e2f2a', 1.6)}`,
-  teeth: (lip, low) => `${fill('M84.4 117Q100 120 115.6 117Q111 129.4 100 129.4Q89 129.4 84.4 117Z', '#6e2420')}${fill('M87.6 118.2Q100 120.8 112.4 118.2L110 122Q100 124.4 90 122Z', '#fdf8f2')}
-    ${fill('M84.4 117Q92 113.4 100 116Q108 113.4 115.6 117Q100 119.4 84.4 117Z', lip)}${fill('M91 126.6Q100 123.6 109 126.6Q105.4 131.6 100 131.6Q94.6 131.6 91 126.6Z', low)}`,
-  calm: (lip, low) => `${fill('M88 119.4Q94 116.6 100 118.4Q106 116.6 112 119.4Q100 121.4 88 119.4Z', lip)}${fill('M91 121Q100 122.6 109 121Q105 125.4 100 125.4Q95 125.4 91 121Z', low)}${line('M87 119.6Q100 121.4 113 119.6', '#6e2f2a', 1.5)}`,
-  smirk: (lip, low) => `${fill('M87 120.4Q94 116.6 100 118.6Q108 115.4 114.6 114.6Q104 123 87 120.4Z', lip)}${fill('M91 122Q101 124 110.6 119Q107 126.4 100 126.4Q94 126.4 91 122Z', low)}${line('M86 120.6Q102 123.4 116 113.6', '#6e2f2a', 1.6)}${line('M117.6 111Q119.6 113.4 118.4 116', '#8a4f38', 1.3)}`,
+  smile: (lip) => `${line('M79 116Q89 123 102 112', lip, 2.6)}${line('M86 126Q90 127 94 125', lip, 1.6)}`,
+  grin: (lip) => `${fill('M77 113Q90 118 105 108Q102 124 90 125Q80 124 77 113Z', lip)}${fill('M79.4 114.6Q90 118.6 102.6 110.8Q99 122 90 122.6Q82.6 122 79.4 114.6Z', '#fff')}`,
+  laugh: (lip) => `${fill('M76 111Q90 116 106 106Q105 130 90 131Q78 130 76 111Z', lip)}${fill('M78.6 112.8Q90 116.6 103.6 108.8L101.6 116Q90 121.4 80.6 118Z', '#fff')}${fill('M82 125Q90 120 99 123Q95 129 90 129Q85 129 82 125Z', '#d96a6a')}`,
+  calm: (lip) => `${line('M80 117Q90 120 101 115', lip, 2.8)}${line('M86 124Q90 125 94 123.6', lip, 1.6)}`,
+  smirk: (lip) => `${line('M80 119Q93 121 105 110', lip, 2.8)}${line('M104.6 106Q108 108.6 107.4 112', lip, 1.6)}`,
 };
 
-// The shoulders fill the bottom of the frame; the shirt is shaded down the right.
-const torso = (shirt, shade) => `${fill('M10 200C14 168 40 155 80 146Q100 156 120 146C160 155 186 168 190 200Z', shirt)}
-  ${fill('M120 146C160 155 186 168 190 200H152C152 176 142 158 120 146Z', shade)}
-  ${line('M46 200C46 186 50 174 56 168M154 200C154 188 151 177 146 170', shade, 2.4)}`;
+const EAR = (shade) => `${fill('M135 82C141 71 156 75 154 89C152 101 145 109 135 105Z', SKIN)}
+  ${fill('M140 85C145 80 150 86 146 92C143 95 146 99 140 101C142 96 139 91 140 85Z', shade)}`;
 
-function person({ head = 'oval', skin, shade, lip, low, iris, brow, weight = 3.6, lift = 0, lashes = false, shirt, shirtShade,
-  mouth = 'smile', back = '', collar = '', face = '', beard = '', front = '', over = '' }) {
-  const [outline, side] = HEADS[head];
-  return bust(`
+function person({ flip = false, head = 'lean', skin, shade, hair, shirt, lip, iris, brow, thick = 5, lift = 0, closed = false,
+  lashes = false, mouth = 'smile', back = '', collar = '', face = '', beard = '', front = '', ear = '', over = '' }) {
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" fill="#fff"/><defs>
+    ${gradient('skin', skin[0], skin[1], 76, 50, 150, 165)}${gradient('hair', hair[0], hair[1], 80, 10, 130, 140)}
+    ${gradient('shirt', shirt[0], shirt[1], 70, 155, 150, 205)}</defs><g transform="${flip ? 'translate(200 0) scale(-1 1)' : ''}">
     ${back}
-    ${torso(shirt, shirtShade)}
-    ${fill('M83 112H117V150Q100 165 83 150Z', skin)}
-    ${fill('M83 116Q100 142 117 116V133Q100 150 83 133Z', shade)}
+    ${fill('M95 122L132 108C129 130 130 148 135 163Q117 182 99 165C100 150 99 136 95 122Z', SKIN)}
+    ${fill('M95 141C110 138 123 126 133 108C130 120 129 130 129.6 138C121 151 109 156 99 153Z', shade)}
+    ${fill('M36 200C41 179 63 169 99 160Q116 180 134 157C165 166 182 181 186 200Z', SHIRT)}
     ${collar}
-    ${fill('M65 77C51 71 51 101 67 102Z', skin)}${line('M61 83C57 84 58.6 93 63.4 95', shade, 2)}
-    ${fill('M135 77C149 71 149 101 133 102Z', shade)}${line('M139 83C143 84 141.4 93 136.6 95', skin, 2)}
-    ${fill(outline, skin)}${fill(side, shade)}
+    ${fill(HEADS[head], SKIN)}
     ${face}
-    ${oval(75, 103, 8, 4.6, '#d4604c', ' opacity="0.16"')}${oval(123, 103, 7, 4.6, '#d4604c', ' opacity="0.16"')}
-    ${eyes(iris, shade, lashes)}
-    ${brows(brow, weight, lift)}
+    ${eyes(iris, closed, lashes)}
+    ${brows(brow, thick, lift)}
     ${nose(shade)}
     ${beard}
-    ${MOUTHS[mouth](lip, low)}
+    ${MOUTHS[mouth](lip)}
     ${front}
-    ${over}`);
+    ${EAR(shade)}
+    ${ear}
+    ${over}</g></svg>`;
 }
 
 const ring = (x, y, r, color, width) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
-const puff = (cx, cy, color) => `${oval(cx, cy, 24, 24, color)}${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => oval(
-  (cx + 21 * Math.cos((a * Math.PI) / 180)).toFixed(1), (cy + 21 * Math.sin((a * Math.PI) / 180)).toFixed(1), 9, 9, color)).join('')}`;
+const curls = (cx, cy, r, color) => `${oval(cx, cy, r, r, color)}${[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((a) => oval(
+  (cx + r * 0.9 * Math.cos((a * Math.PI) / 180)).toFixed(1), (cy + r * 0.9 * Math.sin((a * Math.PI) / 180)).toFixed(1), r * 0.3, r * 0.3, color)).join('')}`;
 
 /* ---------- everyone ---------- */
 
 const silhouette = (back, figure) => art(`<rect width="100" height="100" rx="10" fill="${back}"/>
   ${oval(50, 39, 19, 21, figure)}${fill('M14 100C16 74 32 64 50 64C68 64 84 74 86 100Z', figure)}`);
 
-export const AVATARS = {
+const PEOPLE = {
   milo: person({
-    head: 'round', skin: '#f8d1ad', shade: '#e2a983', lip: '#c9685c', low: '#e28a7c', iris: '#4f8a45', brow: '#a4571f', weight: 3,
-    shirt: '#3f7fd0', shirtShade: '#2f62a6', mouth: 'teeth',
-    collar: `${fill('M80 144Q100 168 120 144L127 149Q100 184 73 149Z', '#f4f2ee')}${line('M100 174V200', '#2f62a6', 2.4)}`,
-    face: [[72, 97], [78, 101], [70, 104], [128, 97], [122, 101], [129, 105], [96, 99], [105, 98]].map(([x, y]) => oval(x, y, 1.4, 1.4, '#c37a4c')).join(''),
-    front: `${fill('M58 82C46 46 66 24 94 24C98 10 118 12 120 24C146 24 158 52 142 86C142 70 137 60 130 56C114 68 86 66 76 49C70 60 62 66 58 82Z', '#c9682a')}
-      ${fill('M120 24C146 24 158 52 142 86C142 70 137 60 130 56C138 46 133 31 120 24Z', '#a24f1c')}
-      ${line('M76 42Q88 30 106 31M82 52Q98 44 116 43M100 22Q104 17 112 18', '#ea9148', 3)}`,
+    skin: ['#ffe0c8', '#f5b594'], shade: '#e59a7e', hair: ['#f08a35', '#a93f1c'], shirt: ['#4d93dc', '#2c5a9c'],
+    lip: '#b4524a', iris: '#3f7a4a', brow: '#b1531f', thick: 4.2, lift: 3, mouth: 'grin',
+    collar: `${fill('M97 156L113 172L101 182L86 166Z', '#fff')}${fill('M134 154L113 172L128 183L146 164Z', '#e9e7ee')}`,
+    face: [[109, 95], [115, 99], [121, 94], [112, 103], [72, 97], [75, 103]].map(([x, y]) => oval(x, y, 1.3, 1.3, '#d98a62')).join(''),
+    front: `${fill('M66 80C54 56 62 34 86 30C92 16 112 14 122 22C144 20 160 40 154 62C158 74 152 88 144 94C144 80 140 70 132 66L128 76C122 62 116 56 108 52C96 62 82 66 70 64C68 69 67 74 66 80Z', HAIR)}
+      ${fill('M78 40C92 26 112 24 128 30C110 34 96 44 84 56C84 50 82 45 78 40Z', '#f8a552')}${fill('M122 40Q142 44 148 62Q136 50 122 48Z', '#c0521f')}`,
   }),
   sam: person({
-    head: 'oval', skin: '#f3c6a0', shade: '#d9a07a', lip: '#b86458', low: '#d58678', iris: '#3d719f', brow: '#4f301d',
-    shirt: '#35975f', shirtShade: '#267047', mouth: 'smile',
-    back: fill('M54 160C62 128 138 128 146 160L136 172H64Z', '#267047'),
-    collar: `${fill('M80 145Q100 166 120 145L126 150Q100 180 74 150Z', '#267047')}${line('M91 166Q89 178 90 190M109 166Q111 178 110 190', '#f4f2ee', 2.6)}${oval(90, 192, 2.6, 3.4, '#f4f2ee')}${oval(110, 192, 2.6, 3.4, '#f4f2ee')}`,
-    front: `${fill('M62 62Q58 86 66 97L69 74ZM138 62Q142 86 134 97L131 74Z', '#5d3a25')}
-      ${fill('M64 56Q80 48 108 56Q94 57 86 68Q80 57 64 62Z', '#5d3a25')}
-      ${fill('M58 60C54 28 76 16 100 16C124 16 146 28 142 60Q100 46 58 60Z', '#d94a35')}
-      ${fill('M100 16C124 16 146 28 142 60Q133 57 123 55C129 37 118 22 100 16Z', '#b33a29')}
-      ${line('M100 17Q89 32 87 51M76 24Q68 36 68 54', '#b33a29', 2)}${oval(100, 16, 5, 3.4, '#b33a29')}
-      ${fill('M52 62Q100 38 148 62Q160 70 150 73Q100 55 50 73Q40 70 52 62Z', '#a93525')}
-      ${line('M56 62Q100 41 144 62', '#f07a63', 2.2)}`,
+    flip: true, skin: ['#fbd2ae', '#e9a178'], shade: '#d18660', hair: ['#7a4a2e', '#3a1f1a'], shirt: ['#3fa56b', '#1f6344'],
+    lip: '#9c473d', iris: '#3b6f9e', brow: '#4a2a1c', thick: 5.4, mouth: 'smirk',
+    back: fill('M84 154C100 134 146 128 164 166L138 180H98Z', '#24704c'),
+    collar: `${fill('M95 158Q116 184 136 154L148 163Q118 200 84 165Z', '#2b7d54')}${line('M106 179Q103 188 104 198M126 177Q130 187 129 197', '#f4f2ee', 2.4)}`,
+    front: `${fill('M146 70C154 86 150 102 138 108C140 96 136 84 128 76Z', HAIR)}${fill('M70 62C76 46 96 42 110 48L96 66Q90 58 84 70Q80 62 72 72Z', HAIR)}
+      ${fill('M68 62C66 30 90 16 112 18C138 20 156 40 150 74C126 56 100 50 68 62Z', '#e0503a')}
+      ${fill('M112 18C138 20 156 40 150 74C144 68 138 64 132 62C142 44 132 24 112 18Z', '#b8382a')}
+      ${fill('M146 58C160 58 174 64 176 74C162 76 152 74 146 70Z', '#a93023')}
+      ${fill('M80 56Q94 40 110 52Q94 52 80 56Z', '#fff')}${line('M82 54Q95 44 108 52', '#b8382a', 2.6)}`,
   }),
   nia: person({
-    head: 'soft', skin: '#a2673f', shade: '#7f4c2d', lip: '#7e342d', low: '#b05a4c', iris: '#4a2a14', brow: '#22140d', lashes: true,
-    shirt: '#f0b932', shirtShade: '#c9931f', mouth: 'teeth',
-    back: `${puff(52, 46, '#241611')}${puff(148, 46, '#1b100c')}${line('M36 38Q44 28 56 29M140 29Q152 28 160 38', '#4b3225', 3)}`,
-    collar: `${line('M78 146Q100 182 122 146', '#f6d46a', 2.6)}${fill('M100 167L106 176L100 186L94 176Z', '#3fb6a8')}`,
-    front: `${fill('M60 84C52 46 72 26 100 26C128 26 148 46 140 84C137 64 130 52 120 48C104 59 80 55 72 52C66 60 62 70 60 84Z', '#241611')}
-      ${line('M76 40Q88 32 104 33M84 48Q98 44 112 40M122 38Q132 44 136 54', '#4b3225', 3)}
-      ${oval(66, 45, 6, 9, '#3fb6a8', ' transform="rotate(38 66 45)"')}${oval(134, 45, 6, 9, '#2f8f84', ' transform="rotate(-38 134 45)"')}
-      ${oval(60, 103, 4.4, 4.4, '#f6c945')}${oval(140, 103, 4.4, 4.4, '#dba92c')}`,
+    head: 'soft', skin: ['#c17e52', '#93532f'], shade: '#7d4126', hair: ['#4a2a3c', '#1c0f16'], shirt: ['#ffc93e', '#d8920f'],
+    lip: '#5c1d1c', iris: '#3a1e10', brow: '#24121a', thick: 4.6, lashes: true, closed: true, mouth: 'laugh',
+    back: `${curls(70, 34, 22, HAIR)}${curls(148, 42, 31, HAIR)}`,
+    collar: `${line('M98 162Q116 184 136 156', '#fbe08a', 2.6)}${oval(117, 175, 4.6, 6, '#2fb3a6')}`,
+    front: `${fill('M68 78C60 46 80 28 106 28C136 28 156 50 148 92C144 74 138 62 126 54C108 62 88 58 80 50C74 58 70 68 68 78Z', HAIR)}
+      ${fill('M76 46Q102 58 134 44L139 53Q106 70 72 57Z', '#2fb3a6')}${line('M88 36Q104 30 122 36', '#6b4258', 3)}`,
+    ear: ring(143, 112, 9.4, '#f4bd3a', 3),
   }),
   maya: person({
-    head: 'soft', skin: '#cf956a', shade: '#ab724b', lip: '#9c3f3a', low: '#c76a5c', iris: '#543219', brow: '#2d1a0f', weight: 3.2, lashes: true,
-    shirt: '#2b9a88', shirtShade: '#1f7567', mouth: 'smile',
-    back: `${oval(100, 28, 24, 21, '#3b2417')}${line('M84 20Q98 8 116 16', '#6a452c', 3)}
-      ${fill('M52 92C42 40 66 26 100 26C134 26 158 40 148 92C146 120 158 142 142 154C130 140 134 112 132 90H68C66 112 70 140 58 154C42 142 54 118 52 92Z', '#3b2417')}
-      ${line('M58 102Q56 124 62 142', '#6a452c', 3)}`,
-    collar: `${fill('M80 144L100 180L120 144L128 149L100 194L72 149Z', '#1f7567')}${fill('M80 144L100 180L120 144Q100 160 80 144Z', '#cf956a')}`,
-    front: `${fill('M61 86C55 46 74 29 100 29C126 29 145 46 139 86C133 64 118 50 104 44C96 59 74 62 61 86Z', '#4a2e1d')}
-      ${line('M104 34Q96 52 74 62M110 38Q126 46 133 62', '#74492f', 2.8)}${line('M104 30V45', '#2c1a10', 2)}
-      ${ring(58, 110, 8, '#f6c945', 3)}${ring(142, 110, 8, '#dba92c', 3)}`,
+    flip: true, head: 'soft', skin: ['#e8b186', '#c17c55'], shade: '#a9633f', hair: ['#6a3d2c', '#2b1620'], shirt: ['#34ab98', '#1b6a60'],
+    lip: '#97302f', iris: '#4a2612', brow: '#321a16', thick: 4.4, lift: 3.4, lashes: true, mouth: 'smile',
+    back: fill('M92 34C130 16 166 40 162 84C160 110 166 126 178 138C160 146 138 140 134 122L130 70Z', HAIR),
+    collar: `${fill('M99 160L114 190L134 157L142 162L113 200L90 164Z', '#1d7267')}${fill('M99 160L114 190L134 157Q118 176 99 160Z', SKIN)}`,
+    front: `${fill('M66 90C54 54 74 30 108 28C138 26 158 48 150 88C146 70 138 60 126 52C112 68 90 74 74 70C70 76 68 82 66 90Z', HAIR)}
+      ${line('M112 34Q100 56 80 66', '#90583c', 3)}${line('M124 40Q142 50 146 68', '#90583c', 2.4)}`,
+    over: `${[[150, 110, 13], [156, 130, 12], [158, 149, 11], [155, 167, 10]].map(([x, y, r]) => `${oval(x, y, r, r + 2, HAIR)}${line(`M${x - r * 0.7} ${y - 4}Q${x} ${y + 5} ${x + r * 0.8} ${y - 6}`, '#7c4a34', 2)}`).join('')}
+      ${fill('M148 174H162L158 181H152Z', '#34ab98')}${fill('M152 181Q146 196 156 200Q166 194 158 181Z', HAIR)}`,
   }),
   omar: person({
-    head: 'square', skin: '#cc986d', shade: '#a9754d', lip: '#8d463a', low: '#b8705c', iris: '#3b2412', brow: '#1a110b', weight: 4.6,
-    shirt: '#e8e2d5', shirtShade: '#c6bdaa', mouth: 'smile',
-    collar: `${fill('M80 143L100 170L84 180L68 152Z', '#faf7f0')}${fill('M120 143L100 170L116 180L132 152Z', '#d8d0bf')}${line('M100 170V200', '#b7ad98', 2.4)}${oval(105, 182, 2.4, 2.4, '#9c927e')}${oval(105, 196, 2.4, 2.4, '#9c927e')}`,
-    beard: `${fill('M63 90C63 122 78 144 100 144C122 144 137 122 137 90C133 108 127 108 119 109Q110 105 100 108Q90 105 81 109C73 108 67 108 63 90Z', '#221813')}
-      ${fill('M137 90C137 122 122 144 100 144C118 134 127 122 128 108C133 107 136 101 137 90Z', '#15100d')}
-      ${fill('M83 116Q92 106.6 100 111Q108 106.6 117 116Q108 113 100 115Q92 113 83 116Z', '#221813')}`,
-    front: `${fill('M62 72C55 38 76 21 104 23C132 23 149 40 138 76C136 60 130 52 124 47C106 55 80 49 72 58C66 62 63 66 62 72Z', '#221813')}
-      ${line('M76 40Q92 27 118 31M80 48Q98 40 122 38', '#4d3a2d', 3)}`,
+    head: 'square', skin: ['#dca275', '#ae7048'], shade: '#965b36', hair: ['#43283a', '#160c10'], shirt: ['#84944a', '#4c5a24'],
+    lip: '#6b2b24', iris: '#2c180c', brow: '#1f1014', thick: 6, mouth: 'calm',
+    collar: `${fill('M95 159Q116 184 137 154L145 161Q117 200 86 165Z', '#9aaa5c')}${line('M97 169L103 165M106 178L111 172M118 182L119 175M129 176L126 170M138 167L133 163', '#66752f', 2.2)}`,
+    beard: `${fill('M71 108C74 132 82 147 96 147C112 147 132 130 139 106L137 98C131 108 122 112 112 110Q98 104 86 111C80 113 74 112 71 108Z', HAIR)}
+      ${fill('M77 109Q88 103 93 108Q101 104 108 108Q101 113 92 112Q84 114 77 109Z', '#1c0f12')}${fill('M80 115Q90 119 102 113Q99 122 90 123Q83 122 80 115Z', '#c98a64')}`,
+    front: `${fill('M68 76C60 52 70 34 84 30C86 20 96 22 100 26C104 18 116 18 120 24C128 18 140 24 140 32C154 36 160 52 152 64C158 74 152 90 143 96C143 80 138 68 130 62C112 62 92 56 82 46C76 54 71 64 68 76Z', HAIR)}
+      ${line('M90 34Q100 28 110 32M116 36Q128 30 138 38M122 48Q136 46 146 58', '#6a4458', 3)}`,
   }),
   viktor: person({
-    head: 'square', skin: '#ecc0a0', shade: '#cd9673', lip: '#a8625a', low: '#c48176', iris: '#57768a', brow: '#9a9da4', weight: 4.4,
-    shirt: '#3d4560', shirtShade: '#2b3147', mouth: 'calm',
-    collar: `${fill('M80 144L100 188L120 144Q100 160 80 144Z', '#f4f2ee')}${fill('M94 160H106L109 196L100 200L91 196Z', '#8e2e3d')}${fill('M94 156H106L103 164H97Z', '#72222f')}
-      ${fill('M80 144L100 188L82 200L62 156L74 158Z', '#4a5373')}${fill('M120 144L100 188L118 200L138 156L126 158Z', '#333a53')}`,
-    face: `${line('M80 54Q100 49 120 54M84 62Q100 58 116 62', '#cd9673', 1.8)}${line('M69 94L74 97M131 94L126 97M87 108Q82 114 81 121M113 108Q118 114 119 121', '#b9805f', 1.5)}`,
-    beard: `${fill('M65 96C67 122 80 143 100 143C120 143 133 122 135 96C130 110 124 110 118 111Q100 104 82 111C76 110 70 110 65 96Z', '#c3c6cd')}
-      ${fill('M135 96C133 122 120 143 100 143C117 132 124 122 126 109C130 108 133 104 135 96Z', '#a4a8b1')}
-      ${fill('M81 119Q90 107.6 100 112Q110 107.6 119 119Q109 115.6 100 117Q91 115.6 81 119Z', '#e2e4e8')}`,
-    front: `${fill('M63 90C54 66 58 46 76 37C66 50 70 66 68 76L66 94ZM137 90C146 66 142 46 124 37C134 50 130 66 132 76L134 94Z', '#c3c6cd')}
-      ${line('M80 40Q96 30 118 38', '#c3c6cd', 3)}${line('M88 37Q100 31 112 34', '#e2e4e8', 2)}`,
-    over: `<g fill="#bfe2f0" fill-opacity="0.18" stroke="#34343c" stroke-width="3"><rect x="70" y="74" width="28" height="21" rx="8"/><rect x="102" y="74" width="28" height="21" rx="8"/></g>
-      ${line('M98 82Q100 79.6 102 82M70 81L62 84M130 81L138 84', '#34343c', 3)}${line('M75 79L81 77M107 79L113 77', '#ffffffaa', 2)}`,
+    flip: true, head: 'square', skin: ['#f8d3b8', '#dd9f7e'], shade: '#c4825f', hair: ['#eceef4', '#9a9db0'], shirt: ['#46527a', '#232b47'],
+    lip: '#8d453f', iris: '#3f5f74', brow: '#b4b6c4', thick: 5.6, mouth: 'calm',
+    collar: `${fill('M99 161L114 192L135 156Q118 176 99 161Z', '#fff')}${fill('M110 175H120L124 200H108Z', '#a03446')}${fill('M109 171H121L118 180H112Z', '#7d2334')}
+      ${fill('M99 161L114 192L97 200L80 173L92 173Z', '#56628c')}${fill('M135 156L114 192L131 200L154 167L142 170Z', '#353f62')}`,
+    face: `${line('M84 54Q100 49 118 53M90 62Q100 59 112 61', '#dd9f7e', 1.8)}`,
+    beard: `${fill('M71 104C72 134 82 160 97 162C118 158 137 134 140 104L137 96C130 108 122 112 112 110Q98 104 86 112C80 114 74 110 71 104Z', HAIR)}
+      ${fill('M75 112Q86 101 93 108Q101 101 111 110Q102 116 93 113Q84 118 75 112Z', '#f7f8fb')}${fill('M80 117Q90 120 102 115Q99 123 90 124Q83 123 80 117Z', '#e3a58c')}`,
+    front: `${fill('M124 40C146 46 158 68 150 96C146 98 144 98 141 96C142 74 136 56 124 40Z', HAIR)}
+      ${fill('M70 74C64 58 72 42 86 38C78 50 76 62 76 74Z', HAIR)}${fill('M80 40C92 24 118 22 136 40C118 32 98 34 80 40Z', HAIR)}`,
+    over: `<g fill="#cfe9f7" fill-opacity="0.22" stroke="#3b3346" stroke-width="2.6"><circle cx="79" cy="81" r="10.5"/><circle cx="107" cy="80" r="13"/></g>
+      ${line('M89.5 80Q92 77 94 80M120 79L140 86', '#3b3346', 2.6)}`,
   }),
   ines: person({
-    head: 'oval', skin: '#eab691', shade: '#c98d68', lip: '#98324a', low: '#bd5a68', iris: '#566b38', brow: '#8b8780', weight: 3, lift: 3.4, lashes: true,
-    shirt: '#98314e', shirtShade: '#72223a', mouth: 'smirk',
-    back: `${fill('M46 114C36 52 60 24 100 24C140 24 164 52 154 114Q140 126 128 114L134 68H66L72 114Q60 126 46 114Z', '#dcd8d0')}
-      ${fill('M100 24C140 24 164 52 154 114Q146 121 138 119C150 80 142 44 100 24Z', '#b9b4aa')}`,
-    collar: `${fill('M80 144L100 182L120 144Q100 160 80 144Z', '#f1e9dc')}${fill('M80 144L100 182L86 192L66 154L76 154Z', '#ab3b5a')}${fill('M120 144L100 182L114 192L134 154L124 154Z', '#7f2741')}${oval(130, 172, 4.6, 4.6, '#f6c945')}`,
-    front: `${fill('M62 86C52 46 72 28 104 28C134 28 149 46 140 86C136 64 124 50 110 43C101 62 80 66 62 86Z', '#eae7e1')}
-      ${line('M74 46Q90 34 112 34M80 58Q96 52 106 40M122 40Q134 48 138 62', '#ffffff', 3)}
-      ${oval(59, 104, 3.6, 3.6, '#f4f2ee')}${oval(141, 104, 3.6, 3.6, '#d9d6cf')}`,
+    skin: ['#fcd4b6', '#e49d7a'], shade: '#cc8260', hair: ['#f6f2ee', '#b3a9ba'], shirt: ['#b03a5c', '#661c37'],
+    lip: '#a0253f', iris: '#4c6432', brow: '#938a92', thick: 3.8, lift: 6, lashes: true, mouth: 'smirk',
+    back: fill('M76 50C84 20 150 16 164 62C172 98 156 120 174 138C154 152 126 144 130 116L132 70Z', HAIR),
+    collar: `${fill('M99 161L114 190L135 157Q118 176 99 161Z', '#f6eee2')}${fill('M99 161L114 190L100 199L82 172L91 172Z', '#c04a6c')}
+      ${fill('M135 157L114 190L129 199L153 166L142 169Z', '#8c2a48')}${oval(147, 184, 4.6, 4.6, '#f4bd3a')}`,
+    front: `${fill('M65 96C54 54 74 28 108 28C140 28 160 48 156 76C134 74 108 62 100 46C92 64 80 74 70 78C68 82 66 88 65 96Z', HAIR)}
+      ${line('M80 48Q92 36 112 34M112 40Q130 60 150 66', '#fff', 3)}`,
+    ear: `${oval(142, 110, 4.2, 4.2, '#fff')}${ring(142, 110, 4.2, '#c9c1c6', 1.2)}`,
   }),
   you: silhouette('#8b8987', '#f4f3f1'),
   friend: silhouette('#5d5b59', '#e9e7e4'),
   black: silhouette('#d9d6d1', '#3a3835'),
 };
+
+let copies = 0;
+export const AVATARS = Object.defineProperties({}, Object.fromEntries(Object.entries(PEOPLE).map(([id, svg]) => [
+  id, { enumerable: true, get: () => svg.replaceAll('§', `av${++copies}-`) },
+])));
 
 /* ---------- flags ---------- */
 

@@ -20,7 +20,7 @@
   letter-spacing: 0.04em;
 }
 
-.pawns-card:hover { border-color: #f2a33c; }
+.pawns-card:hover { border-color: #4f8ff7; }
 
-.pawns-card .play-badge { background: #f2a33c; color: #241704; }
-.pawns-card:hover .play-badge { background: #ffb75a; }
+.pawns-card .play-badge { background: #4f8ff7; color: #ffffff; }
+.pawns-card:hover .play-badge { background: #6aa2ff; }

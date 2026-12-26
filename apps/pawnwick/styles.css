@@ -8,17 +8,17 @@
   --button-hover: #3a4266;
   --text: #f2f0f8;
   --muted: #9ea4c1;
-  --accent: #f2a33c;
-  --accent-hover: #ffb75a;
-  --accent-shade: #b5721b;
-  --on-accent: #241704;
+  --accent: #4f8ff7;
+  --accent-hover: #6aa2ff;
+  --accent-shade: #2a62bd;
+  --on-accent: #ffffff;
 }
 
 /* Board themes. The same attribute also colours the swatches in Settings. */
-:root, [data-theme="lagoon"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(242, 163, 60, 0.55); }
-[data-theme="plum"] { --light: #e9e2ee; --dark: #7e6a94; --last: rgba(242, 163, 60, 0.55); }
-[data-theme="midnight"] { --light: #d3d7e0; --dark: #555d78; --last: rgba(242, 163, 60, 0.5); }
-[data-theme="paper"] { --light: #ffffff; --dark: #b4b4b4; --last: rgba(242, 163, 60, 0.45); }
+:root, [data-theme="lagoon"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
+[data-theme="plum"] { --light: #e9e2ee; --dark: #7e6a94; --last: rgba(245, 224, 92, 0.55); }
+[data-theme="midnight"] { --light: #d3d7e0; --dark: #555d78; --last: rgba(245, 224, 92, 0.5); }
+[data-theme="paper"] { --light: #ffffff; --dark: #b4b4b4; --last: rgba(245, 224, 92, 0.45); }
 [data-theme="contrast"] { --light: #ffe680; --dark: #1b63b8; --last: rgba(255, 80, 200, 0.5); }
 
 * { box-sizing: border-box; }
@@ -152,7 +152,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .promo { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 4; border-radius: 4px; }
 .promo-picker { position: absolute; width: 12.5%; display: flex; flex-direction: column; background: #fff; border-radius: 6px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); overflow: hidden; }
 .promo-picker button { aspect-ratio: 1; padding: 2%; border-radius: 0; background: #fff; box-shadow: none; }
-.promo-picker button:hover:not(:disabled) { background: #ffe0b0; }
+.promo-picker button:hover:not(:disabled) { background: #dbe8ff; }
 .promo-picker button.cancel { aspect-ratio: auto; background: #ecebf3; color: #6c73a0; padding: 4px; }
 
 /* ---------- side panel ---------- */
@@ -162,7 +162,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .side-head h2 { margin: 0; font-size: 18px; flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .view-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
 .view-body h3 { margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
-.view-body > .choice { width: 100%; margin-bottom: 12px; }
+.view-body > .choice { width: 100%; margin-bottom: 10px; }
 .view-foot { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 14px; background: var(--panel-2); }
 .foot-row { display: flex; gap: 8px; }
 .foot-row .seg { flex: 1; }
@@ -224,6 +224,14 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .view-body .box h3, .box h3 { margin: 0; font-size: 15px; color: var(--text); }
 .box p { margin: 0; color: var(--muted); }
 .box p:empty { display: none; }
+.profile-row { display: flex; align-items: center; gap: 10px; }
+.profile-row .avatar { border-radius: 8px; overflow: hidden; }
+.profile-row input { flex: 1; font-size: 16px; font-weight: 700; }
+.record { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.record th, .record td { padding: 3px 0; text-align: center; }
+.record thead th { color: var(--muted); font-size: 12px; font-weight: 700; }
+.record tbody th { text-align: left; color: var(--muted); font-size: 13px; }
+.record td { font-weight: 800; }
 .join-row { display: flex; gap: 8px; }
 input[maxlength] { color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
 .join-row input { flex: 1; font-size: 18px; letter-spacing: 0.1em; }
@@ -232,9 +240,9 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 #join-note:empty { display: none; }
 
 /* ---------- menu and title icons, each in its own colour ---------- */
-[data-go="home"], [data-tint="play"] { --tint: #f2a33c; }
+[data-go="home"], [data-tint="play"] { --tint: #7fd46b; }
 [data-go="bots"], [data-tint="bot"] { --tint: #52d0c0; }
-[data-go="online"], [data-tint="online"] { --tint: #6faeff; }
+[data-go="online"], [data-tint="online"] { --tint: #a995ff; }
 [data-go="friend"], [data-tint="people"] { --tint: #f47fae; }
 .rail [data-go] .ico, .side-head h2 .ico { color: var(--tint); }
 .side-head h2 .ico { width: 22px; height: 22px; margin-right: 9px; vertical-align: -4px; }
