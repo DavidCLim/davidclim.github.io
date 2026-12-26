@@ -1,9 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=25';
-import { BOTS, BOTS_ON } from './bots.js?v=25';
-import { LESSONS } from './lessons.js?v=25';
-import { pieceName } from './pieces.js?v=25';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=26';
+import { ICONS } from './icons.js?v=26';
+import { BOTS, BOTS_ON } from './bots.js?v=26';
+import { LESSONS } from './lessons.js?v=26';
+import { pieceName, pieceSVG } from './pieces.js?v=26';
 
 const SIZE = 200; // a photo is kept as a small square
 
@@ -45,36 +46,74 @@ export function createStats(host) {
       + (chosen.startsWith('data:') ? choice(chosen, 'Your photo') : '');
   }
 
+  // A bar split into won, drawn and lost, with the counts under it.
+  const PARTS = [['w', 'Won'], ['d', 'Drawn'], ['l', 'Lost']];
+  const split = (t) => {
+    const games = t.w + t.d + t.l;
+    return `<div class="wdl" aria-hidden="true">${games ? PARTS.map(([k]) => `<i class="${k}" style="width:${(100 * t[k]) / games}%"></i>`).join('') : ''}</div>
+      <p class="wdl-key">${PARTS.map(([k, label]) => `<span class="${k}">${t[k]} ${label}</span>`).join('')}</p>`;
+  };
+
+  function show(tab) {
+    for (const button of document.querySelectorAll('#stats-tabs [data-tab]')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+    for (const panel of document.querySelectorAll('.profile-page [data-panel]')) panel.hidden = panel.dataset.panel !== tab;
+  }
+
   function render() {
     const { profile } = host;
     const all = totals(profile.bot, profile.online);
+    const bots = Object.entries(BOTS).sort((a, b) => a[1].elo - b[1].elo);
+    const beaten = bots.filter(([id]) => profile.versus[id]?.w).length;
+    const done = LESSONS.filter((l) => host.lessonsDone().includes(l.id));
+    const signedIn = $('#nickname').readOnly;
+
     $('#stats-face').innerHTML = AVATARS.you;
     $('#stats-name').value = profile.name;
-    $('#stats-name').readOnly = $('#nickname').readOnly;
+    $('#stats-name').readOnly = signedIn;
+    const games = all.w + all.l + all.d;
+    $('#stats-status').textContent = `${signedIn ? 'Member' : 'Guest'} · ${games} ${games === 1 ? 'game' : 'games'} played`;
     renderPicker();
 
-    $('#stats-numbers').innerHTML = [['Games', all.w + all.l + all.d], ['Wins', all.w], ['Win rate', winRate(all)], ['Best streak', profile.streak.best]]
-      .map(([label, value]) => `<div><strong>${value}</strong><span>${label}</span></div>`).join('');
-    $('#stats-record').innerHTML = [['Bots', profile.bot], ['Online', profile.online], ['Total', all]]
-      .filter(([label]) => BOTS_ON || label !== 'Bots')
-      .map(([label, t]) => `<tr><th scope="row">${label}</th><td>${t.w}</td><td>${t.l}</td><td>${t.d}</td><td>${winRate(t)}</td></tr>`).join('');
-    $('#stats-streak').textContent = `Current win streak: ${profile.streak.now}`;
+    $('#stats-cards').innerHTML = [['play', 'All games', all], ['bot', 'Against bots', profile.bot], ['online', 'Online', profile.online]]
+      .filter(([icon]) => BOTS_ON || icon !== 'bot')
+      .map(([icon, label, t]) => `<div class="box mode-card">
+        <header data-tint="${icon}"><span class="ico">${ICONS[icon]}</span><h3>${label}</h3></header>
+        <div class="mode-rate"><strong>${winRate(t)}</strong><span>win rate</span></div>
+        ${split(t)}
+      </div>`).join('');
+    $('#stats-streak-now').textContent = profile.streak.now;
+    $('#stats-streak-best').textContent = profile.streak.best;
 
-    const bots = Object.entries(BOTS).sort((a, b) => a[1].elo - b[1].elo);
-    $('#stats-bots-box').hidden = !BOTS_ON;
-    $('#stats-beaten').textContent = `${bots.filter(([id]) => profile.versus[id]?.w).length} of ${bots.length} beaten`;
+    $('#stats-strip-box').hidden = !BOTS_ON;
+    document.querySelector('#stats-tabs [data-tab="bots"]').hidden = !BOTS_ON;
+    $('#stats-beaten').textContent = `${beaten} of ${bots.length}`;
+    $('#stats-strip').innerHTML = bots.map(([id, bot]) => {
+      const won = !!profile.versus[id]?.w;
+      return `<figure class="${won ? 'won' : ''}" title="${bot.name} ${bot.elo}${won ? ', beaten' : ''}">
+        <span class="avatar">${AVATARS[id]}</span><figcaption>${bot.name}</figcaption></figure>`;
+    }).join('');
     $('#stats-bots').innerHTML = bots.map(([id, bot]) => {
       const t = profile.versus[id];
-      return `<li><span class="avatar">${AVATARS[id]}</span>
-        <span class="bot-who"><b>${bot.name}</b> ${FLAGS[bot.flag]}<small>${bot.elo}</small></span>
-        <span class="bot-score">${t ? `${t.w}W ${t.l}L ${t.d}D` : 'Not played'}</span></li>`;
+      return `<li class="box">
+        <div class="bot-id"><span class="avatar">${AVATARS[id]}</span>
+          <span><b>${bot.name}</b> ${FLAGS[bot.flag]}<small>${bot.elo}${t ? '' : ' · Not played'}</small></span></div>
+        ${split(t || { w: 0, d: 0, l: 0 })}
+      </li>`;
     }).join('');
 
-    const done = LESSONS.filter((l) => host.lessonsDone().includes(l.id)).length;
-    $('#stats-lessons').textContent = `${done} of ${LESSONS.length} done`;
-    $('#stats-bar').style.width = `${(100 * done) / LESSONS.length}%`;
+    $('#stats-lessons').textContent = `${done.length} of ${LESSONS.length}`;
+    $('#stats-bar').style.width = `${(100 * done.length) / LESSONS.length}%`;
+    $('#stats-lesson-list').innerHTML = LESSONS.map((lesson) => {
+      const finished = done.includes(lesson);
+      return `<li class="box${finished ? ' done' : ''}"><span class="lesson-piece">${pieceSVG(lesson.piece)}</span>
+        <span><b>${lesson.name}</b><small>${finished ? '✓ Done' : 'Not done yet'}</small></span></li>`;
+    }).join('');
   }
 
+  $('#stats-tabs').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-tab]');
+    if (button) show(button.dataset.tab);
+  });
   $('#picture-change').addEventListener('click', () => {
     const panel = $('#picture-panel');
     panel.hidden = !panel.hidden;
