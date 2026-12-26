@@ -11,7 +11,7 @@ export const BOTS = {
   pebble: {
     group: 'dino', flag: 'us', name: 'Pebble', elo: 300, species: 'Baby Triceratops',
     blurb: 'Sweet and distracted. Wanders about pushing pawns.',
-    depth: 1, skill: { blunder: 0.3, slip: 0.34, loose: 170, miss: 0.4, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
+    depth: 1, skill: { blunder: 0.4, slip: 0.36, loose: 200, miss: 0.45, mate: 0.3 }, book: 0, style: 'push', pause: 900, time: 1000,
     lines: {
       start: 'Ooh, little wooden guys! Can I push this one?',
       capture: 'I bumped your piece! Does that mean I keep it?',
@@ -24,7 +24,7 @@ export const BOTS = {
   chomp: {
     group: 'dino', flag: 'mn', name: 'Chomp', elo: 1050, species: 'Velociraptor',
     blurb: 'Fast and impatient. Jumps at any attack.',
-    depth: 2, skill: { blunder: 0.09, slip: 0.24, loose: 55, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
+    depth: 2, skill: { blunder: 0.115, slip: 0.27, loose: 62, miss: 0.08, mate: 0.9 }, book: 4, style: 'attack', pause: 250, time: 1500,
     lines: {
       start: "Let's go, let's go! Move already.",
       capture: 'Yoink! Too slow.',
@@ -37,7 +37,7 @@ export const BOTS = {
   ank: {
     group: 'dino', flag: 'ca', name: 'Ank', elo: 1600, species: 'Ankylosaurus',
     blurb: 'Calm, armoured and completely unbothered.',
-    depth: 3, skill: { blunder: 0.025, slip: 0.12, loose: 22, miss: 0.02, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
+    depth: 3, skill: { blunder: 0.042, slip: 0.17, loose: 30, miss: 0.03, mate: 1 }, thorough: true, book: 10, style: 'defend', pause: 1100, time: 2500,
     lines: {
       start: "Take your time. I'm not going anywhere.",
       capture: 'Solid trade. One less thing to worry about.',
@@ -63,7 +63,7 @@ export const BOTS = {
   milo: {
     group: 'beginner', flag: 'it', name: 'Milo', elo: 600,
     blurb: 'Just learned the rules and loves a check.',
-    depth: 2, skill: { blunder: 0.18, slip: 0.3, loose: 100, miss: 0.25, mate: 0.6 }, book: 2, pause: 700, time: 1000,
+    depth: 2, skill: { blunder: 0.22, slip: 0.31, loose: 110, miss: 0.27, mate: 0.6 }, book: 2, pause: 700, time: 1000,
     lines: {
       start: 'Hi! I learned this last week.',
       capture: 'Got one!',
@@ -76,7 +76,7 @@ export const BOTS = {
   sam: {
     group: 'beginner', flag: 'ie', name: 'Sam', elo: 900,
     blurb: 'Knows the opening basics and grabs free pieces.',
-    depth: 2, skill: { blunder: 0.13, slip: 0.27, loose: 70, miss: 0.16, mate: 0.8 }, book: 3, pause: 600, time: 1000,
+    depth: 2, skill: { blunder: 0.135, slip: 0.28, loose: 72, miss: 0.16, mate: 0.8 }, book: 3, pause: 600, time: 1000,
     lines: {
       start: 'Good luck. No takebacks in my head.',
       capture: 'Free piece? Do not mind if I do.',
@@ -89,7 +89,7 @@ export const BOTS = {
   nia: {
     group: 'intermediate', flag: 'ng', name: 'Nia', elo: 1150,
     blurb: 'Cheerful club player who likes open games.',
-    depth: 2, skill: { blunder: 0.075, slip: 0.21, loose: 48, miss: 0.09, mate: 0.92 }, book: 6, pause: 700, time: 1500,
+    depth: 2, skill: { blunder: 0.088, slip: 0.23, loose: 52, miss: 0.1, mate: 0.92 }, book: 6, pause: 700, time: 1500,
     lines: {
       start: 'Ready when you are!',
       capture: 'I will take that, thank you.',
@@ -102,7 +102,7 @@ export const BOTS = {
   maya: {
     group: 'intermediate', flag: 'in', name: 'Maya', elo: 1300,
     blurb: 'Looks ahead, guards her pieces and spots forks.',
-    depth: 3, skill: { blunder: 0.05, slip: 0.18, loose: 36, miss: 0.05, mate: 0.96 }, book: 8, pause: 700, time: 2000,
+    depth: 3, skill: { blunder: 0.054, slip: 0.19, loose: 38, miss: 0.05, mate: 0.96 }, book: 8, pause: 700, time: 2000,
     lines: {
       start: 'Let us have a good game.',
       capture: 'You left that one unguarded.',
@@ -115,7 +115,7 @@ export const BOTS = {
   omar: {
     group: 'intermediate', flag: 'fr', name: 'Omar', elo: 1500,
     blurb: 'Plays sensible plans and punishes loose pieces.',
-    depth: 3, skill: { blunder: 0.032, slip: 0.14, loose: 28, miss: 0.03, mate: 1 }, thorough: true, book: 9, pause: 800, time: 2000,
+    depth: 3, skill: { blunder: 0.046, slip: 0.17, loose: 34, miss: 0.04, mate: 1 }, thorough: true, book: 9, pause: 800, time: 2000,
     lines: {
       start: 'Develop first, attack later.',
       capture: 'Every pawn counts.',
@@ -128,7 +128,7 @@ export const BOTS = {
   viktor: {
     group: 'advanced', flag: 'ua', name: 'Viktor', elo: 1700,
     blurb: 'Patient and solid, with tidy endgames.',
-    depth: 4, skill: { blunder: 0.014, slip: 0.09, loose: 16, miss: 0, mate: 1 }, thorough: true, book: 12, pause: 900, time: 2200,
+    depth: 4, skill: { blunder: 0.045, slip: 0.18, loose: 30, miss: 0.02, mate: 1 }, thorough: true, book: 12, pause: 900, time: 2200,
     lines: {
       start: 'Sit. We have time.',
       capture: 'This I will keep.',
@@ -141,7 +141,7 @@ export const BOTS = {
   ines: {
     group: 'advanced', flag: 'at', name: 'Ines', elo: 1900,
     blurb: 'Tournament player. Sharp and precise.',
-    depth: 4, skill: { blunder: 0.006, slip: 0.05, loose: 9, miss: 0, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3000,
+    depth: 4, skill: { blunder: 0.03, slip: 0.15, loose: 24, miss: 0.01, mate: 1 }, thorough: true, book: 13, pause: 900, time: 3000,
     lines: {
       start: 'Show me what you have prepared.',
       capture: 'Thank you.',
