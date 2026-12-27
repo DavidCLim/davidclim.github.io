@@ -2,10 +2,10 @@
 // Stockfish looks at positions for the analysis board and game review, and nothing else. The bots, hints and the
 // score bar use the engine in ai.js, which also stands in wherever Stockfish cannot run.
 
-import { Game, START, uci } from './rules.js?v=38';
-import { chooseMove, analyse, explore } from './ai.js?v=38';
-import { setLevel } from './bots.js?v=38';
-import { search, stop } from './stockfish.js?v=38';
+import { Game, START, uci } from './rules.js?v=39';
+import { chooseMove, analyse, explore } from './ai.js?v=39';
+import { setLevel } from './bots.js?v=39';
+import { search, stop } from './stockfish.js?v=39';
 
 function replay(moves, fen) {
   const game = new Game(fen);

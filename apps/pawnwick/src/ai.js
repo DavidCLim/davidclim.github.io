@@ -2,9 +2,9 @@
 
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
-  CASTLE, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=38';
-import { BOTS, BOOK } from './bots.js?v=38';
+  CASTLE, EP, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
+} from './rules.js?v=39';
+import { BOTS, BOOK } from './bots.js?v=39';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -602,7 +602,12 @@ function humanMove(game, bot, legal, search) {
 // `budget` is how long it may think, when its clock is short.
 export function chooseMove(game, botId, budget) {
   const bot = BOTS[botId];
-  const legal = game.legal();
+  let legal = game.legal();
+  // A bot that does not believe in en passant only takes that way when it has no other move.
+  if (bot.noPassant) {
+    const others = legal.filter((m) => !(moveFlags(m) & EP));
+    if (others.length) legal = others;
+  }
   if (legal.length < 2) return legal[0] || 0;
   const booked = favouriteMove(game, bot) || fromBook(game, bot) || copiedMove(game, bot);
   if (booked) return booked;

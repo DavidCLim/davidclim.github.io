@@ -6,6 +6,7 @@
 // Bots rated 900 and up use the proper names; only the weaker ones have nicknames.
 // favourite: an opening this bot steers for, whichever colour it has. depth: moves looked ahead. thorough: also judges pawn structure, mobility and king safety. book: opening moves
 // known. style: 'push' pawns, 'attack', 'defend', lead with the 'knights', 'trade' pieces, hug the 'edge', 'stroll' with the king, use the 'queen' or hold the 'centre'.
+// noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
 // Set this to false to hide everything about the bots.
@@ -208,6 +209,23 @@ export const BOTS = {
       check: "Check, {king}! I love saying that.",
       win: "I won? I won!",
       lose: "You are really good. One more?",
+    },
+  },
+  walter: {
+    group: 'beginner', flag: 'us', name: 'Walter', elo: 850,
+    blurb: "Says there is no such thing as en passant.",
+    depth: 2, skill: { blunder: 0.152, slip: 0.283, loose: 80, miss: 0.18, mate: 0.76 }, noPassant: true, book: 3, pause: 700, time: 1000,
+    names: ['footman', 'horse', 'bishop', 'castle', 'queen', 'king'],
+    lines: {
+      start: "We play by the real rules here. No funny business.",
+      capture: "I will take that {piece}, fair and square.",
+      lost: "Hmph. There goes my {piece}.",
+      check: "Check, {king}. Now that is a real rule.",
+      win: "See? Proper chess wins.",
+      lose: "Well played. All by the rules, too.",
+      // Said when you take en passant, and at the end of a game you won after doing so.
+      passant: "HEY! You cannot take a {piece} you went right past. That is ILLEGAL!",
+      disputed: "That does not count. En passant is not a real move and you know it!",
     },
   },
   sam: {
