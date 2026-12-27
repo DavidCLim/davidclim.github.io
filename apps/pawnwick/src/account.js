@@ -1,5 +1,5 @@
-import { ICONS } from './icons.js?v=59';
-import { freshRating, tidyRating } from './rating.js?v=59';
+import { ICONS } from './icons.js?v=60';
+import { freshRating, tidyRating } from './rating.js?v=60';
 
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
@@ -139,6 +139,7 @@ export function createAccounts(backend, host) {
   function onUser(next) {
     user = next;
     note = '';
+    host.who?.(user?.name || '');
     if (user) host.write({ ...host.read(), name: user.name });
     render();
     if (user) sync();

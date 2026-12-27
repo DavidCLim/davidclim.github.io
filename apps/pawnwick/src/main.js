@@ -3,27 +3,27 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=59';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=59';
-import { createAnalysis } from './analysis.js?v=59';
-import { createLessons } from './lessons.js?v=59';
-import { createPuzzles } from './puzzles.js?v=59';
-import { createAccounts } from './account.js?v=59';
-import { serverBackend } from './cloud.js?v=59';
-import { SERVER } from './account-config.js?v=59';
-import { BoardView } from './board.js?v=59';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=59';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=59';
-import { AVATARS, FLAGS } from './avatars.js?v=59';
-import { createStats } from './stats.js?v=59';
-import { explain } from './explain.js?v=59';
-import { play, setMuted } from './sound.js?v=59';
-import { openLink, newCode, newToken } from './online.js?v=59';
-import { findMatch } from './match.js?v=59';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=59';
-import { ICONS } from './icons.js?v=59';
-import { openingName, bookLength } from './openings.js?v=59';
-import { KINDS, winChance, judge } from './review.js?v=59';
+} from './rules.js?v=60';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=60';
+import { createAnalysis } from './analysis.js?v=60';
+import { createLessons } from './lessons.js?v=60';
+import { createPuzzles } from './puzzles.js?v=60';
+import { createAccounts } from './account.js?v=60';
+import { serverBackend } from './cloud.js?v=60';
+import { SERVER } from './account-config.js?v=60';
+import { BoardView } from './board.js?v=60';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=60';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=60';
+import { AVATARS, FLAGS } from './avatars.js?v=60';
+import { createStats } from './stats.js?v=60';
+import { explain } from './explain.js?v=60';
+import { play, setMuted } from './sound.js?v=60';
+import { openLink, newCode, newToken } from './online.js?v=60';
+import { findMatch } from './match.js?v=60';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=60';
+import { ICONS } from './icons.js?v=60';
+import { openingName, bookLength } from './openings.js?v=60';
+import { KINDS, winChance, judge } from './review.js?v=60';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -520,7 +520,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=59', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=60', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -551,7 +551,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=59', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=60', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1384,7 +1384,8 @@ function showStill() {
 let looking = ''; // the board on show on the Boards page, when it is not the one in use
 
 // What boards are unlocked by.
-const boardRecord = () => ({ versus: profile.versus });
+let accountName = ''; // of the logged-in account, '' for a guest
+const boardRecord = () => ({ versus: profile.versus, account: accountName });
 
 // Puts the squares and pieces of the board in use in place.
 function applyBoard() {
@@ -1413,7 +1414,7 @@ function renderBoards() {
   const inUse = boardInUse(settings.board, record);
   const all = BOARDS.map((board) => ({ board, ...boardProgress(board, record) }));
   const shown = all.find((entry) => entry.board.id === (looking || inUse));
-  const { board, open, total, beaten, list } = shown;
+  const { board, open, given, total, beaten, list } = shown;
   const equipped = board.id === inUse;
   const bar = (entry) => `<span class="meter"><span style="width:${Math.round((entry.beaten / entry.total) * 100)}%"></span></span>`;
 
@@ -1427,7 +1428,7 @@ function renderBoards() {
     </button></li>`;
   }).join('');
 
-  const unlock = board.goal
+  const unlock = given ? '<h4>A gift for your account</h4>' : board.goal
     ? `<h4>${board.goal}<b>${beaten} of ${total}</b></h4>${bar(shown)}
       <ul class="board-goals">${list.map((line) => `<li class="${line.done ? 'done' : ''}"><i>${line.done ? '✓' : ''}</i><span>${line.name}</span><em>${line.note}</em></li>`).join('')}</ul>`
     : '<h4>Yours from the start</h4>';
@@ -1591,7 +1592,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=59', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=60', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1714,7 +1715,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=59', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=60', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2104,6 +2105,14 @@ function writeProgress(data) {
 }
 const accounts = SERVER ? createAccounts(serverBackend(SERVER), {
   read: readProgress, write: writeProgress, load, store, escape: escapeHtml,
+  who: (name) => {
+    accountName = name;
+    applyBoard();
+    if (screen === 'boards') {
+      renderBoards();
+      showStill();
+    }
+  },
   open: () => open('account'), close: () => dialogs.account.close(), forgot: () => stats.reset(),
 }) : null;
 showScreen('home');

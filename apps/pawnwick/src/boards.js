@@ -1,20 +1,22 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=59';
+import { BOTS } from './bots.js?v=60';
 
 export const BOARDS = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
-  { id: 'ancient', name: 'Ancient Board', about: 'Light and dark brown, with a prehistoric touch.', beat: 'dino', goal: 'Beat the dino bots' },
+  { id: 'ancient', name: 'Ancient Board', about: 'Light and dark brown, with a prehistoric touch.', beat: 'dino', goal: 'Beat the dino bots', gift: ['david'] },
 ];
 
 // Whether a board is yours to use, and how far you are. `versus` is your score against each bot. `list` is what is
-// asked for, one line each; `beaten` of `total` are done.
-export function boardProgress(board, { versus } = {}) {
+// asked for, one line each; `beaten` of `total` are done. A board can also be a gift to an account, by its name
+// (`gift`, in small letters): only the logged-in account counts, as nobody else can have that name.
+export function boardProgress(board, { versus, account } = {}) {
+  const given = !!account && !!board.gift?.includes(account.toLowerCase());
   const need = board.beat ? Object.entries(BOTS).filter(([, bot]) => bot.group === board.beat).sort((a, b) => a[1].elo - b[1].elo) : [];
   const list = need.map(([id, bot]) => ({ name: bot.name, done: !!versus?.[id]?.w, note: versus?.[id]?.w ? 'Beaten' : `${bot.elo}` }));
   const beaten = list.filter((line) => line.done).length;
-  return { open: beaten === list.length, total: list.length, beaten, list };
+  return { open: given || beaten === list.length, given, total: list.length, beaten, list };
 }
 
 // The board to show: the one chosen, as long as it has been unlocked.
