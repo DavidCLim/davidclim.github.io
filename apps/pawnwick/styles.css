@@ -16,7 +16,6 @@
 
 /* Boards. The same attribute also colours the little previews on the Boards tab. */
 :root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
-[data-board="school"] { --light: #e9e3c8; --dark: #3e6b52; --last: rgba(255, 214, 66, 0.55); }
 [data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
 
 * { box-sizing: border-box; }

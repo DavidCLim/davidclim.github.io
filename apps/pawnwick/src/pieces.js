@@ -115,57 +115,7 @@ const ANCIENT = [
   },
 ];
 
-// The Schoolhouse set: short, chunky, rounded pieces like a classroom's wooden set. Nothing is added to them: only
-// the shapes differ.
-const PILL = 'M43 118H107Q120 118 120 128Q120 138 107 138H43Q30 138 30 128Q30 118 43 118Z';
-const SCHOOL = [
-  null,
-  { // pawn: a big round head on a dome
-    parts: ['M47 122C47 93 58 74 75 74C92 74 103 93 103 122Z', circle(75, 56, 25), PILL],
-    light: 'M58 52Q60 40 71 38M57 112Q59 98 65 91',
-  },
-  { // knight: a round-nosed horse with stubby ears
-    parts: [
-      'M55 37Q52 15 64 14Q75 14 77 31Q85 16 94 21Q101 28 92 40C111 50 118 68 116 87C114 103 108 110 107 122H45C45 103 56 97 68 91C77 86 80 80 77 73C70 79 61 80 53 80C50 93 37 97 29 90C19 82 19 69 28 61L43 48Q47 41 55 37Z',
-      PILL,
-    ],
-    light: 'M29 72Q29 66 34 62L47 50M57 112Q61 104 72 98',
-    marks: `<path class="mark" d="${circle(58, 53, 6.5)}"/><path class="mark" d="${circle(33, 76, 3.6)}"/><path class="cut" d="M94 52C105 67 106 86 101 103"/>`,
-  },
-  { // bishop: an egg with a knob on top
-    parts: ['M75 30C96 39 110 62 110 83C110 108 94 122 75 122C56 122 40 108 40 83C40 62 54 39 75 30Z', circle(75, 23, 12), PILL],
-    light: 'M51 82Q52 62 67 48M69 21Q71 16 76 16',
-    marks: '<path class="cut" d="M90 58L70 80M52 104Q75 96 98 104"/>',
-  },
-  { // rook: a squat tower with round battlements
-    parts: [
-      'M47 62H103Q101 96 110 122H40Q49 96 47 62Z',
-      'M34 36Q34 25 45 25Q56 25 56 36V42H64V34Q64 23 75 23Q86 23 86 34V42H94V36Q94 25 105 25Q116 25 116 36V56Q116 68 104 68H46Q34 68 34 56Z',
-      PILL,
-    ],
-    light: 'M41 38Q41 32 45 32M41 46V55M59 80Q59 98 54 111',
-  },
-  { // queen: a crown of five round puffs
-    parts: [
-      'M47 122L31 62Q75 46 119 62L103 122Z',
-      circle(33, 58, 13), circle(117, 58, 13), circle(52, 44, 14), circle(98, 44, 14), circle(75, 36, 16),
-      PILL,
-    ],
-    light: 'M27 55Q28 50 33 49M45 41Q47 35 53 35M66 33Q68 25 76 25M50 82L57 108',
-    marks: '<path class="cut" d="M53 104Q75 97 97 104"/>',
-  },
-  { // king: a rounded cross on a wide dome
-    parts: [
-      'M66 14Q66 6 75 6Q84 6 84 14V19H90Q98 19 98 28Q98 37 90 37H84V52H66V37H60Q52 37 52 28Q52 19 60 19H66Z',
-      'M75 45C105 45 124 61 120 84C117 100 105 107 102 122H48C45 107 33 100 30 84C26 61 45 45 75 45Z',
-      PILL,
-    ],
-    light: 'M39 78Q37 60 56 53M61 26H66',
-    marks: '<path class="cut" d="M75 60V86M53 105Q75 97 97 105"/>',
-  },
-];
-
-const SETS = { default: PIECES, school: SCHOOL, ancient: ANCIENT };
+const SETS = { default: PIECES, ancient: ANCIENT };
 let chosen = 'default';
 export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';

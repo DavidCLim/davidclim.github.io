@@ -13,7 +13,3 @@
 .piece-art.set-ancient.pc-w { --fill: #f8f0dc; --shade: #dac79f; --edge: #4a3826; --detail: #4a3826; }
 .piece-art.set-ancient.pc-b { --fill: #5e5045; --shade: #44392f; --edge: #221a13; --detail: #221a13; --shine: #9a8978; }
 .piece-art.set-ancient.pc-b .mark, .piece-art.set-ancient.pc-b .cut { --detail: #d9cebd; }
-/* The Schoolhouse set: paper white against graphite. */
-.piece-art.set-school.pc-w { --fill: #fffdf4; --shade: #dcd8c4; --edge: #2f3b35; --detail: #2f3b35; }
-.piece-art.set-school.pc-b { --fill: #4b5158; --shade: #353a40; --edge: #17191c; --detail: #17191c; --shine: #8d959f; }
-.piece-art.set-school.pc-b .mark, .piece-art.set-school.pc-b .cut { --detail: #dbe2e8; }
