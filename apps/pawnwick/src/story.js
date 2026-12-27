@@ -3,14 +3,15 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=70';
-import { AVATARS } from './avatars.js?v=70';
-import { PUZZLES } from './puzzle-data.js?v=70';
-import { ACTS, BEATS, CHAPTERS, COLOURS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=70';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=71';
+import { AVATARS } from './avatars.js?v=71';
+import { PUZZLES } from './puzzle-data.js?v=71';
+import { ACTS, BEATS, CHAPTERS, COLOURS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=71';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
 const CUT_IN = 4200; // ms something said during a game stays up
+const NOT_THAT = ['Nope.', 'Not that one.', 'Eh... no.', "Close. It isn't, but close."];
 const BACK_AFTER = 650; // ms a wrong move stays on the board
 const STARS = ['done', 'clean', 'goal']; // won, won without taking a move back, won with the chapter's own goal
 const GAMES = CHAPTERS.filter((chapter) => !chapter.puzzles);
@@ -62,7 +63,7 @@ export function ruling(id, board, mover, player) {
 
 // What is worth saying about the move just played, the biggest news first: null if nothing is, or it has all been
 // said. `heard` is the moments already spoken about.
-export function beat(id, { entry, mover, player, check, plies }, heard) {
+export function beat(id, { entry, mover, player, check, plies }, heard, random) {
   const mine = mover === player;
   const what = entry.captured & 7;
   const moments = [
@@ -75,7 +76,27 @@ export function beat(id, { entry, mover, player, check, plies }, heard) {
     plies >= 30 && 'long',
   ];
   const moment = moments.find((each) => each && BEATS[id]?.[each] && !heard.includes(each));
-  return moment ? [moment, ...BEATS[id][moment]] : null;
+  return moment ? remarkFor(id, moment, heard, random) : null;
+}
+
+// One way of saying something about a moment, if there is anything to say and it has not been said.
+export function remarkFor(id, moment, heard, random = Math.random) {
+  const found = BEATS[id]?.[moment];
+  if (!found || heard.includes(moment)) return null;
+  const [who, ...ways] = found;
+  return [moment, who, ways[Math.floor(random() * ways.length)]];
+}
+
+// The talk before a chapter, leaving out what answers a reply you never gave. `notes` are the ones you have left.
+export const introOf = (chapter, notes) => chapter.intro.filter(([, , note]) => !note || notes.includes(`story:note:${note}`));
+
+// What there is to say about the way a game was won, if anything.
+export function manner(id, { board, log, player, over }) {
+  const { how } = chapterOf(id);
+  if (!how || over.winner !== player || over.type === 'shortcut') return '';
+  const moves = log.filter((_, i) => i % 2 === player).length;
+  if (!count(board, QUEEN, player) && log.some((entry, i) => i % 2 !== player && (entry.captured & 7) === QUEEN)) return how.noqueen;
+  return moves <= 20 ? how.quick : moves >= 50 ? how.long : '';
 }
 
 // The ids a won game earns. `undid` is whether a move was taken back.
@@ -246,27 +267,37 @@ export function createStory(host) {
 
   const onward = (label, run) => ({ buttons: [{ label: 'Not now', run: close }, { label, primary: true, run: () => { close(); run(); } }] });
 
+  const tried = new Set(); // chapters lost since the page was opened
+
   // The talk before a chapter, ending in a choice of reply when it is a game.
   function begin(id) {
     const chapter = chapterOf(id);
     const at = CHAPTERS.indexOf(chapter);
     const title = `${at < 0 ? 'Secret chapter' : `Chapter ${at + 1}`} · ${chapter.title}`;
-    tell(chapter.intro, () => (chapter.puzzles ? onward('Solve', () => startQuest(chapter)) : {
+    // Somebody who has played it before is not told it all again.
+    const lines = chapter.again && (tried.has(id) || state().done(id)) ? [chapter.again] : introOf(chapter, host.done());
+    const start = (choice) => {
+      const note = `story:note:${choice.note}`;
+      if (choice.note && !host.done().includes(note)) host.add([note]); // remembered for later chapters
+      host.startGame(id, choice);
+    };
+    tell(lines, () => (chapter.puzzles ? onward('Solve', () => startQuest(chapter)) : {
       choices: chapter.choices.map((choice) => ({
         say: choice.say,
-        pick: () => tell([[chapter.who, choice.reply]], () => onward('Play', () => host.startGame(id, choice)), { title, you: choice.say }),
+        pick: () => tell([[chapter.who, choice.reply]], () => onward('Play', () => start(choice)), { title, you: choice.say }),
       })),
     }), { title });
   }
 
   // The talk after a chapter. `fresh` is what had not been earned before.
-  function after(id, won, fresh = []) {
+  function after(id, won, fresh = [], about = '') {
     const chapter = chapterOf(id);
     const now = state();
-    const lines = [...(won ? chapter.win : chapter.lose)];
+    if (!won) tried.add(id);
+    const lines = [...(about ? [[chapter.who, about]] : []), ...(won ? chapter.win : chapter.lose)];
     const unlocked = fresh.includes(`story:done:${CHAPTERS.at(-1).id}`);
-    if (unlocked) lines.push(['priya', 'The Alien Board is yours. It is waiting under Boards.']);
-    if (fresh.length && now.open(SECRET.id) && !now.done(SECRET.id)) lines.push(['priya', 'Every star! And the radio is going again. It says it is the Admiral’s mum.']);
+    if (unlocked) lines.push(['priya', 'You got the Alien Board! It’s under Boards.']);
+    if (fresh.length && now.open(SECRET.id) && !now.done(SECRET.id)) lines.push(['priya', 'Every star?! ...Radio’s going again. It says it’s his mum.']);
     const got = now.stars(id);
     tell(lines, () => ({
       stars: won && chapter.goal ? [['Win the game', got[0]], ['No takebacks', got[1]], [GOAL_TEXT[chapter.goal], got[2]]] : [],
@@ -382,7 +413,7 @@ export function createStory(host) {
       host.play('chime');
     } else {
       // The other side answers a moment later.
-      quest.feedback = ['Good. Keep going.', ''];
+      quest.feedback = ['Yes! Keep going.', ''];
       quest.busy = true;
       const at = turn;
       setTimeout(() => {
@@ -415,7 +446,7 @@ export function createStory(host) {
     quest.game.make(m);
     quest.last = [from, to];
     if (!dragged) quest.slide = [[from, to]];
-    quest.feedback = ['Not that one. Try again.', 'stuck'];
+    quest.feedback = [`Priya: ${NOT_THAT[Math.floor(Math.random() * NOT_THAT.length)]}`, 'stuck'];
     quest.busy = true;
     renderQuest();
     setTimeout(() => {
@@ -471,7 +502,7 @@ export function createStory(host) {
     questHint() {
       if (!quest || quest.busy || quest.solved || quest.hint || !spendHint()) return;
       quest.hint = true;
-      quest.feedback = ['Priya says: move the piece that is lit up.', 'hint'];
+      quest.feedback = ['Priya: that one. The lit up one.', 'hint'];
       renderQuest();
     },
     questNext() {
@@ -496,6 +527,13 @@ export function createStory(host) {
       const [moment, who, words] = found;
       heard.push(moment);
       cutIn(who, words);
+    },
+    // The same for something that is not a move: a takeback, or a long think.
+    remark(id, moment, heard) {
+      const found = remarkFor(id, moment, heard);
+      if (!found) return;
+      heard.push(moment);
+      cutIn(found[1], found[2]);
     },
     // TEMPORARY, for the H key: the puzzle on the board counts as solved.
     cheat() {

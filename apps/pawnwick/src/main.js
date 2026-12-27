@@ -3,28 +3,28 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=70';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=70';
-import { createAnalysis } from './analysis.js?v=70';
-import { createLessons } from './lessons.js?v=70';
-import { createPuzzles } from './puzzles.js?v=70';
-import { createStory, chapterOf, opponent, progress, ruling } from './story.js?v=70';
-import { createAccounts } from './account.js?v=70';
-import { serverBackend } from './cloud.js?v=70';
-import { SERVER } from './account-config.js?v=70';
-import { BoardView } from './board.js?v=70';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=70';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=70';
-import { AVATARS, FLAGS } from './avatars.js?v=70';
-import { createStats } from './stats.js?v=70';
-import { explain } from './explain.js?v=70';
-import { play, setMuted } from './sound.js?v=70';
-import { openLink, newCode, newToken } from './online.js?v=70';
-import { findMatch } from './match.js?v=70';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=70';
-import { ICONS } from './icons.js?v=70';
-import { openingName, bookLength } from './openings.js?v=70';
-import { KINDS, winChance, judge } from './review.js?v=70';
+} from './rules.js?v=71';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=71';
+import { createAnalysis } from './analysis.js?v=71';
+import { createLessons } from './lessons.js?v=71';
+import { createPuzzles } from './puzzles.js?v=71';
+import { createStory, chapterOf, manner, opponent, progress, ruling } from './story.js?v=71';
+import { createAccounts } from './account.js?v=71';
+import { serverBackend } from './cloud.js?v=71';
+import { SERVER } from './account-config.js?v=71';
+import { BoardView } from './board.js?v=71';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=71';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=71';
+import { AVATARS, FLAGS } from './avatars.js?v=71';
+import { createStats } from './stats.js?v=71';
+import { explain } from './explain.js?v=71';
+import { play, setMuted } from './sound.js?v=71';
+import { openLink, newCode, newToken } from './online.js?v=71';
+import { findMatch } from './match.js?v=71';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=71';
+import { ICONS } from './icons.js?v=71';
+import { openingName, bookLength } from './openings.js?v=71';
+import { KINDS, winChance, judge } from './review.js?v=71';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -539,6 +539,14 @@ function tick() {
 }
 setInterval(tick, 100);
 
+// In a story game, somebody notices when you have been thinking for a while.
+const SLOW = 40000; // ms
+setInterval(() => {
+  if (!match?.story || screen !== 'game' || !myTurn() || browsing !== null || document.hidden || document.querySelector('dialog[open]')) return;
+  if (match.waitedAt !== match.moves.length) Object.assign(match, { waitedAt: match.moves.length, waitedFrom: performance.now() });
+  else if (performance.now() - match.waitedFrom > SLOW) story.remark(match.story.id, 'slow', match.heard ??= []);
+}, 1000);
+
 /* ---------- the bot ---------- */
 
 let worker = null;
@@ -550,7 +558,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=70', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=71', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -581,7 +589,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=70', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=71', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1356,7 +1364,8 @@ function showResult() {
   if (!match?.over || screen !== 'game') return;
   // A story game ends with talk instead.
   if (match.story) {
-    if (match.over.type !== 'aborted') story.after(match.story.id, match.over.winner === playerColor(), match.fresh);
+    const about = manner(match.story.id, { board: game.board, log, player: playerColor(), over: match.over });
+    if (match.over.type !== 'aborted') story.after(match.story.id, match.over.winner === playerColor(), match.fresh, about);
     return;
   }
   $('#over-title').textContent = resultTitle();
@@ -1638,7 +1647,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=70', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=71', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1761,7 +1770,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=70', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=71', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1910,6 +1919,7 @@ const actions = {
     if (!count) return;
     stopBot();
     match.undid = true;
+    if (match.story) story.remark(match.story.id, 'undo', match.heard ??= []);
     match.moves.length -= count;
     rebuild();
     premoves = [];
