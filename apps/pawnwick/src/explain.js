@@ -1,7 +1,7 @@
 // Game Review's reasons: why a move was good or bad, in a sentence. Everything said here is read off the board
 // and the engine's expected moves, so nothing is guessed: if there is no clear reason, it says what the reply is.
 
-import { Game, WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE, CASTLE, moveFrom, moveTo, movePromo, moveFlags, sqName } from './rules.js?v=44';
+import { Game, WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE, CASTLE, moveFrom, moveTo, movePromo, moveFlags, sqName } from './rules.js?v=45';
 
 const NEAR = 99000; // scores past this are forced mates
 const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];

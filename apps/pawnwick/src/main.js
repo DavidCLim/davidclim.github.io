@@ -3,26 +3,26 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=44';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=44';
-import { createAnalysis } from './analysis.js?v=44';
-import { createLessons } from './lessons.js?v=44';
-import { createAccounts } from './account.js?v=44';
-import { serverBackend } from './cloud.js?v=44';
-import { SERVER } from './account-config.js?v=44';
-import { BoardView } from './board.js?v=44';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=44';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=44';
-import { AVATARS, FLAGS } from './avatars.js?v=44';
-import { createStats } from './stats.js?v=44';
-import { explain } from './explain.js?v=44';
-import { play, setMuted } from './sound.js?v=44';
-import { openLink, newCode, newToken } from './online.js?v=44';
-import { findMatch } from './match.js?v=44';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=44';
-import { ICONS } from './icons.js?v=44';
-import { openingName, bookLength } from './openings.js?v=44';
-import { KINDS, winChance, judge } from './review.js?v=44';
+} from './rules.js?v=45';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=45';
+import { createAnalysis } from './analysis.js?v=45';
+import { createLessons } from './lessons.js?v=45';
+import { createAccounts } from './account.js?v=45';
+import { serverBackend } from './cloud.js?v=45';
+import { SERVER } from './account-config.js?v=45';
+import { BoardView } from './board.js?v=45';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=45';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=45';
+import { AVATARS, FLAGS } from './avatars.js?v=45';
+import { createStats } from './stats.js?v=45';
+import { explain } from './explain.js?v=45';
+import { play, setMuted } from './sound.js?v=45';
+import { openLink, newCode, newToken } from './online.js?v=45';
+import { findMatch } from './match.js?v=45';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=45';
+import { ICONS } from './icons.js?v=45';
+import { openingName, bookLength } from './openings.js?v=45';
+import { KINDS, winChance, judge } from './review.js?v=45';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -517,7 +517,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=44', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -548,7 +548,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=44', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1400,16 +1400,23 @@ function previewBoard(board) {
   return `<div class="preview-board" data-board="${board.id}" role="img" aria-label="${board.name} with all its pieces">${squares}</div>`;
 }
 
+// Every card is laid out the same way, so that names, boards, what unlocks them and buttons all line up.
 function renderBoards() {
   const inUse = boardInUse(settings.board, profile.versus);
   $('#board-list').innerHTML = BOARDS.map((board) => {
-    const { open, total, beaten, left } = boardProgress(board, profile.versus);
+    const { open, total, beaten, list } = boardProgress(board, profile.versus);
     const equipped = board.id === inUse;
+    const unlock = board.beat
+      ? `<p><span>Beat the dino bots</span><b>${beaten} of ${total}</b></p>
+        <ul>${list.map((bot) => `<li class="${bot.done ? 'done' : ''}">${bot.done ? '✓ ' : ''}${bot.name}</li>`).join('')}</ul>`
+      : '<p><span>Yours from the start</span></p>';
     return `<li class="board-card${equipped ? ' picked' : ''}">
-      <header><h3>${board.name}</h3><p>${board.about}</p></header>
-      ${previewBoard(board)}
-      ${open ? `<button type="button" class="big${equipped ? '' : ' primary'}" data-equip="${board.id}"${equipped ? ' disabled' : ''}>${equipped ? '✓ Equipped' : 'Equip'}</button>`
-    : `<p class="board-lock">🔒 Beat all the dino bots to unlock: ${beaten} of ${total}. Still to beat: ${left.join(', ')}.</p>`}
+      <div class="board-inner">
+        <header><h3>${board.name}</h3><p>${board.about}</p></header>
+        ${previewBoard(board)}
+        <div class="board-unlock">${unlock}</div>
+        <button type="button" class="big${open && !equipped ? ' primary' : ''}" data-equip="${board.id}"${open && !equipped ? '' : ' disabled'}>${equipped ? '✓ Equipped' : open ? 'Equip' : '🔒 Locked'}</button>
+      </div>
     </li>`;
   }).join('');
 }
@@ -1551,7 +1558,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=44', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1674,7 +1681,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=44', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
