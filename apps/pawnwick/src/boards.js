@@ -1,12 +1,12 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=47';
-import { COURSES } from './lessons.js?v=47';
+import { BOTS } from './bots.js?v=48';
+import { COURSES } from './lessons.js?v=48';
 
 export const BOARDS = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
-  { id: 'school', name: 'Schoolhouse', about: 'Chalkboard green and cream, with pieces shaped like geometry blocks.', lessons: true, goal: 'Finish all the lessons' },
+  { id: 'school', name: 'Schoolhouse', about: 'Chalkboard green and cream, with chunky rounded pieces.', lessons: true, goal: 'Finish all the lessons' },
   { id: 'ancient', name: 'Ancient Board', about: 'Light and dark brown, with a prehistoric touch.', beat: 'dino', goal: 'Beat the dino bots' },
 ];
 

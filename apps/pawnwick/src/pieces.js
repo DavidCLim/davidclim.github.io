@@ -115,44 +115,53 @@ const ANCIENT = [
   },
 ];
 
-// The Schoolhouse set: chess pieces cut like the shapes in a geometry class (cones, blocks and straight edges), on a
-// flat slab. Nothing is added to them: only the shapes differ.
-const SLAB = 'M34 123H116Q119 123 119 126V134Q119 137 116 137H34Q31 137 31 134V126Q31 123 34 123Z';
-const PLINTH = 'M46 106H104L109 123H41Z';
+// The Schoolhouse set: short, chunky, rounded pieces like a classroom's wooden set. Nothing is added to them: only
+// the shapes differ.
+const PILL = 'M43 118H107Q120 118 120 128Q120 138 107 138H43Q30 138 30 128Q30 118 43 118Z';
 const SCHOOL = [
   null,
-  { // pawn: a ball on a cone
-    parts: ['M75 56L104 123H46Z', circle(75, 48, 21), SLAB],
-    light: 'M62 45Q64 34 75 32M68 89L57 115',
+  { // pawn: a big round head on a dome
+    parts: ['M47 122C47 93 58 74 75 74C92 74 103 93 103 122Z', circle(75, 56, 25), PILL],
+    light: 'M58 52Q60 40 71 38M57 112Q59 98 65 91',
   },
-  { // knight: a head in straight cuts
-    parts: ['M49 40L54 13L68 30L81 15L87 34L107 52L115 82L107 112H49L57 93L77 78L74 66L54 74L42 89L23 78V67L43 45Z', PLINTH, SLAB],
-    light: 'M30 69L48 48L57 42M61 103L65 94L76 86',
-    marks: `<path class="mark" d="M47 51L57 44L64 50L55 55Z"/><path class="mark" d="M29 71H35V77H29Z"/><path class="cut" d="M85 41L101 58L106 82L101 101"/>`,
-  },
-  { // bishop: a long diamond with a square-set point
-    parts: ['M75 28L105 72L90 110H60L45 72Z', 'M75 9L86 21L75 33L64 21Z', PLINTH, SLAB],
-    light: 'M54 70L70 45M71 19L75 15',
-    marks: '<path class="cut" d="M90 56L70 76"/>',
-  },
-  { // rook: blocks stacked
-    parts: ['M51 56H99V112H51Z', 'M39 24H57V37H66V24H84V37H93V24H111V60H39Z', PLINTH, SLAB],
-    light: 'M46 31V52M58 67V99',
-    marks: '<path class="cut" d="M54 60H96"/>',
-  },
-  { // queen: five sharp points
-    parts: ['M49 110L23 41L52 68L54 27L68 63L75 15L82 63L96 27L98 68L127 41L101 110Z', PLINTH, SLAB],
-    light: 'M32 52L52 100M57 40L58 62',
-    marks: '<path class="cut" d="M53 96H97"/>',
-  },
-  { // king: a plain cross on a many-sided body
+  { // knight: a round-nosed horse with stubby ears
     parts: [
-      'M68 7H82V19H93V32H82V48H68V32H57V19H68Z',
-      'M39 53L60 44L75 53L90 44L111 53L116 69L99 110H51L34 69Z',
-      PLINTH, SLAB,
+      'M55 37Q52 15 64 14Q75 14 77 31Q85 16 94 21Q101 28 92 40C111 50 118 68 116 87C114 103 108 110 107 122H45C45 103 56 97 68 91C77 86 80 80 77 73C70 79 61 80 53 80C50 93 37 97 29 90C19 82 19 69 28 61L43 48Q47 41 55 37Z',
+      PILL,
     ],
-    light: 'M41 66L43 59L58 51M62 23H72V13',
-    marks: '<path class="cut" d="M75 57V85M55 96H95"/>',
+    light: 'M29 72Q29 66 34 62L47 50M57 112Q61 104 72 98',
+    marks: `<path class="mark" d="${circle(58, 53, 6.5)}"/><path class="mark" d="${circle(33, 76, 3.6)}"/><path class="cut" d="M94 52C105 67 106 86 101 103"/>`,
+  },
+  { // bishop: an egg with a knob on top
+    parts: ['M75 30C96 39 110 62 110 83C110 108 94 122 75 122C56 122 40 108 40 83C40 62 54 39 75 30Z', circle(75, 23, 12), PILL],
+    light: 'M51 82Q52 62 67 48M69 21Q71 16 76 16',
+    marks: '<path class="cut" d="M90 58L70 80M52 104Q75 96 98 104"/>',
+  },
+  { // rook: a squat tower with round battlements
+    parts: [
+      'M47 62H103Q101 96 110 122H40Q49 96 47 62Z',
+      'M34 36Q34 25 45 25Q56 25 56 36V42H64V34Q64 23 75 23Q86 23 86 34V42H94V36Q94 25 105 25Q116 25 116 36V56Q116 68 104 68H46Q34 68 34 56Z',
+      PILL,
+    ],
+    light: 'M41 38Q41 32 45 32M41 46V55M59 80Q59 98 54 111',
+  },
+  { // queen: a crown of five round puffs
+    parts: [
+      'M47 122L31 62Q75 46 119 62L103 122Z',
+      circle(33, 58, 13), circle(117, 58, 13), circle(52, 44, 14), circle(98, 44, 14), circle(75, 36, 16),
+      PILL,
+    ],
+    light: 'M27 55Q28 50 33 49M45 41Q47 35 53 35M66 33Q68 25 76 25M50 82L57 108',
+    marks: '<path class="cut" d="M53 104Q75 97 97 104"/>',
+  },
+  { // king: a rounded cross on a wide dome
+    parts: [
+      'M66 14Q66 6 75 6Q84 6 84 14V19H90Q98 19 98 28Q98 37 90 37H84V52H66V37H60Q52 37 52 28Q52 19 60 19H66Z',
+      'M75 45C105 45 124 61 120 84C117 100 105 107 102 122H48C45 107 33 100 30 84C26 61 45 45 75 45Z',
+      PILL,
+    ],
+    light: 'M39 78Q37 60 56 53M61 26H66',
+    marks: '<path class="cut" d="M75 60V86M53 105Q75 97 97 105"/>',
   },
 ];
 
