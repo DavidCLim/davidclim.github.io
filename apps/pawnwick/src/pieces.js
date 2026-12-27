@@ -72,20 +72,19 @@ const PIECES = [
 const [, PAWN_ART, KNIGHT_ART, BISHOP_ART, ROOK_ART, QUEEN_ART, KING_ART] = PIECES;
 const ANCIENT = [
   null,
-  { // pawn: its head is an egg, just beginning to crack
+  { // pawn: its head is an egg
     parts: [PAWN_ART.parts[0], PAWN_ART.parts[1], 'M75 24C88 24 96 43 96 54C96 66 86 73 75 73C64 73 54 66 54 54C54 43 62 24 75 24Z', BASE],
     light: PAWN_ART.light,
-    marks: '<path class="cut" d="M57 49L66 44L74 52L84 45L93 50"/>',
   },
   { // knight: a ridge of small plates down its neck
     parts: ['M94 43L113 41L106 57Z', 'M107 60L125 62L114 76Z', 'M112 80L128 87L113 97Z', ...KNIGHT_ART.parts],
     light: KNIGHT_ART.light,
     marks: KNIGHT_ART.marks,
   },
-  { // bishop: a claw where the bead was
+  { // bishop: a claw where the bead was, and a crack where the slit was
     parts: [BISHOP_ART.parts[0], 'M66 32C65 19 74 9 88 8C81 15 81 22 84 32Z', ...BISHOP_ART.parts.slice(2)],
     light: 'M52 76Q53 61 68 46M71 25Q72 18 78 13',
-    marks: BISHOP_ART.marks,
+    marks: '<path class="cut" d="M93 49L81 53L86 60L74 62L72 72"/>',
   },
   { // rook: a three-toed footprint
     parts: ROOK_ART.parts,
