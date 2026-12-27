@@ -3,26 +3,26 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=45';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=45';
-import { createAnalysis } from './analysis.js?v=45';
-import { createLessons } from './lessons.js?v=45';
-import { createAccounts } from './account.js?v=45';
-import { serverBackend } from './cloud.js?v=45';
-import { SERVER } from './account-config.js?v=45';
-import { BoardView } from './board.js?v=45';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=45';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=45';
-import { AVATARS, FLAGS } from './avatars.js?v=45';
-import { createStats } from './stats.js?v=45';
-import { explain } from './explain.js?v=45';
-import { play, setMuted } from './sound.js?v=45';
-import { openLink, newCode, newToken } from './online.js?v=45';
-import { findMatch } from './match.js?v=45';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=45';
-import { ICONS } from './icons.js?v=45';
-import { openingName, bookLength } from './openings.js?v=45';
-import { KINDS, winChance, judge } from './review.js?v=45';
+} from './rules.js?v=46';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=46';
+import { createAnalysis } from './analysis.js?v=46';
+import { createLessons } from './lessons.js?v=46';
+import { createAccounts } from './account.js?v=46';
+import { serverBackend } from './cloud.js?v=46';
+import { SERVER } from './account-config.js?v=46';
+import { BoardView } from './board.js?v=46';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=46';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=46';
+import { AVATARS, FLAGS } from './avatars.js?v=46';
+import { createStats } from './stats.js?v=46';
+import { explain } from './explain.js?v=46';
+import { play, setMuted } from './sound.js?v=46';
+import { openLink, newCode, newToken } from './online.js?v=46';
+import { findMatch } from './match.js?v=46';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=46';
+import { ICONS } from './icons.js?v=46';
+import { openingName, bookLength } from './openings.js?v=46';
+import { KINDS, winChance, judge } from './review.js?v=46';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -517,7 +517,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=46', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -548,7 +548,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=46', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1378,9 +1378,15 @@ function showStill() {
 
 /* ---------- boards ---------- */
 
+let school = null; // the lessons, set up further down
+let looking = ''; // the board on show on the Boards page, when it is not the one in use
+
+// What boards are unlocked by. Before the lessons are set up, they are read from what is stored.
+const boardRecord = () => ({ versus: profile.versus, lessons: school ? school.done : load('pawns-lessons', []) });
+
 // Puts the squares and pieces of the board in use in place.
 function applyBoard() {
-  const id = boardInUse(settings.board, profile.versus);
+  const id = boardInUse(settings.board, boardRecord());
   if (document.body.dataset.board === id) return;
   document.body.dataset.board = id;
   setPieces(id);
@@ -1388,40 +1394,65 @@ function applyBoard() {
   for (const button of document.querySelectorAll('#lab-palette [data-piece]:not(.eraser)')) button.innerHTML = pieceSVG(Number(button.dataset.piece));
 }
 
+const boardSquare = (piece, dark, set) => `<i class="${dark ? 'dark' : 'light'}">${piece ? pieceSVG(piece, set) : ''}</i>`;
+
 // A board with every piece on its starting square, drawn in that board's own colours and set.
 function previewBoard(board) {
   let squares = '';
   for (let rank = 7; rank >= 0; rank--) {
-    for (let file = 0; file < 8; file++) {
-      const piece = still.board[rank * 16 + file];
-      squares += `<i class="${(rank + file) % 2 ? 'light' : 'dark'}">${piece ? pieceSVG(piece, board.id) : ''}</i>`;
-    }
+    for (let file = 0; file < 8; file++) squares += boardSquare(still.board[rank * 16 + file], !((rank + file) % 2), board.id);
   }
   return `<div class="preview-board" data-board="${board.id}" role="img" aria-label="${board.name} with all its pieces">${squares}</div>`;
 }
 
-// Every card is laid out the same way, so that names, boards, what unlocks them and buttons all line up.
+// The list of boards on one side, and the one picked from it shown large with what it takes to unlock it.
 function renderBoards() {
-  const inUse = boardInUse(settings.board, profile.versus);
-  $('#board-list').innerHTML = BOARDS.map((board) => {
-    const { open, total, beaten, list } = boardProgress(board, profile.versus);
-    const equipped = board.id === inUse;
-    const unlock = board.beat
-      ? `<p><span>Beat the dino bots</span><b>${beaten} of ${total}</b></p>
-        <ul>${list.map((bot) => `<li class="${bot.done ? 'done' : ''}">${bot.done ? '✓ ' : ''}${bot.name}</li>`).join('')}</ul>`
-      : '<p><span>Yours from the start</span></p>';
-    return `<li class="board-card${equipped ? ' picked' : ''}">
-      <div class="board-inner">
-        <header><h3>${board.name}</h3><p>${board.about}</p></header>
-        ${previewBoard(board)}
-        <div class="board-unlock">${unlock}</div>
-        <button type="button" class="big${open && !equipped ? ' primary' : ''}" data-equip="${board.id}"${open && !equipped ? '' : ' disabled'}>${equipped ? '✓ Equipped' : open ? 'Equip' : '🔒 Locked'}</button>
-      </div>
-    </li>`;
+  const record = boardRecord();
+  const inUse = boardInUse(settings.board, record);
+  const all = BOARDS.map((board) => ({ board, ...boardProgress(board, record) }));
+  const shown = all.find((entry) => entry.board.id === (looking || inUse));
+  const { board, open, total, beaten, list } = shown;
+  const equipped = board.id === inUse;
+  const bar = (entry) => `<span class="meter"><span style="width:${Math.round((entry.beaten / entry.total) * 100)}%"></span></span>`;
+
+  $('#board-count').textContent = `${all.filter((entry) => entry.open).length} of ${all.length} unlocked`;
+  $('#board-list').innerHTML = all.map((entry) => {
+    const { id, name } = entry.board;
+    const status = id === inUse ? '✓ In use' : entry.open ? 'Unlocked' : `🔒 ${entry.beaten} of ${entry.total}`;
+    return `<li><button type="button" class="board-tile${id === board.id ? ' picked' : ''}" data-look="${id}" aria-pressed="${id === board.id}">
+      <span class="board-chip" data-board="${id}">${boardSquare(KNIGHT, false, id)}${boardSquare(PAWN | 8, true, id)}${boardSquare(QUEEN, true, id)}${boardSquare(KING | 8, false, id)}</span>
+      <span class="board-label"><b>${name}</b><small>${status}</small>${entry.open ? '' : bar(entry)}</span>
+    </button></li>`;
   }).join('');
+
+  const unlock = board.goal
+    ? `<h4>${board.goal}<b>${beaten} of ${total}</b></h4>${bar(shown)}
+      <ul class="board-goals">${list.map((line) => `<li class="${line.done ? 'done' : ''}"><i>${line.done ? '✓' : ''}</i><span>${line.name}</span><em>${line.note}</em></li>`).join('')}</ul>`
+    : '<h4>Yours from the start</h4>';
+  const pieces = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING].map((type, i) => {
+    const dark = i % 2 === 0;
+    const name = pieceName(type).split(' ')[1];
+    return `<li>${boardSquare(dark ? type : type | 8, dark, board.id)}<span>${name[0].toUpperCase()}${name.slice(1)}</span></li>`;
+  }).join('');
+  $('#board-detail').dataset.board = board.id;
+  $('#board-detail').innerHTML = `<div class="board-view">${previewBoard(board)}</div>
+    <div class="board-info">
+      <header><h3>${board.name}</h3><p>${board.about}</p></header>
+      <button type="button" class="big${open && !equipped ? ' primary' : ''}" data-equip="${board.id}"${open && !equipped ? '' : ' disabled'}>${equipped ? '✓ Equipped' : open ? 'Equip' : '🔒 Locked'}</button>
+      <section>${unlock}</section>
+      <section><h4>Its pieces</h4><ul class="board-pieces">${pieces}</ul></section>
+    </div>`;
 }
 
 $('#board-list').addEventListener('click', (event) => {
+  const tile = event.target.closest('[data-look]');
+  if (!tile) return;
+  looking = tile.dataset.look;
+  renderBoards();
+  $(`#board-list [data-look="${looking}"]`).focus();
+});
+
+$('#board-detail').addEventListener('click', (event) => {
   const button = event.target.closest('[data-equip]');
   if (!button) return;
   settings.board = button.dataset.equip;
@@ -1558,7 +1589,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=46', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1681,7 +1712,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=45', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=46', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1787,6 +1818,7 @@ function showScreen(name) {
   if (name === 'learn') school.list();
   if (name === 'stats') stats.render();
   if (name === 'boards') renderBoards();
+  else looking = '';
   if (name === 'login') accounts?.show();
 
   if (name === 'bots') {
@@ -2030,7 +2062,7 @@ const storeProgress = (key, value) => {
   store(key, value);
   if (key === 'pawns-lessons') accounts?.changed();
 };
-const school = createLessons({ view, store: storeProgress, load, play, renderEval, closePromotion, askPromotion, showScreen, showing: () => screen === 'lesson' });
+school = createLessons({ view, store: storeProgress, load, play, renderEval, closePromotion, askPromotion, showScreen, showing: () => screen === 'lesson' });
 
 // What an account keeps, read from and written back to this device.
 const readProgress = () => structuredClone({ ...profile, lessons: school.done });

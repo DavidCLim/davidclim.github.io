@@ -16,6 +16,7 @@
 
 /* Boards. The same attribute also colours the little previews on the Boards tab. */
 :root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
+[data-board="school"] { --light: #e9e3c8; --dark: #3e6b52; --last: rgba(255, 214, 66, 0.55); }
 [data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
 
 * { box-sizing: border-box; }
@@ -622,24 +623,56 @@ dialog[open] { animation: pop 160ms ease; }
 .stage.in-boards .view { height: auto; }
 .boards-head { flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--panel); border-radius: 10px; }
 .boards-head p { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
-.boards-page { padding-top: 12px; }
-.board-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; }
-.board-card { display: flex; justify-content: center; padding: 14px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); }
-.board-card.picked { border-color: var(--accent); }
-/* One column as wide as the board, so everything in the card shares its edges. The board is never so tall that
-   the button under it leaves the screen. */
-.board-inner { display: flex; flex-direction: column; gap: 12px; width: min(100%, max(280px, calc(100vh - 320px))); }
-.board-card h3 { margin: 0; font-size: 18px; }
-.board-card header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.board-unlock { min-height: 54px; font-size: 13px; }
-.board-unlock p { display: flex; justify-content: space-between; margin: 0 0 6px; color: var(--muted); }
-.board-unlock b { color: var(--text); }
-.board-unlock ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.board-unlock li { padding: 4px 0; border-radius: 5px; background: var(--panel-2); color: var(--muted); text-align: center; }
-.board-unlock li.done { background: #2f6b47; color: #fff; }
+.boards-head p b { color: var(--text); }
+.boards-page { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: 12px; padding-top: 12px; }
+
+/* The boards to pick from. */
+.board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.board-list li { display: flex; }
+.board-tile { flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-width: 0; padding: 10px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); box-shadow: none; text-align: left; transition: transform 140ms, border-color 140ms; }
+.board-tile:hover:not(:disabled) { background: var(--panel); transform: translateX(3px); }
+.board-tile.picked { border-color: var(--accent); }
+.board-chip { display: grid; grid-template-columns: 1fr 1fr; width: 64px; flex: none; border-radius: 6px; overflow: hidden; }
+.board-label { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.board-label b { font-size: 15px; }
+.board-label small { color: var(--muted); font-size: 12px; }
+.meter { display: block; height: 5px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--accent); }
+
+/* The one picked: the board itself, and everything about it beside it. */
+.board-detail { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; padding: 16px; border-radius: 10px; border-top: 4px solid var(--dark); background: var(--panel); }
+/* Never so tall that it leaves the screen. */
+.board-view { flex: 999 1 340px; max-width: max(300px, calc(100vh - 190px)); animation: board-in 220ms ease-out; }
+.board-view .preview-board { box-shadow: 0 0 0 5px var(--panel-2), 0 0 38px var(--dark); }
+@keyframes board-in { from { opacity: 0; transform: scale(0.97); } }
+.board-info { flex: 1 1 280px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+.board-info h3 { margin: 0; font-size: 22px; }
+.board-info header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.board-info h4 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 13px; }
+.board-goals { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.board-goals li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--panel-2); }
+.board-goals i { display: grid; place-items: center; width: 17px; height: 17px; flex: none; border: 2px solid var(--muted); border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 700; }
+.board-goals li.done i { border-color: #3f9b64; background: #3f9b64; color: #fff; }
+.board-goals span { flex: 1; min-width: 0; }
+.board-goals em { color: var(--muted); font-style: normal; }
+.board-pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 11px; color: var(--muted); }
+.board-pieces i { display: block; aspect-ratio: 1; border-radius: 6px; }
+
 .preview-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 4px; overflow: hidden; }
-.preview-board i { min-width: 0; aspect-ratio: 1; }
-.preview-board i.light { background: var(--light); }
-.preview-board i.dark { background: var(--dark); }
-.preview-board i svg { display: block; width: 100%; height: 100%; }
-@media (max-width: 900px) { .stage.in-boards .side { width: min(640px, 100%); flex: none; } }
+.preview-board i, .board-chip i { display: block; min-width: 0; aspect-ratio: 1; }
+.preview-board i.light, .board-chip i.light, .board-pieces i.light { background: var(--light); }
+.preview-board i.dark, .board-chip i.dark, .board-pieces i.dark { background: var(--dark); }
+.preview-board i svg, .board-chip i svg, .board-pieces i svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 900px) {
+  .stage.in-boards .side { width: min(640px, 100%); flex: none; }
+  .boards-page { grid-template-columns: minmax(0, 1fr); }
+  .board-list { flex-direction: row; }
+  .board-list li { flex: 1 1 0; min-width: 0; }
+  .board-tile { flex-direction: column; gap: 6px; padding: 8px 4px; text-align: center; }
+  .board-tile:hover:not(:disabled) { transform: none; }
+  .board-label { flex: none; width: 100%; }
+  .board-label b { font-size: 13px; }
+  .board-detail { padding: 12px; }
+  .board-view { flex-basis: 100%; }
+  .board-info { flex-basis: 100%; }
+}
