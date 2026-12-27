@@ -3,25 +3,25 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=41';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=41';
-import { createAnalysis } from './analysis.js?v=41';
-import { createLessons } from './lessons.js?v=41';
-import { createAccounts } from './account.js?v=41';
-import { serverBackend } from './cloud.js?v=41';
-import { SERVER } from './account-config.js?v=41';
-import { BoardView } from './board.js?v=41';
-import { pieceSVG, pieceName } from './pieces.js?v=41';
-import { AVATARS, FLAGS } from './avatars.js?v=41';
-import { createStats } from './stats.js?v=41';
-import { explain } from './explain.js?v=41';
-import { play, setMuted } from './sound.js?v=41';
-import { openLink, newCode, newToken } from './online.js?v=41';
-import { findMatch } from './match.js?v=41';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=41';
-import { ICONS } from './icons.js?v=41';
-import { openingName, bookLength } from './openings.js?v=41';
-import { KINDS, winChance, judge } from './review.js?v=41';
+} from './rules.js?v=42';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=42';
+import { createAnalysis } from './analysis.js?v=42';
+import { createLessons } from './lessons.js?v=42';
+import { createAccounts } from './account.js?v=42';
+import { serverBackend } from './cloud.js?v=42';
+import { SERVER } from './account-config.js?v=42';
+import { BoardView } from './board.js?v=42';
+import { pieceSVG, pieceName } from './pieces.js?v=42';
+import { AVATARS, FLAGS } from './avatars.js?v=42';
+import { createStats } from './stats.js?v=42';
+import { explain } from './explain.js?v=42';
+import { play, setMuted } from './sound.js?v=42';
+import { openLink, newCode, newToken } from './online.js?v=42';
+import { findMatch } from './match.js?v=42';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=42';
+import { ICONS } from './icons.js?v=42';
+import { openingName, bookLength } from './openings.js?v=42';
+import { KINDS, winChance, judge } from './review.js?v=42';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -234,6 +234,11 @@ function revealElo(age) {
   return Math.round(bot.elo + (bot.reveal.elo - bot.elo) * eased);
 }
 
+// His tile changes along with his name.
+const faceOf = () => AVATARS[BOTS[match.bot].reveal ? 'stockfish' : match.bot];
+// The tile's frame, told how far along the reveal is while it is still going on.
+const frameAttributes = (age) => (age === undefined ? 'class="avatar"' : `class="avatar reveal" style="--age: ${Math.round(age)}ms"`);
+
 function runReveal() {
   const id = match.id;
   const timer = setInterval(() => {
@@ -244,6 +249,7 @@ function runReveal() {
       if (screen === 'game') render();
       return;
     }
+    for (const word of document.querySelectorAll('.avatar.reveal .t-fish')) word.textContent = age < LANDED ? 'Fish' : 'fish';
     for (const bar of document.querySelectorAll('.name.reveal')) {
       bar.querySelector('.elo').textContent = `(${revealElo(age)})`;
       bar.querySelector('.fish').textContent = age < LANDED ? 'Fish' : 'fish';
@@ -511,7 +517,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=42', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -542,7 +548,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=42', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1079,7 +1085,8 @@ function render() {
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
   if (!chat.hidden) {
-    chat.innerHTML = `<div class="avatar">${AVATARS[match.bot]}</div><div class="bubble"></div>`;
+    chat.innerHTML = `<div ${frameAttributes(revealAge() < REVEAL ? revealAge() : undefined)}>${faceOf()}</div><div class="bubble"></div>`;
+    for (const word of chat.querySelectorAll('.reveal .t-fish')) word.textContent = revealAge() < LANDED ? 'Fish' : 'fish';
     chat.lastChild.textContent = match.said;
   }
   $('#opening').textContent = openingName(log.slice(0, ply).map((e) => e.san));
@@ -1108,7 +1115,7 @@ function who(color) {
     const bot = botOf();
     if (color === playerColor()) return { name: myName(), avatar: AVATARS.you };
     const reveal = screen === 'game' && revealAge() < REVEAL ? revealAge() : undefined;
-    return { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot], reveal };
+    return { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: faceOf(), reveal };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
   const mine = color === playerColor();
@@ -1120,7 +1127,7 @@ function playerBar({ name, elo, flag, avatar, reveal }, extra = '', clock = '') 
   // Mid-reveal the bar is drawn again after every move, so the animation is told how far along it already is.
   const label = reveal === undefined ? `${escapeHtml(name)}${elo ? ` <span class="elo">(${elo})</span>` : ''}`
     : `<span class="stock-slot"><span class="stock">Stock</span></span><span class="fish">${reveal < LANDED ? 'Fish' : 'fish'}</span> <span class="elo">(${revealElo(reveal)})</span>`;
-  return `<div class="avatar">${avatar}</div>
+  return `<div ${frameAttributes(reveal)}>${reveal < LANDED ? avatar.replace('>fish<', '>Fish<') : avatar}</div>
     <div class="who">
       <div class="name${reveal === undefined ? '' : ' reveal'}"${reveal === undefined ? '' : ` style="--age: ${Math.round(reveal)}ms"`}>${label}${flag ? ` ${FLAGS[flag]}` : ''}</div>
       <div class="captured">${extra}</div>
@@ -1508,7 +1515,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=42', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1631,7 +1638,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=42', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

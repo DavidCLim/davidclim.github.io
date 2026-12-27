@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=41';
+import { pieceSVG } from './pieces.js?v=42';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -171,11 +171,15 @@ const PEOPLE = {
 let copies = 0;
 // For now the bots have no portraits, just a tile saying what they are.
 const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${color}"/><text x="50" y="59" text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff">${word}</text></svg>`;
+// The fish's tile once he has shown what he is: "Stock" over "fish", lettered like the other tiles. The two words
+// are separate so that they can move as his name does (see .avatar.reveal in styles.css).
+const STOCKFISH = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#2c6f99"/><g text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff"><text class="t-stock" x="50" y="45">Stock</text><text class="t-fish" x="50" y="74">fish</text></g></svg>`;
 const PLAIN = Object.fromEntries([
   ...['poppy', 'ollie', 'milo', 'tess', 'walter', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji', 'rafael', 'timothy'].map((id) => [id, tile('Human', '#4666ad')]),
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
   ['engine', tile('Engine', '#55607a')],
   ['fish', tile('Fish', '#2c6f99')],
+  ['stockfish', STOCKFISH],
   ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
   ...['zorp', 'blip', 'mimi', 'quasar', 'vexa', 'xyl'].map((id) => [id, tile('Alien', '#2c7d86')]),
 ]);
