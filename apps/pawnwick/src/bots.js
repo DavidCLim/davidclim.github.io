@@ -168,6 +168,20 @@ export const BOTS = {
       lose: "Well played. I want a rematch.",
     },
   },
+  rafael: {
+    group: 'advanced', flag: 'br', name: 'Rafael', elo: 2300,
+    blurb: "Makes no careless moves and waits for yours.",
+    depth: 40, thorough: true, book: 13, pause: 900, time: 5500,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Good to meet you. Take all the time you need.",
+      capture: "I will have that {piece}, thank you.",
+      lost: "My {piece}. Well spotted.",
+      check: "Check. No hurry.",
+      win: "A good fight. Come back for another.",
+      lose: "Superb. That was all yours.",
+    },
+  },
   rex: {
     group: 'dino', flag: 'world', name: 'Rex', elo: 2100, species: 'T-Rex',
     blurb: "Heavy and dominant. Doesn't waste words.",
@@ -473,7 +487,8 @@ if (!ALIENS_ON) {
 
 // The engine plays at whatever strength the slider says. Its settings are blended from bots whose
 // strength was measured: rating, depth, blunder, slip, loose, miss, mate, book, time.
-export const LEVELS = { min: 200, max: 2100, step: 100 };
+export const LEVELS = { min: 200, max: 2800, step: 100 };
+const FULL = 2100; // from here up there are no deliberate mistakes, only more time to think
 export const goodLevel = (value) => Number.isInteger(value) && value >= LEVELS.min && value <= LEVELS.max && value % LEVELS.step === 0;
 
 const CURVE = [
@@ -494,8 +509,10 @@ const CURVE = [
 
 export function setLevel(value) {
   const elo = goodLevel(value) ? value : 800;
-  // At the top there are no deliberate mistakes: it searches as far as it can.
-  if (elo >= LEVELS.max) return Object.assign(BOTS.engine, { elo, depth: 40, thorough: true, book: 13, time: 4500, skill: null });
+  if (elo >= FULL) {
+    const time = Math.round(4500 + ((elo - FULL) / (LEVELS.max - FULL)) * 7500);
+    return Object.assign(BOTS.engine, { elo, depth: 40, thorough: true, book: 13, time, skill: null });
+  }
   const at = CURVE.findIndex(([rating]) => rating > elo);
   const low = CURVE[at < 0 ? CURVE.length - 1 : at - 1], high = CURVE[at < 0 ? CURVE.length - 1 : at];
   const t = high[0] === low[0] ? 0 : (elo - low[0]) / (high[0] - low[0]);

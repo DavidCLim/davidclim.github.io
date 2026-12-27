@@ -1,11 +1,11 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
-// Stockfish looks at positions for analysis, hints and game review. The bots are all played by the engine in
-// ai.js, which also stands in wherever Stockfish cannot run.
+// Stockfish looks at positions for the analysis board and game review, and nothing else. The bots, hints and the
+// score bar use the engine in ai.js, which also stands in wherever Stockfish cannot run.
 
-import { Game, START, uci } from './rules.js?v=37';
-import { chooseMove, analyse, explore } from './ai.js?v=37';
-import { setLevel } from './bots.js?v=37';
-import { search, stop } from './stockfish.js?v=37';
+import { Game, START, uci } from './rules.js?v=38';
+import { chooseMove, analyse, explore } from './ai.js?v=38';
+import { setLevel } from './bots.js?v=38';
+import { search, stop } from './stockfish.js?v=38';
 
 function replay(moves, fen) {
   const game = new Game(fen);
@@ -16,14 +16,14 @@ function replay(moves, fen) {
 // Positions that need no search: there is nothing to move, or it is a draw already.
 const settled = (game) => !game.legal().length || game.insufficient() || game.half >= 100 || game.repeats() >= 3;
 
-// How good a position is (White's side), the best move, and the line expected after it.
-async function assess(game, fen, moves, time, own) {
-  if (!own && !settled(game)) {
+// For game review: how good a position is (White's side) and the best move in it.
+async function assess(game, fen, moves, time) {
+  if (!settled(game)) {
     const found = await search({ fen, moves, time });
-    if (found?.lines?.length) return { score: found.lines[0].score, best: found.best, line: found.lines[0].line };
+    if (found?.lines?.length) return { score: found.lines[0].score, best: found.best };
   }
-  const { score, move, line = [] } = analyse(game, time);
-  return { score, best: move ? uci(move) : null, line: line.map(uci) };
+  const { score, move } = analyse(game, time);
+  return { score, best: move ? uci(move) : null };
 }
 
 onmessage = async ({ data }) => {
@@ -35,7 +35,8 @@ onmessage = async ({ data }) => {
     const move = chooseMove(replay(data.moves), data.bot, data.budget);
     postMessage({ id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
-    postMessage({ id, ...await assess(replay(data.moves, data.fen), data.fen || START, data.moves, data.time, data.own) });
+    const { score, move, line = [] } = analyse(replay(data.moves, data.fen), data.time);
+    postMessage({ id, score, best: move ? uci(move) : null, line: line.map(uci) });
   } else if (data.type === 'explore') {
     const game = replay(data.moves, data.fen);
     let found = null;
