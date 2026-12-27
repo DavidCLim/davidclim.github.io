@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=72';
+import { pieceSVG } from './pieces.js?v=73';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -179,13 +179,6 @@ const PLAIN = Object.fromEntries([
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
   ['engine', tile('Engine', '#55607a')],
   ['fish', tile('Fish', '#2c6f99')],
-  // The story's cast. Each alien has a colour of its own.
-  ['priya', tile('Human', '#4666ad')],
-  ['clive', tile('Alien', '#2f7d6b')],
-  ['marjorie', tile('Alien', '#7a5aa6')],
-  ['dennis', tile('Alien', '#3d6fa8')],
-  ['admiral', tile('Alien', '#9c4a55')],
-  ['mum', tile('Alien', '#a8668f')],
   ['stockfish', STOCKFISH],
   ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
   ...['zorp', 'blip', 'mimi', 'quasar', 'vexa', 'xyl'].map((id) => [id, tile('Alien', '#2c7d86')]),

@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=72">
-    <link rel="stylesheet" href="src/pieces.css?v=72">
+    <link rel="stylesheet" href="styles.css?v=73">
+    <link rel="stylesheet" href="src/pieces.css?v=73">
   </head>
   <body>
     <div class="app">
@@ -29,7 +29,7 @@
       <main class="stage">
         <h1 class="visually-hidden">Pawnwick</h1>
         <section class="boardcol">
-          <div id="cutin" role="status" hidden><span class="avatar" aria-hidden="true"></span><p><b></b><span></span></p></div>
+          <div id="cutin" role="status" hidden><p><b></b><span></span></p><div class="cutin-answers"></div></div>
           <div class="player" id="player-top"></div>
           <div class="boardrow">
             <div class="evalbar" id="evalbar" hidden><div class="eval-white" id="eval-white"></div><span id="eval-score"></span></div>
@@ -145,19 +145,19 @@
 
           <section class="view" id="view-story">
             <header class="side-head boards-head">
-              <h2><span class="ico" data-icon="story" data-tint="story"></span>The Misunderstanding</h2>
-              <p>Aliens have landed. They think we settle everything with chess. Guess who’s playing.</p>
-              <p>Reward for finishing: the <b>Alien Board</b></p>
-              <p><b id="story-score"></b></p>
-              <ol class="route" id="story-route" aria-hidden="true"></ol>
+              <h2><span class="ico" data-icon="story" data-tint="story"></span>Stories</h2>
+              <p>Every chapter is a game, a puzzle or a bit of the tale.</p>
             </header>
-            <div class="story-acts" id="story-acts"></div>
+            <div class="library">
+              <ul class="shelf" id="story-shelf"></ul>
+              <div class="story-detail" id="story-detail"></div>
+            </div>
           </section>
 
           <section class="view" id="view-quest">
             <header class="side-head"><button type="button" class="plain" data-go="story" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2 id="quest-title"></h2><span class="head-space"></span></header>
             <div class="view-body">
-              <div class="speech"><div class="avatar" id="quest-face" aria-hidden="true"></div><div class="bubble" id="quest-say"></div></div>
+              <div class="speech"><div class="bubble quest-bubble"><b id="quest-who"></b><span id="quest-say"></span></div></div>
               <p class="goal" id="quest-goal"></p>
               <p class="cheer" id="quest-feedback" role="status"></p>
             </div>
@@ -467,12 +467,14 @@
       </main>
     </div>
 
-    <dialog id="dlg-story" aria-labelledby="story-name">
+    <dialog id="dlg-story" aria-labelledby="story-title">
       <div class="card story-card">
-        <p class="story-chapter" id="story-chapter"></p>
-        <p class="story-you" id="story-you"></p>
-        <div class="story-speaker"><span class="avatar" id="story-face" aria-hidden="true"></span><b id="story-name"></b></div>
-        <p class="story-line" id="story-line" aria-live="polite"></p>
+        <div class="story-head">
+          <p class="story-chapter" id="story-chapter"></p>
+          <h2 id="story-title"></h2>
+          <p class="story-where" id="story-where"></p>
+        </div>
+        <div class="story-page" id="story-page" aria-live="polite" tabindex="-1"></div>
         <ul class="story-stars" id="story-stars"></ul>
         <div class="story-choices" id="story-choices"></div>
         <div class="story-buttons" id="story-buttons"></div>
@@ -547,6 +549,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=72"></script>
+    <script type="module" src="src/main.js?v=73"></script>
   </body>
 </html>

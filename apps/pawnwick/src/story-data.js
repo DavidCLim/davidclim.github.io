@@ -1,12 +1,13 @@
-// The story, "The Misunderstanding": what is said, and how each chapter is set up. A chapter is a game against
-// somebody (its choices say which bot, which colour and from what position) or a few puzzles. Ids are saved as
+// The stories: what is said, and how each chapter is set up. A chapter is a game against somebody (its `choices` say
+// which bot, which colour and from what position), a few `puzzles`, or just the story itself. Ids are saved as
 // progress, so they stay as they are.
 
-export const HINTS = 3; // Priya's, for the whole story
+export const HINTS = 3; // Priya's, for a whole story
 
-export const NAMES = { priya: 'Priya', clive: 'Clive', marjorie: 'Marjorie', dennis: 'Big Dennis', admiral: 'Admiral Pickering', mum: "The Admiral's Mum" };
+export const NAMES = { priya: 'Priya', clive: 'Clive', gary: 'Gary', marjorie: 'Marjorie', dennis: 'Big Dennis', bev: 'Bev', admiral: 'Admiral Pickering', mum: "The Admiral's Mum" };
 
-export const COLOURS = { priya: '#4666ad', clive: '#2f7d6b', marjorie: '#7a5aa6', dennis: '#3d6fa8', admiral: '#9c4a55', mum: '#a8668f' };
+// The colour each name is written in.
+export const COLOURS = { priya: '#8fb4ff', clive: '#6fd3b4', gary: '#f5b56a', marjorie: '#c3a5ff', dennis: '#84c5f5', bev: '#a9d977', admiral: '#ff96a2', mum: '#f2a6d6' };
 
 // Things said in the middle of a game, each once a game, when the moment first comes: you take a piece (`took`) or
 // lose one (`lost`), give check, castle, take their queen (`queen`), lose yours (`oops`), take a move back (`undo`),
@@ -20,6 +21,15 @@ export const BEATS = {
     undo: ['clive', "You can't un-arrive somewhere.", "I saw that. It's going in the file."],
     slow: ['clive', "Any time today. There's a queue.", 'Is this your first time through customs?'],
     long: ['clive', 'My shift ended ten minutes ago.'],
+  },
+  gary: {
+    took: ['gary', "Oi, that's my good one.", 'Steady! I was leaning on that.'],
+    lost: ['gary', "That's going on the fare.", 'Yoink.'],
+    check: ['gary', "Whoa, I'm trying to drive here.", "Check? We're in a no-check zone."],
+    queen: ['priya', "You got his queen! He's swerving."],
+    oops: ['priya', 'Your queen. Okay. We can walk home. From space.'],
+    undo: ['gary', "No reversing. This isn't that kind of shuttle.", "You can't U-turn up here."],
+    slow: ['gary', 'Tick tock. Meter.', 'Any thoughts? At all?'],
   },
   marjorie: {
     took: ['marjorie', "Oi, that's part of the sample!", "You removed one. I'll have to redo the chart."],
@@ -38,6 +48,15 @@ export const BEATS = {
     oops: ['dennis', 'She was just there. I panicked.'],
     undo: ['dennis', "Are we doing that one again? That's okay.", "It's fine, I wasn't looking."],
     slow: ['dennis', "No rush. I like it here.", 'Do you want a chair? I have a big one.'],
+  },
+  bev: {
+    took: ['bev', "Careful, you'll spill it.", 'Had that one saved.'],
+    lost: ['bev', 'Waste not.', "That's in the pot now."],
+    check: ['bev', "Not while I'm stirring.", 'Oh, you cheeky thing.'],
+    castle: ['bev', 'Hiding behind the fridge, are we?'],
+    undo: ['bev', "You can't un-eat it, love.", 'Put it back, then. Go on.'],
+    slow: ['bev', "It's going cold.", 'Eat something. You think better.'],
+    long: ['priya', "She's started on tomorrow's soup."],
   },
   headstart: {
     took: ['admiral', "I wasn't using that.", 'Take it. See if I care.'],
@@ -64,11 +83,9 @@ export const BEATS = {
   },
 };
 
-export const ACTS = ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'];
-
 export const GOAL_TEXT = {
   castle: 'Castle your king', knights: 'Keep both your knights', mate: 'Win by checkmate',
-  rooks: 'Keep both your rooks', quick: 'Win within 40 moves',
+  rooks: 'Keep both your rooks', quick: 'Win within 40 moves', spare: 'Win with a minute to spare', promote: 'Make a new queen',
 };
 
 const PROPER = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
@@ -102,6 +119,22 @@ const DENNIS_LINES = {
   win: "Oh no. I didn't mean to.",
   lose: "Yep. That's fair.",
 };
+const GARY_LINES = {
+  start: "Meter's running.",
+  capture: "I'll have that {piece}. Call it a tip.",
+  lost: 'My {piece}! Mind the upholstery.',
+  check: 'Belt up, {king}.',
+  win: 'Back down you go.',
+  lose: 'Fine. Free ride. Tell nobody.',
+};
+const BEV_LINES = {
+  start: 'Elbows off the table.',
+  capture: "I'll clear that {piece} away.",
+  lost: "Oi. I'd only just washed that {piece}.",
+  check: 'Eat up, {king}.',
+  win: 'Soup?',
+  lose: 'Well. You earned pudding.',
+};
 const SMUG = {
   start: 'Go on, then.',
   capture: 'Your {piece}. Ta.',
@@ -134,6 +167,13 @@ export const OPPONENTS = {
   marjorie: alien('marjorie', 'Marjorie', 800, { depth: 2, skill: skill(0.16, 0.29, 85, 0.19, 0.74), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
   marjoriewild: alien('marjorie', 'Marjorie', 600, { depth: 2, skill: skill(0.28, 0.33, 142, 0.34, 0.52), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
   dennis: alien('dennis', 'Big Dennis', 1100, { depth: 2, skill: skill(0.095, 0.24, 55, 0.11, 0.9), style: 'trade' }, PROPER, DENNIS_LINES),
+  gary: alien('gary', 'Gary', 700, { depth: 2, skill: skill(0.21, 0.31, 105, 0.24, 0.66), style: 'push' }, PROPER, GARY_LINES),
+  garyrush: alien('gary', 'Gary', 900, { depth: 2, skill: skill(0.13, 0.27, 70, 0.15, 0.82), style: 'attack' }, PROPER, GARY_LINES),
+  denniseasy: alien('dennis', 'Big Dennis', 900, { depth: 2, skill: skill(0.13, 0.27, 70, 0.15, 0.82), style: 'trade' }, PROPER, DENNIS_LINES),
+  dennisfine: alien('dennis', 'Big Dennis', 1200, { depth: 2, skill: skill(0.075, 0.22, 46, 0.08, 0.93), style: 'trade' }, PROPER, DENNIS_LINES),
+  bevbusy: alien('bev', 'Bev', 850, { depth: 2, skill: skill(0.15, 0.28, 80, 0.17, 0.78) }, PROPER, BEV_LINES),
+  bev: alien('bev', 'Bev', 1000, { depth: 2, skill: skill(0.11, 0.25, 62, 0.13, 0.87) }, PROPER, BEV_LINES),
+  bevsharp: alien('bev', 'Bev', 1150, { depth: 2, skill: skill(0.085, 0.23, 50, 0.095, 0.92) }, PROPER, BEV_LINES),
   admiralsharp: admiral(1300, { depth: 3, skill: skill(0.058, 0.195, 40, 0.055, 0.96), style: 'attack', time: 2000 }, { ...SMUG, start: 'Your go. Allegedly.' }),
   admiralsmug: admiral(1000, { depth: 2, skill: skill(0.11, 0.25, 62, 0.13, 0.87), style: 'attack' }, { ...SMUG, start: "I'm not even looking." }),
   pickering: { ...admiral(1500, { depth: 3, skill: skill(0.046, 0.17, 34, 0.04, 1), style: 'defend', thorough: true, book: 10, time: 2000 }, SMUG), flustered: FLUSTERED },
@@ -152,19 +192,32 @@ export const OPPONENTS = {
 const TWELVE = 'rnbqkbnr/pppppppp/1p1pp1p1/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const TEN = 'rnbqkbnr/pppppppp/1p4p1/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const NO_KNIGHT = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1';
+const NO_QUEENS = 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1';
 const BEGUN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPP2PPP/RNBQK2R w KQkq - 0 4';
 const BEGUN_SHORT = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/R1BQK2R w KQkq - 4 4';
 
-// A line is who says it, what they say, and sometimes a `note`: it is only said if an earlier reply of yours left
-// that note. `again` is what you get instead of the whole talk when you come back. `how` is what is said about the
-// way you won: in a hurry (`quick`), without your queen (`noqueen`), or after an age (`long`).
+// A line is who says it and what they say; with nobody saying it, it is the story being told. A third part is a
+// `note`: the line is only there if an earlier answer of yours left that note. `{ choose }` stops to ask you, and what
+// follows depends on what you say (an answer with `needs` is only offered if you have that note). In a game chapter,
+// `ask` is a question put to you partway through, and your answer can change how they play. `again` is what you get
+// instead of the whole opening when you come back, and `how` is what is said about the way you won.
 export const CHAPTERS = [
   {
     id: 'clive', act: 0, title: 'Passports, Please', who: 'clive', goal: 'castle',
+    where: 'The field behind the library. Twenty to ten.',
+    recap: 'Clive stamped your hand and let you past the barrier.',
     intro: [
-      ['priya', "Okay, you're here. My radio picked this up last night."],
+      ['', 'The thing in the field is the size of a bus shelter, if a bus shelter hummed.'],
+      ['', 'Priya’s already there with her radio, in a coat over her pyjamas.'],
+      ['priya', "Okay, you're here. Listen. This came through last night."],
       ['priya', '“Send your best player.” That’s it. That’s the whole message.'],
-      ['priya', "I think they reckon we sort everything out with chess. I didn't have the heart to tell them."],
+      { choose: [
+        { say: 'Why me?', then: [['priya', 'You beat me twice on Sunday. You’re all I’ve got.']] },
+        { say: 'Best player at what?', then: [['priya', 'What do you think? Look what’s painted on the side.'], ['', 'A chess knight. Very large, slightly crooked.']] },
+      ] },
+      ['priya', 'They think Earth settles everything with chess. I didn’t have the heart to tell them.'],
+      ['', 'At the foot of the ramp there’s a booth, a striped barrier and a very small window.'],
+      ['', 'The one behind the window has a badge that says CLIVE. He’s polished it.'],
       ['clive', 'Passport.'],
       ['priya', 'Clive. We live here.'],
       ['clive', "Then you won't mind showing me."],
@@ -175,88 +228,221 @@ export const CHAPTERS = [
       { say: 'Nice uniform.', reply: '...Really? Nobody ever says. Go on, you start.', bot: 'clive', side: 'w' },
       { say: "I'm not showing you anything.", reply: "Right. Then I'm going first.", bot: 'clivecross', side: 'b', note: 'rude' },
     ],
+    ask: { at: 8, who: 'clive', words: 'Anything to declare, while you’re sitting there?', answers: [
+      { say: 'Only a biscuit.', reply: '...Is it for me? Oh. Go on, then.', bot: 'clive' },
+      { say: 'Just a checkmate.', reply: 'That goes on the form. In red.', bot: 'clivecross' },
+    ] },
     how: { quick: "Already? I'd only just found my pen.", noqueen: 'Without your missus? Show off.', long: 'That took all day. My feet hurt.' },
-    win: [['clive', 'Fine. Stamp. In you go.'], ['priya', "One down! Hang on, the radio's going again."]],
+    win: [['clive', 'Fine.'], ['', 'He stamps the back of your hand. It says APPROVED, upside down.'], ['clive', 'In you go.'], ['priya', "One down! Hang on, the radio's going again."]],
     lose: [['clive', 'Nope. Back of the queue.']],
   },
   {
     id: 'message', act: 0, title: 'The Message', who: 'priya',
-    intro: [['priya', "It's in code. Chess code, obviously."], ['priya', "Find the mates and I'll read you what comes out."]],
+    where: 'The same field, sitting on an upturned crate.',
+    recap: 'The message said the Admiral hasn’t lost in four hundred years.',
+    intro: [
+      ['', 'The radio spits out clicks and squares. Priya writes them on the back of a receipt.'],
+      ['priya', "It's in code. Chess code, obviously."],
+      ['priya', "Find the mates and I'll read you what comes out."],
+    ],
     puzzles: ['p45', 'p47', 'p40'],
     words: ['“...the Admiral...”', '“...has not lost...”', '“...in four hundred years.”'],
-    win: [['priya', 'Four hundred YEARS?'], ['priya', "Okay. Don't think about it. Up you go."]],
+    win: [['priya', 'Four hundred YEARS?'], ['', 'For a while neither of you says anything. The ramp hums.'], ['priya', "Okay. Don't think about it. We're going up."]],
+  },
+  {
+    id: 'gary', act: 0, title: 'The Fare', who: 'gary', goal: 'spare', tc: '5|0',
+    where: 'The shuttle up. It smells of crisps.',
+    recap: 'Gary flew you up to the mothership for free.',
+    intro: [
+      ['', 'The shuttle has seven seats, two working lights and a driver eating crisps.'],
+      ['gary', 'Mothership, yeah? That’s a fare.'],
+      ['priya', 'We don’t have any... what do you even use?'],
+      ['gary', 'Games. Win and it’s free. Lose and I drop you back.'],
+      { choose: [
+        { say: 'Seems fair.', then: [['gary', 'It’s not. Traffic’s shocking.']] },
+        { say: 'Do you know the Admiral?', then: [['gary', 'Drove him once.'], ['gary', 'Didn’t tip. Lost at snap and blamed the seat.']] },
+      ] },
+      ['', 'He flips the crisp tray over. There’s a board on the other side, and a clock.'],
+      ['gary', 'Five minutes each. Meter’s running.'],
+    ],
+    again: ['gary', 'Back again? Meter’s running.'],
+    choices: [
+      { say: 'Deal.', reply: 'Lovely. You’re White. Customer’s always White.', bot: 'gary', side: 'w' },
+      { say: 'Can’t we pay you later?', reply: 'Nobody pays later. For that, I’m White.', bot: 'garyrush', side: 'b', note: 'haggled' },
+    ],
+    ask: { at: 10, who: 'gary', words: 'Want the radio on?', answers: [
+      { say: 'Go on, then.', reply: 'Long song, this one. Have an extra thirty seconds.', time: 30000 },
+      { say: 'Just drive.', reply: 'Right. Foot down.', bot: 'garyrush' },
+    ] },
+    how: { quick: 'Blimey. We’re not even off the ground.', noqueen: 'No queen? On my shuttle?', long: 'We’ve been round the moon twice.' },
+    win: [['gary', 'Go on, that one’s free.'], ['', 'The Earth drops away. For once, Priya doesn’t say a word.'], ['gary', 'Tell Marjorie she owes me a fiver.']],
+    lose: [['gary', 'Back down we go. Mind the step.']],
   },
   {
     id: 'marjorie', act: 1, title: 'The Experiment', who: 'marjorie', goal: 'knights',
+    where: 'A laboratory. Everything is labelled, including the chair.',
+    recap: 'You beat Marjorie’s experiment, and she locked you up anyway.',
     intro: [
+      ['', 'The doors open on shelves of jars. In each jar, one white pawn and a very neat label.'],
       ['marjorie', 'Ooh, a big one! Hang on, pen.'],
-      ['marjorie', "Clive says you wouldn't show him anything. Very territorial. I've noted it.", 'rude'],
+      ['marjorie', 'Gary says you haggled. I’ve written “careful with money”.', 'haggled'],
+      ['marjorie', "Clive says you wouldn't show him anything. Very territorial. Noted.", 'rude'],
       ['marjorie', "I've been studying your little round ones. I borrowed some spares."],
       ['priya', "They're pawns, Marjorie."],
-      ['marjorie', "Is that what they call themselves?"],
+      ['marjorie', 'Is that what they call themselves?'],
     ],
     again: ['marjorie', "Round two! I've sharpened my pencil."],
     choices: [
       { say: "Careful, they're people.", reply: 'PEOPLE? Oh no. Right. Just ten, and gently.', bot: 'marjorie', side: 'w', fen: TEN },
       { say: "They're plastic. Go nuts.", reply: "Brilliant. All twelve. I'm going to try SO many things.", bot: 'marjoriewild', side: 'w', fen: TWELVE, note: 'plastic' },
     ],
+    ask: { at: 8, who: 'marjorie', words: 'Can I keep one of yours? After. As a souvenir.', answers: [
+      { say: 'If you’re gentle.', reply: 'So gentle. I’ll get it a little bed.', bot: 'marjoriewild' },
+      { say: 'Absolutely not.', reply: 'Then I’ll have to try properly.', bot: 'marjorie' },
+    ] },
     how: { quick: "Wait, I haven't written anything yet.", noqueen: 'And without your tall one! Is that normal?', long: "I've run out of paper." },
     win: [
-      ['marjorie', "“Big one beats all my little ones.” I can't publish that. They'd laugh me off the ship."],
+      ['marjorie', '“Big one beats all my little ones.” They’ll laugh me off the ship.'],
       ['marjorie', "Also, um. Winners go in the display cell. It's policy. Sorry!"],
+      ['', 'She doesn’t look sorry. She looks like she’s already drawing the diagram.'],
     ],
     lose: [['marjorie', 'Great. Same again? I need a second result.']],
   },
   {
     id: 'cell', act: 1, title: 'The Locked Cell', who: 'priya',
+    where: 'The display cell. There’s a card with your name spelt wrong.',
+    recap: 'Priya talked you out of the display cell.',
     intro: [
+      ['', 'The bars hum. There’s a bench, a window the size of a plate and a sign: DO NOT TAP GLASS.'],
+      ['', 'Then your pocket crackles. You forgot she gave you the spare radio.'],
       ['priya', 'Kssh. Did she seriously lock you in?'],
-      ['priya', "Okay, I've found the door on the plans. Chess lock. Two of them, mate in two each."],
+      ['priya', "Okay, I've got the plans. The door's a chess lock. Two of them, mate in two each."],
     ],
     puzzles: ['p169', 'p171'],
     words: ['Clunk. One to go.', "It's open!"],
-    win: [['priya', 'Go go go.'], ['priya', 'Wait. Stop. There is something enormous out there.']],
+    win: [['', 'The door slides up with a noise like a tired lift.'], ['priya', 'Go go go.'], ['priya', 'Wait. Stop. There is something enormous out there.']],
   },
   {
     id: 'dennis', act: 1, title: 'Big Dennis', who: 'dennis', goal: 'mate', queenWins: true,
+    where: 'The long corridor. At the far end, a red door.',
+    recap: 'Big Dennis sat down and let you by.',
     intro: [
+      ['', 'The enormous thing is sitting on a stool that has given up. He stands. It takes a while.'],
       ['dennis', 'Oh! Um. Hi.'],
       ['dennis', "I'm meant to stop you. I'm really sorry."],
       ['dennis', "Marjorie's still going on about plastic. I didn't follow it.", 'plastic'],
       ['priya', 'Could you just... not stop us?'],
       ['dennis', "I promised. But if you get my queen and keep yours, I'll sit down. That's fair, right?"],
+      { choose: [
+        { say: 'What’s behind the door?', then: [['dennis', 'Lunch. Then the Admiral. Mostly the Admiral.']] },
+        { say: 'How long have you been here?', note: 'biscuit', then: [
+          ['dennis', 'Since the Tuesday before last. I think they forgot.'],
+          ['', 'Without a word, Priya hands him a biscuit. He holds it like it’s made of glass.'],
+        ] },
+      ] },
     ],
     again: ['dennis', 'You came back! Sorry in advance. Again.'],
     choices: [
       { say: 'Fair. Play properly.', reply: 'Okay. You go first, then.', bot: 'dennis', side: 'w' },
       { say: 'Go easy on me?', reply: "I'll leave a horse out. I'd better go first though, or it's weird.", bot: 'dennis', side: 'b', fen: NO_KNIGHT, note: 'easy' },
     ],
+    ask: { at: 10, who: 'dennis', words: 'Can I ask? Am I doing all right?', answers: [
+      { say: 'You’re doing great.', reply: 'Really? Right. I’ll try even harder, then.', bot: 'dennisfine' },
+      { say: 'Bit shaky, honestly.', reply: 'Yeah. Thought so. I’ve gone all wobbly now.', bot: 'denniseasy' },
+    ] },
     how: { quick: 'Oh! That was fast.', noqueen: "And you didn't even have your queen. Wow.", long: 'That was a really nice long one.' },
-    win: [['dennis', "I'm going to sit down now."], ['dennis', 'Careful in there. Sometimes the game’s already started when you walk in.']],
+    win: [['dennis', "I'm going to sit down now."], ['', 'He does. The floor complains.'], ['dennis', 'Canteen’s through there. Don’t let Bev give you seconds.']],
     lose: [['dennis', 'Oh no. I won. Sorry!']],
   },
   {
-    id: 'headstart', act: 2, title: 'A Head Start', who: 'admiral', goal: 'rooks',
+    id: 'bev', act: 1, title: 'Lunch', who: 'bev', goal: 'promote',
+    where: 'The ship’s canteen, somewhere between lunch and also lunch.',
+    recap: 'Bev let you through her kitchen, with something wrapped in foil.',
     intro: [
+      ['', 'You smell it before you see it. A cook is standing in front of the only way out.'],
+      ['bev', 'Nobody walks through my kitchen hungry.'],
+      ['priya', 'We’re really not hungry.'],
+      ['bev', 'Then nobody walks through my kitchen.'],
+      ['bev', 'Dennis says you gave him a biscuit. Before lunch. I heard.', 'biscuit'],
+      ['bev', 'One game. The queens are in the wash, so we’ll manage without.'],
+    ],
+    again: ['bev', 'Sit. Same table.'],
+    choices: [
+      { say: 'No queens? Fine.', reply: 'Good. Wipe your hands first.', bot: 'bev', side: 'w', fen: NO_QUEENS },
+      { say: 'Will this take long?', reply: 'Long as it takes to go cold. I’ll start.', bot: 'bev', side: 'b', fen: NO_QUEENS },
+    ],
+    ask: { at: 8, who: 'bev', words: 'Soup or pudding? I’m doing both. I need to know.', answers: [
+      { say: 'Soup.', reply: 'Sensible. Brain food. I’ve had some already.', bot: 'bevsharp' },
+      { say: 'Pudding.', reply: 'Ooh. Now I’ve got to keep an eye on the oven.', bot: 'bevbusy' },
+    ] },
+    how: { quick: 'Soup’s not even hot yet.', noqueen: 'Made a queen and lost her? Butterfingers.', long: 'It’s stone cold. Look at it.' },
+    win: [['bev', 'All right. Through you go.'], ['', 'She wraps something in foil and puts it in your coat pocket without asking.'], ['bev', 'For after. You’ll want it. He goes on a bit.']],
+    lose: [['bev', 'Sit down. Have some soup. Try again.']],
+  },
+  {
+    id: 'night', act: 2, title: 'The Night Before', who: 'priya',
+    where: 'A spare bunk, late. The Admiral sees people in the morning.',
+    recap: 'You spent a night on the mothership, waiting.',
+    intro: [
+      ['', 'A note on the red door says BACK AT NINE. NO CHEATING. The last two words are crossed out.'],
+      ['', 'Dennis finds you two bunks and a lamp. Out of the window, the Earth is very small.'],
+      ['priya', 'You all right?'],
+      ['priya', 'I keep thinking, what if I’ve got this wrong and it isn’t just chess.'],
+      { choose: [
+        { say: 'It’ll be fine.', then: [['priya', 'You don’t know that.'], ['priya', '...Say it again, though.']] },
+        { say: 'I’m scared too.', then: [['priya', 'Good. I mean, not good. You know.'], ['', 'She bumps your shoulder and leaves hers there.']] },
+      ] },
+      ['', 'She falls asleep with the radio on her chest. You’ve got a few hours left.'],
+      { choose: [
+        { say: 'Read the Admiral’s old games.', note: 'studied', then: [
+          ['', 'Four hundred years of them, in one drawer. In every single one, somebody lets him win.'],
+          ['', 'You copy the good bits onto your arm. That’s one more hint.'],
+        ] },
+        { say: 'Go and find Dennis.', note: 'friend', then: [
+          ['', 'He’s awake, doing a jigsaw of the Earth with no edge pieces.'],
+          ['dennis', 'He moves your bits about before you get there.'],
+          ['dennis', 'I could move them back. If you want. Don’t tell him.'],
+        ] },
+        { say: 'Get some sleep.', note: 'slept', then: [['', 'You sleep. You dream about soup.']] },
+      ] },
+    ],
+    win: [['', 'At nine exactly, the red door opens.']],
+  },
+  {
+    id: 'headstart', act: 2, title: 'A Head Start', who: 'admiral', goal: 'rooks',
+    where: 'The bridge. There’s a throne, up on a box so it’s higher.',
+    recap: 'You beat the Admiral’s head start. He said it didn’t count.',
+    intro: [
+      ['', 'The Admiral is smaller than you expected. The hat is not.'],
       ['admiral', "So you're the champion."],
       ['admiral', 'Clive tells me you were rude to him. Good. He needs it.', 'rude'],
       ['admiral', 'I got bored waiting, so I started without you.'],
       ['admiral', 'I did your moves too. You played very badly.'],
+      ['', 'Somebody has been very busy on that board.'],
     ],
     again: ['admiral', "Back? I've started without you. Again."],
     choices: [
       { say: "That's cheating!", reply: "Ugh. Fine, have your horse back. You're still a pawn down.", bot: 'admiralsharp', side: 'w', fen: BEGUN },
       { say: "Doesn't matter.", reply: "Doesn't it? Then you won't miss that knight.", bot: 'admiralsmug', side: 'w', fen: BEGUN_SHORT },
+      { say: 'Nod at Dennis.', reply: 'WHO put those back? Fine. FINE. From the start, then.', bot: 'admiralsharp', side: 'w', needs: 'friend' },
     ],
+    ask: { at: 8, who: 'admiral', words: 'Want to give up now? Save us both the bother.', answers: [
+      { say: 'After you.', reply: 'Cheek.', bot: 'admiralsharp' },
+      { say: 'Are you nervous?', reply: 'ME? I’m not even looking. Look. Not looking.', bot: 'admiralsmug' },
+    ] },
     how: { quick: "Wait. We'd barely started. I'd barely started!", noqueen: "You don't even have a queen. How.", long: "You're very annoying. Has anyone said?" },
-    win: [['admiral', "That didn't count. I wasn't sitting properly."], ['priya', 'It counted.']],
+    win: [['admiral', "That didn't count. I wasn't sitting properly."], ['priya', 'It counted.'], ['', 'The Admiral climbs down off the box and takes the hat off.']],
     lose: [['admiral', 'Shoo.']],
   },
   {
     id: 'admiral', act: 2, title: 'The Admiral', who: 'admiral', goal: 'quick',
+    where: 'Same bridge. Same board. The hat’s on the table.',
+    recap: 'You beat the Admiral, and the crew took that as settled.',
     intro: [
       ['admiral', 'Fine. Proper game. From the start.'],
+      ['admiral', 'You look rested. I hate that.', 'slept'],
       ['admiral', 'I heard you asked my guard to go easy on you. Adorable.', 'easy'],
+      ['', 'The whole crew has squeezed in at the back. Clive has brought a folding chair.'],
       ['admiral', 'Why do you think I told everyone chess decides things?'],
       ['priya', '...You made that up?'],
       ['admiral', "I've been practising for four hundred years."],
@@ -266,24 +452,60 @@ export const CHAPTERS = [
       { say: 'And you still cheat?', reply: "HOW DARE... Sit down. I'm going first.", bot: 'desperate', side: 'b' },
       { say: "It's an honour.", reply: "It is, isn't it. Have White. You'll need it.", bot: 'pickering', side: 'w' },
     ],
+    ask: { at: 12, who: 'admiral', words: 'Why do you care so much? It’s one small planet.', answers: [
+      { say: 'It’s my planet.', reply: 'Hm. Fair.' },
+      { say: 'Why do YOU care?', reply: '...Nobody’s asked me that. Move.', note: 'asked' },
+    ] },
     // The calm Admiral loses that calm when you take a piece, or when the game goes on too long.
     switches: { from: 'pickering', to: 'desperate', afterPlies: 40, line: "Right. That's IT." },
     how: { quick: "That was... no. That was a practice one. No?", noqueen: 'Without a queen. You beat me without a QUEEN.', long: "My legs have gone to sleep and I've LOST." },
     win: [
       ['admiral', '...'],
+      ['', 'Nobody breathes. At the back, Dennis starts to clap, and stops.'],
       ['priya', 'So chess decides it, yeah? Off you go, then.'],
       ['admiral', "Chess doesn't decide anything! I made it up!"],
       ['priya', 'Too late. Everyone saw. Look, they’re packing.'],
-      ['priya', 'Aw. They left you a present.'],
+      ['', 'By the time the Admiral turns round, Marjorie is taking down her jars.'],
     ],
     lose: [['admiral', 'Four hundred and one.']],
+  },
+  {
+    id: 'home', act: 2, title: 'Home', who: 'admiral',
+    where: 'The field behind the library, just after six.',
+    recap: 'The aliens went home and left you the board.',
+    intro: [
+      ['', 'Gary lands badly on purpose. The grass is wet and the library clock says six.'],
+      ['clive', 'Passport.'],
+      ['priya', 'Clive.'],
+      ['clive', 'Joking. Mostly.'],
+      ['', 'The Admiral comes down the ramp last, with something flat wrapped in a tablecloth.'],
+      ['admiral', 'It’s the board. You may as well. I never liked it.'],
+      ['admiral', 'Well. Say something.'],
+      { choose: [
+        { say: 'Come back and visit.', then: [['admiral', 'To lose again? ...Which day?']] },
+        { say: 'Don’t do that again.', then: [['admiral', 'Invade, or cheat?'], ['priya', 'Both.'], ['admiral', 'You ask a lot.']] },
+        { say: 'You could just play for fun.', needs: 'asked', then: [
+          ['', 'The Admiral looks at you for a long time.'],
+          ['admiral', 'I wouldn’t know what to do if I lost.'],
+          ['priya', 'You just did it. You’re fine.'],
+          ['admiral', '...Sunday, then.'],
+        ] },
+      ] },
+      ['', 'The ramp folds up. The field is just a field again, apart from the burnt bit.'],
+      ['priya', 'Nobody is going to believe a word of this.'],
+      ['', 'The radio clicks once in her pocket. She pretends not to hear it.'],
+    ],
+    win: [['', 'The end. Mostly.']],
   },
 ];
 
 // Only for somebody with every star.
 export const SECRET = {
   id: 'mum', title: 'A Word From Mum', who: 'mum',
+  where: 'The field again. Something pink is parked on it.',
+  recap: 'Then the Admiral’s mum came round.',
   intro: [
+    ['', 'So the radio wasn’t joking.'],
     ['mum', 'Are you the one who upset my Pickering?'],
     ['admiral', 'Mum. Not now.'],
     ['mum', "I'm not cross with you, love. I'm cross somebody lost."],
@@ -294,3 +516,17 @@ export const SECRET = {
   win: [['mum', 'PICKERING. Come and see how it’s done.']],
   lose: [['mum', 'Not bad, love. Better than some.']],
 };
+
+// Every story, in the order they are listed. `reward` names the chapter that earns it. `bonus` is a note that is
+// worth one more hint. A new story needs chapter ids of its own, and its own `hintKey`.
+export const STORIES = [
+  {
+    id: 'misunderstanding', title: 'The Misunderstanding',
+    blurb: 'Aliens have landed. They think we settle everything with chess. Guess who’s playing.',
+    acts: ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'],
+    chapters: CHAPTERS, secret: SECRET,
+    reward: { chapter: 'admiral', board: 'alien', name: 'Alien Board' },
+    hintKey: 'story:hint:', bonus: 'studied',
+    secretCall: 'Every star?! ...Radio’s going again. It says it’s his mum.',
+  },
+];
