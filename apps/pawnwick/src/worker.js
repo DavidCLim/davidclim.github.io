@@ -2,10 +2,10 @@
 // Stockfish looks at positions for the analysis board and game review, and nothing else. The bots, hints and the
 // score bar use the engine in ai.js, which also stands in wherever Stockfish cannot run.
 
-import { Game, START, uci } from './rules.js?v=39';
-import { chooseMove, analyse, explore } from './ai.js?v=39';
-import { setLevel } from './bots.js?v=39';
-import { search, stop } from './stockfish.js?v=39';
+import { Game, START, uci } from './rules.js?v=40';
+import { chooseMove, analyse, explore } from './ai.js?v=40';
+import { setLevel } from './bots.js?v=40';
+import { search, stop } from './stockfish.js?v=40';
 
 function replay(moves, fen) {
   const game = new Game(fen);
@@ -16,14 +16,14 @@ function replay(moves, fen) {
 // Positions that need no search: there is nothing to move, or it is a draw already.
 const settled = (game) => !game.legal().length || game.insufficient() || game.half >= 100 || game.repeats() >= 3;
 
-// For game review: how good a position is (White's side) and the best move in it.
+// For game review: how good a position is (White's side), the best move, and the line expected from there.
 async function assess(game, fen, moves, time) {
   if (!settled(game)) {
     const found = await search({ fen, moves, time });
-    if (found?.lines?.length) return { score: found.lines[0].score, best: found.best };
+    if (found?.lines?.length) return { score: found.lines[0].score, best: found.best, line: found.lines[0].line };
   }
-  const { score, move } = analyse(game, time);
-  return { score, best: move ? uci(move) : null };
+  const { score, move, line = [] } = analyse(game, time);
+  return { score, best: move ? uci(move) : null, line: line.map(uci) };
 }
 
 onmessage = async ({ data }) => {
@@ -66,8 +66,8 @@ onmessage = async ({ data }) => {
     for (let ply = 0; ply <= data.moves.length; ply++) {
       if (ply) game.make(game.findUci(data.moves[ply - 1]));
       if (ply % data.step !== data.offset) continue;
-      const { score, best } = await assess(game, START, data.moves.slice(0, ply), data.time);
-      postMessage({ id, ply, score, best });
+      const { score, best, line } = await assess(game, START, data.moves.slice(0, ply), data.time);
+      postMessage({ id, ply, score, best, line });
     }
   }
 };
