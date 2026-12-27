@@ -152,6 +152,14 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .sq.dot::after { content: ""; position: absolute; inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
 .sq.ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--size) / 100) solid rgba(0, 0, 0, 0.16); }
 
+/* The Ancient Board's own touches: claw marks in two corners, footprints where a piece may go, bone lettering.
+   The corners are the 8th and 57th squares as drawn, so they stay put when the board is turned round. */
+[data-board="ancient"] .squares > :nth-child(8),
+[data-board="ancient"] .squares > :nth-child(57),
+.preview-board[data-board="ancient"] > :nth-child(8),
+.preview-board[data-board="ancient"] > :nth-child(57) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23c5955f' transform='translate(2 2)'%3E%3Cpath d='M60 5Q34 33 6 64Q42 42 60 5ZM85 13Q54 52 12 90Q64 64 85 13ZM96 37Q73 71 36 95Q84 77 96 37Z'/%3E%3C/g%3E%3Cg fill='%232b1607'%3E%3Cpath d='M60 5Q34 33 6 64Q42 42 60 5ZM85 13Q54 52 12 90Q64 64 85 13ZM96 37Q73 71 36 95Q84 77 96 37Z'/%3E%3C/g%3E%3C/svg%3E"); background-size: 100% 100%; }
+[data-board="ancient"] .sq.dot::after { inset: 29%; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%231f0e03' fill-opacity='.45' d='M20 1C23 8 23.500 15 23.500 21C27 16 31 12 37 10C35 18 31 26 26 31C25 36 23 39 20 39C17 39 15 36 14 31C9 26 5 18 3 10C9 12 13 16 16.500 21C16.500 15 17 8 20 1Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
 .ranks, .files { position: absolute; display: grid; pointer-events: none; font-size: 12px; font-weight: 800; line-height: 1; }
 .no-coords .ranks, .no-coords .files { display: none; }
 .ranks { top: 0; bottom: 0; left: 0; grid-template-rows: repeat(8, 1fr); }
@@ -160,6 +168,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .files span { padding: 3px 4px; text-align: right; }
 .ranks span:nth-child(odd), .files span:nth-child(even) { color: var(--dark); }
 .ranks span:nth-child(even), .files span:nth-child(odd) { color: var(--light); }
+[data-board="ancient"] :is(.ranks, .files) span { color: #f6ecd2; font-size: 13px; text-shadow: 0 0 2px #2b1607, 0 0 3px #2b1607, 0 0 5px #2b1607; }
 
 .pieces { position: absolute; inset: 0; pointer-events: none; }
 .sprite { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; }
