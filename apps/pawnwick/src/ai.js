@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, EP, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=50';
-import { BOTS, BOOK } from './bots.js?v=50';
+} from './rules.js?v=51';
+import { BOTS, BOOK } from './bots.js?v=51';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;

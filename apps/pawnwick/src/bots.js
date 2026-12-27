@@ -157,7 +157,7 @@ export const BOTS = {
   },
   timothy: {
     group: 'advanced', flag: 'sg', name: 'Timothy', elo: 2500,
-    blurb: "Plays the Ruy Lopez and gives nothing away. The strongest there is.",
+    blurb: "Plays the Ruy Lopez and gives nothing away.",
     depth: 40, thorough: true, favourite: 'ruyLopez', book: 13, pause: 900, time: 7000,
     names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
@@ -181,6 +181,20 @@ export const BOTS = {
       check: "Check. No hurry.",
       win: "A good fight. Come back for another.",
       lose: "Superb. That was all yours.",
+    },
+  },
+  astrid: {
+    group: 'advanced', flag: 'no', name: 'Astrid', elo: 2700,
+    blurb: 'Thinks longer than anyone here. The strongest human there is.',
+    depth: 40, thorough: true, book: 13, pause: 900, time: 12000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Take your time. I certainly will.",
+      capture: "Your {piece} had nowhere to go.",
+      lost: "You have my {piece}. Interesting.",
+      check: "Check. Think carefully about your {king}.",
+      win: "A long game, and a good one.",
+      lose: "That was remarkable. Truly.",
     },
   },
   rex: {
@@ -254,6 +268,20 @@ export const BOTS = {
       check: "Check! Your move.",
       win: "That was a fun one. Thanks!",
       lose: "Brilliant. You earned that.",
+    },
+  },
+  mikael: {
+    group: 'intermediate', flag: 'ca', name: 'Mikael', elo: 1200,
+    blurb: 'Twelve years old. Fits in a game between hockey practices.',
+    depth: 2, skill: { blunder: 0.077, slip: 0.218, loose: 48, miss: 0.083, mate: 0.93 }, style: 'knights', book: 6, pause: 450, time: 1600,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "I've got hockey practice after this, so let's go.",
+      capture: "Got your {piece}! Top shelf!",
+      lost: "Aw, my {piece}. That one's on me.",
+      check: "Check. Heads up, your {king}!",
+      win: "Good game! Wait till I tell my coach.",
+      lose: "Nice one. Can we do overtime?",
     },
   },
   maya: {

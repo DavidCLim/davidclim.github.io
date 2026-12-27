@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=50';
+import { pieceSVG } from './pieces.js?v=51';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -175,7 +175,7 @@ const tile = (word, color) => `<svg viewBox="0 0 100 100" aria-hidden="true"><re
 // are separate so that they can move as his name does (see .avatar.reveal in styles.css).
 const STOCKFISH = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#2c6f99"/><g text-anchor="middle" font-family="system-ui, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#fff"><text class="t-stock" x="50" y="45">Stock</text><text class="t-fish" x="50" y="74">fish</text></g></svg>`;
 const PLAIN = Object.fromEntries([
-  ...['poppy', 'ollie', 'milo', 'tess', 'walter', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji', 'rafael', 'timothy'].map((id) => [id, tile('Human', '#4666ad')]),
+  ...['poppy', 'ollie', 'milo', 'tess', 'walter', 'sam', 'theo', 'nia', 'maya', 'lucia', 'omar', 'viktor', 'ines', 'kenji', 'rafael', 'timothy', 'mikael', 'astrid'].map((id) => [id, tile('Human', '#4666ad')]),
   ...['pebble', 'fern', 'chomp', 'ank', 'rex'].map((id) => [id, tile('Dino', '#3f8059')]),
   ['engine', tile('Engine', '#55607a')],
   ['fish', tile('Fish', '#2c6f99')],
@@ -218,6 +218,7 @@ const across = (a, b, c) => `${rect(0, 0, 30, 6.67, a)}${rect(0, 6.67, 30, 6.67,
 export const FLAGS = {
   se: flag(`${rect(0, 0, 30, 20, '#006aa7')}${rect(8, 0, 4, 20, '#fecc00')}${rect(0, 8, 30, 4, '#fecc00')}`),
   nl: flag(across('#ae1c28', '#fff', '#21468b')),
+  no: flag(`${rect(0, 0, 30, 20, '#ba0c2f')}${rect(8, 0, 5, 20, '#fff')}${rect(0, 7.5, 30, 5, '#fff')}${rect(9.25, 0, 2.5, 20, '#00205b')}${rect(0, 8.75, 30, 2.5, '#00205b')}`),
   de: flag(across('#111', '#dd0000', '#ffce00')),
   es: flag(`${rect(0, 0, 30, 20, '#aa151b')}${rect(0, 5, 30, 10, '#f1bf00')}`),
   jp: flag(`${rect(0, 0, 30, 20, '#fff')}<circle cx="15" cy="10" r="6" fill="#bc002d"/>`),
