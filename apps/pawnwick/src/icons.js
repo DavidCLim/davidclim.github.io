@@ -3,6 +3,7 @@
 const icon = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
 export const ICONS = {
+  puzzles: icon('<path d="M4 7h5a2.5 2.5 0 1 1 5 0h5v4.5a2.5 2.5 0 1 0 0 5V21H4v-4.5a2.5 2.5 0 1 0 0-5z"/>'),
   boards: icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor" stroke="none"/>'),
   play: icon('<path d="M8 5l11 7-11 7z"/>'),
   online: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
