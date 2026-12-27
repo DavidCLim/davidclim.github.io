@@ -115,38 +115,44 @@ const ANCIENT = [
   },
 ];
 
-// The Schoolhouse set: the classic pieces again, each with one small thing from a classroom, in its own colour.
+// The Schoolhouse set: chess pieces cut like the shapes in a geometry class (cones, blocks and straight edges), on a
+// flat slab. Nothing is added to them: only the shapes differ.
+const SLAB = 'M34 123H116Q119 123 119 126V134Q119 137 116 137H34Q31 137 31 134V126Q31 123 34 123Z';
+const PLINTH = 'M46 106H104L109 123H41Z';
 const SCHOOL = [
   null,
-  { // pawn: its head is an apple
-    parts: [PAWN_ART.parts[0], PAWN_ART.parts[1], 'M75 35C82 28 96 32 96 49C96 62 86 72 79 70Q75 68 71 70C64 72 54 62 54 49C54 32 68 28 75 35Z', BASE],
-    light: 'M60 47Q62 38 69 36M54 115Q58 104 65 97',
-    marks: '<path class="stem" d="M75 35Q73 26 79 19"/><path class="leaf" d="M77 27Q85 14 99 19Q91 33 77 27Z"/>',
+  { // pawn: a ball on a cone
+    parts: ['M75 56L104 123H46Z', circle(75, 48, 21), SLAB],
+    light: 'M62 45Q64 34 75 32M68 89L57 115',
   },
-  { // knight: wears reading glasses
-    parts: KNIGHT_ART.parts,
-    light: KNIGHT_ART.light,
-    marks: `${KNIGHT_ART.marks}<path class="cut" d="${circle(55, 47, 12)}M66 42L81 33M43 48L36 53"/>`,
+  { // knight: a head in straight cuts
+    parts: ['M49 40L54 13L68 30L81 15L87 34L107 52L115 82L107 112H49L57 93L77 78L74 66L54 74L42 89L23 78V67L43 45Z', PLINTH, SLAB],
+    light: 'M30 69L48 48L57 42M61 103L65 94L76 86',
+    marks: `<path class="mark" d="M47 51L57 44L64 50L55 55Z"/><path class="mark" d="M29 71H35V77H29Z"/><path class="cut" d="M85 41L101 58L106 82L101 101"/>`,
   },
-  { // bishop: a sharpened pencil
-    parts: ['M75 10L89 40C100 52 107 64 107 77C107 89 99 97 93 102H57C51 97 43 89 43 77C43 64 50 52 61 40Z', ...BISHOP_ART.parts.slice(2)],
-    light: 'M52 76Q53 62 62 50',
-    marks: `<path class="wood" d="M75 10L89 40Q82 36 75 42Q68 36 61 40Z"/><path class="lead" d="M75 10L80 21Q75 19 70 21Z"/>${BISHOP_ART.marks}`,
+  { // bishop: a long diamond with a square-set point
+    parts: ['M75 28L105 72L90 110H60L45 72Z', 'M75 9L86 21L75 33L64 21Z', PLINTH, SLAB],
+    light: 'M54 70L70 45M71 19L75 15',
+    marks: '<path class="cut" d="M90 56L70 76"/>',
   },
-  { // rook: a ruler up the tower
-    parts: ROOK_ART.parts,
-    light: 'M47 29V49',
-    marks: `${ROOK_ART.marks}<path class="wood" d="M67 65H83V106H67Z"/><path class="ink" d="M68 73H77M68 81H73M68 89H77M68 97H73"/>`,
+  { // rook: blocks stacked
+    parts: ['M51 56H99V112H51Z', 'M39 24H57V37H66V24H84V37H93V24H111V60H39Z', PLINTH, SLAB],
+    light: 'M46 31V52M58 67V99',
+    marks: '<path class="cut" d="M54 60H96"/>',
   },
-  { // queen: holds an open book
-    parts: QUEEN_ART.parts,
-    light: 'M24 46Q25 43 29 43M47 31Q48 28 52 28M70 22Q71 19 75 19',
-    marks: '<path class="book" d="M75 87Q67 80 55 83V100Q67 97 75 103Q83 97 95 100V83Q83 80 75 87Z"/><path class="seam-line" d="M75 87V102"/>',
+  { // queen: five sharp points
+    parts: ['M49 110L23 41L52 68L54 27L68 63L75 15L82 63L96 27L98 68L127 41L101 110Z', PLINTH, SLAB],
+    light: 'M32 52L52 100M57 40L58 62',
+    marks: '<path class="cut" d="M53 96H97"/>',
   },
-  { // king: a gold star for good work
-    parts: KING_ART.parts,
-    light: KING_ART.light,
-    marks: '<path class="cut" d="M50 96Q75 89 100 96"/><path class="gold" d="M75 52L80 64L92 64L83 72L86 85L75 78L64 85L67 72L58 64L70 64Z"/>',
+  { // king: a plain cross on a many-sided body
+    parts: [
+      'M68 7H82V19H93V32H82V48H68V32H57V19H68Z',
+      'M39 53L60 44L75 53L90 44L111 53L116 69L99 110H51L34 69Z',
+      PLINTH, SLAB,
+    ],
+    light: 'M41 66L43 59L58 51M62 23H72V13',
+    marks: '<path class="cut" d="M75 57V85M55 96H95"/>',
   },
 ];
 
