@@ -9,6 +9,8 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
+import { OPPONENTS } from './story-data.js?v=69';
+
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
 
@@ -539,6 +541,9 @@ export const BOTS = {
     },
   },
 };
+
+// The story's opponents are found by name like any bot, but are kept out of every list of bots.
+for (const [id, bot] of Object.entries(OPPONENTS)) Object.defineProperty(BOTS, id, { value: bot });
 
 // The aliens are switched off for now. Set this to true to bring them back.
 export const ALIENS_ON = false;

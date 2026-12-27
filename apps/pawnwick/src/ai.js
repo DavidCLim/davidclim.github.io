@@ -3,8 +3,8 @@
 import {
   WHITE, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, CAPTURE,
   CASTLE, EP, KNIGHT_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci,
-} from './rules.js?v=68';
-import { BOTS, BOOK } from './bots.js?v=68';
+} from './rules.js?v=69';
+import { BOTS, BOOK } from './bots.js?v=69';
 
 const VALUE = [0, 100, 320, 330, 500, 900, 0];
 const MATE = 100000;
@@ -455,6 +455,13 @@ function temperament(game, m, style) {
   const from = moveFrom(m), to = moveTo(m), us = game.turn;
   const type = game.board[from] & 7;
   if (style === 'push') return type === PAWN ? 60 : 0;
+  if (style === 'castle') {
+    if (moveFlags(m) & CASTLE) return 250;
+    // Until the king has left home: bring the pieces in between out, and leave him and the rooks alone.
+    if (game.kings[us] !== (us === WHITE ? 4 : 116)) return 0;
+    if (type === KING || type === ROOK) return -90;
+    return type === KNIGHT || type === BISHOP ? 45 : 0;
+  }
   let bonus = 0;
   if (style === 'edge') return (to & 7) === 0 || (to & 7) === 7 ? 90 : 0;
   if (style === 'stroll') {

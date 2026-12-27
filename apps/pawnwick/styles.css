@@ -17,6 +17,7 @@
 /* Boards. The same attribute also colours the little previews on the Boards tab. */
 :root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
 [data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
+[data-board="alien"] { --light: #d3dcf2; --dark: #565fa3; --last: rgba(122, 240, 170, 0.55); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -287,7 +288,8 @@ select { color: var(--text); background: var(--button); border: 0; border-radius
 .secret button:active:not(:disabled) { transform: translateY(-50%); }
 .secret svg { width: 20px; height: 20px; display: block; }
 .hint { font-weight: 400; font-size: 12px; color: var(--muted); }
-.hint:empty { display: none; }
+/* (A lit-up square on the board is a .hint too, and is always empty: it must not vanish.) */
+.hint:not(.sq):empty { display: none; }
 .hint.good, .account-who .good { color: #6fd98a; }
 .hint.bad { color: #ff8a9a; }
 .auth .fine { text-align: center; }
@@ -662,13 +664,28 @@ dialog[open] { animation: pop 160ms ease; }
 .act { background: var(--panel); border-radius: 10px; padding: 12px; }
 .act h3 { margin: 0 0 10px; font-size: 14px; }
 .act ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.chapter { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); }
+.chapter { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); text-align: left; justify-content: flex-start; font: inherit; color: inherit; }
+.chapter:disabled { opacity: 1; cursor: default; }
+.chapter:not(:disabled):hover { filter: brightness(1.15); }
 .chapter .avatar { width: 52px; height: 52px; border-radius: 8px; overflow: hidden; }
 .chapter.locked .avatar { filter: grayscale(0.7); opacity: 0.75; }
 .chapter-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .chapter-text small, .chapter-text em, .chapter-state { color: var(--muted); font-size: 11px; font-style: normal; }
 .chapter-text b { font-size: 14px; }
-.chapter-state { flex: none; text-align: right; }
+.chapter-state { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.chapter-stars { color: #ffd23f; font-size: 14px; }
+#dlg-story { width: min(440px, calc(100% - 24px)); }
+.story-card { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.story-speaker { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.story-speaker .avatar { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; }
+.story-line { margin: 0; min-height: 66px; background: #fff; color: #232640; border-radius: 10px; padding: 12px 14px; font-weight: 600; line-height: 1.45; }
+.story-stars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.story-stars:empty, .story-choices:empty, .story-buttons:empty { display: none; }
+.story-stars i { font-style: normal; margin-right: 8px; }
+.story-stars .got { color: var(--text); }
+.story-stars .got i { color: #ffd23f; }
+.story-choices { display: flex; flex-direction: column; gap: 8px; }
+.story-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) {
   .stage.in-story .side { width: min(640px, 100%); flex: none; }
   .story-acts { grid-template-columns: 1fr; }
@@ -730,8 +747,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks:is([data-board="default"], [data-board="alien"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks:is([data-board="default"], [data-board="alien"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }

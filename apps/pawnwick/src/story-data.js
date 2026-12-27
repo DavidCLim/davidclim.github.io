@@ -9,15 +9,92 @@ export const NAMES = { priya: 'Priya', clive: 'Clive', marjorie: 'Marjorie', den
 export const ACTS = ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'];
 
 export const GOAL_TEXT = {
-  castle: 'Castle your king', knights: 'Keep both your knights', queen: 'Keep your queen',
+  castle: 'Castle your king', knights: 'Keep both your knights', mate: 'Win by checkmate',
   rooks: 'Keep both your rooks', quick: 'Win within 40 moves',
+};
+
+const PROPER = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+const skill = (blunder, slip, loose, miss, mate) => ({ blunder, slip, loose, miss, mate });
+// Everybody the story puts across the board from you. They are bots like the others, but are only met here.
+const alien = (face, name, elo, how, names, lines) => ({ group: 'story', flag: 'space', face, name, elo, blurb: '', book: 0, pause: 600, time: 900, ...how, names, lines });
+
+const CLIVE_WORDS = ['small citizen', 'horse', 'pointed hat', 'tower', 'important lady', 'gentleman'];
+const CLIVE_LINES = {
+  start: 'Papers, please. Then the game.',
+  capture: 'Your {piece} has been confiscated.',
+  lost: 'My {piece}! Did it have a stamp to leave?',
+  check: 'Halt! Your {king} is in check.',
+  win: 'Entry denied.',
+  lose: 'I shall have to stamp that.',
+};
+const MARJORIE_WORDS = ['little person', 'long-faced one', 'pointy one', 'square one', 'tall one', 'leader'];
+const MARJORIE_LINES = {
+  start: 'Notebook ready. Begin, large one.',
+  capture: 'One {piece}, collected. Fascinating.',
+  lost: 'Oh! My {piece}. I will note that it did not suffer.',
+  check: 'Your {king} is cornered. How does it feel?',
+  win: 'A conclusive result. Again, for science?',
+  lose: 'My hypothesis is in ruins.',
+};
+const DENNIS_LINES = {
+  start: 'Sorry in advance.',
+  capture: 'Sorry. I have taken your {piece}.',
+  lost: 'You took my {piece}. No, that is fair.',
+  check: 'So sorry, but your {king} is in check.',
+  win: 'Oh no. I did not mean to.',
+  lose: 'I will sit down now.',
+};
+const SMUG = {
+  start: 'Do try to keep up.',
+  capture: 'Your {piece}. Thank you.',
+  lost: 'You may keep my {piece}. I was tired of it.',
+  check: 'Check. Naturally.',
+  win: 'Inevitable.',
+  lose: 'Impossible!',
+};
+// What the Admiral says as more and more is taken.
+const FLUSTERED = [
+  'A {piece}? I let you have that.',
+  'That was also deliberate.',
+  'Stop touching my things!',
+  'Who taught you this? WHO?',
+  'Four hundred years. FOUR HUNDRED.',
+];
+const DESPERATE = {
+  start: 'No more games. Well. One more game.',
+  capture: 'HA! Your {piece}! Did everyone see?',
+  lost: 'Not my {piece}!',
+  check: 'CHECK! Run, little {king}!',
+  win: 'YES! Still unbeaten! Write that down!',
+  lose: 'No, no, NO.',
+};
+const admiral = (elo, how, lines) => alien('admiral', 'Admiral Pickering', elo, how, PROPER, lines);
+
+export const OPPONENTS = {
+  clive: alien('clive', 'Clive', 400, { depth: 1, skill: skill(0.37, 0.355, 185, 0.43, 0.35), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
+  clivecross: alien('clive', 'Clive', 550, { depth: 2, skill: skill(0.32, 0.34, 160, 0.38, 0.45), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
+  marjorie: alien('marjorie', 'Marjorie', 800, { depth: 2, skill: skill(0.16, 0.29, 85, 0.19, 0.74), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
+  marjoriewild: alien('marjorie', 'Marjorie', 600, { depth: 2, skill: skill(0.28, 0.33, 142, 0.34, 0.52), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
+  dennis: alien('dennis', 'Big Dennis', 1100, { depth: 2, skill: skill(0.095, 0.24, 55, 0.11, 0.9), style: 'trade' }, PROPER, DENNIS_LINES),
+  admiralsharp: admiral(1300, { depth: 3, skill: skill(0.058, 0.195, 40, 0.055, 0.96), style: 'attack', time: 2000 }, { ...SMUG, start: 'Your move. Allegedly.' }),
+  admiralsmug: admiral(1000, { depth: 2, skill: skill(0.11, 0.25, 62, 0.13, 0.87), style: 'attack' }, { ...SMUG, start: 'I am barely looking.' }),
+  pickering: { ...admiral(1500, { depth: 3, skill: skill(0.046, 0.17, 34, 0.04, 1), style: 'defend', thorough: true, book: 10, time: 2000 }, SMUG), flustered: FLUSTERED },
+  desperate: { ...admiral(1700, { depth: 4, skill: skill(0.045, 0.18, 30, 0.02, 1), style: 'attack', thorough: true, time: 2500 }, DESPERATE), flustered: FLUSTERED },
+  mum: alien('mum', "The Admiral's Mum", 2000, { depth: 4, skill: skill(0.018, 0.12, 18, 0, 1), thorough: true, book: 13, time: 3500 }, PROPER, {
+    start: 'Sit up straight, dear.',
+    capture: 'I will take that {piece}. You were not using it properly.',
+    lost: 'My {piece}. Well spotted, dear.',
+    check: 'Check, dear. Mind your {king}.',
+    win: 'Never mind. You did try.',
+    lose: 'Lovely. Simply lovely.',
+  }),
 };
 
 // Positions that are not the usual start.
 const TWELVE = 'rnbqkbnr/pppppppp/1p1pp1p1/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const TEN = 'rnbqkbnr/pppppppp/1p4p1/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const NO_KNIGHT = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1';
-const BEGUN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+const BEGUN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPP2PPP/RNBQK2R w KQkq - 0 4';
 const BEGUN_SHORT = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/R1BQK2R w KQkq - 4 4';
 
 export const CHAPTERS = [
@@ -65,10 +142,10 @@ export const CHAPTERS = [
     win: [['priya', 'You are out. Er. Something very large is standing outside.']],
   },
   {
-    id: 'dennis', act: 1, title: 'Big Dennis', who: 'dennis', goal: 'queen', queenWins: true,
+    id: 'dennis', act: 1, title: 'Big Dennis', who: 'dennis', goal: 'mate', queenWins: true,
     intro: [
       ['dennis', 'Oh! Hello. I am Dennis. I am the guard. I am so sorry about all this.'],
-      ['dennis', 'I have to stop you. But if you take my queen I will have to sit down, and that is the end of it.'],
+      ['dennis', 'I have to stop you. But if you take my queen, and still have yours, I will have to sit down.'],
     ],
     choices: [
       { say: 'It is only a game. Take whatever you like.', reply: 'Really? That is so kind. You go first, then.', bot: 'dennis', side: 'w' },
@@ -84,7 +161,7 @@ export const CHAPTERS = [
       ['admiral', 'I grew bored of waiting, so I started without you. I made a few moves for both of us.'],
     ],
     choices: [
-      { say: 'That is cheating!', reply: 'Fine. Have your knight back. I suppose I shall have to try.', bot: 'admiralsharp', side: 'w', fen: BEGUN },
+      { say: 'That is cheating!', reply: 'Fine. Have your knight back. You are only a pawn short. I suppose I shall have to try.', bot: 'admiralsharp', side: 'w', fen: BEGUN },
       { say: 'I will beat you anyway.', reply: 'Oh, delightful. Then I shall hardly look at the board. You are a knight short, by the way.', bot: 'admiralsmug', side: 'w', fen: BEGUN_SHORT },
     ],
     win: [['admiral', 'That one did not count. I was not sitting properly.'], ['priya', 'It counted. Now the real one.']],

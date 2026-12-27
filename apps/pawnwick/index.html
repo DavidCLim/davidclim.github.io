@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=68">
-    <link rel="stylesheet" href="src/pieces.css?v=68">
+    <link rel="stylesheet" href="styles.css?v=69">
+    <link rel="stylesheet" href="src/pieces.css?v=69">
   </head>
   <body>
     <div class="app">
@@ -147,8 +147,24 @@
               <h2><span class="ico" data-icon="story" data-tint="story"></span>The Misunderstanding</h2>
               <p>Aliens think Earth settles everything with chess. Somebody has to play for the planet.</p>
               <p>Reward for finishing: the <b>Alien Board</b></p>
+              <p><b id="story-score"></b></p>
             </header>
             <div class="story-acts" id="story-acts"></div>
+          </section>
+
+          <section class="view" id="view-quest">
+            <header class="side-head"><button type="button" class="plain" data-go="story" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2 id="quest-title"></h2><span class="head-space"></span></header>
+            <div class="view-body">
+              <div class="speech"><div class="avatar" id="quest-face" aria-hidden="true"></div><div class="bubble" id="quest-say"></div></div>
+              <p class="goal" id="quest-goal"></p>
+              <p class="cheer" id="quest-feedback" role="status"></p>
+            </div>
+            <div class="view-foot">
+              <div class="pair">
+                <button type="button" data-act="questHint" id="quest-hint">Hint</button>
+                <button type="button" class="primary" data-act="questNext" id="quest-next">Next</button>
+              </div>
+            </div>
           </section>
 
           <section class="view" id="view-boards">
@@ -449,6 +465,16 @@
       </main>
     </div>
 
+    <dialog id="dlg-story" aria-labelledby="story-name">
+      <div class="card story-card">
+        <div class="story-speaker"><span class="avatar" id="story-face" aria-hidden="true"></span><b id="story-name"></b></div>
+        <p class="story-line" id="story-line" aria-live="polite"></p>
+        <ul class="story-stars" id="story-stars"></ul>
+        <div class="story-choices" id="story-choices"></div>
+        <div class="story-buttons" id="story-buttons"></div>
+      </div>
+    </dialog>
+
     <dialog id="dlg-over" aria-labelledby="over-title">
       <div class="card result-card">
         <button type="button" class="close plain" data-close aria-label="Close">×</button>
@@ -517,6 +543,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=68"></script>
+    <script type="module" src="src/main.js?v=69"></script>
   </body>
 </html>
