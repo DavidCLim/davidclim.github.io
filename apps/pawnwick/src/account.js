@@ -1,5 +1,6 @@
-import { ICONS } from './icons.js?v=73';
-import { freshRating, tidyRating } from './rating.js?v=73';
+import { ICONS } from './icons.js?v=74';
+import { freshRating, tidyRating } from './rating.js?v=74';
+import { joinIds } from './story.js?v=74';
 
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
@@ -20,7 +21,7 @@ export const tidy = (data) => ({
   versus: scores(data?.versus),
   streak: streak(data?.streak),
   rating: tidyRating(data?.rating),
-  lessons: Array.isArray(data?.lessons) ? data.lessons.filter((id) => typeof id === 'string').slice(0, 100) : [],
+  lessons: Array.isArray(data?.lessons) ? data.lessons.filter((id) => typeof id === 'string').slice(0, 400) : [],
 });
 
 const both = (a, b) => [...new Set([...a, ...b])];
@@ -40,11 +41,11 @@ export function reconcile({ local, cloud, owner, dirty, uid }) {
     const mine = tidy(local);
     // Counts only ever go up, so the larger one is the newer one.
     const run = { now: mine.streak.now, best: Math.max(mine.streak.best, theirs.streak.best) };
-    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), versus: mostScores(mine.versus, theirs.versus), streak: run, rating: mine.rating.games >= theirs.rating.games ? mine.rating : theirs.rating, lessons: both(mine.lessons, theirs.lessons) }, upload: true };
+    return { data: { name: mine.name, bot: most(mine.bot, theirs.bot), online: most(mine.online, theirs.online), versus: mostScores(mine.versus, theirs.versus), streak: run, rating: mine.rating.games >= theirs.rating.games ? mine.rating : theirs.rating, lessons: joinIds(mine.lessons, theirs.lessons) }, upload: true };
   }
   if (!owner) {
     // Logging in to an existing account: its record wins, and lessons done as a guest are not lost.
-    const lessons = both(theirs.lessons, tidy(local).lessons);
+    const lessons = joinIds(theirs.lessons, tidy(local).lessons);
     return { data: { ...theirs, lessons }, upload: lessons.length !== theirs.lessons.length };
   }
   return { data: theirs, upload: false };
