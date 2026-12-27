@@ -1,11 +1,10 @@
 // Puzzles: a position where one move wins, to be found. The positions are in puzzle-data.js, each checked when it
-// was made, so no engine is asked anything here. Practice puzzles move your puzzle rating; the daily one is the
-// same for everybody and builds a streak of days. All of it is kept on this device only.
+// was made, so no engine is asked anything here. Practice gives one you have not had; the daily one is the same
+// for everybody and builds a streak of days. All of it is kept on this device only.
 
-import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=53';
-import { PUZZLES } from './puzzle-data.js?v=53';
+import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=54';
+import { PUZZLES } from './puzzle-data.js?v=54';
 
-export const START_RATING = 800;
 const REPLY_AFTER = 420; // ms before the other side answers
 const BACK_AFTER = 650; // ms a wrong move stays on the board
 
@@ -13,7 +12,6 @@ export function tidyPuzzles(data) {
   const whole = (n, fallback = 0) => (Number.isInteger(n) && n >= 0 ? n : fallback);
   const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
   return {
-    rating: Math.max(100, whole(data?.rating, START_RATING)),
     solved: whole(data?.solved),
     streak: whole(data?.streak),
     best: whole(data?.best),
@@ -25,21 +23,12 @@ export function tidyPuzzles(data) {
   };
 }
 
-// How the rating moves: as in Elo, and faster while you are new.
-export function rate(rating, puzzle, won, solved) {
-  const expected = 1 / (1 + 10 ** ((puzzle - rating) / 400));
-  return Math.max(100, Math.round(rating + (solved < 10 ? 64 : 32) * ((won ? 1 : 0) - expected)));
-}
-
-// A puzzle near your rating that you have not had. Once you have had them all, they come round again.
-export function choose(list, rating, seen, random = Math.random) {
+// A puzzle you have not had. Once you have had them all, they come round again.
+export function choose(list, seen, random = Math.random) {
   const used = new Set(seen);
   let fresh = list.filter((p) => !used.has(p.id));
   if (!fresh.length) fresh = list;
-  for (let range = 100; ; range += 100) {
-    const near = fresh.filter((p) => Math.abs(p.rating - rating) <= range);
-    if (near.length >= Math.min(5, fresh.length)) return near[Math.floor(random() * near.length)];
-  }
+  return fresh[Math.floor(random() * fresh.length)];
 }
 
 export const dayName = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -48,10 +37,10 @@ const dayBefore = (name) => {
   return dayName(new Date(y, m - 1, d - 1));
 };
 
-// The same puzzle for everyone on a given day: never the easiest or the very hardest.
+// The same puzzle for everyone on a given day, and never a mate in one: it should take a moment.
 export function dailyPuzzle(list, day = dayName()) {
-  const middle = list.filter((p) => p.rating >= 800 && p.rating <= 1700);
-  const pool = middle.length ? middle : list;
+  const harder = list.filter((p) => p.theme !== 'Mate in 1' && p.theme !== 'Free piece');
+  const pool = harder.length ? harder : list;
   const n = Math.round(Date.parse(`${day}T00:00:00Z`) / 86400000);
   return pool[(n * 37) % pool.length];
 }
@@ -61,7 +50,7 @@ export function createPuzzles(host) {
   const $ = (selector) => document.querySelector(selector);
   const { view } = host;
   const saved = tidyPuzzles(host.load('pawns-puzzles', {}));
-  let mode = 'rated'; // or 'daily'
+  let mode = 'practice'; // or 'daily'
   let puzzle = null;
   let game = null;
   let line = [];
@@ -102,7 +91,7 @@ export function createPuzzles(host) {
     }
     let next = !fresh && PUZZLES.find((p) => p.id === saved.current);
     if (!next) {
-      next = choose(PUZZLES, saved.rating, saved.seen);
+      next = choose(PUZZLES, saved.seen);
       saved.current = next.id;
       saved.missed = false;
       save();
@@ -110,28 +99,21 @@ export function createPuzzles(host) {
     load(next);
   }
 
-  // Counts against you once, at the first thing that goes wrong.
+  // Ends the run, once, at the first thing that goes wrong.
   function miss() {
     failed = true;
-    if (mode !== 'rated' || replay || saved.missed) return;
-    const before = saved.rating;
-    saved.rating = rate(saved.rating, puzzle.rating, false, saved.solved);
+    if (mode !== 'practice' || replay || saved.missed) return;
     saved.streak = 0;
     saved.missed = true;
     save();
-    return saved.rating - before;
   }
 
   function finish() {
     done = true;
-    let change = '';
-    if (!replay && mode === 'rated') {
+    if (!replay && mode === 'practice') {
       if (!saved.missed && !failed) {
-        const before = saved.rating;
-        saved.rating = rate(saved.rating, puzzle.rating, true, saved.solved);
         saved.streak++;
         saved.best = Math.max(saved.best, saved.streak);
-        change = ` +${saved.rating - before}`;
       }
       saved.solved++;
       saved.seen = [...saved.seen.filter((id) => id !== puzzle.id), puzzle.id];
@@ -143,7 +125,7 @@ export function createPuzzles(host) {
       saved.day = today;
       save();
     }
-    feedback = [`Solved!${change}`, ''];
+    feedback = ['Solved!', ''];
   }
 
   function statLines() {
@@ -151,7 +133,7 @@ export function createPuzzles(host) {
       const alive = saved.day === dayName() || saved.day === dayBefore(dayName());
       return [['Day streak', alive ? saved.days : 0], ['Today', saved.day === dayName() ? '✓' : '–']];
     }
-    return [['Rating', saved.rating], ['Solved', saved.solved], ['In a row', saved.streak]];
+    return [['Solved', saved.solved], ['In a row', saved.streak], ['Best run', saved.best]];
   }
 
   function render() {
@@ -185,7 +167,7 @@ export function createPuzzles(host) {
     $('#puzzle-feedback').textContent = feedback[0] || (replay && mode === 'daily' ? 'Already solved today. Play it again if you like.' : '');
     $('#puzzle-feedback').className = `cheer${feedback[1] ? ` ${feedback[1]}` : ''}`;
     // What the puzzle was is only said once it is over.
-    $('#puzzle-about').textContent = done ? `${puzzle.theme} · puzzle rating ${puzzle.rating}` : '';
+    $('#puzzle-about').textContent = done ? puzzle.theme : '';
     $('#puzzle-hint').hidden = $('#puzzle-answer').hidden = done;
     $('#puzzle-hint').disabled = hint || busy;
     $('#puzzle-answer').disabled = busy;
@@ -244,8 +226,8 @@ export function createPuzzles(host) {
     game.make(m);
     last = [from, to];
     if (!dragged) slide = [[from, to]];
-    const lost = miss();
-    feedback = [`Not that one. Try again.${lost ? ` ${lost}` : ''}`, 'stuck'];
+    miss();
+    feedback = ['Not that one. Try again.', 'stuck'];
     busy = true;
     render();
     setTimeout(() => {
@@ -297,7 +279,7 @@ export function createPuzzles(host) {
       if (step >= line.length) {
         done = true;
         feedback = ['That was the answer.', 'hint'];
-        if (mode === 'rated' && !replay) {
+        if (mode === 'practice' && !replay) {
           saved.seen = [...saved.seen.filter((id) => id !== puzzle.id), puzzle.id];
           saved.current = '';
           save();
@@ -343,6 +325,6 @@ export function createPuzzles(host) {
       start(true);
       render();
     },
-    summary: () => (saved.solved ? `Rating ${saved.rating}` : 'Find the best move'),
+    summary: () => (saved.solved ? `${saved.solved} solved` : 'Find the best move'),
   };
 }
