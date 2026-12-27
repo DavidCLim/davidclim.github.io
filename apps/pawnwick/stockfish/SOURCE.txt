@@ -1,0 +1,13 @@
+Stockfish 19 (lite, single threaded), built for the browser by Stockfish.js.
+
+These files are unchanged copies from the Stockfish.js v19.0.2 release:
+  stockfish-19-lite-single.js
+  stockfish-19-lite-single.wasm
+
+Stockfish is free software under the GNU General Public License version 3 (see Copying.txt).
+It is the work of the Stockfish developers and the Stockfish.js authors, not of Pawnwick.
+
+Source code for this build:
+  https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Stockfish itself:
+  https://github.com/official-stockfish/Stockfish

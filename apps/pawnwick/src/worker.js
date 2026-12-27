@@ -1,8 +1,11 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
+// Stockfish looks at positions for analysis, hints and game review. The bots are all played by the engine in
+// ai.js, which also stands in wherever Stockfish cannot run.
 
-import { Game, uci } from './rules.js?v=36';
-import { chooseMove, analyse, explore } from './ai.js?v=36';
-import { setLevel } from './bots.js?v=36';
+import { Game, START, uci } from './rules.js?v=37';
+import { chooseMove, analyse, explore } from './ai.js?v=37';
+import { setLevel } from './bots.js?v=37';
+import { search, stop } from './stockfish.js?v=37';
 
 function replay(moves, fen) {
   const game = new Game(fen);
@@ -10,27 +13,60 @@ function replay(moves, fen) {
   return game;
 }
 
-onmessage = ({ data }) => {
-  if (data.type === 'move') {
+// Positions that need no search: there is nothing to move, or it is a draw already.
+const settled = (game) => !game.legal().length || game.insufficient() || game.half >= 100 || game.repeats() >= 3;
+
+// How good a position is (White's side), the best move, and the line expected after it.
+async function assess(game, fen, moves, time, own) {
+  if (!own && !settled(game)) {
+    const found = await search({ fen, moves, time });
+    if (found?.lines?.length) return { score: found.lines[0].score, best: found.best, line: found.lines[0].line };
+  }
+  const { score, move, line = [] } = analyse(game, time);
+  return { score, best: move ? uci(move) : null, line: line.map(uci) };
+}
+
+onmessage = async ({ data }) => {
+  const { id } = data;
+  if (data.type === 'stop') {
+    stop();
+  } else if (data.type === 'move') {
     if (data.level) setLevel(data.level);
     const move = chooseMove(replay(data.moves), data.bot, data.budget);
-    postMessage({ id: data.id, move: move ? uci(move) : null });
+    postMessage({ id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
-    const { score, move, line = [] } = analyse(replay(data.moves, data.fen), data.time);
-    postMessage({ id: data.id, score, best: move ? uci(move) : null, line: line.map(uci) });
+    postMessage({ id, ...await assess(replay(data.moves, data.fen), data.fen || START, data.moves, data.time, data.own) });
   } else if (data.type === 'explore') {
-    explore(replay(data.moves, data.fen), data.count, data.time, ({ depth, score, lines }) => {
-      postMessage({ id: data.id, depth, score, lines: lines.map((l) => ({ move: uci(l.move), score: l.score, line: l.line.map(uci) })) });
-    });
-    postMessage({ id: data.id, done: true });
+    const game = replay(data.moves, data.fen);
+    let found = null;
+    if (!game.status()) {
+      let sent = 0;
+      let last = null;
+      const send = ({ depth, lines }) => postMessage({ id, depth, score: lines[0].score, lines });
+      // The first depths arrive in a flood, so only one answer in a while is passed on, and always the last.
+      found = await search({ fen: data.fen || START, moves: data.moves, count: Math.min(data.count, game.legal().length), time: data.time }, (now) => {
+        last = now;
+        if (performance.now() - sent < 120) return;
+        sent = performance.now();
+        send(now);
+      });
+      if (found?.stopped) return;
+      if (found && last) send(last);
+    }
+    if (!found) {
+      explore(game, data.count, data.time, ({ depth, score, lines }) => {
+        postMessage({ id, depth, score, fallback: true, lines: lines.map((l) => ({ move: uci(l.move), score: l.score, line: l.line.map(uci) })) });
+      });
+    }
+    postMessage({ id, done: true });
   } else if (data.type === 'review') {
     // The positions of a finished game, one answer at a time. Several workers share them: each takes every `step`th.
     const game = new Game();
     for (let ply = 0; ply <= data.moves.length; ply++) {
       if (ply) game.make(game.findUci(data.moves[ply - 1]));
       if (ply % data.step !== data.offset) continue;
-      const { score, move } = analyse(game, data.time);
-      postMessage({ id: data.id, ply, score, best: move ? uci(move) : null });
+      const { score, best } = await assess(game, START, data.moves.slice(0, ply), data.time);
+      postMessage({ id, ply, score, best });
     }
   }
 };

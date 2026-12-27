@@ -1,6 +1,10 @@
 // The only file that talks to Pawnwick's own sign-in server (server/worker.js).
 
 const SESSION = 'pawns-session';
+// A login that is not to be remembered ends with the browser. This cookie holds nothing; it vanishes when the
+// browser closes, which is how that is noticed.
+const OPEN = 'pawns-open';
+const stillOpen = () => document.cookie.split('; ').includes(`${OPEN}=1`);
 
 /* The password never leaves the browser. It is stretched into a key first, slowly on purpose, so that
    guessing passwords is expensive even for someone who got hold of the database. */
@@ -19,6 +23,8 @@ export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
   } catch {
     // Nothing remembered: start as a guest.
   }
+  const lapsed = session?.passing && !stillOpen() ? session : null;
+  if (lapsed) session = null;
 
   const who = () => session && { uid: session.uid, name: session.name };
   function remember(next) {
@@ -52,16 +58,30 @@ export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
     return answer;
   }
 
+  if (lapsed) {
+    // Close the old login at the server too.
+    session = lapsed;
+    ask('POST', '/logout').catch(() => {});
+    remember(null);
+  }
+
+  // Keep the login the server handed out, marked to end with the browser if asked.
+  function enter(answer, stay) {
+    if (!stay) document.cookie = `${OPEN}=1; path=/; SameSite=Strict`;
+    remember({ ...answer, passing: !stay });
+  }
+
   return {
+    lapsed: !!lapsed,
     async start(onUser) {
       tell = onUser;
       tell(who());
     },
-    async signUp(name, password) {
-      remember(await ask('POST', '/signup', { name, key: await stretch(name, password) }));
+    async signUp(name, password, stay = true) {
+      enter(await ask('POST', '/signup', { name, key: await stretch(name, password) }), stay);
     },
-    async signIn(name, password) {
-      remember(await ask('POST', '/login', { name, key: await stretch(name, password) }));
+    async signIn(name, password, stay = true) {
+      enter(await ask('POST', '/login', { name, key: await stretch(name, password) }), stay);
     },
     async signOut() {
       const goodbye = session ? ask('POST', '/logout').catch(() => {}) : null;

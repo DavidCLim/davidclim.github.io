@@ -1,5 +1,5 @@
-import { ICONS } from './icons.js?v=36';
-import { freshRating, tidyRating } from './rating.js?v=36';
+import { ICONS } from './icons.js?v=37';
+import { freshRating, tidyRating } from './rating.js?v=37';
 
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
@@ -144,26 +144,32 @@ export function createAccounts(backend, host) {
     if (user) sync();
   }
 
-  // The account panels: one on the home screen, one on the Stats page.
+  /* The account lives in its own tab: the sign-up card for a guest, the account's row once logged in. The home
+     screen only speaks up when there is something to say. */
   function render() {
     // Signed in, you go by your account's name.
     for (const input of document.querySelectorAll('#nickname, #stats-name')) input.readOnly = !!user;
     const button = (action, label, look = '') => `<button type="button" data-account="${action}"${look ? ` class="${look}"` : ''}>${label}</button>`;
-    for (const box of document.querySelectorAll('.account')) {
-      const full = box.id === 'account-box-stats';
-      const title = full ? '<h3>Account</h3>' : '';
+    const home = $('#account-box');
+    home.hidden = !!user || !note;
+    home.innerHTML = home.hidden ? '' : `<p>${note}</p>`;
+    const box = $('#account-box-login');
+    $('#login-label').textContent = $('#login-title').textContent = user ? 'Account' : 'Log in';
+    if (user) {
+      const state = note || (meta.dirty ? 'Saving…' : 'Saved to your account');
       box.hidden = false;
-      if (user) {
-        const state = note || (meta.dirty ? 'Saving…' : 'Saved to your account');
-        box.innerHTML = `${title}<div class="account-row">
-            <span class="account-who"><b>${host.escape(user.name)}</b><small class="${note || meta.dirty ? '' : 'good'}">${note || meta.dirty ? '' : '✓ '}${state}</small></span>
-            ${button('out', `${ICONS.logout}<span>Log out</span>`, 'logout')}
-          </div>${full ? button('delete', 'Delete account', 'plain danger-link') : ''}`;
-      } else {
-        box.innerHTML = `${title}<p>${note || 'Playing as guest. Sign up to get your own name and keep your record.'}</p>
-          <div class="account-buttons">${button('signup', 'Sign up', 'primary')}${button('login', 'Log in')}</div>`;
-      }
+      box.innerHTML = `<div class="account-row">
+          <span class="account-who"><b>${host.escape(user.name)}</b><small class="${note || meta.dirty ? '' : 'good'}">${note || meta.dirty ? '' : '✓ '}${state}</small></span>
+          ${button('out', `${ICONS.logout}<span>Log out</span>`, 'logout')}
+        </div>${button('delete', 'Delete account', 'plain danger-link')}`;
+    } else {
+      box.hidden = !note;
+      box.innerHTML = note ? `<p>${note}</p>` : '';
+      // The card was last used to ask about logging out or deleting: bring it back.
+      if (mode === 'out' || mode === 'delete') form('login');
     }
+    // While the logging out or deleting question is up, the card is in its window and stays in sight.
+    $('#account-card').hidden = !!user && (mode === 'signup' || mode === 'login');
   }
 
   function hint(id, text, look = '') {
@@ -219,6 +225,10 @@ export function createAccounts(backend, host) {
     $('#account-go').className = mode === 'delete' ? 'big danger' : 'primary big';
     $('#account-stay').textContent = words.stay || '';
     $('#account-stay').hidden = !words.stay;
+    // Signing up and logging in happen in the tab; the two questions pop up over it.
+    $(entering ? '#login-body' : '#dlg-account').append($('#account-card'));
+    $('#account-card').hidden = false;
+    $('#account-remember-row').hidden = !entering;
     $('#account-tabs').hidden = !entering;
     for (const tab of document.querySelectorAll('#account-tabs [data-mode]')) tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
     $('#account-name-row').hidden = !entering;
@@ -304,12 +314,13 @@ export function createAccounts(backend, host) {
     if (mode === 'out') return logOut();
     const name = $('#account-name').value.trim();
     const password = $('#account-password').value;
+    const stay = $('#account-remember').checked;
     const fail = (text) => { $('#account-error').textContent = text; };
     if (mode !== 'delete' && !goodName(name)) return fail(MESSAGES['bad-name']);
     if (mode === 'signup' && password.length < 8) return fail('Use a password of at least 8 characters.');
     if (!password) return fail('Type your password.');
-    if (mode === 'signup') { if (await attempt(() => backend.signUp(name, password))) host.close(); }
-    else if (mode === 'login') { if (await attempt(() => backend.signIn(name, password))) host.close(); }
+    if (mode === 'signup') await attempt(() => backend.signUp(name, password, stay));
+    else if (mode === 'login') await attempt(() => backend.signIn(name, password, stay));
     else {
       const gone = await attempt(async () => {
         clearTimeout(timer);
@@ -321,17 +332,14 @@ export function createAccounts(backend, host) {
     return undefined;
   }
 
-  for (const box of document.querySelectorAll('.account')) {
-    box.addEventListener('click', (event) => {
-      const action = event.target.closest('[data-account]')?.dataset.account;
-      if (action === 'out') askOut();
-      else if (action) {
-        form(action);
-        host.open();
-        if (action !== 'delete') $('#account-name').focus();
-      }
-    });
-  }
+  $('#account-box-login').addEventListener('click', (event) => {
+    const action = event.target.closest('[data-account]')?.dataset.account;
+    if (action === 'out') askOut();
+    else if (action === 'delete') {
+      form('delete');
+      host.open();
+    }
+  });
   $('#account-form').addEventListener('submit', (event) => {
     event.preventDefault();
     submit();
@@ -347,7 +355,15 @@ export function createAccounts(backend, host) {
   window.addEventListener('online', sync);
 
   backend.start(onUser);
+  // Not remembered, and the browser has been closed since: the account's things leave this device with it.
+  if (backend.lapsed && !meta.dirty) forget();
   if (!user) checkName(host.read().name);
 
-  return { changed, checkName, render };
+  // The Log in tab was opened.
+  function show() {
+    if (!user) form('login');
+    render();
+  }
+
+  return { changed, checkName, render, show };
 }

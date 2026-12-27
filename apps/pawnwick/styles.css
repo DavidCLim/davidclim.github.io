@@ -273,6 +273,11 @@ button.plain.danger-link:hover:not(:disabled) { color: #ff8a9a; }
 .box.account { border-top: 0; padding-top: 12px; }
 .box.account[hidden] { display: none; }
 .account[hidden] { display: none; }
+/* The sign-up card sits in the Log in tab; it only goes into a window to ask about logging out or deleting. */
+#login-body .auth { width: auto; margin: 0; }
+#login-body .auth > .close { display: none; }
+#login-body .auth[hidden] { display: none; }
+#account-remember-row { font-size: 13px; }
 .fine { font-size: 12px; color: var(--muted); }
 .fine a { color: var(--accent); }
 .record { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -295,6 +300,7 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 [data-go="analysis"], [data-tint="analysis"] { --tint: #e9d66b; }
 [data-go="learn"], [data-tint="learn"] { --tint: #62cbe8; }
 [data-go="stats"], [data-tint="stats"] { --tint: #ff8f8f; }
+[data-go="login"], [data-tint="login"] { --tint: #9fc3ff; }
 .rail [data-go] .ico, .side-head h2 .ico { color: var(--tint); }
 .side-head h2 .ico { width: 22px; height: 22px; margin-right: 9px; vertical-align: -4px; }
 .choice[data-go] .ico { width: 46px; height: 46px; padding: 9px; border-radius: 10px; color: var(--tint); background: rgba(255, 255, 255, 0.07); }
@@ -393,6 +399,8 @@ input[maxlength]:focus { outline: 2px solid var(--accent); }
 .lab-grade { display: flex; gap: 8px; align-items: center; margin: 8px 10px 0; font-size: 13px; }
 .lab-grade b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 12px; }
 #lab-moves { flex: 1; min-height: 60px; overflow-y: auto; }
+.engine-credit { margin: 6px 10px; font-size: 11px; color: var(--muted); }
+.engine-credit a { color: inherit; }
 .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0 14px; }
 .palette button { padding: 2px; aspect-ratio: 1; background: #8b93ad; border: 3px solid transparent; }
 .palette button:hover:not(:disabled) { background: #a3abc4; }

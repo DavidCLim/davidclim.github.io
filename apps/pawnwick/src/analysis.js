@@ -1,10 +1,10 @@
 // The analysis board: move either side, step through a game, set up a position and see what the engine thinks.
 
-import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=36';
-import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=36';
-import { openingName, bookLength } from './openings.js?v=36';
-import { KINDS, winChance, gradeOf } from './review.js?v=36';
-import { pieceSVG, pieceName } from './pieces.js?v=36';
+import { Game, START, WHITE, BLACK, PAWN, KING, CASTLE, EP, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom } from './rules.js?v=37';
+import { readText, toPgn, toFen, checkFen, tidyFen, castlingFor } from './notation.js?v=37';
+import { openingName, bookLength } from './openings.js?v=37';
+import { KINDS, winChance, gradeOf } from './review.js?v=37';
+import { pieceSVG, pieceName } from './pieces.js?v=37';
 
 const MATE = 100000;
 const ARROWS = ['#ffd23f', '#9fc3ff', '#c9cde0']; // the best move, then the next two
@@ -32,6 +32,7 @@ export function createAnalysis(host) {
   let shown = false;
   let worker = null;
   let busy = false;
+  let fallback = false; // Stockfish cannot run here, so the worker is using the engine of its own
   let asked = 0;
   let lastScore = 0; // the bar holds still while the next answer is worked out
   const cache = new Map(); // position → the engine's answer
@@ -60,8 +61,11 @@ export function createAnalysis(host) {
   function stop() {
     asked++;
     if (busy) {
-      worker.terminate();
-      worker = null;
+      // Stockfish can be told to stop; the other engine only stops with its worker.
+      if (fallback) {
+        worker.terminate();
+        worker = null;
+      } else worker.postMessage({ type: 'stop' });
       busy = false;
     }
   }
@@ -74,12 +78,13 @@ export function createAnalysis(host) {
     if (lab.ply && !(cache.get(key(lab.ply - 1))?.depth >= 5)) wanted.push([lab.ply - 1, EARLIER]);
     if (!cache.get(key())?.done) wanted.push([lab.ply, THINK]);
     if (!wanted.length) return;
-    worker ||= new Worker(new URL('./worker.js?v=36', import.meta.url), { type: 'module' });
+    worker ||= new Worker(new URL('./worker.js?v=37', import.meta.url), { type: 'module' });
     const id = asked;
     const ask = () => {
       const [ply, time] = wanted.shift();
       const at = key(ply);
       worker.onmessage = ({ data }) => {
+        if (data.fallback) fallback = true;
         if (data.id !== id || id !== asked) return;
         if (!data.done) {
           if (cache.size > 400) cache.clear();
