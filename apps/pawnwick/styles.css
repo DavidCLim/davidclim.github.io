@@ -161,6 +161,13 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 [data-board="ancient"] .sq.dot::after { inset: 29%; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%231f0e03' fill-opacity='.45' d='M20 1C23 8 23.500 15 23.500 21C27 16 31 12 37 10C35 18 31 26 26 31C25 36 23 39 20 39C17 39 15 36 14 31C9 26 5 18 3 10C9 12 13 16 16.500 21C16.500 15 17 8 20 1Z'/%3E%3C/svg%3E") center / contain no-repeat; }
 [data-board="ancient"] .sq.ring::after { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%231f0e03' opacity='.45'%3E%3Cpath d='M101.4 79.1L85.4 74.4L95.5 87.5ZM95.9 87.1L73.3 73.3L87.1 95.9ZM87.5 95.5L74.4 85.4L79.1 101.4ZM20.9 101.4L25.6 85.4L12.5 95.5ZM12.9 95.9L26.7 73.3L4.1 87.1ZM4.5 87.5L14.6 74.4L-1.4 79.1ZM-1.4 20.9L14.6 25.6L4.5 12.5ZM4.1 12.9L26.7 26.7L12.9 4.1ZM12.5 4.5L25.6 14.6L20.9 -1.4ZM79.1 -1.4L74.4 14.6L87.5 4.5ZM87.1 4.1L73.3 26.7L95.9 12.9ZM95.5 12.5L85.4 25.6L101.4 20.9Z'/%3E%3Cpath fill='none' stroke='%231f0e03' stroke-width='8' stroke-linecap='round' d='M100.6 80.4A59 59 0 0 1 80.4 100.6M19.6 100.6A59 59 0 0 1 -0.6 80.4M-0.6 19.6A59 59 0 0 1 19.6 -0.6M80.4 -0.6A59 59 0 0 1 100.6 19.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
+/* The Alien Board's: a crop circle where a piece may go, and an orbit round one it may take. The far half of the orbit
+   belongs to the square, so the piece covers it; the near half is lifted over the piece. (.board-marks is the Boards tab,
+   which has to win over whichever board you have equipped.) */
+[data-board="alien"] .sq.dot::after, .board-marks[data-board="alien"] .sq.dot::after { inset: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.5' fill='%2314102e' stroke='%2314102e'%3E%3Ccircle cx='50' cy='50' r='7' stroke='none'/%3E%3Ccircle cx='50' cy='50' r='15' fill='none' stroke-width='3.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+[data-board="alien"] .sq.ring, .board-marks[data-board="alien"] .sq.ring { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg transform='rotate%28-18 50 56%29'%3E%3Cpath d='M3 56A47 18 0 0 1 97 56' fill='none' stroke='%2314102e' stroke-opacity='.45' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='44' r='4' fill='%2314102e' fill-opacity='.75'/%3E%3C/g%3E%3C/svg%3E"); background-size: 100% 100%; }
+[data-board="alien"] .sq.ring::after, .board-marks[data-board="alien"] .sq.ring::after { border: 0; border-radius: 0; z-index: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg transform='rotate%28-18 50 56%29'%3E%3Cpath d='M97 56A47 18 0 0 1 3 56' fill='none' stroke='%2314102e' stroke-opacity='.6' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='80' cy='70' r='6' fill='%2314102e' fill-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+
 .ranks, .files { position: absolute; display: grid; pointer-events: none; font-size: 12px; font-weight: 800; line-height: 1; }
 .no-coords .ranks, .no-coords .files { display: none; }
 .ranks { top: 0; bottom: 0; left: 0; grid-template-rows: repeat(8, 1fr); }
@@ -786,8 +793,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks:is([data-board="default"], [data-board="alien"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks:is([data-board="default"], [data-board="alien"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }

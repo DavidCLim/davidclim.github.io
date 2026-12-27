@@ -3,10 +3,10 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=71';
-import { AVATARS } from './avatars.js?v=71';
-import { PUZZLES } from './puzzle-data.js?v=71';
-import { ACTS, BEATS, CHAPTERS, COLOURS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=71';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=72';
+import { AVATARS } from './avatars.js?v=72';
+import { PUZZLES } from './puzzle-data.js?v=72';
+import { ACTS, BEATS, CHAPTERS, COLOURS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=72';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
