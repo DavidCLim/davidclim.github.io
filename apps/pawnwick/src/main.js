@@ -3,27 +3,28 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=67';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=67';
-import { createAnalysis } from './analysis.js?v=67';
-import { createLessons } from './lessons.js?v=67';
-import { createPuzzles } from './puzzles.js?v=67';
-import { createAccounts } from './account.js?v=67';
-import { serverBackend } from './cloud.js?v=67';
-import { SERVER } from './account-config.js?v=67';
-import { BoardView } from './board.js?v=67';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=67';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=67';
-import { AVATARS, FLAGS } from './avatars.js?v=67';
-import { createStats } from './stats.js?v=67';
-import { explain } from './explain.js?v=67';
-import { play, setMuted } from './sound.js?v=67';
-import { openLink, newCode, newToken } from './online.js?v=67';
-import { findMatch } from './match.js?v=67';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=67';
-import { ICONS } from './icons.js?v=67';
-import { openingName, bookLength } from './openings.js?v=67';
-import { KINDS, winChance, judge } from './review.js?v=67';
+} from './rules.js?v=68';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=68';
+import { createAnalysis } from './analysis.js?v=68';
+import { createLessons } from './lessons.js?v=68';
+import { createPuzzles } from './puzzles.js?v=68';
+import { createStory } from './story.js?v=68';
+import { createAccounts } from './account.js?v=68';
+import { serverBackend } from './cloud.js?v=68';
+import { SERVER } from './account-config.js?v=68';
+import { BoardView } from './board.js?v=68';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=68';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=68';
+import { AVATARS, FLAGS } from './avatars.js?v=68';
+import { createStats } from './stats.js?v=68';
+import { explain } from './explain.js?v=68';
+import { play, setMuted } from './sound.js?v=68';
+import { openLink, newCode, newToken } from './online.js?v=68';
+import { findMatch } from './match.js?v=68';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=68';
+import { ICONS } from './icons.js?v=68';
+import { openingName, bookLength } from './openings.js?v=68';
+import { KINDS, winChance, judge } from './review.js?v=68';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -520,7 +521,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=67', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=68', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -551,7 +552,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=67', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=68', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1595,7 +1596,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=67', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=68', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1718,7 +1719,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=67', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=68', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1785,7 +1786,7 @@ function showScreen(name) {
   for (const dialog of Object.values(dialogs)) if (dialog.open) dialog.close();
   for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
   // Everything to do with playing sits under Play; the other places have a menu button of their own.
-  const tab = name === 'learn' || name === 'lesson' ? 'learn' : ['analysis', 'puzzles', 'stats', 'boards', 'login'].includes(name) ? name : 'home';
+  const tab = name === 'learn' || name === 'lesson' ? 'learn' : ['analysis', 'puzzles', 'story', 'stats', 'boards', 'login'].includes(name) ? name : 'home';
   for (const el of document.querySelectorAll('.rail [data-go]:not(.brand)')) el.classList.toggle('active', el.dataset.go === tab);
   closePromotion();
   notice('');
@@ -1796,6 +1797,7 @@ function showScreen(name) {
   $('.stage').classList.toggle('in-lesson', name === 'lesson' || name === 'puzzles');
   $('.stage').classList.toggle('in-stats', name === 'stats');
   $('.stage').classList.toggle('in-boards', name === 'boards');
+  $('.stage').classList.toggle('in-story', name === 'story');
   if (name !== 'online' && name !== 'game') stopSearch();
   if (before === 'challenge' && name !== 'challenge' && joining && !joining.random) disconnect();
 
@@ -1825,6 +1827,7 @@ function showScreen(name) {
   if (name === 'puzzles') return puzzles.open();
   if (name === 'learn') school.list();
   if (name === 'stats') stats.render();
+  if (name === 'story') story.render();
   if (name === 'boards') renderBoards();
   else looking = '';
   if (name === 'login') accounts?.show();
@@ -2080,6 +2083,8 @@ const school = createLessons({ view, store: storeProgress, load, play, renderEva
 
 const puzzles = createPuzzles({ view, store, load, play, renderEval, closePromotion, askPromotion, showing: () => screen === 'puzzles' });
 $('#puzzle-note').textContent = puzzles.summary();
+
+const story = createStory();
 
 // What an account keeps, read from and written back to this device.
 const readProgress = () => structuredClone({ ...profile, lessons: school.done });

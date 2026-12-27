@@ -36,6 +36,7 @@ export const ICONS = {
   logout: icon('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'),
   eye: icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'),
   eyeOff: icon('<path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.2 7C3.5 9 2 12 2 12s4 7 10 7a10 10 0 0 0 4-.8"/>'),
+  story: icon('<path d="M8 11a4 4 0 0 1 8 0M3 14c0-2 4-3 9-3s9 1 9 3-4 3-9 3-9-1-9-3zM8 17l-1.5 3M16 17l1.5 3"/>'),
   stats: icon('<path d="M5 20v-7M12 20V4M19 20V9"/>'),
   back: icon('<path d="M19 12H5M11 5l-7 7 7 7"/>'),
   send: icon('<path d="M4 12l16-8-6 16-2-6z"/>'),
