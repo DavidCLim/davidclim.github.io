@@ -494,6 +494,22 @@ export const BOTS = {
       lose: "Game over. You win.",
     },
   },
+  // Listed as a fish rated 1, and turns out to be Stockfish once the game starts (`reveal`). He is the one bot
+  // that really is Stockfish; depth, book and time are for the game's own engine, should Stockfish not run.
+  fish: {
+    group: 'engine', flag: 'world', name: 'Fish', elo: 1, reveal: { name: 'Stockfish', elo: 3000 },
+    blurb: 'Just a fish.',
+    depth: 40, thorough: true, book: 13, pause: 700, time: 2000,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+    lines: {
+      start: "Blub.",
+      capture: "Blub. Your {piece} is mine.",
+      lost: "Blub. You took my {piece}.",
+      check: "Check. Blub.",
+      win: "Blub blub. Game over.",
+      lose: "Blub?!",
+    },
+  },
 };
 
 // The aliens are switched off for now. Set this to true to bring them back.

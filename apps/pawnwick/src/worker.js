@@ -1,11 +1,12 @@
 // Runs the bots and the analysis off the main thread so the page stays responsive.
-// Stockfish looks at positions for the analysis board and game review, and nothing else. The bots, hints and the
-// score bar use the engine in ai.js, which also stands in wherever Stockfish cannot run.
+// Stockfish looks at positions for the analysis board and game review, and plays for the one bot that is Stockfish.
+// Every other bot, hints and the score bar use the engine in ai.js, which also stands in wherever Stockfish
+// cannot run.
 
-import { Game, START, uci } from './rules.js?v=40';
-import { chooseMove, analyse, explore } from './ai.js?v=40';
-import { setLevel } from './bots.js?v=40';
-import { search, stop } from './stockfish.js?v=40';
+import { Game, START, uci } from './rules.js?v=41';
+import { chooseMove, analyse, explore } from './ai.js?v=41';
+import { BOTS, setLevel } from './bots.js?v=41';
+import { search, stop } from './stockfish.js?v=41';
 
 function replay(moves, fen) {
   const game = new Game(fen);
@@ -32,7 +33,14 @@ onmessage = async ({ data }) => {
     stop();
   } else if (data.type === 'move') {
     if (data.level) setLevel(data.level);
-    const move = chooseMove(replay(data.moves), data.bot, data.budget);
+    const game = replay(data.moves);
+    const bot = BOTS[data.bot];
+    if (bot.reveal && game.legal().length) {
+      const time = Math.min(bot.time, data.budget || bot.time);
+      const found = await search({ fen: START, moves: data.moves, time, elo: bot.reveal.elo });
+      if (found?.best) return postMessage({ id, move: found.best });
+    }
+    const move = chooseMove(game, data.bot, data.budget);
     postMessage({ id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
     const { score, move, line = [] } = analyse(replay(data.moves, data.fen), data.time);

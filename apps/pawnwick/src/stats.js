@@ -1,10 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=40';
-import { ICONS } from './icons.js?v=40';
-import { BOTS, BOTS_ON } from './bots.js?v=40';
-import { LESSONS } from './lessons.js?v=40';
-import { pieceName, pieceSVG } from './pieces.js?v=40';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=41';
+import { ICONS } from './icons.js?v=41';
+import { BOTS, BOTS_ON } from './bots.js?v=41';
+import { LESSONS } from './lessons.js?v=41';
+import { pieceName, pieceSVG } from './pieces.js?v=41';
 
 const SIZE = 200; // a photo is kept as a small square
 
@@ -62,7 +62,7 @@ export function createStats(host) {
   function render() {
     const { profile } = host;
     const all = totals(profile.bot, profile.online);
-    const bots = Object.entries(BOTS).sort((a, b) => (a[0] === 'engine') - (b[0] === 'engine') || a[1].elo - b[1].elo);
+    const bots = Object.entries(BOTS).sort((a, b) => (a[1].group === 'engine') - (b[1].group === 'engine') || a[1].elo - b[1].elo);
     const beaten = bots.filter(([id]) => profile.versus[id]?.w).length;
     const done = LESSONS.filter((l) => host.lessonsDone().includes(l.id));
     const signedIn = $('#nickname').readOnly;

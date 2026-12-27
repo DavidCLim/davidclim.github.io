@@ -3,25 +3,25 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=40';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=40';
-import { createAnalysis } from './analysis.js?v=40';
-import { createLessons } from './lessons.js?v=40';
-import { createAccounts } from './account.js?v=40';
-import { serverBackend } from './cloud.js?v=40';
-import { SERVER } from './account-config.js?v=40';
-import { BoardView } from './board.js?v=40';
-import { pieceSVG, pieceName } from './pieces.js?v=40';
-import { AVATARS, FLAGS } from './avatars.js?v=40';
-import { createStats } from './stats.js?v=40';
-import { explain } from './explain.js?v=40';
-import { play, setMuted } from './sound.js?v=40';
-import { openLink, newCode, newToken } from './online.js?v=40';
-import { findMatch } from './match.js?v=40';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=40';
-import { ICONS } from './icons.js?v=40';
-import { openingName, bookLength } from './openings.js?v=40';
-import { KINDS, winChance, judge } from './review.js?v=40';
+} from './rules.js?v=41';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=41';
+import { createAnalysis } from './analysis.js?v=41';
+import { createLessons } from './lessons.js?v=41';
+import { createAccounts } from './account.js?v=41';
+import { serverBackend } from './cloud.js?v=41';
+import { SERVER } from './account-config.js?v=41';
+import { BoardView } from './board.js?v=41';
+import { pieceSVG, pieceName } from './pieces.js?v=41';
+import { AVATARS, FLAGS } from './avatars.js?v=41';
+import { createStats } from './stats.js?v=41';
+import { explain } from './explain.js?v=41';
+import { play, setMuted } from './sound.js?v=41';
+import { openLink, newCode, newToken } from './online.js?v=41';
+import { findMatch } from './match.js?v=41';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=41';
+import { ICONS } from './icons.js?v=41';
+import { openingName, bookLength } from './openings.js?v=41';
+import { KINDS, winChance, judge } from './review.js?v=41';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -158,11 +158,13 @@ function newMatch({ mode, bot, side, tc, help, level, random }) {
   if (random) Object.assign(match.online, { random: true, rated: random.rated, friendName: cleanName(random.them.name), friendElo: random.them.elo });
   if (mode === 'bot') match.said = BOTS[match.bot].lines.start;
   if (match.bot === 'engine') match.level = goodLevel(level) ? level : settings.level;
+  if (mode === 'bot' && BOTS[match.bot].reveal) match.revealAt = performance.now();
   rebuild();
   turnStarted = performance.now();
   paused = false;
   play('chime');
   showScreen('game');
+  if (match.revealAt) runReveal();
 }
 
 function playMove(m, animate, fromFriend = false) {
@@ -213,7 +215,41 @@ function slidesFor(entry) {
 }
 
 // The bot of this game. The engine's rating is whatever was picked when the game began.
-const botOf = () => (match.bot === 'engine' ? { ...BOTS.engine, elo: match.level } : BOTS[match.bot]);
+function botOf() {
+  const bot = BOTS[match.bot];
+  if (match.bot === 'engine') return { ...bot, elo: match.level };
+  return bot.reveal ? { ...bot, ...bot.reveal } : bot;
+}
+
+/* The fish that turns out to be Stockfish. For the first moments of a game against him his name bar plays it
+   out: "Fish" moves over, "Stock" drops in from above, and his rating counts up all the while. */
+const REVEAL = 2800; // ms, the whole thing
+const LANDED = 1775; // when "Stock" touches down (see sky-drop in styles.css)
+const revealAge = () => (match?.revealAt ? performance.now() - match.revealAt : Infinity);
+
+function revealElo(age) {
+  const t = Math.max(0, Math.min(1, (age - 500) / (REVEAL - 500)));
+  const eased = t * t * (3 - 2 * t);
+  const bot = BOTS[match.bot];
+  return Math.round(bot.elo + (bot.reveal.elo - bot.elo) * eased);
+}
+
+function runReveal() {
+  const id = match.id;
+  const timer = setInterval(() => {
+    if (match?.id !== id) return clearInterval(timer);
+    const age = revealAge();
+    if (age >= REVEAL) {
+      clearInterval(timer);
+      if (screen === 'game') render();
+      return;
+    }
+    for (const bar of document.querySelectorAll('.name.reveal')) {
+      bar.querySelector('.elo').textContent = `(${revealElo(age)})`;
+      bar.querySelector('.fish').textContent = age < LANDED ? 'Fish' : 'fish';
+    }
+  }, 30);
+}
 
 // What a bot says on losing. One that calls en passant illegal will not accept a game where you used it.
 function defeat(bot) {
@@ -475,7 +511,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=40', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -483,7 +519,7 @@ function askBot() {
       if (id !== request) return;
       thinking = false;
       playMove(game.findUci(data.move), true);
-    }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started)));
+    }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started), REVEAL - revealAge()));
   };
   const budget = match.clock ? Math.max(80, timeLeft(game.turn) / 30 + TIMES[match.tc][1] * 700) : 0;
   worker.postMessage({ type: 'move', id, moves: match.moves, bot: match.bot, level: match.level, budget });
@@ -506,7 +542,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=40', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1038,7 +1074,7 @@ function render() {
   renderChat();
   renderEval(match.mode === 'bot' && match.help === 'assisted' ? evaluation ?? 0 : null);
 
-  const bot = BOTS[match.bot];
+  const bot = revealAge() < REVEAL ? BOTS[match.bot] : match.mode === 'bot' && botOf();
   $('#game-title').textContent = `${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
@@ -1070,7 +1106,9 @@ function material(board, color) {
 function who(color) {
   if (match.mode === 'bot') {
     const bot = botOf();
-    return color === playerColor() ? { name: myName(), avatar: AVATARS.you } : { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot] };
+    if (color === playerColor()) return { name: myName(), avatar: AVATARS.you };
+    const reveal = screen === 'game' && revealAge() < REVEAL ? revealAge() : undefined;
+    return { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: AVATARS[match.bot], reveal };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
   const mine = color === playerColor();
@@ -1078,10 +1116,13 @@ function who(color) {
   return mine ? { name: myName(), elo, avatar: AVATARS.you } : { name: friendName(), elo, avatar: AVATARS.friend };
 }
 
-function playerBar({ name, elo, flag, avatar }, extra = '', clock = '') {
+function playerBar({ name, elo, flag, avatar, reveal }, extra = '', clock = '') {
+  // Mid-reveal the bar is drawn again after every move, so the animation is told how far along it already is.
+  const label = reveal === undefined ? `${escapeHtml(name)}${elo ? ` <span class="elo">(${elo})</span>` : ''}`
+    : `<span class="stock-slot"><span class="stock">Stock</span></span><span class="fish">${reveal < LANDED ? 'Fish' : 'fish'}</span> <span class="elo">(${revealElo(reveal)})</span>`;
   return `<div class="avatar">${avatar}</div>
     <div class="who">
-      <div class="name">${escapeHtml(name)}${elo ? ` <span class="elo">(${elo})</span>` : ''}${flag ? ` ${FLAGS[flag]}` : ''}</div>
+      <div class="name${reveal === undefined ? '' : ' reveal'}"${reveal === undefined ? '' : ` style="--age: ${Math.round(reveal)}ms"`}>${label}${flag ? ` ${FLAGS[flag]}` : ''}</div>
       <div class="captured">${extra}</div>
     </div>${clock}`;
 }
@@ -1096,6 +1137,9 @@ function renderPlayers() {
     const lead = material(boards[ply], color) - material(boards[ply], color ^ 1);
     const clock = match.clock ? `<div class="clock ${color === WHITE ? 'white' : 'black'}" data-color="${color}"></div>` : '';
     $(id).innerHTML = playerBar(who(color), `${icons}${lead > 0 ? `<span class="lead">+${lead}</span>` : ''}`, clock);
+    // "fish" slides over by exactly the width of "Stock".
+    const stock = $(id).querySelector('.stock');
+    if (stock) stock.parentElement.style.width = `${stock.offsetWidth}px`;
   }
 }
 
@@ -1464,7 +1508,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=40', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1587,7 +1631,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=40', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=41', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1702,7 +1746,7 @@ function showScreen(name) {
   if (name === 'challenge') $('#join-note').textContent = '';
   const resumable = !!match && (!match.over || online());
   $('#resume').hidden = !resumable;
-  if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${BOTS[match.bot].name}` : randomGame() ? `vs ${friendName()}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
+  if (resumable) $('#resume-note').textContent = match.mode === 'bot' ? `vs ${botOf().name}` : randomGame() ? `vs ${friendName()}` : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play';
   renderRecord();
   $('#learn-note').textContent = school.summary();
   showStill();
@@ -1767,7 +1811,7 @@ const actions = {
       if (match.over || match.moves.length !== n) return;
       const lead = playerColor() === WHITE ? -score : score; // the bot's own point of view
       if (lead < -150 || (n >= 60 && lead < 30)) endNow({ type: 'agreement', winner: null });
-      else notice(`${BOTS[match.bot].name} declined the draw.`);
+      else notice(`${botOf().name} declined the draw.`);
     });
   },
   acceptDraw: () => {
