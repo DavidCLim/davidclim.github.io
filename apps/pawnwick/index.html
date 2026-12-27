@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=69">
-    <link rel="stylesheet" href="src/pieces.css?v=69">
+    <link rel="stylesheet" href="styles.css?v=70">
+    <link rel="stylesheet" href="src/pieces.css?v=70">
   </head>
   <body>
     <div class="app">
@@ -29,6 +29,7 @@
       <main class="stage">
         <h1 class="visually-hidden">Pawnwick</h1>
         <section class="boardcol">
+          <div id="cutin" role="status" hidden><span class="avatar" aria-hidden="true"></span><p><b></b><span></span></p></div>
           <div class="player" id="player-top"></div>
           <div class="boardrow">
             <div class="evalbar" id="evalbar" hidden><div class="eval-white" id="eval-white"></div><span id="eval-score"></span></div>
@@ -148,6 +149,7 @@
               <p>Aliens think Earth settles everything with chess. Somebody has to play for the planet.</p>
               <p>Reward for finishing: the <b>Alien Board</b></p>
               <p><b id="story-score"></b></p>
+              <ol class="route" id="story-route" aria-hidden="true"></ol>
             </header>
             <div class="story-acts" id="story-acts"></div>
           </section>
@@ -467,6 +469,8 @@
 
     <dialog id="dlg-story" aria-labelledby="story-name">
       <div class="card story-card">
+        <p class="story-chapter" id="story-chapter"></p>
+        <p class="story-you" id="story-you"></p>
         <div class="story-speaker"><span class="avatar" id="story-face" aria-hidden="true"></span><b id="story-name"></b></div>
         <p class="story-line" id="story-line" aria-live="polite"></p>
         <ul class="story-stars" id="story-stars"></ul>
@@ -543,6 +547,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=69"></script>
+    <script type="module" src="src/main.js?v=70"></script>
   </body>
 </html>

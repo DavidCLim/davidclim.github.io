@@ -6,6 +6,51 @@ export const HINTS = 3; // Priya's, for the whole story
 
 export const NAMES = { priya: 'Priya', clive: 'Clive', marjorie: 'Marjorie', dennis: 'Big Dennis', admiral: 'Admiral Pickering', mum: "The Admiral's Mum" };
 
+export const COLOURS = { priya: '#4666ad', clive: '#2f7d6b', marjorie: '#7a5aa6', dennis: '#3d6fa8', admiral: '#9c4a55', mum: '#a8668f' };
+
+// Things said in the middle of a game, each once, when the moment first comes: you take a piece (`took`) or lose
+// one (`lost`), give check, castle, take their queen (`queen`), lose yours (`oops`), or the game runs long.
+export const BEATS = {
+  clive: {
+    took: ['clive', 'You took that without a receipt!'],
+    check: ['priya', 'He is in check! He has not brought a form for this.'],
+    castle: ['clive', 'Castling. Very orderly. Stamped.'],
+    oops: ['priya', 'Your queen! Stay calm. He cannot even find his own stamp.'],
+    long: ['clive', 'This is taking longer than the queue at window three.'],
+  },
+  marjorie: {
+    took: ['marjorie', 'You removed one from the sample!'],
+    lost: ['marjorie', 'Do not worry, I have labelled it.'],
+    check: ['marjorie', 'Oh! The leader is distressed. Writing that down.'],
+    queen: ['priya', 'Her tall one is gone. Science is crying.'],
+    long: ['priya', 'She has filled three notebooks. Finish her off.'],
+  },
+  dennis: {
+    took: ['dennis', 'That was a very nice take. Well done.'],
+    lost: ['dennis', 'Sorry. Sorry. I am so sorry.'],
+    check: ['dennis', 'Oh. Am I in trouble?'],
+    queen: ['dennis', 'My queen. If I cannot get yours back, I shall have to sit down.'],
+    oops: ['dennis', 'I did not want to take her. She was right there.'],
+  },
+  headstart: {
+    took: ['admiral', 'I was not using that.'],
+    lost: ['admiral', 'One fewer. How easy.'],
+    check: ['admiral', 'Check? In MY game?'],
+    castle: ['admiral', 'Hiding already?'],
+  },
+  admiral: {
+    took: ['admiral', '...Lucky.'],
+    check: ['priya', 'The Admiral is sweating. Can aliens sweat?'],
+    queen: ['priya', 'The queen! Four hundred years and nobody has done that.'],
+    long: ['admiral', 'Surely you are tired. Are you not tired?'],
+  },
+  mum: {
+    took: ['mum', 'Oh, nicely done, dear.'],
+    lost: ['mum', 'I did warn you, dear.'],
+    check: ['mum', 'Check? Good for you.'],
+  },
+};
+
 export const ACTS = ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'];
 
 export const GOAL_TEXT = {

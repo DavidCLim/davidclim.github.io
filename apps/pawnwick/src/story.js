@@ -3,12 +3,14 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=69';
-import { AVATARS } from './avatars.js?v=69';
-import { PUZZLES } from './puzzle-data.js?v=69';
-import { ACTS, CHAPTERS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=69';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=70';
+import { AVATARS } from './avatars.js?v=70';
+import { PUZZLES } from './puzzle-data.js?v=70';
+import { ACTS, BEATS, CHAPTERS, COLOURS, GOAL_TEXT, HINTS, NAMES, SECRET } from './story-data.js?v=70';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
+const LETTER = 16; // ms for each letter of somebody talking
+const CUT_IN = 4200; // ms something said during a game stays up
 const BACK_AFTER = 650; // ms a wrong move stays on the board
 const STARS = ['done', 'clean', 'goal']; // won, won without taking a move back, won with the chapter's own goal
 const GAMES = CHAPTERS.filter((chapter) => !chapter.puzzles);
@@ -58,6 +60,24 @@ export function ruling(id, board, mover, player) {
   return !count(board, QUEEN, player ^ 1) && count(board, QUEEN, player) ? { type: 'queen', winner: player } : null;
 }
 
+// What is worth saying about the move just played, the biggest news first: null if nothing is, or it has all been
+// said. `heard` is the moments already spoken about.
+export function beat(id, { entry, mover, player, check, plies }, heard) {
+  const mine = mover === player;
+  const what = entry.captured & 7;
+  const moments = [
+    mine && what === QUEEN && 'queen',
+    !mine && what === QUEEN && 'oops',
+    mine && check && 'check',
+    mine && entry.flags & CASTLE && 'castle',
+    mine && what && what !== PAWN && 'took',
+    !mine && what && what !== PAWN && 'lost',
+    plies >= 30 && 'long',
+  ];
+  const moment = moments.find((each) => each && BEATS[id]?.[each] && !heard.includes(each));
+  return moment ? [moment, ...BEATS[id][moment]] : null;
+}
+
 // The ids a won game earns. `undid` is whether a move was taken back.
 export function earned(id, { board, log, player, over, undid }) {
   const { goal } = chapterOf(id);
@@ -75,8 +95,8 @@ export function earned(id, { board, log, player, over, undid }) {
 
 /* ---------- the screens ---------- */
 
-/* host: { view, done, add, play, renderEval, closePromotion, askPromotion, showScreen, showing, startGame, current,
-   seeBoard } */
+/* host: { view, icon, done, add, play, renderEval, closePromotion, askPromotion, showScreen, showing, startGame,
+   current, seeBoard } */
 export function createStory(host) {
   const $ = (selector) => document.querySelector(selector);
   const { view } = host;
@@ -85,13 +105,50 @@ export function createStory(host) {
 
   /* ----- talking ----- */
 
-  let talk = null; // { lines, at, end, buttons }
+  let talk = null; // { lines, at, end, buttons, title, you }
+  let typing = 0;
+  let speaker = '';
 
-  // `end` is a function saying what is offered after the last line.
-  function tell(lines, end) {
-    talk = { lines, at: 0, end, buttons: [] };
+  // `end` is a function saying what is offered after the last line. `title` heads the talk, and `you` is what you
+  // just said.
+  function tell(lines, end, { title = '', you = '' } = {}) {
+    talk = { lines, at: 0, end, buttons: [], title, you };
+    speaker = '';
     if (!dialog.open) dialog.showModal();
     draw();
+  }
+
+  // The words arrive a letter at a time. The rest is there all along, unseen, so that nothing moves about.
+  function type(words) {
+    clearInterval(typing);
+    const line = $('#story-line');
+    const shown = document.createElement('span');
+    const rest = document.createElement('span');
+    rest.className = 'unsaid';
+    line.replaceChildren(shown, rest);
+    let at = matchMedia('(prefers-reduced-motion: reduce)').matches ? words.length : 0;
+    const step = () => {
+      shown.textContent = words.slice(0, at);
+      rest.textContent = words.slice(at);
+      if (at >= words.length) {
+        clearInterval(typing);
+        typing = 0;
+      }
+      at++;
+    };
+    typing = setInterval(step, LETTER);
+    step();
+  }
+
+  // Says the rest of the line at once. False if it had all been said.
+  function hurry() {
+    if (!typing) return false;
+    clearInterval(typing);
+    typing = 0;
+    const [shown, rest] = $('#story-line').children;
+    shown.textContent += rest.textContent;
+    rest.textContent = '';
+    return true;
   }
 
   function draw() {
@@ -101,10 +158,21 @@ export function createStory(host) {
     const { choices = [], stars = [], buttons = [] } = last ? end() : {
       buttons: [{ label: 'Skip', run: skip }, { label: 'Next', primary: true, run: next }],
     };
-    $('#story-face').innerHTML = AVATARS[who];
-    $('#story-name').textContent = NAMES[who];
-    $('#story-line').textContent = words;
-    $('#story-stars').innerHTML = stars.map(([name, got]) => `<li class="${got ? 'got' : ''}"><i>${got ? '★' : '☆'}</i>${name}</li>`).join('');
+    $('#story-chapter').textContent = talk.title;
+    $('#story-you').textContent = talk.you && `You: “${talk.you}”`;
+    // Somebody new steps in; the same one carries on where they are.
+    if (who !== speaker) {
+      speaker = who;
+      $('#story-face').innerHTML = AVATARS[who];
+      $('#story-name').textContent = NAMES[who];
+      dialog.style.setProperty('--who', COLOURS[who]);
+      const head = dialog.querySelector('.story-speaker');
+      head.classList.remove('enter');
+      void head.offsetWidth; // starts the entrance again
+      head.classList.add('enter');
+    }
+    type(words);
+    $('#story-stars').innerHTML = stars.map(([name, got], i) => `<li class="${got ? 'got' : ''}" style="--i: ${i}"><i>${got ? '★' : '☆'}</i>${name}</li>`).join('');
     talk.buttons = [...choices.map((choice) => ({ label: choice.say, choice: true, run: choice.pick })), ...buttons];
     $('#story-choices').innerHTML = '';
     $('#story-buttons').innerHTML = '';
@@ -119,7 +187,9 @@ export function createStory(host) {
     ($('#story-buttons .primary') || $('#story-choices button'))?.focus();
   }
 
+  // Next, pressed while somebody is still talking, only finishes the line.
   function next() {
+    if (hurry()) return;
     talk.at++;
     draw();
   }
@@ -131,10 +201,40 @@ export function createStory(host) {
 
   function close() {
     talk = null;
+    clearInterval(typing);
+    typing = 0;
+    hush();
     if (dialog.open) dialog.close();
   }
 
+  /* ----- said during a game ----- */
+
+  let leaving = 0;
+
+  // Somebody butts in over the board. It does not stop the game; a tap sends it away.
+  function cutIn(who, words, shout = '') {
+    const box = $('#cutin');
+    box.hidden = true;
+    void box.offsetWidth; // so that it slides in again
+    box.style.setProperty('--who', COLOURS[who]);
+    box.querySelector('.avatar').innerHTML = AVATARS[who];
+    box.querySelector('b').textContent = shout || NAMES[who];
+    box.querySelector('span:last-child').textContent = words;
+    box.classList.toggle('shout', !!shout);
+    box.hidden = false;
+    clearTimeout(leaving);
+    leaving = setTimeout(hush, CUT_IN);
+  }
+
+  function hush() {
+    clearTimeout(leaving);
+    $('#cutin').hidden = true;
+  }
+
+  $('#cutin').addEventListener('click', hush);
+
   dialog.addEventListener('click', (event) => {
+    if (event.target.closest('#story-line')) return hurry();
     const button = event.target.closest('[data-say]');
     if (button && talk) talk.buttons[button.dataset.say].run();
   });
@@ -149,12 +249,14 @@ export function createStory(host) {
   // The talk before a chapter, ending in a choice of reply when it is a game.
   function begin(id) {
     const chapter = chapterOf(id);
+    const at = CHAPTERS.indexOf(chapter);
+    const title = `${at < 0 ? 'Secret chapter' : `Chapter ${at + 1}`} · ${chapter.title}`;
     tell(chapter.intro, () => (chapter.puzzles ? onward('Solve', () => startQuest(chapter)) : {
       choices: chapter.choices.map((choice) => ({
         say: choice.say,
-        pick: () => tell([[chapter.who, choice.reply]], () => onward('Play', () => host.startGame(id, choice))),
+        pick: () => tell([[chapter.who, choice.reply]], () => onward('Play', () => host.startGame(id, choice)), { title, you: choice.say }),
       })),
-    }));
+    }), { title });
   }
 
   // The talk after a chapter. `fresh` is what had not been earned before.
@@ -170,7 +272,7 @@ export function createStory(host) {
       stars: won && chapter.goal ? [['Win the game', got[0]], ['No takebacks', got[1]], [GOAL_TEXT[chapter.goal], got[2]]] : [],
       buttons: !won ? [{ label: 'Story', run: toStory }, { label: 'Try again', primary: true, run: () => { close(); begin(id); } }]
         : [...(unlocked ? [{ label: 'See the board', run: () => { close(); host.seeBoard('alien'); } }] : []), { label: 'Continue', primary: true, run: toStory }],
-    }));
+    }), { title: won ? `Chapter complete · ${chapter.title}` : `Not this time · ${chapter.title}` });
   }
 
   /* ----- the chapter list ----- */
@@ -183,7 +285,8 @@ export function createStory(host) {
     const got = now.stars(chapter.id);
     const stars = chapter.goal ? `<span class="chapter-stars" aria-label="${got.filter(Boolean).length} of 3 stars">${got.map((each) => (each ? '★' : '☆')).join('')}</span>` : '';
     const does = playing ? 'Continue' : !open ? 'Locked' : beaten ? (chapter.goal ? 'Play again' : 'Done ✓') : 'Play';
-    return `<li><button type="button" class="chapter${open ? '' : ' locked'}" data-chapter="${chapter.id}"${open ? '' : ' disabled'}>
+    const nextUp = open && !beaten;
+    return `<li style="--i: ${number}"><button type="button" class="chapter${open ? '' : ' locked'}${nextUp ? ' next' : ''}" data-chapter="${chapter.id}"${open ? '' : ' disabled'}>
       <span class="avatar">${AVATARS[chapter.who]}</span>
       <span class="chapter-text"><small>${number ? `Chapter ${number}` : 'Secret'}</small><b>${chapter.title}</b><em>${about}</em></span>
       <span class="chapter-state">${stars}<span>${does}</span></span>
@@ -193,6 +296,10 @@ export function createStory(host) {
   function render() {
     const now = state();
     $('#story-score').textContent = `★ ${now.total} of ${now.most} · Priya’s hints left: ${now.hints} of ${HINTS}`;
+    // The way to the Admiral, with your saucer at the stop you have reached.
+    const here = CHAPTERS.findIndex((chapter) => !now.done(chapter.id));
+    $('#story-route').innerHTML = CHAPTERS.map((chapter, i) => `<li class="${now.done(chapter.id) ? 'done' : ''}${i === (here < 0 ? CHAPTERS.length - 1 : here) ? ' here' : ''}">
+      <span class="saucer">${host.icon}</span><i></i></li>`).join('');
     $('#story-acts').innerHTML = ACTS.map((name, act) => `<section class="act"><h3>${name}</h3><ol>${CHAPTERS
       .map((chapter, i) => (chapter.act === act ? card(chapter, i + 1, now) : '')).join('')}${act === ACTS.length - 1 && now.open(SECRET.id) ? card(SECRET, 0, now) : ''}</ol></section>`).join('');
   }
@@ -380,6 +487,23 @@ export function createStory(host) {
     },
     hints: () => state().hints,
     spendHint,
+    cutIn,
+    hush,
+    // A word from somebody about the move just played. `heard` is kept by the game.
+    react(id, move, heard) {
+      const found = beat(id, move, heard);
+      if (!found) return;
+      const [moment, who, words] = found;
+      heard.push(moment);
+      cutIn(who, words);
+    },
+    // TEMPORARY, for the H key: the puzzle on the board counts as solved.
+    cheat() {
+      if (!quest || quest.solved) return;
+      turn++;
+      Object.assign(quest, { solved: true, busy: false, hint: false, feedback: ['Solved with H.', ''] });
+      renderQuest();
+    },
     // A game of the story has ended: keeps what it earned, and says what of it is new.
     finished(id, game) {
       const had = new Set(host.done());

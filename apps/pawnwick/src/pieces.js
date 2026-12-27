@@ -123,9 +123,9 @@ const ALIEN = [
       'M47 43C54 31 68 26 82 29C92 17 108 11 127 13C114 24 111 35 112 46C117 60 117 72 114 85C113 98 107 103 106 118H49C49 100 59 93 69 86C77 80 80 74 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L40 52Q43 47 47 43Z',
       SAUCER,
     ],
-    marks: `<path class="mark" d="M46 53Q55 39 71 43Q64 58 46 53Z"/><path class="mark" d="${circle(33, 73, 2.8)}"/><path class="cut" d="M84 34C99 47 106 68 102 91"/>${HULL}`,
+    marks: `${KNIGHT_ART.marks}${HULL}`,
   },
-  { // bishop: a drop-shaped dome with an orb on a stalk, and one slanted window
+  { // bishop: a drop-shaped dome with an orb on a stalk, and the usual slit
     parts: [
       'M72 34L71 15H79L78 34Z', circle(75, 13, 8.5),
       'M75 27C85 42 108 58 108 78C108 92 95 101 90 105H60C55 101 42 92 42 78C42 58 65 42 75 27Z',
@@ -133,7 +133,7 @@ const ALIEN = [
       'M58 114H92L98 121H52Z',
       SAUCER,
     ],
-    marks: `<path class="mark" d="M90 55Q89 77 63 82Q67 60 90 55Z"/>${HULL}`,
+    marks: `${BISHOP_ART.marks}${HULL}`,
   },
   { // rook: a waisted tower with three rounded pods for battlements
     parts: [
@@ -152,14 +152,16 @@ const ALIEN = [
     ],
     marks: `<path class="cut" d="M52 98Q75 91 98 98"/>${HULL}`,
   },
-  { // king: orbs at the ends of his cross, and a ring round him like a planet's
+  { // king: a high collar swept up round a domed head, and the cross above it
     parts: [
-      'M70 16H80V48H70Z', 'M59 23H91V32H59Z', circle(75, 13, 7.5), circle(57, 27.5, 7.5), circle(93, 27.5, 7.5),
-      'M75 43C99 43 116 57 116 76C116 91 103 98 99 120H51C47 98 34 91 34 76C34 57 51 43 75 43Z',
-      'M17 73C28 85 50 91 75 91C100 91 122 85 133 73C136 90 110 106 75 106C40 106 14 90 17 73Z',
+      'M70 7H80V18H91V30H80V47H70V30H59V18H70Z',
+      'M75 76C60 74 42 63 24 36C22 72 36 96 52 112H98C114 96 128 72 126 36C108 63 90 74 75 76Z',
+      'M50 72C50 53 61 43 75 43C89 43 100 53 100 72C100 84 89 92 75 92C61 92 50 84 50 72Z',
+      'M62 90H88L94 110H56Z',
+      'M49 108Q75 103 101 108Q108 110 108 115Q108 121 99 122H51Q42 121 42 115Q42 110 49 108Z',
       SAUCER,
     ],
-    marks: `<path class="cut" d="M75 56V80"/>${HULL}`,
+    marks: HULL,
   },
 ];
 

@@ -686,6 +686,45 @@ dialog[open] { animation: pop 160ms ease; }
 .story-stars .got i { color: #ffd23f; }
 .story-choices { display: flex; flex-direction: column; gap: 8px; }
 .story-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.story-card { border-top: 4px solid var(--who, var(--accent)); }
+.story-chapter, .story-you { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+.story-you { align-self: flex-end; max-width: 90%; background: var(--accent); color: #fff; border-radius: 10px 10px 2px 10px; padding: 8px 12px; font-size: 13px; }
+.story-chapter:empty, .story-you:empty { display: none; }
+.story-line .unsaid { visibility: hidden; }
+.story-speaker.enter { animation: step-in 0.35s ease-out; }
+.story-stars li { animation: star-in 0.4s ease-out backwards; animation-delay: calc(var(--i) * 0.28s + 0.15s); }
+@keyframes step-in { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes star-in { from { opacity: 0; transform: scale(0.7); } }
+/* The chapters arrive one after another, and the next to play breathes. */
+#story-acts li { animation: rise-in 0.35s ease-out backwards; animation-delay: calc(var(--i) * 0.05s); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+.chapter.next { animation: beckon 1.8s ease-in-out infinite alternate; }
+@keyframes beckon { from { box-shadow: 0 0 0 1px rgba(142, 230, 168, 0.25); } to { box-shadow: 0 0 0 3px rgba(142, 230, 168, 0.85); } }
+/* The way to the Admiral. */
+.route { list-style: none; margin: 4px auto 0; padding: 0; display: flex; width: min(420px, 100%); }
+.route li { flex: 1; position: relative; height: 34px; display: flex; align-items: flex-end; justify-content: center; }
+.route li::before { content: ""; position: absolute; left: -50%; width: 100%; bottom: 5px; height: 3px; background: var(--panel-2); }
+.route li:first-child::before { display: none; }
+.route li.done::before, .route li.here::before { background: #8ee6a8; }
+.route i { position: relative; z-index: 1; width: 13px; height: 13px; border-radius: 50%; background: var(--panel-2); border: 2px solid var(--muted); box-sizing: border-box; }
+.route li.done i { background: #8ee6a8; border-color: #8ee6a8; }
+.route li.here i { border-color: #8ee6a8; }
+.route .saucer { display: none; position: absolute; top: -2px; width: 24px; height: 24px; color: #8ee6a8; }
+.route .saucer svg { width: 100%; height: 100%; }
+.route li.here .saucer { display: block; animation: hover-about 2.2s ease-in-out infinite alternate; }
+@keyframes hover-about { from { transform: translateY(1px); } to { transform: translateY(-4px); } }
+/* Somebody butting in during a game. */
+.boardcol { position: relative; }
+#cutin { position: absolute; z-index: 6; left: 50%; top: 6px; width: min(380px, calc(100% - 16px)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--panel); border: 2px solid var(--who); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); cursor: pointer; animation: drop-in 0.3s ease-out; }
+#cutin[hidden] { display: none; }
+#cutin .avatar { width: 50px; height: 50px; border-radius: 8px; overflow: hidden; }
+#cutin p { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; }
+#cutin b { font-size: 12px; color: var(--muted); }
+#cutin.shout b { color: #ff8a9a; font-size: 14px; }
+@keyframes drop-in { from { opacity: 0; transform: translate(-50%, -16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .story-speaker.enter, .story-stars li, #story-acts li, .chapter.next, .route li.here .saucer, #cutin { animation: none; }
+}
 @media (max-width: 900px) {
   .stage.in-story .side { width: min(640px, 100%); flex: none; }
   .story-acts { grid-template-columns: 1fr; }
