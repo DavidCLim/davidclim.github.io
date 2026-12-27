@@ -2,8 +2,8 @@
 // was made, so no engine is asked anything here. Practice gives one you have not had; the daily one is the same
 // for everybody and builds a streak of days. All of it is kept on this device only.
 
-import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=58';
-import { PUZZLES } from './puzzle-data.js?v=58';
+import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=59';
+import { PUZZLES } from './puzzle-data.js?v=59';
 
 const REPLY_AFTER = 420; // ms before the other side answers
 const BACK_AFTER = 650; // ms a wrong move stays on the board
