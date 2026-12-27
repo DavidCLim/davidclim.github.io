@@ -143,21 +143,25 @@ const ALIEN = [
     ],
     marks: `<path class="cut" d="M50 58Q75 66 100 58"/>${HULL}`,
   },
-  { // queen: the points of her crown curl like feelers
+  { // queen: her crown is five crystals, standing well apart
     parts: [
-      'M51 118C47 96 36 76 27 52C41 56 50 68 56 77C57 62 51 48 48 37C62 44 68 60 69 73C73 58 72 43 75 27C78 43 77 58 81 73C82 60 88 44 102 37C99 48 93 62 94 77C100 68 109 56 123 52C114 76 103 96 99 118Z',
-      circle(28, 50, 9), circle(49, 34, 9.5), circle(75, 23, 10.5), circle(101, 34, 9.5), circle(122, 50, 9),
+      'M64 92H86L96 118H54Z',
+      'M13 43L34 46L66 81L51 94L16 64Z', 'M137 43L116 46L84 81L99 94L134 64Z',
+      'M42 17L59 31L76 80L59 87L38 39Z', 'M108 17L91 31L74 80L91 87L112 39Z',
+      'M75 5L87 22L83 84H67L63 22Z',
+      'M48 80H102L95 98H55Z',
       'M49 108Q75 103 101 108Q108 110 108 115Q108 121 99 122H51Q42 121 42 115Q42 110 49 108Z',
       SAUCER,
     ],
-    marks: `<path class="cut" d="M52 98Q75 91 98 98"/>${HULL}`,
+    marks: HULL,
   },
-  { // king: a high collar swept up round a domed head, and the cross above it
+  { // king: a ringed planet with the cross on top
     parts: [
-      'M70 7H80V18H91V30H80V47H70V30H59V18H70Z',
-      'M75 76C60 74 42 63 24 36C22 72 36 96 52 112H98C114 96 128 72 126 36C108 63 90 74 75 76Z',
-      'M50 72C50 53 61 43 75 43C89 43 100 53 100 72C100 84 89 92 75 92C61 92 50 84 50 72Z',
-      'M62 90H88L94 110H56Z',
+      'M61 90H89L97 112H53Z',
+      'M24.5 84.6A52 16 -14 1 1 125.5 59.4A52 16 -14 1 1 24.5 84.6Z',
+      'M70 7H80V18H91V30H80V45H70V30H59V18H70Z',
+      circle(75, 68, 29),
+      'M24.5 84.6A52 16 -14 0 0 125.5 59.4A52 5 -14 0 1 24.5 84.6Z',
       'M49 108Q75 103 101 108Q108 110 108 115Q108 121 99 122H51Q42 121 42 115Q42 110 49 108Z',
       SAUCER,
     ],

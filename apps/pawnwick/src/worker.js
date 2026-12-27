@@ -3,10 +3,10 @@
 // Every other bot, hints and the score bar use the engine in ai.js, which also stands in wherever Stockfish
 // cannot run.
 
-import { Game, START, uci } from './rules.js?v=74';
-import { chooseMove, analyse, explore } from './ai.js?v=74';
-import { BOTS, setLevel } from './bots.js?v=74';
-import { search, stop } from './stockfish.js?v=74';
+import { Game, START, uci } from './rules.js?v=75';
+import { chooseMove, analyse, explore } from './ai.js?v=75';
+import { BOTS, setLevel } from './bots.js?v=75';
+import { search, stop } from './stockfish.js?v=75';
 
 function replay(moves, fen) {
   const game = new Game(fen);
