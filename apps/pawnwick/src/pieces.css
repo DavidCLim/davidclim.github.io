@@ -1,15 +1,15 @@
 .piece-art { display: block; width: 100%; height: 100%; overflow: visible; }
-.piece-art.pc-w { --fill: #f9f8f5; --shade: #d5d2cb; --edge: #454349; --detail: #454349; --shine: transparent; }
-.piece-art.pc-b { --fill: #57545d; --shade: #3f3d45; --edge: #222127; --detail: #222127; --shine: #8d8996; }
+.piece-art.pc-w { --fill: #f9f8f5; --shade: #d5d2cb; --edge: #454349; --detail: #454349; }
+/* Black is drawn exactly as white is, only in black. */
+.piece-art.pc-b { --fill: #3d3b43; --shade: #2c2b31; --edge: #0c0c0f; --detail: #0c0c0f; }
 .piece-art .edge { fill: none; stroke: var(--edge); stroke-width: 7; stroke-linejoin: round; }
 .piece-art .lit { fill: var(--fill); }
 .piece-art .shade { fill: var(--shade); }
 .piece-art .seam { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.piece-art .shine { fill: none; stroke: var(--shine); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 .piece-art .mark { fill: var(--detail); }
 .piece-art .cut { fill: none; stroke: var(--detail); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.piece-art.pc-b .mark, .piece-art.pc-b .cut { --detail: #c6c3ce; }
 /* The Ancient set: warm ivory against dark fossil brown. */
 .piece-art.set-ancient.pc-w { --fill: #f8f0dc; --shade: #dac79f; --edge: #4a3826; --detail: #4a3826; }
-.piece-art.set-ancient.pc-b { --fill: #5e5045; --shade: #44392f; --edge: #221a13; --detail: #221a13; --shine: #9a8978; }
-.piece-art.set-ancient.pc-b .mark, .piece-art.set-ancient.pc-b .cut { --detail: #d9cebd; }
+.piece-art.set-ancient.pc-b { --fill: #5e5045; --shade: #44392f; --edge: #221a13; --detail: #221a13; }
+/* Small black pieces straight on a dark panel need a light outline, or they are lost in it. */
+.taken .piece-art.pc-b, .lesson-piece .piece-art.pc-b, #lab-palette .piece-art.pc-b { --edge: #8d8996; }
