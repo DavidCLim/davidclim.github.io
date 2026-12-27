@@ -701,6 +701,14 @@ dialog[open] { animation: pop 160ms ease; }
 .preview-board i.light, .board-chip i.light, .board-pieces i.light { background: var(--light); }
 .preview-board i.dark, .board-chip i.dark, .board-pieces i.dark { background: var(--dark); }
 .preview-board i svg, .board-chip i svg, .board-pieces i svg { display: block; width: 100%; height: 100%; }
+/* The two marks, shown as they look on the board: under the piece. The default ones are said again here, so that
+   having the Ancient Board on does not put its footprints on them. */
+.board-pieces.board-marks { grid-template-columns: repeat(4, 1fr); }
+.board-marks .sq { cursor: default; }
+.board-marks .sq svg { position: relative; z-index: 1; }
+.board-marks .sq.ring::after { border-width: 5px; }
+.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }
