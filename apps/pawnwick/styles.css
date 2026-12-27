@@ -617,17 +617,26 @@ dialog[open] { animation: pop 160ms ease; }
 /* ---------- boards ---------- */
 [data-go="boards"], [data-tint="boards"] { --tint: #e0a96d; }
 /* Ancient is old stone: a still grain over the squares and a carved edge round them. */
-body[data-board="ancient"] .squares::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .13 0 0 0 0 .05 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E"); }
-body[data-board="ancient"] .board { box-shadow: 0 0 0 3px #46301b, 0 0 0 5px #a98250; }
-.board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.board-card { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+body[data-board="ancient"] .squares::after, .preview-board[data-board="ancient"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .13 0 0 0 0 .05 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body[data-board="ancient"] .board, .preview-board[data-board="ancient"] { box-shadow: 0 0 0 3px #46301b, 0 0 0 5px #a98250; }
+/* The Boards page takes the whole screen, like Stats: every board is shown large, with all its pieces. */
+.stage.in-boards .boardcol { display: none; }
+.stage.in-boards .side { flex: 1; width: auto; max-width: 1400px; height: auto; min-height: 0; background: none; overflow: visible; }
+.stage.in-boards .view { height: auto; }
+.boards-page { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.board-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.board-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px; border: 2px solid transparent; border-radius: 12px; background: var(--panel); }
 .board-card.picked { border-color: var(--accent); }
-.board-look { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0; text-align: left; background: none; box-shadow: none; }
-.board-look:hover:not(:disabled) { background: none; }
-.board-look small { display: block; color: var(--muted); font-weight: 400; }
-.board-chip { display: grid; grid-template-columns: repeat(2, 40px); grid-auto-rows: 40px; flex: none; border-radius: 6px; overflow: hidden; }
-.board-chip i { background: var(--light); }
-.board-chip i:nth-child(2), .board-chip i:nth-child(3) { background: var(--dark); }
-.board-lock, .board-note { margin: 0; color: var(--muted); font-size: 13px; }
-.board-note { margin-top: 12px; }
-
+.board-card header { text-align: center; }
+.board-card h3 { margin: 0; font-size: 20px; }
+.board-card header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.board-card button { width: min(100%, 420px); }
+/* As wide as its card, but never so tall that the button under it leaves the screen. */
+.preview-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, max(280px, calc(100vh - 250px))); aspect-ratio: 1; border-radius: 4px; }
+.preview-board i { min-width: 0; aspect-ratio: 1; }
+.preview-board i.light { background: var(--light); }
+.preview-board i.dark { background: var(--dark); }
+.preview-board i svg { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
+.preview-board::after { z-index: 0; }
+.board-lock, .board-note { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 900px) { .stage.in-boards .side { width: min(640px, 100%); flex: none; } }

@@ -13,4 +13,6 @@
 .piece-art.set-ancient.pc-w { --fill: #f8efd7; --shade: #d8c497; --edge: #46321e; --detail: #46321e; }
 .piece-art.set-ancient.pc-b { --fill: #56624a; --shade: #3b4533; --edge: #171b11; --detail: #171b11; --shine: #95a783; }
 .piece-art.set-ancient.pc-b .mark, .piece-art.set-ancient.pc-b .cut { --detail: #dce3c8; }
+.piece-art .eye { fill: #ffc531; stroke: var(--edge); stroke-width: 2.2; }
+.piece-art .pupil { fill: #17130a; }
 .piece-art .tooth { fill: #fffaf0; stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; }
