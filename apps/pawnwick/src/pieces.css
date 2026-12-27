@@ -9,6 +9,8 @@
 .piece-art .mark { fill: var(--detail); }
 .piece-art .cut { fill: none; stroke: var(--detail); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .piece-art.pc-b .mark, .piece-art.pc-b .cut { --detail: #c6c3ce; }
-[data-theme="contrast"] .piece-art.pc-w { --fill: #ffffff; --shade: #e6e6e6; --edge: #000000; --detail: #000000; }
-[data-theme="contrast"] .piece-art.pc-b { --fill: #1c1c1c; --shade: #000000; --edge: #ffffff; --detail: #ffffff; --shine: #666666; }
-[data-theme="contrast"] .piece-art.pc-b .mark, [data-theme="contrast"] .piece-art.pc-b .cut { --detail: #ffffff; }
+/* The Ancient set: bone against dark reptile green. */
+.piece-art.set-ancient.pc-w { --fill: #f8efd7; --shade: #d8c497; --edge: #46321e; --detail: #46321e; }
+.piece-art.set-ancient.pc-b { --fill: #56624a; --shade: #3b4533; --edge: #171b11; --detail: #171b11; --shine: #95a783; }
+.piece-art.set-ancient.pc-b .mark, .piece-art.set-ancient.pc-b .cut { --detail: #dce3c8; }
+.piece-art .tooth { fill: #fffaf0; stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; }

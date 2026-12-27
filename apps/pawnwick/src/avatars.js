@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=42';
+import { pieceSVG } from './pieces.js?v=43';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -193,7 +193,7 @@ export function pictureSVG(value) {
   if (!goodPicture(value)) return PEOPLE.you;
   if (value.startsWith('piece:')) {
     const type = Number(value.slice(6));
-    return `<svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" fill="${PIECE_COLOURS[type - 1]}"/>${pieceSVG(type)}</svg>`;
+    return `<svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" fill="${PIECE_COLOURS[type - 1]}"/>${pieceSVG(type, 'default')}</svg>`;
   }
   return art(`<image href="${value}" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`);
 }

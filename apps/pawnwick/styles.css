@@ -14,12 +14,9 @@
   --on-accent: #ffffff;
 }
 
-/* Board themes. The same attribute also colours the swatches in Settings. */
-:root, [data-theme="lagoon"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
-[data-theme="plum"] { --light: #e9e2ee; --dark: #7e6a94; --last: rgba(245, 224, 92, 0.55); }
-[data-theme="midnight"] { --light: #d3d7e0; --dark: #555d78; --last: rgba(245, 224, 92, 0.5); }
-[data-theme="paper"] { --light: #ffffff; --dark: #b4b4b4; --last: rgba(245, 224, 92, 0.45); }
-[data-theme="classic"] { --light: #f1f2e4; --dark: #5b8c4e; --last: rgba(245, 224, 92, 0.6); }
+/* Boards. The same attribute also colours the little previews on the Boards tab. */
+:root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
+[data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -504,15 +501,9 @@ dialog[open] { animation: pop 160ms ease; }
 .versus .avatar { width: 76px; height: 76px; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: linear-gradient(#3b4369, #2a3050); }
 .versus .winner .avatar { border-color: var(--accent); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.theme { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 8px 2px; font-size: 11px; line-height: 1.25; border: 2px solid var(--line); }
 .setting-groups { display: flex; flex-direction: column; gap: 12px; }
 .setting-groups section { border-top: 1px solid var(--line); padding-top: 10px; }
 .card .setting-groups h3 { margin: 0 0 8px; }
-.theme[aria-pressed="true"] { border-color: var(--accent); }
-.swatch { display: grid; grid-template-columns: 14px 14px; grid-template-rows: 14px 14px; flex: none; border-radius: 3px; overflow: hidden; }
-.swatch i:nth-child(1), .swatch i:nth-child(4) { background: var(--light); }
-.swatch i:nth-child(2), .swatch i:nth-child(3) { background: var(--dark); }
 .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
@@ -622,3 +613,21 @@ dialog[open] { animation: pop 160ms ease; }
   .sprite.sliding, .eval-white { transition: none; }
   dialog[open] { animation: none; }
 }
+
+/* ---------- boards ---------- */
+[data-go="boards"], [data-tint="boards"] { --tint: #e0a96d; }
+/* Ancient is old stone: a still grain over the squares and a carved edge round them. */
+body[data-board="ancient"] .squares::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .13 0 0 0 0 .05 0 0 0 1.5 -.55'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body[data-board="ancient"] .board { box-shadow: 0 0 0 3px #46301b, 0 0 0 5px #a98250; }
+.board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.board-card { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.board-card.picked { border-color: var(--accent); }
+.board-look { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0; text-align: left; background: none; box-shadow: none; }
+.board-look:hover:not(:disabled) { background: none; }
+.board-look small { display: block; color: var(--muted); font-weight: 400; }
+.board-chip { display: grid; grid-template-columns: repeat(2, 40px); grid-auto-rows: 40px; flex: none; border-radius: 6px; overflow: hidden; }
+.board-chip i { background: var(--light); }
+.board-chip i:nth-child(2), .board-chip i:nth-child(3) { background: var(--dark); }
+.board-lock, .board-note { margin: 0; color: var(--muted); font-size: 13px; }
+.board-note { margin-top: 12px; }
+
