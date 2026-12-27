@@ -102,10 +102,8 @@ const ANCIENT = [
   },
 ];
 
-// The Alien set, for the Alien Board. Every piece stands on a flying saucer; above it, each keeps its chess shape,
-// bent a little out of this world.
-const SAUCER = 'M27 129C38 119 56 116 75 116C94 116 112 119 123 129C112 138 94 141 75 141C56 141 38 138 27 129Z';
-const HULL = '<path class="cut" d="M36 129Q75 137 114 129"/>';
+// The Alien set, for the Alien Board. Each piece stands on the same base as the classic and Ancient ones; above it,
+// each keeps its chess shape, bent a little out of this world.
 const ALIEN = [
   null,
   { // pawn: a wide head on a narrow chin, with slanted eyes
@@ -113,47 +111,45 @@ const ALIEN = [
       'M67 80C66 99 57 110 49 120H101C93 110 84 99 83 80Z',
       'M56 83Q56 76 68 76H82Q94 76 94 83Q94 90 82 90H68Q56 90 56 83Z',
       'M75 80C65 80 46 60 46 44C46 28 59 19 75 19C91 19 104 28 104 44C104 60 85 80 75 80Z',
-      SAUCER,
+      BASE,
     ],
-    marks: `<path class="mark" d="M54 45Q67 45 71 61Q57 61 54 45ZM96 45Q83 45 79 61Q93 61 96 45Z"/>${HULL}`,
+    marks: `<path class="mark" d="M54 45Q67 45 71 61Q57 61 54 45ZM96 45Q83 45 79 61Q93 61 96 45Z"/>`,
   },
   { // knight: a long head swept back to a point, a feeler where the ears were
     parts: [
       'M55 40L43 17L49 13L64 35Z', circle(44, 14, 7.5),
       'M47 43C54 31 68 26 82 29C92 17 108 11 127 13C114 24 111 35 112 46C117 60 117 72 114 85C113 98 107 103 106 118H49C49 100 59 93 69 86C77 80 80 74 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L40 52Q43 47 47 43Z',
-      SAUCER,
+      STEP, BASE,
     ],
-    marks: `${KNIGHT_ART.marks}${HULL}`,
+    marks: KNIGHT_ART.marks,
   },
-  { // bishop: a drop-shaped dome with an orb on a stalk, and the usual slit
+  { // bishop: a rocket, nose up, with the usual slit
     parts: [
-      'M72 34L71 15H79L78 34Z', circle(75, 13, 8.5),
-      'M75 27C85 42 108 58 108 78C108 92 95 101 90 105H60C55 101 42 92 42 78C42 58 65 42 75 27Z',
-      'M54 103Q75 98 96 103Q102 105 102 110Q102 116 93 116H57Q48 116 48 110Q48 105 54 103Z',
-      'M58 114H92L98 121H52Z',
-      SAUCER,
+      'M56 68L35 94Q33 97 33 101V116L60 103Z', 'M94 68L115 94Q117 97 117 101V116L90 103Z',
+      circle(75, 15, 8),
+      'M75 19C94 33 103 56 99 80Q97 96 90 110H60Q53 96 51 80C47 56 56 33 75 19Z',
+      STEP, BASE,
     ],
-    marks: `${BISHOP_ART.marks}${HULL}`,
+    marks: BISHOP_ART.marks,
   },
   { // rook: a waisted tower with three rounded pods for battlements
     parts: [
       'M54 54H96C87 76 89 98 106 120H44C61 98 63 76 54 54Z',
       'M35 29Q35 19 46 19Q57 19 58 30V37H64V27Q64 17 75 17Q86 17 86 27V37H92V30Q93 19 104 19Q115 19 115 29C115 46 110 60 97 60H53C40 60 35 46 35 29Z',
-      SAUCER,
+      STEP, BASE,
     ],
-    marks: `<path class="cut" d="M50 58Q75 66 100 58"/>${HULL}`,
+    marks: '<path class="cut" d="M50 58Q75 66 100 58"/>',
   },
-  { // queen: her crown is five crystals, standing well apart
+  { // queen: the pawns' own queen, a long face under a tall crown
     parts: [
-      'M64 92H86L96 118H54Z',
-      'M13 43L34 46L66 81L51 94L16 64Z', 'M137 43L116 46L84 81L99 94L134 64Z',
-      'M42 17L59 31L76 80L59 87L38 39Z', 'M108 17L91 31L74 80L91 87L112 39Z',
-      'M75 5L87 22L83 84H67L63 22Z',
-      'M48 80H102L95 98H55Z',
-      'M49 108Q75 103 101 108Q108 110 108 115Q108 121 99 122H51Q42 121 42 115Q42 110 49 108Z',
-      SAUCER,
+      'M64 92H86L92 112H58Z',
+      'M46 56L31 27L54 41L54 17L69 38L75 11L81 38L96 17L96 41L119 27L104 56Z',
+      circle(30, 25, 7.5), circle(53, 15, 8), circle(75, 10, 8.5), circle(97, 15, 8), circle(120, 25, 7.5),
+      'M75 103C62 103 45 80 45 65Q45 50 75 50Q105 50 105 65C105 80 88 103 75 103Z',
+      'M49 107Q75 102 101 107Q108 109 108 115Q108 121 99 122H51Q42 121 42 115Q42 109 49 107Z',
+      BASE,
     ],
-    marks: HULL,
+    marks: '<path class="mark" d="M53 63Q68 63 72 80Q56 80 53 63ZM97 63Q82 63 78 80Q94 80 97 63Z"/>',
   },
   { // king: a ringed planet with the cross on top
     parts: [
@@ -163,9 +159,8 @@ const ALIEN = [
       circle(75, 68, 29),
       'M24.5 84.6A52 16 -14 0 0 125.5 59.4A52 5 -14 0 1 24.5 84.6Z',
       'M49 108Q75 103 101 108Q108 110 108 115Q108 121 99 122H51Q42 121 42 115Q42 110 49 108Z',
-      SAUCER,
+      BASE,
     ],
-    marks: HULL,
   },
 ];
 

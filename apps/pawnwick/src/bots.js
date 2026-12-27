@@ -9,7 +9,7 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-import { OPPONENTS } from './story-data.js?v=75';
+import { OPPONENTS } from './story-data.js?v=76';
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
