@@ -1,13 +1,13 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=78';
+import { BOTS } from './bots.js?v=79';
 
 export const BOARDS = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
   { id: 'ancient', name: 'Ancient Board', about: 'Light and dark brown, with a prehistoric touch.', beat: 'dino', goal: 'Beat the dino bots', gift: ['david'] },
   { id: 'alien', name: 'Alien Board', about: 'Deep space blue, with pieces from the mothership.', story: true, goal: 'Finish the story' },
-  { id: 'mechanical', name: 'Mechanical Board', about: 'Brass and slate, straight from the workshop.', beat: 'robot', goal: 'Beat the robot bots' },
+  { id: 'mechanical', name: 'Mechanical Board', about: 'Brass and slate, straight from the workshop.', beat: 'robot', goal: 'Beat the robot bots', gift: ['david'] },
 ];
 
 // Whether a board is yours to use, and how far you are. `versus` is your score against each bot. `list` is what is
