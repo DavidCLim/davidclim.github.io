@@ -486,6 +486,7 @@ export const SECRET = {
 };
 
 export const STORY = {
+  off: true, // switched off for now: not listed on the Story tab. Take this line away to bring it back.
   id: 'allaboard', title: 'All Aboard the Leisure Centre',
   blurb: 'Pirates have taken over the leisure centre. They’re sure it’s the sea. Aqua aerobics is on Thursday.',
   acts: ['Act 1 · The Shallow End', 'Act 2 · The Deep End', 'Act 3 · The Captain'],

@@ -3,10 +3,10 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=83';
-import { PUZZLES } from './puzzle-data.js?v=83';
-import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=83';
-import { AVATARS } from './avatars.js?v=83';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=84';
+import { PUZZLES } from './puzzle-data.js?v=84';
+import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=84';
+import { AVATARS } from './avatars.js?v=84';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
@@ -480,7 +480,7 @@ export function createStory(host) {
   }
 
   function render() {
-    $('#story-shelf').innerHTML = STORIES.map((story) => {
+    $('#story-shelf').innerHTML = STORIES.filter((story) => !story.off).map((story) => {
       const { read, of } = standingIn(story);
       return `<li><button type="button" class="tome" data-story="${story.id}" aria-pressed="${story.id === looking}">
         <b>${story.title}</b><span>${read.length === of ? 'Finished' : `${read.length} of ${of} chapters`}</span>

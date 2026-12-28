@@ -226,14 +226,13 @@ const PIRATE = [
     ],
     marks: `<path class="mark" d="M48 49Q55 41 63 45Q59 53 48 49Z"/><path class="mark" d="${circle(25, 77, 2.8)}"/><path class="cut" d="M80 39C96 52 102 72 96 100"/>`,
   },
-  { // bishop: a corked bottle, with the usual slit
+  { // bishop: a corked bottle
     parts: [
       'M68 7H82Q85 7 84 11L81 22H69L66 11Q65 7 68 7Z',
       'M66 27H84V45C85 54 105 60 105 76V95Q105 102 97 102H53Q45 102 45 95V76C45 60 65 54 66 45Z',
       'M62 19H88Q92 19 92 24Q92 29 88 29H62Q58 29 58 24Q58 19 62 19Z',
       BISHOP_ART.parts[2], STEP, BASE,
     ],
-    marks: '<path class="cut" d="M87 66L66 90"/>',
   },
   { // rook: a crow's nest on its mast
     parts: [
@@ -243,23 +242,25 @@ const PIRATE = [
     ],
     marks: '<path class="cut" d="M42 49Q75 56 108 49"/>',
   },
-  { // queen: a scallop shell for a crown
+  { // queen: a crown of curling tentacles, a sucker on the tip of each
     parts: [
-      'M62 90H88L94 112H56Z', // the hinge the shell stands on
-      'M60 96L31 54Q24 41 38 39Q37 24 53 28Q58 14 68 23Q75 12 82 23Q92 14 97 28Q113 24 112 39Q126 41 119 54L90 96Z',
-      circle(75, 12, 7.5),
+      'M52 108C49 92 31 80 25 50C35 58 41 68 51 71C47 57 39 43 45 28C55 38 57 53 64 63C66 48 63 32 75 16C87 32 84 48 86 63C93 53 95 38 105 28C111 43 103 57 99 71C109 68 115 58 125 50C119 80 101 92 98 108Z',
+      circle(24, 47, 8), circle(44, 26, 8.5), circle(75, 14, 9), circle(106, 26, 8.5), circle(126, 47, 8),
       QUEEN_ART.parts.at(-2), BASE,
     ],
-    marks: '<path class="cut" d="M75 90V31M68 90L47 46M82 90L103 46M71 90L60 34M79 90L90 34"/>',
+    marks: `<path class="mark" d="${circle(62, 87, 3.6)}"/><path class="mark" d="${circle(75, 81, 4.4)}"/><path class="mark" d="${circle(88, 87, 3.6)}"/>`,
   },
-  { // king: a three-cornered hat, with the cross on top
+  { // king: a ship's wheel, with the cross where the top handle would be
     parts: [
-      'M51 58H99C101 80 91 95 98 110H52C59 95 49 80 51 58Z',
-      'M70 4H80V13H90V23H80V34H70V23H60V13H70Z',
-      'M19 38Q35 47 47 40Q56 25 75 25Q94 25 103 40Q115 47 131 38Q130 63 108 68Q92 73 75 73Q58 73 42 68Q20 63 19 38Z',
+      'M63 92H87L95 114H55Z',
+      'M36 64H114V72H36Z',
+      'M48.2 39.3L53.8 33.7L106.8 86.7L101.2 92.3Z', 'M96.2 33.7L101.8 39.3L48.8 92.3L43.2 86.7Z',
+      circle(36, 68, 7), circle(114, 68, 7), circle(48.5, 41.5, 7), circle(101.5, 41.5, 7), circle(48.5, 94.5, 7), circle(101.5, 94.5, 7),
+      'M70 4H80V14H90V24H80V44H70V24H60V14H70Z',
+      circle(75, 68, 29),
       KING_ART.parts[2], BASE,
     ],
-    marks: '<path class="cut" d="M33 52Q75 70 117 52"/>',
+    marks: `<path class="cut" d="${circle(75, 68, 17)}"/><path class="cut" d="M75 51V85M58 68H92M63 56L87 80M87 56L63 80"/><path class="mark" d="${circle(75, 68, 6)}"/>`,
   },
 ];
 
