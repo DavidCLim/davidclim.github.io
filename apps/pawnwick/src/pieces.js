@@ -380,7 +380,7 @@ export function snailSVG(color, set = chosen) {
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   }).join('');
   return `<svg class="piece-art set-${set} ${color ? 'pc-b' : 'pc-w'}" viewBox="0 0 150 150" aria-hidden="true">${outline}${faces}
-    <path class="cut" d="M64 76a6 6 0 0 1 12 0a13 13 0 0 1-26 0a20 20 0 0 1 40 0"/><path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
+    <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
 // King of the Hill: a flag on a mound.
