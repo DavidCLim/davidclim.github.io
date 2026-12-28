@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG } from './pieces.js?v=96';
-import { sqName } from './rules.js?v=96';
+import { pieceSVG, pieceName, duckSVG, snailSVG } from './pieces.js?v=97';
+import { sqName } from './rules.js?v=97';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -91,6 +91,24 @@ export class BoardView {
       this.moveSprite(el, position.duck);
       this.pieces.append(el);
       this.sprites.set(position.duck, el);
+    }
+
+    // Snails are drawn apart from the pieces: they are not picked up, and each wears its countdown.
+    for (const snail of position.snails || []) {
+      const el = document.createElement('div');
+      const [col] = this.place(snail.sq);
+      const [kingCol] = this.place(snail.after);
+      const second = snail.color === 1 && position.snails[0].sq === snail.sq;
+      el.className = `sprite snail${kingCol < col ? ' leftward' : ''}${second ? ' second' : ''}`;
+      el.title = `${snail.color ? 'Black' : 'White'} snail on ${sqName(snail.sq)}, crawls in ${snail.count} ${snail.count === 1 ? 'move' : 'moves'}`;
+      el.innerHTML = `${snailSVG(snail.color)}<span class="snail-count${snail.count === 1 ? ' now' : ''}">${snail.count}</span>`;
+      const moving = snail.from !== undefined && snail.from !== snail.sq;
+      this.moveSprite(el, moving ? snail.from : snail.sq);
+      this.pieces.append(el);
+      if (!moving) continue;
+      el.getBoundingClientRect();
+      el.classList.add('sliding');
+      this.moveSprite(el, snail.sq);
     }
 
     for (const [from, to] of position.slide || []) {

@@ -27,3 +27,10 @@
 .piece-art.set-duck { --fill: #ffc62e; --shade: #e2a00c; --edge: #5b3f04; --detail: #5b3f04; }
 .piece-art.set-duck .bill { --fill: #ff8a1f; --shade: #d96608; }
 .piece-art .glint { fill: #fff6cf; }
+/* The snails, white and black like the kings they follow. */
+.piece-art.set-snail.pc-w { --fill: #f7f5f0; --shade: #c6c1d4; --edge: #454258; --detail: #454258; }
+.piece-art.set-snail.pc-b { --fill: #55515f; --shade: #3b3844; --edge: #17151e; --detail: #d6d2e6; }
+.piece-art .stalk, .piece-art .stalk-edge { fill: none; stroke-linecap: round; }
+.piece-art .stalk-edge { stroke: var(--edge); stroke-width: 15; }
+.piece-art .stalk { stroke: var(--fill); stroke-width: 6; }
+.piece-art.set-snail.pc-b .mark { fill: #fff; }

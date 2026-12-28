@@ -905,3 +905,14 @@ dialog[open] { animation: pop 160ms ease; }
 
 /* ---------- King of the Hill ---------- */
 .sq.hill { box-shadow: inset 0 0 0 100px rgba(255, 198, 46, 0.3); }
+
+/* ---------- the snails ---------- */
+.sprite.snail { pointer-events: none; z-index: 1; }
+.sprite.snail svg { width: 100%; height: 100%; display: block; }
+.sprite.snail.leftward svg { transform: scaleX(-1); }
+.sprite.snail.second { margin-top: -2.5%; }
+.sprite.snail.sliding { transition: transform 600ms ease; z-index: 2; }
+/* How many of its owner's moves until it crawls. */
+.snail-count { position: absolute; left: 4%; top: 4%; min-width: 30%; height: 30%; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #2c5d24; color: #fff; font-weight: 800; font-size: calc(var(--size) / 45); line-height: 1; }
+.snail-count.now { background: #d93636; }
+.sprite.snail.leftward .snail-count { left: auto; right: 4%; }

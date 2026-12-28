@@ -1,7 +1,8 @@
-// The computer's King of the Hill. Game already knows the rules, so this is an ordinary search with a sense of the hill.
+// The computer's King of the Hill and Immortal Snail Chess. Game already knows both sets of rules, so this is an
+// ordinary search with a sense of the hill and of the snails.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=96';
-import { evaluate } from './ai.js?v=96';
+import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=97';
+import { evaluate } from './ai.js?v=97';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100];
 const WIN = 100000;
@@ -16,11 +17,18 @@ export const WILD_LEVELS = {
 
 const climb = (game, color) => 3 - Math.min(...HILL.map((sq) => kingSteps(sq, game.kings[color])));
 
+// How comfortable a king is about its snail: the further off it is, in squares and in moves, the better.
+function safety(game, color) {
+  const away = (kingSteps(game.snails[color], game.kings[color]) - 1) * 3 + game.crawlsIn(color);
+  return Math.min(away, 9) * 12;
+}
+
 // How good the position looks for the side to move.
 function judge(game) {
   const us = game.turn, them = us ^ 1;
   let score = evaluate(game);
-  score += (climb(game, us) - climb(game, them)) * 22;
+  if (game.hill) score += (climb(game, us) - climb(game, them)) * 22;
+  if (game.snaily) score += safety(game, us) - safety(game, them);
   return score;
 }
 
@@ -33,6 +41,8 @@ const order = (game) => {
 // Takes only (and a step up the hill), until things settle down.
 function settle(game, alpha, beta, ply) {
   if (game.onHill()) return -WIN + ply;
+  const dead = game.deadKing();
+  if (dead !== null) return dead === game.turn ? -WIN + ply : WIN - ply;
   if (game.hill && climb(game, game.turn) === 2) {
     for (const m of game.pseudo()) {
       if (moveFrom(m) !== game.kings[game.turn] || !HILL.includes(moveTo(m)) || !game.make(m)) continue;
@@ -57,6 +67,8 @@ function settle(game, alpha, beta, ply) {
 
 function look(game, depth, alpha, beta, ply, deadline) {
   if (game.onHill()) return -WIN + ply;
+  const dead = game.deadKing();
+  if (dead !== null) return dead === game.turn ? -WIN + ply : WIN - ply;
   if (depth <= 0 || performance.now() > deadline) return settle(game, alpha, beta, ply);
   let best = -WIN;
   let any = false;
@@ -86,7 +98,17 @@ export function wildMove(game, level = 'medium', budget = 0) {
     return !!over && over.winner === game.turn;
   });
   if (wins !== undefined) return wins;
-  if (Math.random() < how.careless) return moves[Math.floor(Math.random() * moves.length)];
+  if (Math.random() < how.careless) {
+    // Careless, but not so careless as to walk into a snail.
+    const alive = moves.filter((m) => {
+      game.make(m);
+      const lost = game.deadKing() === (game.turn ^ 1);
+      game.undo();
+      return !lost;
+    });
+    const pick = alive.length ? alive : moves;
+    return pick[Math.floor(Math.random() * pick.length)];
+  }
 
   const deadline = performance.now() + (budget ? Math.min(budget, how.time) : how.time);
   let best = moves[0];

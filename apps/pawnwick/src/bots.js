@@ -9,7 +9,7 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-import { OPPONENTS } from './story-data.js?v=96';
+import { OPPONENTS } from './story-data.js?v=97';
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
@@ -550,6 +550,7 @@ for (const [id, bot] of Object.entries(OPPONENTS)) Object.defineProperty(BOTS, i
 const VARIANT_LINES = {
   duck: { start: 'Watch out for the duck.', win: 'Got your king.', lose: 'You got my king. Well played.' },
   hill: { start: 'First one to the middle wins.', win: 'That is my game.', lose: 'You win. Well played.' },
+  snail: { start: 'Mind the snail.', win: 'That is my game.', lose: 'You win. Well played.' },
 };
 for (const [variant, lines] of Object.entries(VARIANT_LINES)) {
   for (const [strength, label] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) {

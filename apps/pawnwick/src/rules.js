@@ -26,6 +26,10 @@ export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
 export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
 // King of the Hill's four middle squares.
 export const HILL = ['d4', 'e4', 'd5', 'e5'].map(sqFrom);
+// Immortal Snail Chess: where White's snail and Black's start, how often they crawl, and how (a king's step).
+export const SNAIL_HOMES = [sqFrom('a5'), sqFrom('a4')];
+export const CRAWL = 3;
+export const snailStep = (at, to) => at + Math.sign((to >> 4) - (at >> 4)) * 16 + Math.sign((to & 7) - (at & 7));
 export const kingSteps = (a, b) => Math.max(Math.abs((a >> 4) - (b >> 4)), Math.abs((a & 7) - (b & 7)));
 export const uci = (m) => sqName(moveFrom(m)) + sqName(moveTo(m)) + (movePromo(m) ? LETTERS[movePromo(m)].toLowerCase() : '') + (moveDuck(m) < 0 ? '' : `@${sqName(moveDuck(m))}`);
 
@@ -43,6 +47,8 @@ const Z_CASTLE = [table(16), table(16)];
 const Z_EP = [table(8), table(8)];
 const Z_ICE = [table(128), table(128)];
 const Z_DUCK = [table(128), table(128)];
+const Z_SNAIL = [[table(128), table(128)], [table(128), table(128)]]; // by whose snail it is
+const Z_PHASE = [[table(3), table(3)], [table(3), table(3)]]; // how far each side is from its next crawl
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -55,14 +61,18 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `variant` is '', 'duck' or 'hill'.
+     `variant` is '', 'duck', 'hill' or 'snail'.
      Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
      There is no check: a game is won by taking the king, and a side with no move at all wins.
-     King of the Hill: chess as usual, and a king that reaches a middle square wins too. */
+     King of the Hill: chess as usual, and a king that reaches a middle square wins too.
+     Immortal Snail Chess: each side has a snail after its king. After every third move that side makes, its snail
+     crawls one square closer. Whatever is in the way is destroyed, and a king it reaches dies there and then. A snail
+     cannot be taken, and nothing moves onto it or through it, though knights jump past. */
   constructor(fen = START, ice = null, variant = '') {
     this.ice = ice;
     this.ducky = variant === 'duck';
     this.hill = variant === 'hill';
+    this.snaily = variant === 'snail';
     this.load(fen);
   }
 
@@ -92,6 +102,8 @@ export class Game {
     this.iced = 0;
     this.made = [0, 0]; // moves made by each side
     this.duck = -1; // not on the board until White has moved
+    this.snails = this.snaily ? [...SNAIL_HOMES] : null;
+    if (this.snaily) for (const color of [WHITE, BLACK]) { this.hashSnail(color, this.snails[color]); this.hashPhase(color, 0); }
     rows.split('/').forEach((row, i) => {
       let file = 0;
       for (const ch of row) {
@@ -152,11 +164,12 @@ export class Game {
     const color = by << 3;
     const back = by === WHITE ? -16 : 16;
     const frozen = this.frozen;
+    const [a = -1, b = -1] = this.snails || []; // a snail is a wall
     for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) return true;
     for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) return true; }
     for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) return true; }
     for (const d of DIAGONALS) {
-      for (let s = sq + d; !(s & 0x88); s += d) {
+      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b; s += d) {
         const p = board[s];
         if (!p) continue;
         if ((p === (BISHOP | color) || p === (QUEEN | color)) && !frozen[s]) return true;
@@ -164,7 +177,7 @@ export class Game {
       }
     }
     for (const d of STRAIGHTS) {
-      for (let s = sq + d; !(s & 0x88); s += d) {
+      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b; s += d) {
         const p = board[s];
         if (!p) continue;
         if ((p === (ROOK | color) || p === (QUEEN | color)) && !frozen[s]) return true;
@@ -185,8 +198,64 @@ export class Game {
     return this.hill && HILL.includes(this.kings[this.turn ^ 1]);
   }
 
+  hashSnail(color, sq) {
+    this.lo ^= Z_SNAIL[color][0][sq];
+    this.hi ^= Z_SNAIL[color][1][sq];
+  }
+
+  hashPhase(color, made) {
+    this.lo ^= Z_PHASE[color][0][made % CRAWL];
+    this.hi ^= Z_PHASE[color][1][made % CRAWL];
+  }
+
+  // How many of its own moves a side has until its snail next crawls: 1 means on the very next one.
+  crawlsIn(color = this.turn) {
+    return CRAWL - (this.made[color] % CRAWL);
+  }
+
+  // Whether the snail will be on its king after this move unless the king gets out of the way.
+  snailClose() {
+    return this.snaily && this.crawlsIn() === 1 && kingSteps(this.snails[this.turn], this.kings[this.turn]) === 1;
+  }
+
+  // Whose king a snail has got to: WHITE, BLACK or null.
+  deadKing() {
+    if (!this.snaily) return null;
+    for (const color of [WHITE, BLACK]) if (this.board[this.kings[color]] !== (KING | (color << 3))) return color;
+    return null;
+  }
+
+  // A snail crawls, destroying whatever is there. Returns what undo needs.
+  crawl(color) {
+    const from = this.snails[color];
+    const to = snailStep(from, this.kings[color]);
+    const eaten = this.board[to];
+    this.hashSnail(color, from);
+    this.hashSnail(color, to);
+    this.snails[color] = to;
+    if (eaten) {
+      this.set(to, 0);
+      this.half = 0;
+    }
+    // A rook that has been destroyed cannot be castled with.
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    this.castling &= KEEP[to];
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    // Nor can a pawn that is gone be taken in passing, or one be taken over a snail.
+    if (this.ep >= 0) {
+      const pawn = this.ep + (this.ep >> 4 === 2 ? 16 : -16);
+      if (!this.board[pawn] || this.ep === to) {
+        this.hashEp();
+        this.ep = -1;
+      }
+    }
+    return { color, from, to, eaten };
+  }
+
   inCheck(color = this.turn) {
-    if (this.ducky) return false;
+    if (this.ducky || this.deadKing() === color) return false;
     return this.attacked(this.kings[color], color ^ 1);
   }
 
@@ -199,6 +268,8 @@ export class Game {
     const startRank = us === WHITE ? 1 : 6;
     const lastRank = us === WHITE ? 7 : 0;
     const duck = this.duck; // -1 outside Duck Chess, which no square is
+    const [a = -1, b = -1] = this.snails || [];
+    const wall = (sq) => sq === duck || sq === a || sq === b;
     const addPawn = (from, to, flags) => {
       if (to >> 4 === lastRank) for (let promo = QUEEN; promo >= KNIGHT; promo--) out.push(pack(from, to, promo, flags));
       else out.push(pack(from, to, 0, flags));
@@ -212,14 +283,14 @@ export class Game {
 
       if (type === PAWN) {
         const one = sq + forward;
-        if (!board[one] && one !== duck && (!noisyOnly || one >> 4 === lastRank)) {
+        if (!board[one] && !wall(one) && (!noisyOnly || one >> 4 === lastRank)) {
           addPawn(sq, one, 0);
-          if (sq >> 4 === startRank && !board[one + forward] && one + forward !== duck && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
+          if (sq >> 4 === startRank && !board[one + forward] && !wall(one + forward) && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
         }
         for (const to of [one - 1, one + 1]) {
           if (to & 0x88) continue;
           if (board[to] && board[to] >> 3 !== us) addPawn(sq, to, CAPTURE);
-          else if (to === this.ep && to !== duck) out.push(pack(sq, to, 0, CAPTURE | EP));
+          else if (to === this.ep && !wall(to)) out.push(pack(sq, to, 0, CAPTURE | EP));
         }
         continue;
       }
@@ -228,7 +299,7 @@ export class Game {
       const steps = type === KNIGHT ? KNIGHT_STEPS : type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : KING_STEPS;
       for (const d of steps) {
         for (let to = sq + d; !(to & 0x88); to += d) {
-          if (to === duck) break;
+          if (wall(to)) break;
           const target = board[to];
           if (!target) {
             if (!noisyOnly) out.push(pack(sq, to));
@@ -255,7 +326,7 @@ export class Game {
     const rook = ROOK | (us << 3);
     // In Duck Chess there is no check to castle out of or through, but the duck can stand in the way.
     const unsafe = (sq) => !this.ducky && this.attacked(sq, them);
-    const free = (sq) => !board[sq] && sq !== this.duck;
+    const free = (sq) => !board[sq] && sq !== this.duck && !this.snails?.includes(sq);
     if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || unsafe(home)) return;
     if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && free(home + 1) && free(home + 2)
       && !unsafe(home + 1) && !unsafe(home + 2)) {
@@ -274,7 +345,7 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck };
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null };
     this.history.push(entry);
     this.made[us]++;
 
@@ -315,6 +386,11 @@ export class Game {
     this.turn = us ^ 1;
     this.flipSideHash();
     if (moveDuck(m) >= 0) this.putDuck(moveDuck(m));
+    if (this.snaily) {
+      this.hashPhase(us, this.made[us] - 1);
+      this.hashPhase(us, this.made[us]);
+      if (this.made[us] % CRAWL === 0) entry.crawled = this.crawl(us);
+    }
 
     if (this.iced) {
       for (const each of this.thaws) {
@@ -325,7 +401,8 @@ export class Game {
       }
     }
 
-    if (!this.ducky && this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
+    // Once a snail has a king the game is over, so there is no check left to worry about.
+    if (!this.ducky && this.deadKing() === null && this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
     return true;
   }
 
@@ -335,6 +412,11 @@ export class Game {
     this.turn ^= 1;
     const us = this.turn;
     if (us === BLACK) this.full--;
+    if (h.crawled) {
+      // The snail goes back first, and what it destroyed with it, before the move itself is taken back.
+      this.board[h.crawled.to] = h.crawled.eaten;
+      this.snails[h.crawled.color] = h.crawled.from;
+    }
     this.board[to] = 0;
     this.board[from] = h.piece;
     if (h.captured) this.board[h.capturedAt] = h.captured;
@@ -387,6 +469,7 @@ export class Game {
   legal() {
     const out = [];
     if (this.ducky && this.board[this.kings[this.turn]] !== (KING | (this.turn << 3))) return out;
+    if (this.deadKing() !== null) return out;
     for (const m of this.pseudo()) {
       if (this.make(m)) { out.push(m); this.undo(); }
     }
@@ -483,11 +566,13 @@ export class Game {
       return this.half >= 100 ? { type: 'fifty', winner: null } : null;
     }
     if (this.onHill()) return { type: 'hill', winner: this.turn ^ 1 };
+    const dead = this.deadKing();
+    if (dead !== null) return { type: 'snail', winner: dead ^ 1 };
     if (!this.legal().length) {
       return this.inCheck() ? { type: 'checkmate', winner: this.turn ^ 1 } : { type: 'stalemate', winner: null };
     }
-    // Bare kings can still reach a hill.
-    if (!this.hill && this.insufficient()) return { type: 'insufficient', winner: null };
+    // Bare kings can still reach a hill, or be caught by a snail.
+    if (!this.hill && !this.snaily && this.insufficient()) return { type: 'insufficient', winner: null };
     if (this.repeats() >= 3) return { type: 'threefold', winner: null };
     if (this.half >= 100) return { type: 'fifty', winner: null };
     return null;
@@ -514,7 +599,8 @@ export class Game {
     }
     if (this.ducky) return moveDuck(m) < 0 ? text : `${text}@${sqName(moveDuck(m))}`;
     if (this.make(m)) {
-      if (this.inCheck()) text += this.legal().length ? '+' : '#';
+      if (this.deadKing() !== null) text += '#';
+      else if (this.inCheck()) text += this.legal().length ? '+' : '#';
       this.undo();
     }
     return text;

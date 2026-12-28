@@ -18,4 +18,13 @@ export const VARIANTS = {
       ['Everything else', 'ul', ["Pieces move as in normal chess, and check still applies, so your king can't walk into danger.", 'Running short of pieces is not a draw: a lone king can still reach the hill.']],
     ],
   },
+  snail: {
+    name: 'Immortal Snail Chess', title: 'Snail Chess', tag: 'Snail', card: 'A snail is coming for your king',
+    about: 'Each king has a snail that never stops following it.',
+    rules: [
+      ['The snails', 'ul', ['The <b>white snail</b> starts on a5 and follows the white king. The <b>black snail</b> starts on a4 and follows the black king.', 'After <b>every third move</b> you make, your snail crawls one square closer to your king.', 'The number on a snail is how many of your moves are left before it crawls.']],
+      ['A wall', 'ul', ['A snail can never be taken.', 'Nothing can move onto it or through it. Only <b>knights</b> can jump past.', 'Anything in its way is <b>destroyed</b>, whichever side it is on.']],
+      ['Winning', 'ul', ['If a snail touches a king, that king <b>dies instantly</b> and the game is over.', 'Checkmate still wins too.']],
+    ],
+  },
 };

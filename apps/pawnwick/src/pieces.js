@@ -365,6 +365,26 @@ export function duckSVG() {
     <path class="glint" d="${circle(60.6, 47.2, 1.6)}"/><path class="glint" d="M68 37Q77 41 79 50Q73 44 66 41Z"/></svg>`;
 }
 
+// A snail of Immortal Snail Chess, in the colour of the king it is after. It has no base: it is not a piece.
+const SNAIL_BODY = 'M14 134Q22 120 44 120H84Q92 118 94 104V92Q96 72 114 72Q132 72 132 92V100Q132 134 100 136H26Q14 140 14 134Z';
+const SNAIL_STALKS = 'M106 78L99 50M121 78L131 52';
+const SNAIL_EYES = circle(98, 46, 8.5) + circle(132, 47, 8.5);
+const SNAIL_SHELL = circle(62, 88, 39);
+
+export function snailSVG(color) {
+  const groups = [SNAIL_BODY, SNAIL_EYES, SNAIL_SHELL];
+  const face = (d) => {
+    const id = `pc${++clips}`;
+    return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
+      <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
+  };
+  const [body, eyes, shell] = groups.map(face);
+  return `<svg class="piece-art set-snail pc-${color ? 'b' : 'w'}" viewBox="0 0 150 150" aria-hidden="true">
+    <path class="stalk-edge" d="${SNAIL_STALKS}"/>${groups.map((d) => `<path class="edge" d="${d}"/>`).join('')}<path class="stalk" d="${SNAIL_STALKS}"/>${body}${eyes}${shell}
+    <path class="cut" d="M62 88a6 6 0 0 1 12 0a13 13 0 0 1 -26 0a20 20 0 0 1 40 0a27 27 0 0 1 -52 8"/>
+    <path class="mark" d="${circle(99.5, 46, 4)}${circle(133.5, 47, 4)}"/><path class="cut" d="M113 100Q119 105 126 100"/></svg>`;
+}
+
 // King of the Hill: a flag on a mound.
 export function hillSVG() {
   return `<svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#2f5a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
