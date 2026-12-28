@@ -902,3 +902,6 @@ dialog[open] { animation: pop 160ms ease; }
 .invite-card p { margin: 0; }
 .invite-card div { display: flex; gap: 8px; }
 .invite-card button { flex: 1; }
+
+/* ---------- King of the Hill ---------- */
+.sq.hill { box-shadow: inset 0 0 0 100px rgba(255, 198, 46, 0.3); }

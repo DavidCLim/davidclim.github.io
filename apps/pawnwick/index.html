@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=95">
-    <link rel="stylesheet" href="src/pieces.css?v=95">
+    <link rel="stylesheet" href="styles.css?v=96">
+    <link rel="stylesheet" href="src/pieces.css?v=96">
   </head>
   <body>
     <div class="app">
@@ -377,38 +377,11 @@
             <header class="side-head boards-head"><h2><span class="ico" data-icon="variants" data-tint="variants"></span>Variants</h2>
               <p>Chess with a twist. Variant games are not counted in your record.</p></header>
             <div class="boards-page">
-              <ul class="board-list">
-                <li><button type="button" class="board-tile picked" aria-pressed="true"><span class="variant-art" data-duck></span><span class="board-label"><b>Duck Chess</b><small>A rubber duck joins the game</small></span></button></li>
-              </ul>
+              <ul class="board-list" id="variant-list"></ul>
               <div class="board-detail variant-detail">
-                <header class="variant-head"><span class="variant-art big" data-duck></span><div><h3>Duck Chess</h3><p>Chess with one rubber duck that gets in everyone's way.</p></div></header>
-                <div class="variant-rules">
-                  <section>
-                    <h4>Each turn</h4>
-                    <ol>
-                      <li><b>Move a piece</b> as usual.</li>
-                      <li><b>Move the duck</b> to a different empty square.</li>
-                    </ol>
-                  </section>
-                  <section>
-                    <h4>The duck</h4>
-                    <ul>
-                      <li>Nothing can land on it or pass through it.</li>
-                      <li>Knights can jump over it.</li>
-                      <li>Both players move the same duck.</li>
-                      <li>It comes onto the board after White's first move.</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h4>Winning</h4>
-                    <ul>
-                      <li>There is no check. <b>Take the king</b> to win.</li>
-                      <li>Kings may move into attacked squares and castle through them, but not through the duck.</li>
-                      <li>If you have no move at all, <b>you win</b>.</li>
-                    </ul>
-                  </section>
-                </div>
-                <form id="duck-form" class="variant-play">
+                <header class="variant-head" id="variant-head"></header>
+                <div class="variant-rules" id="variant-rules"></div>
+                <form id="variant-form" class="variant-play">
                   <h4>Start a game</h4>
                   <fieldset class="seg">
                     <legend>Play against</legend>
@@ -642,6 +615,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=95"></script>
+    <script type="module" src="src/main.js?v=96"></script>
   </body>
 </html>

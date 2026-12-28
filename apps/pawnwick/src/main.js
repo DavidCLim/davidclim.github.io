@@ -2,31 +2,32 @@
 
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
-  KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck,
-} from './rules.js?v=95';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=95';
-import { createAnalysis } from './analysis.js?v=95';
-import { createLessons } from './lessons.js?v=95';
-import { createPuzzles } from './puzzles.js?v=95';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=95';
-import { STORIES } from './story-data.js?v=95';
-import { createAccounts } from './account.js?v=95';
-import { serverBackend } from './cloud.js?v=95';
-import { createFriends } from './friends.js?v=95';
-import { SERVER } from './account-config.js?v=95';
-import { BoardView } from './board.js?v=95';
-import { pieceSVG, duckSVG, pieceName, setPieces } from './pieces.js?v=95';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=95';
-import { AVATARS, FLAGS } from './avatars.js?v=95';
-import { createStats } from './stats.js?v=95';
-import { explain } from './explain.js?v=95';
-import { play, setMuted } from './sound.js?v=95';
-import { openLink, newCode, newToken } from './online.js?v=95';
-import { findMatch } from './match.js?v=95';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=95';
-import { ICONS } from './icons.js?v=95';
-import { openingName, bookLength } from './openings.js?v=95';
-import { KINDS, winChance, judge } from './review.js?v=95';
+  KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL,
+} from './rules.js?v=96';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=96';
+import { createAnalysis } from './analysis.js?v=96';
+import { createLessons } from './lessons.js?v=96';
+import { createPuzzles } from './puzzles.js?v=96';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=96';
+import { STORIES } from './story-data.js?v=96';
+import { createAccounts } from './account.js?v=96';
+import { serverBackend } from './cloud.js?v=96';
+import { createFriends } from './friends.js?v=96';
+import { SERVER } from './account-config.js?v=96';
+import { BoardView } from './board.js?v=96';
+import { pieceSVG, duckSVG, hillSVG, pieceName, setPieces } from './pieces.js?v=96';
+import { VARIANTS } from './variants.js?v=96';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=96';
+import { AVATARS, FLAGS } from './avatars.js?v=96';
+import { createStats } from './stats.js?v=96';
+import { explain } from './explain.js?v=96';
+import { play, setMuted } from './sound.js?v=96';
+import { openLink, newCode, newToken } from './online.js?v=96';
+import { findMatch } from './match.js?v=96';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=96';
+import { ICONS } from './icons.js?v=96';
+import { openingName, bookLength } from './openings.js?v=96';
+import { KINDS, winChance, judge } from './review.js?v=96';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -129,7 +130,7 @@ function record(m) {
 }
 
 function rebuild() {
-  game = new Game(match.start, match.ice, match.variant === 'duck');
+  game = new Game(match.start, match.ice, match.variant || '');
   log = [];
   quack = 0;
   boards = [game.board.slice()];
@@ -620,7 +621,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=96', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -631,7 +632,7 @@ function askBot() {
     }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started), REVEAL - revealAge()));
   };
   const budget = match.clock ? Math.max(80, timeLeft(game.turn) / 30 + TIMES[match.tc][1] * 700) : 0;
-  worker.postMessage({ type: 'move', id, moves: match.moves, fen: match.start, ice: match.ice, duck: match.variant === 'duck', bot: match.bot, level: match.level, budget });
+  worker.postMessage({ type: 'move', id, moves: match.moves, fen: match.start, ice: match.ice, variant: match.variant, bot: match.bot, level: match.level, budget });
 }
 
 function stopBot() {
@@ -651,7 +652,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=96', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -909,7 +910,7 @@ function adopt(message, room) {
   const before = match;
   match = {
     id: same ? before.id : Date.now(), mode: 'online', bot: before?.bot || settings.bot, side, asked: 'r', tc, help: 'challenge',
-    variant: message.variant === 'duck' ? 'duck' : undefined,
+    variant: Object.hasOwn(VARIANTS, message.variant) ? message.variant : undefined,
     moves: message.moves.map(String), over: message.over || null, offer: message.offer ?? null,
     flipped: same ? before.flipped : side === 'b', said: '', chat: same ? before.chat : [],
     clock: TIMES[tc] && goodClock(message.left) ? { left: message.left.slice(), spent: 0 } : null,
@@ -1205,6 +1206,9 @@ function render() {
     for (const threat of game.threats(playerColor())) arrows.push({ ...threat, color: '#e0457a' });
   }
 
+  // The hill is tinted.
+  if (match.variant === 'hill') for (const sq of HILL) marks[sq] = marks[sq] ? `${marks[sq]} hill` : 'hill';
+
   view.show({
     frozen: live ? game.frozenSquares() : ices[ply],
     duck: live ? game.duck : ducks[ply],
@@ -1223,8 +1227,8 @@ function render() {
 
   const bot = revealAge() < REVEAL ? BOTS[match.bot] : match.mode === 'bot' && botOf();
   // The opponent's name is on their strip too, so these two titles leave it out.
-  const short = match.gauntlet !== undefined ? `Gauntlet ${match.gauntlet + 1} of ${GAUNTLET.length}` : match.variant && match.mode === 'bot' ? `Duck Chess · ${botOf().duck[0].toUpperCase()}${botOf().duck.slice(1)}` : '';
-  $('#game-title').textContent = short || `${match.variant ? 'Duck · ' : ''}${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
+  const short = match.gauntlet !== undefined ? `Gauntlet ${match.gauntlet + 1} of ${GAUNTLET.length}` : match.variant && match.mode === 'bot' ? `${VARIANTS[match.variant].title} · ${botOf().strength[0].toUpperCase()}${botOf().strength.slice(1)}` : '';
+  $('#game-title').textContent = short || `${match.variant ? `${VARIANTS[match.variant].tag} · ` : ''}${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
   if (!chat.hidden) {
@@ -1299,6 +1303,7 @@ const REASONS = {
   fifty: 'by the 50-move rule', insufficient: 'by insufficient material', timeout: 'on time',
   timeoutDraw: 'time ran out, but there was nothing to mate with', agreement: 'by agreement', queen: 'he lost his queen', shortcut: 'with the H key',
   aborted: 'No result', abandon: 'the other player left', duckking: 'by taking the king', duckstuck: 'no move left, which wins in Duck Chess',
+  hill: 'by reaching the hill',
 };
 
 function resultTitle() {
@@ -1728,17 +1733,33 @@ $('#online-form').addEventListener('submit', (event) => {
   const { side, tc } = event.target.elements;
   newMatch({ mode: 'online', side: side.value, tc: tc.value, help: 'challenge' });
 });
-function showDuckChoices() {
-  const form = $('#duck-form');
+let variantPick = 'duck'; // the variant on show
+const VARIANT_ART = { duck: duckSVG, hill: hillSVG };
+
+function showVariant() {
+  const art = (id, size = '') => `<span class="variant-art${size}">${VARIANT_ART[id]()}</span>`;
+  $('#variant-list').innerHTML = Object.entries(VARIANTS).map(([id, each]) => `<li><button type="button" class="board-tile${id === variantPick ? ' picked' : ''}" data-variant="${id}" aria-pressed="${id === variantPick}">${art(id)}<span class="board-label"><b>${each.name}</b><small>${each.card}</small></span></button></li>`).join('');
+  const { name, about, rules } = VARIANTS[variantPick];
+  $('#variant-head').innerHTML = `${art(variantPick, ' big')}<div><h3>${name}</h3><p>${about}</p></div>`;
+  $('#variant-rules').innerHTML = rules.map(([heading, kind, lines]) => `<section><h4>${heading}</h4><${kind}>${lines.map((line) => `<li>${line}</li>`).join('')}</${kind}></section>`).join('');
+}
+function showVariantChoices() {
+  const form = $('#variant-form');
   const against = form.elements.against.value;
   for (const el of form.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(against);
 }
-$('#duck-form').addEventListener('change', showDuckChoices);
-$('#duck-form').addEventListener('submit', (event) => {
+$('#variant-list').addEventListener('click', (event) => {
+  const tile = event.target.closest('[data-variant]');
+  if (!tile) return;
+  variantPick = tile.dataset.variant;
+  showVariant();
+});
+$('#variant-form').addEventListener('change', showVariantChoices);
+$('#variant-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const { against, level, side, tc } = event.target.elements;
   newMatch({
-    mode: against.value, variant: 'duck', bot: `duck${level.value}`, tc: tc.value,
+    mode: against.value, variant: variantPick, bot: `${variantPick}${level.value}`, tc: tc.value,
     side: against.value === 'pass' ? 'w' : side.value, help: against.value === 'online' ? 'challenge' : 'friendly',
   });
 });
@@ -1813,7 +1834,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=96', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1936,7 +1957,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=96', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2054,7 +2075,10 @@ function showScreen(name) {
   else looking = '';
   if (name === 'login') accounts?.show();
   if (name === 'gauntlet') renderGauntlet();
-  if (name === 'variants') showDuckChoices();
+  if (name === 'variants') {
+    showVariant();
+    showVariantChoices();
+  }
   if (name === 'challenge') friends?.show();
   if (name === 'home') $('#gauntlet-note').textContent = gauntletRun().at ? `${gauntletRun().at} of ${GAUNTLET.length} beaten` : 'Ten bots in a row';
 
@@ -2189,7 +2213,10 @@ const actions = {
     if (match.gauntlet !== undefined) return gauntletRun().at >= GAUNTLET.length ? showScreen('gauntlet') : startGauntlet();
     newMatch({ mode: match.mode, bot: match.bot, side, tc: match.tc, help: match.help, level: match.level, variant: match.variant });
   },
-  newGame: () => showScreen(match.gauntlet !== undefined ? 'gauntlet' : match.variant ? 'variants' : { bot: 'bots', online: randomGame() ? 'online' : 'challenge', pass: 'friend' }[match.mode]),
+  newGame: () => {
+    if (match.variant) variantPick = match.variant;
+    showScreen(match.gauntlet !== undefined ? 'gauntlet' : match.variant ? 'variants' : { bot: 'bots', online: randomGame() ? 'online' : 'challenge', pass: 'friend' }[match.mode]);
+  },
   review: startReview,
   analyse: () => {
     if (!match || !log.length || (online() && active())) return;
@@ -2320,7 +2347,6 @@ for (const el of document.querySelectorAll('[data-go="bots"]')) el.hidden = !BOT
 for (const el of document.querySelectorAll('[data-go="login"]')) el.hidden = !SERVER;
 for (const el of document.querySelectorAll('[data-pawn]')) el.innerHTML = pieceSVG(PAWN, 'default');
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[el.dataset.icon];
-for (const el of document.querySelectorAll('[data-duck]')) el.innerHTML = duckSVG();
 applySettings();
 
 // A refresh starts fresh: no game is kept, only your settings, record and lessons. (Older versions stored the game.)

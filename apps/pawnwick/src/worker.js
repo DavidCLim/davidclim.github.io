@@ -3,14 +3,15 @@
 // Every other bot, hints and the score bar use the engine in ai.js, which also stands in wherever Stockfish
 // cannot run.
 
-import { Game, START, uci } from './rules.js?v=95';
-import { chooseMove, analyse, explore } from './ai.js?v=95';
-import { BOTS, setLevel } from './bots.js?v=95';
-import { search, stop } from './stockfish.js?v=95';
-import { duckMove } from './duck.js?v=95';
+import { Game, START, uci } from './rules.js?v=96';
+import { chooseMove, analyse, explore } from './ai.js?v=96';
+import { BOTS, setLevel } from './bots.js?v=96';
+import { search, stop } from './stockfish.js?v=96';
+import { duckMove } from './duck.js?v=96';
+import { wildMove } from './wild.js?v=96';
 
-function replay(moves, fen, ice, ducky) {
-  const game = new Game(fen, ice, ducky);
+function replay(moves, fen, ice, variant) {
+  const game = new Game(fen, ice, variant);
   for (const text of moves) game.make(game.findUci(text));
   return game;
 }
@@ -34,10 +35,11 @@ onmessage = async ({ data }) => {
     stop();
   } else if (data.type === 'move') {
     if (data.level) setLevel(data.level);
-    const game = replay(data.moves, data.fen, data.ice, data.duck);
+    const game = replay(data.moves, data.fen, data.ice, data.variant);
     const bot = BOTS[data.bot];
-    if (data.duck) {
-      const played = duckMove(game, bot.duck, data.budget);
+    if (data.variant) {
+      const think = data.variant === 'duck' ? duckMove : wildMove;
+      const played = think(game, bot.strength, data.budget);
       return postMessage({ id, move: played ? uci(played) : null });
     }
     if (bot.reveal && game.legal().length) {

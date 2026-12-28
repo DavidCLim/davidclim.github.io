@@ -24,6 +24,9 @@ const pack = (from, to, promo = 0, flags = 0) => from | (to << 7) | (promo << 14
 
 export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
 export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
+// King of the Hill's four middle squares.
+export const HILL = ['d4', 'e4', 'd5', 'e5'].map(sqFrom);
+export const kingSteps = (a, b) => Math.max(Math.abs((a >> 4) - (b >> 4)), Math.abs((a & 7) - (b & 7)));
 export const uci = (m) => sqName(moveFrom(m)) + sqName(moveTo(m)) + (movePromo(m) ? LETTERS[movePromo(m)].toLowerCase() : '') + (moveDuck(m) < 0 ? '' : `@${sqName(moveDuck(m))}`);
 
 let seed = 0x2545f491;
@@ -52,11 +55,14 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `ducky` is Duck Chess. After every move the duck goes to an empty square, where nothing can land or pass (knights
-     jump it). There is no check: a game is won by taking the king, and a side with no move at all wins. */
-  constructor(fen = START, ice = null, ducky = false) {
+     `variant` is '', 'duck' or 'hill'.
+     Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
+     There is no check: a game is won by taking the king, and a side with no move at all wins.
+     King of the Hill: chess as usual, and a king that reaches a middle square wins too. */
+  constructor(fen = START, ice = null, variant = '') {
     this.ice = ice;
-    this.ducky = ducky;
+    this.ducky = variant === 'duck';
+    this.hill = variant === 'hill';
     this.load(fen);
   }
 
@@ -172,6 +178,11 @@ export class Game {
     if (this.duck >= 0) { this.lo ^= Z_DUCK[0][this.duck]; this.hi ^= Z_DUCK[1][this.duck]; }
     if (sq >= 0) { this.lo ^= Z_DUCK[0][sq]; this.hi ^= Z_DUCK[1][sq]; }
     this.duck = sq;
+  }
+
+  // Whether the side that has just moved has walked its king up the hill.
+  onHill() {
+    return this.hill && HILL.includes(this.kings[this.turn ^ 1]);
   }
 
   inCheck(color = this.turn) {
@@ -471,10 +482,12 @@ export class Game {
       if (this.repeats() >= 3) return { type: 'threefold', winner: null };
       return this.half >= 100 ? { type: 'fifty', winner: null } : null;
     }
+    if (this.onHill()) return { type: 'hill', winner: this.turn ^ 1 };
     if (!this.legal().length) {
       return this.inCheck() ? { type: 'checkmate', winner: this.turn ^ 1 } : { type: 'stalemate', winner: null };
     }
-    if (this.insufficient()) return { type: 'insufficient', winner: null };
+    // Bare kings can still reach a hill.
+    if (!this.hill && this.insufficient()) return { type: 'insufficient', winner: null };
     if (this.repeats() >= 3) return { type: 'threefold', winner: null };
     if (this.half >= 100) return { type: 'fifty', winner: null };
     return null;

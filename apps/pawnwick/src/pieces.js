@@ -364,3 +364,11 @@ export function duckSVG() {
     <path class="mark" d="${circle(59, 49, 4.8)}"/>
     <path class="glint" d="${circle(60.6, 47.2, 1.6)}"/><path class="glint" d="M68 37Q77 41 79 50Q73 44 66 41Z"/></svg>`;
 }
+
+// King of the Hill: a flag on a mound.
+export function hillSVG() {
+  return `<svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#2f5a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#7cbf5c" d="M10 134Q34 70 75 68Q116 70 140 134Z"/><path fill="none" stroke="#5e9a45" d="M48 118Q60 92 84 88"/>
+    <path fill="none" stroke="#6b4a1f" d="M75 70V14"/><path fill="#ffc62e" stroke="#5b3f04" d="M78 16L122 30L78 46Z"/></g></svg>`;
+}
+
