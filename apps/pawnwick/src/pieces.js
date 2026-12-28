@@ -319,54 +319,51 @@ const FROST = [
   },
 ];
 
-// The Impossible set, for the Impossible Board (the prize for beating Fish): the same bases, with the classic shapes
-// streamlined into clean points and long curves.
+// The Impossible set, for the Impossible Board (the prize for beating Fish): the classic shapes, pulled apart and
+// left hanging in the air. Each keeps its own shape; only the gap is new.
 const IMPOSSIBLE = [
   null,
-  { // pawn: a pointed head on a slim collar
-    parts: [
-      'M64 76C64 96 54 110 44 122H106C96 110 86 96 86 76Z',
-      'M50 75Q75 63 100 75Q75 85 50 75Z',
-      'M75 19C81 32 96 38 96 53C96 66 86 74 75 74C64 74 54 66 54 53C54 38 69 32 75 19Z',
-      BASE,
-    ],
+  { // pawn: its head floats clear of the collar
+    parts: [PAWN_ART.parts[0], PAWN_ART.parts[1], circle(75, 34, 19), BASE],
   },
-  { // knight: the mane swept back to two points
+  { // knight: the head has come off the neck
     parts: [
-      'M57 36L53 9Q68 17 73 29Q84 26 130 20Q117 36 106 43Q120 46 138 56Q124 63 112 66C116 72 116 78 115 85C114 98 108 103 107 112H49C50 96 62 90 71 83C78 77 80 70 77 64C69 72 60 72 52 74L40 87Q29 93 24 84L20 71L40 51Q45 41 57 36Z',
+      'M54 101Q80 93 111 95Q108 102 106 112H49Q50 106 54 101Z',
+      'M51 37L53 15Q62 18 67 28L77 17Q84 22 83 32C101 40 113 56 114 79L77 84Q80 75 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L42 49Q45 41 51 37Z',
       STEP, BASE,
     ],
-    marks: '<path class="mark" d="M45 49L68 45Q63 58 51 54Z"/><path class="cut" d="M83 39C101 50 108 69 102 92"/>',
+    marks: `<path class="mark" d="M48 49Q55 41 63 45Q59 53 48 49Z"/><path class="mark" d="${circle(33, 73, 2.8)}"/><path class="cut" d="M80 37C94 45 102 57 103 72"/>`,
   },
-  { // bishop: a tall point between two slender horns
+  { // bishop: its slit goes all the way through
     parts: [
-      'M62 100C34 94 22 70 30 42C36 66 48 80 66 82Z', 'M88 100C116 94 128 70 120 42C114 66 102 80 84 82Z',
-      'M75 9C83 30 104 52 104 74C104 88 96 96 90 102H60C54 96 46 88 46 74C46 52 67 30 75 9Z',
-      STEP, BASE,
+      'M75 24C86 31 95 40 101 49L47 61C53 46 62 33 75 24Z',
+      circle(75, 16, 8),
+      'M43 75L106 62Q107 70 107 77C107 89 99 97 93 102H57C51 97 43 89 43 77Z',
+      BISHOP_ART.parts[2], STEP, BASE,
     ],
-    marks: '<path class="cut" d="M91 51L68 76"/>',
   },
-  { // rook: a flaring tower with horned battlements
+  { // rook: the battlements hover over the tower
     parts: [
-      'M55 54H95C92 80 98 98 112 118H38C52 98 58 80 55 54Z',
-      'M32 16L58 27V38H65V22L75 13L85 22V38H92V27L118 16L109 51Q107 60 98 60H52Q43 60 41 51Z',
+      'M52 65H98C95 82 97 96 104 111H46C53 96 55 82 52 65Z',
+      'M41 19Q41 15 45 15H55Q59 15 59 19V28H66V17Q66 13 70 13H80Q84 13 84 17V28H91V19Q91 15 95 15H105Q109 15 109 19V42Q109 51 99 51H51Q41 51 41 42Z',
       STEP, BASE,
     ],
   },
-  { // queen: five clean blades for a crown, with a jewel
+  { // queen: the pearls of her crown float over its points
     parts: [
-      'M48 110Q36 74 17 40Q40 54 54 70Q54 44 44 22Q62 40 68 62Q70 34 75 8Q80 34 82 62Q88 40 106 22Q96 44 96 70Q110 54 133 40Q114 74 102 110Z',
-      QUEEN_ART.parts.at(-2), BASE,
+      'M48 110L32 68L54 86L54 57L69 82L75 49L81 82L96 57L96 86L118 68L102 110Z',
+      circle(27, 46, 9), circle(51, 34, 9.5), circle(75, 25, 10), circle(99, 34, 9.5), circle(123, 46, 9),
+      ...QUEEN_ART.parts.slice(6),
     ],
-    marks: '<path class="mark" d="M75 77L84 90L75 103L66 90Z"/>',
+    marks: QUEEN_ART.marks,
   },
-  { // king: a winged crown under a pointed cross
+  { // king: the cross floats over the crown
     parts: [
-      'M70 7L75 2L80 7V19H91L97 25L91 31H80V50H70V31H59L53 25L59 19H70Z',
-      'M75 49C83 39 99 39 108 49L133 30C133 58 117 80 106 112H44C33 80 17 58 17 30L42 49C51 39 67 39 75 49Z',
+      'M70 5H80Q82 5 82 7V16H91Q93 16 93 18V27Q93 29 91 29H82V40Q82 42 80 42H70Q68 42 68 40V29H59Q57 29 57 27V18Q57 16 59 16H68V7Q68 5 70 5Z',
+      'M75 61C83 52 104 52 116 63C129 79 117 94 100 110H50C33 94 21 79 34 63C46 52 67 52 75 61Z',
       KING_ART.parts[2], BASE,
     ],
-    marks: '<path class="cut" d="M75 57V92"/>',
+    marks: '<path class="cut" d="M75 66V88M50 96Q75 89 100 96"/>',
   },
 ];
 

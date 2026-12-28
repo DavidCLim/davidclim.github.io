@@ -1,7 +1,7 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=101';
+import { BOTS } from './bots.js?v=102';
 
 const ALL = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
@@ -9,7 +9,7 @@ const ALL = [
   { id: 'alien', name: 'Alien Board', about: 'Deep space blue, with pieces from the mothership.', story: 'misunderstanding', last: 'Beat Admiral Pickering', goal: 'Finish Otherworldly' },
   { id: 'pirate', name: 'Pirate Board', about: 'Sail red and old parchment, with pieces off the ship.', story: 'allaboard', last: 'Beat Captain Maud', goal: 'Finish Overboard' },
   { id: 'frost', name: 'Frost Board', about: 'Ice blue and slate, with pieces out of the freezer.', story: 'defrosted', last: 'Beat King Ulf', goal: 'Finish Defrosted' },
-  { id: 'impossible', name: 'Impossible Board', about: 'The classic squares, with sleeker, sharper pieces.', bots: ['fish'], goal: 'Beat Fish' },
+  { id: 'impossible', name: 'Impossible Board', about: 'The classic squares, with cooler pieces.', bots: ['fish'], goal: 'Beat Fish' },
   // Switched off for now: take `off` away to bring it back. Its pieces and squares are still in place.
   { off: true, id: 'mechanical', name: 'Mechanical Board', about: 'Brass and slate, straight from the workshop.', beat: 'robot', goal: 'Beat the robot bots', gift: ['david'] },
 ];
