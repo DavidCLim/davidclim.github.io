@@ -53,7 +53,7 @@ export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
     const answer = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (answer.error === 'signed-out' && session?.token === token) remember(null);
-      throw Object.assign(new Error(answer.error), { code: answer.error || 'failed' });
+      throw Object.assign(new Error(answer.error), { code: answer.error || 'failed', status: response.status });
     }
     return answer;
   }
@@ -101,5 +101,10 @@ export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
     async taken(name) {
       return (await ask('GET', `/taken?name=${encodeURIComponent(name)}`)).taken;
     },
+    // Friends: the list, what to do about a name ('add', 'accept' or 'remove'), and challenges.
+    friends: () => ask('GET', '/friends'),
+    friend: (action, name) => ask('POST', `/friends/${action}`, { name }),
+    invite: (name, code, tc) => ask('POST', '/invite', { name, code, tc }),
+    inviteDone: (name) => ask('POST', '/invite/done', { name }),
   };
 }

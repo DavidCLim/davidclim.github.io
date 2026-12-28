@@ -883,3 +883,22 @@ dialog[open] { animation: pop 160ms ease; }
   .board-info { flex-basis: 100%; }
   .board-detail.variant-detail { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- friends ---------- */
+.friends .join-row input { font-size: 15px; letter-spacing: normal; min-width: 0; }
+.friends .join-row[hidden], #friends-login[hidden] { display: none; }
+.friend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.friend-list li { display: flex; align-items: center; gap: 8px; }
+.friend-list button { padding: 6px 10px; font-size: 13px; }
+.friend-list button:disabled { opacity: 0.45; cursor: default; }
+.friend-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--muted); opacity: 0.5; }
+.friend-dot.on { background: #6fd98a; opacity: 1; }
+.friend-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.friend-who b { overflow: hidden; text-overflow: ellipsis; }
+.friend-who small { color: var(--muted); font-size: 12px; }
+/* A challenge from a friend, wherever you are in the game. */
+.invite-card { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; flex-direction: column; gap: 10px; max-width: min(320px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 10px; background: var(--panel-2); border: 2px solid var(--accent); box-shadow: 0 8px 30px rgb(0 0 0 / 0.45); }
+.invite-card[hidden] { display: none; }
+.invite-card p { margin: 0; }
+.invite-card div { display: flex; gap: 8px; }
+.invite-card button { flex: 1; }

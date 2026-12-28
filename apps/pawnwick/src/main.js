@@ -3,29 +3,30 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck,
-} from './rules.js?v=94';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=94';
-import { createAnalysis } from './analysis.js?v=94';
-import { createLessons } from './lessons.js?v=94';
-import { createPuzzles } from './puzzles.js?v=94';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=94';
-import { STORIES } from './story-data.js?v=94';
-import { createAccounts } from './account.js?v=94';
-import { serverBackend } from './cloud.js?v=94';
-import { SERVER } from './account-config.js?v=94';
-import { BoardView } from './board.js?v=94';
-import { pieceSVG, duckSVG, pieceName, setPieces } from './pieces.js?v=94';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=94';
-import { AVATARS, FLAGS } from './avatars.js?v=94';
-import { createStats } from './stats.js?v=94';
-import { explain } from './explain.js?v=94';
-import { play, setMuted } from './sound.js?v=94';
-import { openLink, newCode, newToken } from './online.js?v=94';
-import { findMatch } from './match.js?v=94';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=94';
-import { ICONS } from './icons.js?v=94';
-import { openingName, bookLength } from './openings.js?v=94';
-import { KINDS, winChance, judge } from './review.js?v=94';
+} from './rules.js?v=95';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=95';
+import { createAnalysis } from './analysis.js?v=95';
+import { createLessons } from './lessons.js?v=95';
+import { createPuzzles } from './puzzles.js?v=95';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=95';
+import { STORIES } from './story-data.js?v=95';
+import { createAccounts } from './account.js?v=95';
+import { serverBackend } from './cloud.js?v=95';
+import { createFriends } from './friends.js?v=95';
+import { SERVER } from './account-config.js?v=95';
+import { BoardView } from './board.js?v=95';
+import { pieceSVG, duckSVG, pieceName, setPieces } from './pieces.js?v=95';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=95';
+import { AVATARS, FLAGS } from './avatars.js?v=95';
+import { createStats } from './stats.js?v=95';
+import { explain } from './explain.js?v=95';
+import { play, setMuted } from './sound.js?v=95';
+import { openLink, newCode, newToken } from './online.js?v=95';
+import { findMatch } from './match.js?v=95';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=95';
+import { ICONS } from './icons.js?v=95';
+import { openingName, bookLength } from './openings.js?v=95';
+import { KINDS, winChance, judge } from './review.js?v=95';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -619,7 +620,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=94', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -650,7 +651,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=94', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1812,7 +1813,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=94', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1935,7 +1936,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=94', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=95', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2054,6 +2055,7 @@ function showScreen(name) {
   if (name === 'login') accounts?.show();
   if (name === 'gauntlet') renderGauntlet();
   if (name === 'variants') showDuckChoices();
+  if (name === 'challenge') friends?.show();
   if (name === 'home') $('#gauntlet-note').textContent = gauntletRun().at ? `${gauntletRun().at} of ${GAUNTLET.length} beaten` : 'Ten bots in a row';
 
   if (name === 'bots') {
@@ -2386,10 +2388,31 @@ function writeProgress(data) {
     showStill();
   }
 }
-const accounts = SERVER ? createAccounts(serverBackend(SERVER), {
+const server = SERVER ? serverBackend(SERVER) : null;
+const friends = server ? createFriends(server, {
+  escape: escapeHtml, timeLabel, notice,
+  // The same challenge as Create Challenge, with the time and colour picked there.
+  challenge: () => {
+    if (stillPlaying()) return null;
+    const { side, tc } = $('#online-form').elements;
+    newMatch({ mode: 'online', side: side.value, tc: tc.value, help: 'challenge' });
+    return { code: match.online.code, tc: match.tc };
+  },
+  busy: () => online() && active() && net === 'connected',
+  join: (code) => {
+    showScreen('challenge');
+    $('#join-code').value = code;
+    join(code);
+  },
+  count: (waiting) => {
+    for (const el of document.querySelectorAll('[data-friend-news]')) el.textContent = waiting ? `${waiting} friend request${waiting > 1 ? 's' : ''}` : 'Send a link or a code';
+  },
+}) : null;
+const accounts = server ? createAccounts(server, {
   read: readProgress, write: writeProgress, load, store, escape: escapeHtml,
   who: (name) => {
     accountName = name;
+    friends.who(name);
     applyBoard();
     if (screen === 'boards') {
       renderBoards();

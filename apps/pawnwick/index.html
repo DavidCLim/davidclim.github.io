@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=94">
-    <link rel="stylesheet" href="src/pieces.css?v=94">
+    <link rel="stylesheet" href="styles.css?v=95">
+    <link rel="stylesheet" href="src/pieces.css?v=95">
   </head>
   <body>
     <div class="app">
@@ -51,7 +51,7 @@
               <button type="button" class="choice primary" data-go="online"><span class="ico" data-icon="online"></span><span><strong>Play Online</strong><small>Play someone new</small></span></button>
               <button type="button" class="choice" data-go="bots"><span class="ico" data-icon="bot"></span><span><strong>Play Bots</strong><small>Rated 200 to 2800</small></span></button>
               <button type="button" class="choice" data-go="gauntlet"><span class="ico" data-icon="gauntlet"></span><span><strong>Gauntlet</strong><small id="gauntlet-note">Ten bots in a row</small></span></button>
-              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small>Send a link or a code</small></span></button>
+              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small data-friend-news>Send a link or a code</small></span></button>
               <button type="button" class="choice" data-go="friend"><span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span></button>
               <h3>Learn</h3>
               <div class="tiles">
@@ -311,13 +311,24 @@
                 <p id="match-note" role="status"></p>
                 <p class="fine">A game is rated only if you both have rating on. Your opponent sees your nickname, and your two devices connect directly.</p>
               </div>
-              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small>Send a link or a code</small></span></button>
+              <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small data-friend-news>Send a link or a code</small></span></button>
             </div>
           </section>
 
           <section class="view" id="view-challenge">
             <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="link" data-tint="challenge"></span>Play a Friend</h2><span class="head-space"></span></header>
             <div class="view-body">
+              <div class="box friends" id="friends-box" hidden>
+                <h3>Friends</h3>
+                <p id="friends-note" role="status"></p>
+                <div id="friends-lists"></div>
+                <form id="friend-add" class="join-row">
+                  <label for="friend-name" class="visually-hidden">Friend's account name</label>
+                  <input type="text" id="friend-name" maxlength="16" placeholder="Their account name" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <button type="submit">Add</button>
+                </form>
+                <button type="button" id="friends-login" data-go="login">Log in</button>
+              </div>
               <form id="online-form" class="box">
                 <h3>Challenge a friend</h3>
                 <label class="field">Time control<select name="tc" class="times"></select></label>
@@ -544,7 +555,12 @@
       </main>
     </div>
 
-    <dialog id="dlg-story" aria-labelledby="story-title">
+    <aside class="invite-card" id="invite-card" role="alert" hidden>
+    <p id="invite-text"></p>
+    <div><button type="button" class="primary" id="invite-yes">Accept</button><button type="button" id="invite-no">Decline</button></div>
+  </aside>
+
+  <dialog id="dlg-story" aria-labelledby="story-title">
       <div class="card story-card">
         <div class="story-head">
           <p class="story-chapter" id="story-chapter"></p>
@@ -626,6 +642,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=94"></script>
+    <script type="module" src="src/main.js?v=95"></script>
   </body>
 </html>
