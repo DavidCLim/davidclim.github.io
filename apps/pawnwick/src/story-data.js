@@ -2,7 +2,7 @@
 // which bot, which colour and from what position), a few `puzzles`, or just the story itself. Ids are saved as
 // progress, so they stay as they are.
 
-import * as PIRATES from './story-pirates.js?v=86';
+import * as PIRATES from './story-pirates.js?v=87';
 
 export const HINTS = 3; // for a whole story, from whoever is helping you through it
 
@@ -525,7 +525,7 @@ export const SECRET = {
 // worth one more hint. A new story needs chapter ids of its own, and its own `hintKey`.
 export const STORIES = [
   {
-    id: 'misunderstanding', title: 'The Misunderstanding',
+    id: 'misunderstanding', title: 'Otherworldly',
     blurb: 'Aliens have landed. They think we settle everything with chess. Guess who’s playing.',
     acts: ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'],
     chapters: CHAPTERS, secret: SECRET,
