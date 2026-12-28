@@ -13,5 +13,8 @@
 .piece-art.set-ancient.pc-b { --fill: #5e5045; --shade: #44392f; --edge: #221a13; --detail: #221a13; }
 .piece-art.set-alien.pc-w { --fill: #f2f7ff; --shade: #c5d3ec; --edge: #2b2f55; --detail: #2b2f55; }
 .piece-art.set-alien.pc-b { --fill: #43405f; --shade: #2f2c48; --edge: #131224; --detail: #131224; }
+/* The Mechanical set: pale brass against gunmetal. */
+.piece-art.set-mechanical.pc-w { --fill: #f7eed3; --shade: #d8c28d; --edge: #3b3322; --detail: #3b3322; }
+.piece-art.set-mechanical.pc-b { --fill: #3b3f47; --shade: #292c33; --edge: #0b0c0f; --detail: #0b0c0f; }
 /* Small black pieces straight on a dark panel need a light outline, or they are lost in it. */
 .taken .piece-art.pc-b, .lesson-piece .piece-art.pc-b, #lab-palette .piece-art.pc-b { --edge: #8d8996; }

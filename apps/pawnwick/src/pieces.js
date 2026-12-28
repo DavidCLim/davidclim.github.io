@@ -163,7 +163,56 @@ const ALIEN = [
   },
 ];
 
-const SETS = { default: PIECES, ancient: ANCIENT, alien: ALIEN };
+// The Mechanical set, for the Mechanical Board: the same bases again, with each shape above them cut as if it came
+// off a workbench: nuts, plates, ribs and gear teeth.
+const MECHANICAL = [
+  null,
+  { // pawn: its head is a nut
+    parts: [PAWN_ART.parts[0], PAWN_ART.parts[1], 'M94.9 60.5L75 72L55.1 60.5L55.1 37.5L75 26L94.9 37.5Z', BASE],
+    marks: `<path class="cut" d="${circle(75, 49, 9)}"/>`,
+  },
+  { // knight: the same head, with gear teeth for a mane
+    parts: [
+      'M51 37L53 15Q62 18 67 28L77 17Q84 22 83 32L94 36L101 29L111 39L105 47L110 55L121 53L125 66L114 70L115 80L126 84L122 97L111 95L106 112H49C49 98 59 92 69 85C77 79 80 74 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L42 49Q45 41 51 37Z',
+      STEP, BASE,
+    ],
+    marks: KNIGHT_ART.marks,
+  },
+  { // bishop: flat sides, a bolt on top and a keyhole where the slit was
+    parts: [
+      'M75 28L105 60V84L93 102H57L45 84V60Z',
+      'M75 11L85 17V28L75 34L65 28V17Z',
+      BISHOP_ART.parts[2], STEP, BASE,
+    ],
+    marks: `<path class="mark" d="${circle(75, 62, 8.5)}"/><path class="mark" d="M71 65H79L83 87H67Z"/>`,
+  },
+  { // rook: a ribbed piston under the usual battlements
+    parts: [
+      'M61 54H89V112H61Z',
+      ...[61, 79, 97].map((y) => `M55 ${y}H95Q101 ${y} 101 ${y + 6}Q101 ${y + 12} 95 ${y + 12}H55Q49 ${y + 12} 49 ${y + 6}Q49 ${y} 55 ${y}Z`),
+      ROOK_ART.parts[1], STEP, BASE,
+    ],
+  },
+  { // queen: a fan of gear teeth for a crown
+    parts: [
+      'M54 110L36.1 74L21 70.1L23.6 55.3L39.1 56.8L43.9 48.5L34.9 35.9L46.4 26.2L57.3 37.3L66.2 34L67.5 18.5L82.5 18.5L83.8 34L92.7 37.3L103.6 26.2L115.1 35.9L106.1 48.5L110.9 56.8L126.4 55.3L129 70.1L113.9 74L96 110Z',
+      circle(75, 13, 8),
+      QUEEN_ART.parts.at(-2), BASE,
+    ],
+    marks: `<path class="cut" d="${circle(75, 72, 13)}"/>`,
+  },
+  { // king: a whole gear with the cross on top
+    parts: [
+      'M62 98H88L97 114H53Z',
+      'M69.7 44.5L70.5 35.3L79.5 35.3L80.3 44.5L86.8 46.6L92.9 39.6L100.2 44.9L95.5 52.9L99.5 58.4L108.5 56.4L111.3 64.9L102.8 68.6L102.8 75.4L111.3 79.1L108.5 87.6L99.5 85.6L95.5 91.1L100.2 99.1L92.9 104.4L86.8 97.4L80.3 99.5L79.5 108.7L70.5 108.7L69.7 99.5L63.2 97.4L57.1 104.4L49.8 99.1L54.5 91.1L50.5 85.6L41.5 87.6L38.7 79.1L47.2 75.4L47.2 68.6L38.7 64.9L41.5 56.4L50.5 58.4L54.5 52.9L49.8 44.9L57.1 39.6L63.2 46.6Z',
+      'M70 6H80V16H90V27H80V39H70V27H60V16H70Z',
+      KING_ART.parts[2], BASE,
+    ],
+    marks: `<path class="cut" d="${circle(75, 72, 14)}"/>`,
+  },
+];
+
+const SETS = { default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL };
 let chosen = 'default';
 export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';
