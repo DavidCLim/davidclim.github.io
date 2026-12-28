@@ -103,6 +103,7 @@ export function serverBackend(url, fetcher = (...args) => fetch(...args)) {
     },
     // Friends: the list, what to do about a name ('add', 'accept' or 'remove'), and challenges.
     friends: () => ask('GET', '/friends'),
+    players: () => ask('GET', '/players'),
     friend: (action, name) => ask('POST', `/friends/${action}`, { name }),
     invite: (name, code, tc) => ask('POST', '/invite', { name, code, tc }),
     inviteDone: (name) => ask('POST', '/invite/done', { name }),

@@ -3,31 +3,31 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL, snailStep,
-} from './rules.js?v=105';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=105';
-import { createAnalysis } from './analysis.js?v=105';
-import { createLessons } from './lessons.js?v=105';
-import { createPuzzles } from './puzzles.js?v=105';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=105';
-import { STORIES } from './story-data.js?v=105';
-import { createAccounts } from './account.js?v=105';
-import { serverBackend } from './cloud.js?v=105';
-import { createFriends } from './friends.js?v=105';
-import { SERVER } from './account-config.js?v=105';
-import { BoardView } from './board.js?v=105';
-import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=105';
-import { VARIANTS } from './variants.js?v=105';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=105';
-import { AVATARS, FLAGS } from './avatars.js?v=105';
-import { createStats } from './stats.js?v=105';
-import { explain } from './explain.js?v=105';
-import { play, setMuted } from './sound.js?v=105';
-import { openLink, newCode, newToken } from './online.js?v=105';
-import { findMatch } from './match.js?v=105';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=105';
-import { ICONS } from './icons.js?v=105';
-import { openingName, bookLength } from './openings.js?v=105';
-import { KINDS, winChance, judge } from './review.js?v=105';
+} from './rules.js?v=106';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=106';
+import { createAnalysis } from './analysis.js?v=106';
+import { createLessons, LESSONS } from './lessons.js?v=106';
+import { createPuzzles } from './puzzles.js?v=106';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=106';
+import { STORIES } from './story-data.js?v=106';
+import { createAccounts } from './account.js?v=106';
+import { serverBackend } from './cloud.js?v=106';
+import { createFriends } from './friends.js?v=106';
+import { SERVER } from './account-config.js?v=106';
+import { BoardView } from './board.js?v=106';
+import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=106';
+import { VARIANTS } from './variants.js?v=106';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=106';
+import { AVATARS, FLAGS } from './avatars.js?v=106';
+import { createStats } from './stats.js?v=106';
+import { explain } from './explain.js?v=106';
+import { play, setMuted } from './sound.js?v=106';
+import { openLink, newCode, newToken } from './online.js?v=106';
+import { findMatch } from './match.js?v=106';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=106';
+import { ICONS } from './icons.js?v=106';
+import { openingName, bookLength } from './openings.js?v=106';
+import { KINDS, winChance, judge } from './review.js?v=106';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -628,7 +628,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=105', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=106', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -659,7 +659,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=105', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=106', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1886,7 +1886,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=105', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=106', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -2009,7 +2009,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=105', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=106', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2078,7 +2078,7 @@ function showScreen(name) {
   story?.close();
   for (const el of document.querySelectorAll('.view')) el.hidden = el.id !== `view-${name}`;
   // Everything to do with playing sits under Play; the other places have a menu button of their own.
-  const tab = name === 'learn' || name === 'lesson' ? 'learn' : name === 'game' && match?.variant ? 'variants' : name === 'quest' || (name === 'game' && match?.story) ? 'story' : ['analysis', 'puzzles', 'story', 'stats', 'boards', 'variants', 'login'].includes(name) ? name : 'home';
+  const tab = name === 'learn' || name === 'lesson' ? 'learn' : name === 'game' && match?.variant ? 'variants' : name === 'quest' || (name === 'game' && match?.story) ? 'story' : ['analysis', 'story', 'stats', 'boards', 'variants', 'login'].includes(name) ? name : 'home';
   for (const el of document.querySelectorAll('.rail [data-go]:not(.brand)')) el.classList.toggle('active', el.dataset.go === tab);
   closePromotion();
   notice('');
@@ -2132,7 +2132,7 @@ function showScreen(name) {
     showVariantBots();
     showVariantChoices();
   }
-  if (name === 'challenge') friends?.show();
+  if (name === 'stats') friends?.show();
   if (name === 'home') $('#gauntlet-note').textContent = gauntletRun().at ? `${gauntletRun().at} of ${GAUNTLET.length} beaten` : 'Ten bots in a row';
 
   if (name === 'bots') {
@@ -2279,6 +2279,10 @@ const actions = {
   },
   lessonNext: () => school.next(),
   lessonRestart: () => school.restart(),
+  showFriends: () => {
+    stats.open('friends');
+    showScreen('stats');
+  },
   puzzleMode: (button) => puzzles.mode(button.dataset.puzzles),
   puzzleHint: () => puzzles.hint(),
   puzzleAnswer: () => puzzles.answer(),
@@ -2392,7 +2396,7 @@ const lab = createAnalysis({
 });
 
 const stats = createStats({
-  profile, load, store, lessonsDone: () => school.done,
+  profile, load, store, lessonsDone: () => school.done, friends: !!SERVER,
   // A new picture shows everywhere your figure does.
   changed: () => {
     $('#profile-face').innerHTML = AVATARS.you;
@@ -2473,7 +2477,7 @@ function writeProgress(data) {
 }
 const server = SERVER ? serverBackend(SERVER) : null;
 const friends = server ? createFriends(server, {
-  escape: escapeHtml, timeLabel, notice,
+  escape: escapeHtml, timeLabel, notice, lessons: LESSONS.length,
   // The same challenge as Create Challenge, with the time and colour picked there.
   challenge: () => {
     if (stillPlaying()) return null;
@@ -2488,7 +2492,10 @@ const friends = server ? createFriends(server, {
     join(code);
   },
   count: (waiting) => {
-    for (const el of document.querySelectorAll('[data-friend-news]')) el.textContent = waiting ? `${waiting} friend request${waiting > 1 ? 's' : ''}` : 'Send a link or a code';
+    for (const el of document.querySelectorAll('[data-friend-badge]')) {
+      el.textContent = waiting || '';
+      el.hidden = !waiting;
+    }
   },
 }) : null;
 const accounts = server ? createAccounts(server, {

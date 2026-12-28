@@ -1,10 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=105';
-import { ICONS } from './icons.js?v=105';
-import { BOTS, BOTS_ON } from './bots.js?v=105';
-import { LESSONS } from './lessons.js?v=105';
-import { pieceName, pieceSVG } from './pieces.js?v=105';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=106';
+import { ICONS } from './icons.js?v=106';
+import { BOTS, BOTS_ON } from './bots.js?v=106';
+import { LESSONS } from './lessons.js?v=106';
+import { pieceName, pieceSVG } from './pieces.js?v=106';
 
 const SIZE = 200; // a photo is kept as a small square
 
@@ -113,6 +113,9 @@ export function createStats(host) {
     }).join('');
   }
 
+  // The Friends tab needs a server to keep the lists on.
+  $('#stats-tabs [data-tab="friends"]').hidden = !host.friends;
+
   $('#stats-tabs').addEventListener('click', (event) => {
     const button = event.target.closest('[data-tab]');
     if (button) show(button.dataset.tab);
@@ -142,6 +145,7 @@ export function createStats(host) {
 
   return {
     render,
+    open: (tab) => show(tab),
     // Forget the picture, for when an account's things are cleared off this device.
     reset: () => use(''),
   };
