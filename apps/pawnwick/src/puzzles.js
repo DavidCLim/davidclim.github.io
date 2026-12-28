@@ -1,12 +1,37 @@
 // Puzzles: a position where one move wins, to be found. The positions are in puzzle-data.js, each checked when it
 // was made, so no engine is asked anything here. Practice gives one you have not had; the daily one is the same
-// for everybody and builds a streak of days. All of it is kept on this device only.
+// for everybody and builds a streak of days; Rush gives one after another until the clock or three mistakes end
+// it. All of it is kept on this device only.
 
-import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=104';
-import { PUZZLES } from './puzzle-data.js?v=104';
+import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=105';
+import { PUZZLES } from './puzzle-data.js?v=105';
 
 const REPLY_AFTER = 420; // ms before the other side answers
 const BACK_AFTER = 650; // ms a wrong move stays on the board
+const NEXT_AFTER = 600; // Rush: ms a solved puzzle stays before the next
+const MISS_AFTER = 900; // and a missed one
+
+export const RUSH_TIMES = [180, 300, 0]; // seconds; 0 is no clock
+export const RUSH_LIVES = 3;
+const TIME_NAMES = { 180: '3 min', 300: '5 min', 0: 'No clock' };
+// What Rush deals from, by how many you have solved: they get harder as you go.
+const TIERS = [
+  [0, ['Free piece', 'Mate in 1']],
+  [5, ['Mate in 1', 'Fork', 'Win material']],
+  [10, ['Fork', 'Win material', 'Sacrifice', 'Mate in 2']],
+  [20, ['Mate in 2', 'Mate in 3']],
+];
+
+export function rushPuzzle(list, score, used, random = Math.random) {
+  const themes = TIERS.findLast(([from]) => score >= from)[1];
+  const pool = list.filter((p) => themes.includes(p.theme));
+  return choose(pool.length ? pool : list, used, random);
+}
+
+export const clockText = (ms) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 export function tidyPuzzles(data) {
   const whole = (n, fallback = 0) => (Number.isInteger(n) && n >= 0 ? n : fallback);
@@ -20,6 +45,7 @@ export function tidyPuzzles(data) {
     missed: !!data?.missed, // the current puzzle has already counted against you
     day: typeof data?.day === 'string' ? data.day : '', // the last day whose puzzle was solved
     days: whole(data?.days),
+    rush: Object.fromEntries(RUSH_TIMES.map((time) => [time, whole(data?.rush?.[time])])), // best score for each
   };
 }
 
@@ -50,7 +76,10 @@ export function createPuzzles(host) {
   const $ = (selector) => document.querySelector(selector);
   const { view } = host;
   const saved = tidyPuzzles(host.load('pawns-puzzles', {}));
-  let mode = 'practice'; // or 'daily'
+  let mode = 'practice'; // or 'daily', or 'rush'
+  let run = null; // the Rush in progress or just over
+  let time = RUSH_TIMES[0];
+  let ticker = 0;
   let puzzle = null;
   let game = null;
   let line = [];
@@ -108,9 +137,64 @@ export function createPuzzles(host) {
     save();
   }
 
+  const running = () => !!run && !run.over;
+
+  function deal() {
+    const next = rushPuzzle(PUZZLES, run.score, run.used);
+    run.used.push(next.id);
+    load(next);
+  }
+
+  function startRush() {
+    run = { time, score: 0, strikes: 0, used: [], endsAt: time ? Date.now() + time * 1000 : 0, over: '', record: false };
+    clearInterval(ticker);
+    if (time) ticker = setInterval(tick, 200);
+    deal();
+    render();
+  }
+
+  // Why it ended: 'time', 'strikes' or 'stopped'.
+  function endRush(why) {
+    if (!running()) return;
+    run.over = why;
+    run.left = why === 'time' ? 0 : run.endsAt - Date.now(); // the clock stops here
+    run.record = run.score > saved.rush[run.time];
+    if (run.record) {
+      saved.rush[run.time] = run.score;
+      save();
+    }
+    clearInterval(ticker);
+    turn++; // whatever was on its way is dropped
+    busy = false;
+    done = true;
+    host.play('chime');
+    show();
+  }
+
+  function tick() {
+    if (Date.now() >= run.endsAt) return endRush('time');
+    const clock = $('#rush-clock');
+    if (clock && host.showing() && mode === 'rush') clock.textContent = clockText(run.endsAt - Date.now());
+  }
+
+  // In a moment: the next puzzle, or the end of the run.
+  function moveOn(after) {
+    const at = turn;
+    busy = true;
+    setTimeout(() => {
+      if (at !== turn) return;
+      if (run.strikes >= RUSH_LIVES) return endRush('strikes');
+      deal();
+      show();
+    }, after);
+  }
+
   function finish() {
     done = true;
-    if (!replay && mode === 'practice') {
+    if (mode === 'rush') {
+      run.score++;
+      moveOn(NEXT_AFTER);
+    } else if (!replay && mode === 'practice') {
       if (!saved.missed && !failed) {
         saved.streak++;
         saved.best = Math.max(saved.best, saved.streak);
@@ -129,6 +213,12 @@ export function createPuzzles(host) {
   }
 
   function statLines() {
+    if (mode === 'rush') {
+      if (!run) return RUSH_TIMES.map((t) => [`Best, ${TIME_NAMES[t].toLowerCase()}`, saved.rush[t]]);
+      const crosses = '✕'.repeat(run.strikes) + '·'.repeat(RUSH_LIVES - run.strikes);
+      const left = run.time ? clockText(run.over ? run.left : run.endsAt - Date.now()) : '∞';
+      return [['Solved', run.score], ['Mistakes', crosses], ['Time', `<span id="rush-clock">${left}</span>`]];
+    }
     if (mode === 'daily') {
       const alive = saved.day === dayName() || saved.day === dayBefore(dayName());
       return [['Day streak', alive ? saved.days : 0], ['Today', saved.day === dayName() ? '✓' : '–']];
@@ -136,8 +226,40 @@ export function createPuzzles(host) {
     return [['Solved', saved.solved], ['In a row', saved.streak], ['Best run', saved.best]];
   }
 
+  // The tabs, the figures and which buttons there are.
+  function panel() {
+    const setup = mode === 'rush' && !run;
+    for (const tab of document.querySelectorAll('[data-puzzles]')) {
+      tab.classList.toggle('picked', tab.dataset.puzzles === mode);
+      tab.setAttribute('aria-pressed', tab.dataset.puzzles === mode);
+      tab.disabled = running() && tab.dataset.puzzles !== 'rush';
+    }
+    $('#puzzle-stats').innerHTML = statLines().map(([name, value]) => `<li><b>${value}</b><span>${name}</span></li>`).join('');
+    $('#rush-setup').hidden = !setup;
+    for (const button of document.querySelectorAll('[data-rush]')) {
+      button.classList.toggle('picked', +button.dataset.rush === time);
+      button.setAttribute('aria-pressed', +button.dataset.rush === time);
+    }
+    $('#puzzle-side').hidden = setup;
+    $('#puzzle-hint').hidden = $('#puzzle-answer').hidden = mode === 'rush' || done;
+    $('#puzzle-retry').hidden = mode === 'rush' || !done;
+    $('#puzzle-next').hidden = mode !== 'practice' || !done;
+    $('#rush-start').hidden = !setup;
+    $('#rush-stop').hidden = !(mode === 'rush' && running());
+    $('#rush-again').hidden = $('#rush-menu').hidden = !(mode === 'rush' && run?.over);
+  }
+
   function render() {
     host.closePromotion();
+    host.renderEval(null);
+    $('#player-top').innerHTML = '';
+    $('#player-bottom').innerHTML = '';
+    panel();
+    if (mode === 'rush' && !run) {
+      view.show({ board: new Game().board, targets: new Map(), marks: {}, last: [], slide: [], dots: true, flipped: false, key: 'puzzle:rush' });
+      $('#puzzle-feedback').textContent = $('#puzzle-about').textContent = '';
+      return;
+    }
     const solver = mine();
     const targets = new Map();
     if (!done && !busy) {
@@ -150,15 +272,6 @@ export function createPuzzles(host) {
     if (hint && !done) marks[squares(line[step])[0]] = 'hint';
     view.show({ board: game.board, targets, marks, last, slide: slide || [], dots: true, flipped: solver !== WHITE, key: `puzzle:${puzzle.id}:${mode}` });
     slide = null;
-    host.renderEval(null);
-    $('#player-top').innerHTML = '';
-    $('#player-bottom').innerHTML = '';
-
-    for (const tab of document.querySelectorAll('[data-puzzles]')) {
-      tab.classList.toggle('picked', tab.dataset.puzzles === mode);
-      tab.setAttribute('aria-pressed', tab.dataset.puzzles === mode);
-    }
-    $('#puzzle-stats').innerHTML = statLines().map(([name, value]) => `<li><b>${value}</b><span>${name}</span></li>`).join('');
     const side = solver === WHITE ? 'White' : 'Black';
     const mate = puzzle.theme.startsWith('Mate') ? `Checkmate in ${puzzle.theme.split(' ').at(-1)}` : 'Find the best move';
     $('#puzzle-side').className = `puzzle-side ${solver === WHITE ? 'white' : 'black'}`;
@@ -167,12 +280,15 @@ export function createPuzzles(host) {
     $('#puzzle-feedback').textContent = feedback[0] || (replay && mode === 'daily' ? 'Already solved today. Play it again if you like.' : '');
     $('#puzzle-feedback').className = `cheer${feedback[1] ? ` ${feedback[1]}` : ''}`;
     // What the puzzle was is only said once it is over.
-    $('#puzzle-about').textContent = done ? puzzle.theme : '';
-    $('#puzzle-hint').hidden = $('#puzzle-answer').hidden = done;
+    $('#puzzle-about').textContent = done && mode !== 'rush' ? puzzle.theme : '';
     $('#puzzle-hint').disabled = hint || busy;
     $('#puzzle-answer').disabled = busy;
-    $('#puzzle-retry').hidden = !done;
-    $('#puzzle-next').hidden = !done || mode === 'daily';
+    if (run?.over && mode === 'rush') {
+      const why = { time: 'Time is up!', strikes: 'Three mistakes!', stopped: 'Run over.' }[run.over];
+      $('#puzzle-feedback').textContent = `${why} You solved ${run.score}.`;
+      $('#puzzle-feedback').className = 'cheer';
+      $('#puzzle-about').textContent = run.record ? 'A new best!' : `Your best is ${saved.rush[run.time]}.`;
+    }
   }
 
   const show = () => {
@@ -227,6 +343,12 @@ export function createPuzzles(host) {
     last = [from, to];
     if (!dragged) slide = [[from, to]];
     miss();
+    if (mode === 'rush') {
+      run.strikes++;
+      feedback = ['Wrong!', 'stuck'];
+      moveOn(MISS_AFTER);
+      return render();
+    }
     feedback = ['Not that one. Try again.', 'stuck'];
     busy = true;
     render();
@@ -259,7 +381,7 @@ export function createPuzzles(host) {
   }
 
   function move(from, to, dragged) {
-    if (done || busy) return render();
+    if (done || busy || (mode === 'rush' && !running())) return render();
     const options = game.legal().filter((m) => moveFrom(m) === from && moveTo(m) === to);
     if (!options.length) return render();
     if (movePromo(options[0])) {
@@ -294,14 +416,27 @@ export function createPuzzles(host) {
 
   return {
     open() {
-      if (!puzzle) start();
+      if (running() && run.time && Date.now() >= run.endsAt) endRush('time');
+      if (!puzzle && mode !== 'rush') start();
       else slide = null;
       render();
     },
     mode(name) {
-      if (name === mode) return;
+      if (name === mode || running()) return;
       mode = name;
-      start();
+      turn++;
+      run = null;
+      if (mode !== 'rush') start();
+      render();
+    },
+    rushTime(seconds) {
+      time = seconds;
+      render();
+    },
+    rushStart: startRush,
+    rushStop: () => endRush('stopped'),
+    rushMenu() {
+      run = null;
       render();
     },
     move,

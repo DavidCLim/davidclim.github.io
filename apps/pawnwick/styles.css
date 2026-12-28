@@ -671,12 +671,17 @@ dialog[open] { animation: pop 160ms ease; }
 
 /* ---------- puzzles ---------- */
 [data-go="puzzles"], [data-tint="puzzles"] { --tint: #c59bf5; }
-.puzzle-tabs button { border: 2px solid transparent; }
+.puzzle-tabs { grid-template-columns: repeat(3, 1fr); }
+.puzzle-tabs button, .rush-times button { border: 2px solid transparent; }
+.rush-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rush-times button.picked { border-color: var(--accent); background: var(--button-hover); }
+#rush-setup p { margin: 0 0 12px; text-align: center; color: var(--muted); font-weight: 700; }
+#view-puzzles .view-foot .wide { grid-column: 1 / -1; }
 .puzzle-tabs button.picked { border-color: var(--accent); background: var(--button-hover); }
 .puzzle-stats { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .puzzle-stats li { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 8px; background: var(--panel-2); }
 .puzzle-stats b { font-size: 22px; }
-.puzzle-stats span { color: var(--muted); font-size: 12px; }
+.puzzle-stats li > span { color: var(--muted); font-size: 12px; }
 .puzzle-side { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; background: var(--panel-2); }
 .puzzle-side i { width: 34px; height: 34px; flex: none; border-radius: 6px; border: 2px solid #8d91ab; }
 .puzzle-side.white i { background: #f9f8f5; }
@@ -687,7 +692,8 @@ dialog[open] { animation: pop 160ms ease; }
 /* On a narrow screen the panel sits above the board, so it is kept short enough for the whole board to show. */
 @media (max-width: 900px) {
   .stage.in-lesson #view-puzzles .side-head { display: none; }
-  #view-puzzles .puzzle-tabs button { padding: 6px; }
+  #view-puzzles .puzzle-tabs button, .rush-times button { padding: 6px; }
+  #rush-setup p { margin-bottom: 6px; font-size: 13px; }
   .puzzle-stats { margin: 6px 0; gap: 6px; }
   .puzzle-stats li { flex-direction: row; justify-content: center; align-items: baseline; gap: 5px; padding: 3px; }
   .puzzle-stats b { font-size: 16px; }
