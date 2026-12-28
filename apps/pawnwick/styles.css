@@ -188,6 +188,10 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 [data-board="pirate"] .sq.ring, .board-marks[data-board="pirate"] .sq.ring { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.58' fill='%232a0f12'%3E%3Cg transform='translate%2850 50%29 scale%28.86 .86%29 rotate%2845%29'%3E%3Cpath d='M-5.500 22C-8 -6 -5 -36 15 -61C15.500 -48 13 -39 9 -33C6.500 -18 5.500 4 5.500 22Z'/%3E%3Cpath d='M-14 21H14Q19 25 14 29H-14Q-19 25 -14 21Z'/%3E%3Cpath d='M-4 28H4V48H-4Z'/%3E%3Ccircle cx='0' cy='52' r='6'/%3E%3Cpath d='M14 26C23 35 19 49 4 52' fill='none' stroke='%232a0f12' stroke-width='4' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); background-size: 100% 100%; }
 [data-board="pirate"] .sq.ring::after, .board-marks[data-board="pirate"] .sq.ring::after { border: 0; border-radius: 0; z-index: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.58' fill='%232a0f12'%3E%3Cg transform='translate%2850 50%29 scale%28-.86 .86%29 rotate%2845%29'%3E%3Cpath d='M-5.500 22C-8 -6 -5 -36 15 -61C15.500 -48 13 -39 9 -33C6.500 -18 5.500 4 5.500 22Z'/%3E%3Cpath d='M-14 21H14Q19 25 14 29H-14Q-19 25 -14 21Z'/%3E%3Cpath d='M-4 28H4V48H-4Z'/%3E%3Ccircle cx='0' cy='52' r='6'/%3E%3Cpath d='M14 26C23 35 19 49 4 52' fill='none' stroke='%232a0f12' stroke-width='4' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
+/* The Frost Board's: a snowflake where a piece may go, and a ring of frost round one it may take. */
+[data-board="frost"] .sq.dot::after, .board-marks[data-board="frost"] .sq.dot::after { inset: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.55'%3E%3Cpath d='M50 50L50 28M50 37L44.6 32.5M50 37L55.4 32.5M50 50L69.1 39M61.3 43.5L62.5 36.6M61.3 43.5L67.8 45.9M50 50L69.1 61M61.3 56.5L67.8 54.1M61.3 56.5L62.5 63.4M50 50L50 72M50 63L55.4 67.5M50 63L44.6 67.5M50 50L30.9 61M38.7 56.5L37.5 63.4M38.7 56.5L32.2 54.1M50 50L30.9 39M38.7 43.5L32.2 45.9M38.7 43.5L37.5 36.6' fill='none' stroke='%2312304d' stroke-width='4.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+[data-board="frost"] .sq.ring::after, .board-marks[data-board="frost"] .sq.ring::after { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.55'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%2312304d' stroke-width='4.5'/%3E%3Cpath d='M50 10L50 1.5M50 6.5L45.4 2.6M50 6.5L54.6 2.6M84.6 30L92 25.8M87.7 28.3L88.7 22.3M87.7 28.3L93.3 30.3M84.6 70L92 74.2M87.7 71.8L93.3 69.7M87.7 71.8L88.7 77.7M50 90L50 98.5M50 93.5L54.6 97.4M50 93.5L45.4 97.4M15.4 70L8 74.2M12.3 71.8L11.3 77.7M12.3 71.8L6.7 69.7M15.4 30L8 25.7M12.3 28.2L6.7 30.3M12.3 28.2L11.3 22.3' fill='none' stroke='%2312304d' stroke-width='3.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+
 /* A board looked at in the Boards tab does not take the squares of the one equipped. */
 .board-marks:is([data-board="default"], [data-board="ancient"], [data-board="mechanical"], [data-board="frost"]) .sq.ring { background-image: none; }
 
@@ -204,7 +208,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .pieces { position: absolute; inset: 0; pointer-events: none; }
 .sprite { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; }
 /* A piece still in the ice: it cannot move until it thaws. */
-.sprite.frozen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23a9dcff' fill-opacity='.45' stroke='%23eaf7ff' stroke-opacity='.95' stroke-width='3' stroke-linejoin='round' d='M18 12L50 6L84 14L93 42L90 80L76 94L40 92L12 86L7 52L11 26Z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='.9' stroke-width='4' stroke-linecap='round' d='M20 34L22 22L34 18M80 70L79 81L68 85'/%3E%3Cpath fill='none' stroke='%232f6f96' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round' d='M84 14L72 28M7 52L22 56L28 68M90 80L78 74'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sprite.frozen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='7' y='7' width='86' height='86' rx='17' fill='%23a9dcff' fill-opacity='.45' stroke='%23eaf7ff' stroke-opacity='.95' stroke-width='3'/%3E%3Cpath d='M16 36V28Q16 16 28 16H40' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M17 46V49' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sprite.sliding { transition: transform 180ms ease; z-index: 2; }
 .no-animate .sprite.sliding { transition: none; }
 .sprite.dragging { z-index: 3; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.4)); }
@@ -826,8 +830,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks:is([data-board="default"], [data-board="frost"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks:is([data-board="default"], [data-board="frost"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }
