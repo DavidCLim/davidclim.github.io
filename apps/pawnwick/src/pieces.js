@@ -263,7 +263,57 @@ const PIRATE = [
   },
 ];
 
-const SETS = { default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
+// The Frost set, for the Frost Board: the classic shapes, hardened in the freezer.
+const FROST = [
+  null,
+  { // pawn: a round helmet with a knob on top
+    parts: [
+      PAWN_ART.parts[0], PAWN_ART.parts[1],
+      circle(75, 24, 6),
+      'M53 58C53 40 62 28 75 28C88 28 97 40 97 58V62Q97 68 91 68H59Q53 68 53 62Z',
+      BASE,
+    ],
+    marks: '<path class="cut" d="M55 55H95M75 55V66"/>',
+  },
+  { // knight: icicles down its mane
+    parts: ['M94 42L120 58L104 58Z', 'M108 62L130 88L112 80Z', 'M112 84L126 116L110 100Z', ...KNIGHT_ART.parts],
+    marks: KNIGHT_ART.marks,
+  },
+  { // bishop: one tall icicle
+    parts: [
+      'M75 9L96 49Q108 68 100 82Q96 90 86 96V102H64V96Q54 90 50 82Q42 68 54 49Z',
+      ...BISHOP_ART.parts.slice(2),
+    ],
+  },
+  { // rook: a longship's two curled ends, with battlements between them
+    parts: [
+      'M55 62H95C93 82 97 96 103 111H47C53 96 57 82 55 62Z',
+      'M30 24C36 14 50 18 48 30C46 36 40 34 41 30C38 34 39 42 46 44H104C111 42 112 34 109 30C110 34 104 36 102 30C100 18 114 14 120 24C128 38 118 58 102 66H48C32 58 22 38 30 24Z',
+      'M58 46V26Q58 23 61 23H65V31H71V23H79V31H85V23H89Q92 23 92 26V46Z',
+      STEP, BASE,
+    ],
+    marks: '<path class="cut" d="M52 54H98"/>',
+  },
+  { // queen: the classic crown, tipped with crystals of ice
+    parts: [
+      QUEEN_ART.parts[0],
+      'M29 34L40 48L29 62L18 48Z', 'M52 17L64 33L52 49L40 33Z', 'M75 8L88 25L75 42L62 25Z', 'M98 17L110 33L98 49L86 33Z', 'M121 34L132 48L121 62L110 48Z',
+      ...QUEEN_ART.parts.slice(6),
+    ],
+    marks: QUEEN_ART.marks,
+  },
+  { // king: a horned crown under the cross
+    parts: [
+      KING_ART.parts[0],
+      'M54 62C36 62 22 50 20 24C30 38 42 44 60 46Z', 'M96 62C114 62 128 50 130 24C120 38 108 44 90 46Z',
+      'M50 46Q75 38 100 46L106 110H44Z',
+      KING_ART.parts[2], BASE,
+    ],
+    marks: '<path class="cut" d="M75 52V84M50 96Q75 89 100 96"/>',
+  },
+];
+
+const SETS = { frost: FROST, default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
 let chosen = 'default';
 export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';

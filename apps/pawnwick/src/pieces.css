@@ -21,3 +21,5 @@
 .piece-art.set-pirate.pc-b { --fill: #43373b; --shade: #2f2629; --edge: #100b0d; --detail: #100b0d; }
 /* Small black pieces straight on a dark panel need a light outline, or they are lost in it. */
 .taken .piece-art.pc-b, .lesson-piece .piece-art.pc-b, #lab-palette .piece-art.pc-b { --edge: #8d8996; }
+.piece-art.set-frost.pc-w { --fill: #f6fbff; --shade: #c3d9e8; --edge: #2c4152; }
+.piece-art.set-frost.pc-b { --fill: #3b4a59; --shade: #27333f; --edge: #0c131a; }

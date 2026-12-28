@@ -18,6 +18,7 @@
 :root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
 [data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
 [data-board="alien"] { --light: #d3dcf2; --dark: #565fa3; --last: rgba(122, 240, 170, 0.55); }
+[data-board="frost"] { --light: #dcebf2; --dark: #5b7487; --last: rgba(255, 214, 90, 0.55); }
 [data-board="pirate"] { --light: #ead9b2; --dark: #8f4148; --last: rgba(255, 214, 90, 0.55); }
 [data-board="mechanical"] { --light: #ddcb98; --dark: #5b6b7b; --last: rgba(110, 222, 255, 0.55); }
 
@@ -188,7 +189,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 [data-board="pirate"] .sq.ring::after, .board-marks[data-board="pirate"] .sq.ring::after { border: 0; border-radius: 0; z-index: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.58' fill='%232a0f12'%3E%3Cg transform='translate%2850 50%29 scale%28-.86 .86%29 rotate%2845%29'%3E%3Cpath d='M-5.500 22C-8 -6 -5 -36 15 -61C15.500 -48 13 -39 9 -33C6.500 -18 5.500 4 5.500 22Z'/%3E%3Cpath d='M-14 21H14Q19 25 14 29H-14Q-19 25 -14 21Z'/%3E%3Cpath d='M-4 28H4V48H-4Z'/%3E%3Ccircle cx='0' cy='52' r='6'/%3E%3Cpath d='M14 26C23 35 19 49 4 52' fill='none' stroke='%232a0f12' stroke-width='4' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* A board looked at in the Boards tab does not take the squares of the one equipped. */
-.board-marks:is([data-board="default"], [data-board="ancient"], [data-board="mechanical"]) .sq.ring { background-image: none; }
+.board-marks:is([data-board="default"], [data-board="ancient"], [data-board="mechanical"], [data-board="frost"]) .sq.ring { background-image: none; }
 
 .ranks, .files { position: absolute; display: grid; pointer-events: none; font-size: 12px; font-weight: 800; line-height: 1; }
 .no-coords .ranks, .no-coords .files { display: none; }
@@ -202,6 +203,8 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 
 .pieces { position: absolute; inset: 0; pointer-events: none; }
 .sprite { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; }
+/* A piece still in the ice: it cannot move until it thaws. */
+.sprite.frozen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23a9dcff' fill-opacity='.45' stroke='%23eaf7ff' stroke-opacity='.95' stroke-width='3' stroke-linejoin='round' d='M18 12L50 6L84 14L93 42L90 80L76 94L40 92L12 86L7 52L11 26Z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='.9' stroke-width='4' stroke-linecap='round' d='M20 34L22 22L34 18M80 70L79 81L68 85'/%3E%3Cpath fill='none' stroke='%232f6f96' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round' d='M84 14L72 28M7 52L22 56L28 68M90 80L78 74'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sprite.sliding { transition: transform 180ms ease; z-index: 2; }
 .no-animate .sprite.sliding { transition: none; }
 .sprite.dragging { z-index: 3; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.4)); }
@@ -823,8 +826,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks:is([data-board="default"], [data-board="frost"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks:is([data-board="default"], [data-board="frost"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }

@@ -2,20 +2,21 @@
 // which bot, which colour and from what position), a few `puzzles`, or just the story itself. Ids are saved as
 // progress, so they stay as they are.
 
-import * as PIRATES from './story-pirates.js?v=90';
+import * as PIRATES from './story-pirates.js?v=91';
+import * as VIKINGS from './story-vikings.js?v=91';
 
 export const HINTS = 3; // for a whole story, from whoever is helping you through it
 
-export const NAMES = { priya: 'Priya', clive: 'Clive', gary: 'Gary', marjorie: 'Marjorie', dennis: 'Big Dennis', bev: 'Bev', admiral: 'Admiral Pickering', mum: "The Admiral's Mum", ...PIRATES.NAMES };
+export const NAMES = { priya: 'Priya', clive: 'Clive', gary: 'Gary', marjorie: 'Marjorie', dennis: 'Big Dennis', bev: 'Bev', admiral: 'Admiral Pickering', mum: "The Admiral's Mum", ...PIRATES.NAMES, ...VIKINGS.NAMES };
 
 // The colour each name is written in.
-export const COLOURS = { priya: '#8fb4ff', clive: '#6fd3b4', gary: '#f5b56a', marjorie: '#c3a5ff', dennis: '#84c5f5', bev: '#a9d977', admiral: '#ff96a2', mum: '#f2a6d6', ...PIRATES.COLOURS };
+export const COLOURS = { priya: '#8fb4ff', clive: '#6fd3b4', gary: '#f5b56a', marjorie: '#c3a5ff', dennis: '#84c5f5', bev: '#a9d977', admiral: '#ff96a2', mum: '#f2a6d6', ...PIRATES.COLOURS, ...VIKINGS.COLOURS };
 
 // Things said in the middle of a game, each once a game, when the moment first comes: you take a piece (`took`) or
 // lose one (`lost`), give check, castle, take their queen (`queen`), lose yours (`oops`), take a move back (`undo`),
 // sit thinking (`slow`), or the game runs long. Who says it, then the ways of putting it.
 export const BEATS = {
-  ...PIRATES.BEATS,
+  ...PIRATES.BEATS, ...VIKINGS.BEATS,
   clive: {
     took: ['clive', 'Did you get a receipt for that?', "Hey! I hadn't finished with him."],
     check: ['priya', "That's check! Look at his face.", "He's in check. He doesn't have a form for this."],
@@ -165,7 +166,7 @@ const DESPERATE = {
 const admiral = (elo, how, lines) => alien('admiral', 'Admiral Pickering', elo, how, PROPER, lines);
 
 export const OPPONENTS = {
-  ...PIRATES.OPPONENTS,
+  ...PIRATES.OPPONENTS, ...VIKINGS.OPPONENTS,
   clive: alien('clive', 'Clive', 400, { depth: 1, skill: skill(0.37, 0.355, 185, 0.43, 0.35), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
   clivecross: alien('clive', 'Clive', 550, { depth: 2, skill: skill(0.32, 0.34, 160, 0.38, 0.45), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
   marjorie: alien('marjorie', 'Marjorie', 800, { depth: 2, skill: skill(0.16, 0.29, 85, 0.19, 0.74), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
@@ -534,4 +535,5 @@ export const STORIES = [
     secretCall: 'Every star?! ...Radio’s going again. It says it’s his mum.',
   },
   PIRATES.STORY,
+  VIKINGS.STORY,
 ];

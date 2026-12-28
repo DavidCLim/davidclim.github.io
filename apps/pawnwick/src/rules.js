@@ -35,6 +35,7 @@ const Z_PIECE = [table(16 * 128), table(16 * 128)];
 const Z_SIDE = [random(), random()];
 const Z_CASTLE = [table(16), table(16)];
 const Z_EP = [table(8), table(8)];
+const Z_ICE = [table(128), table(128)];
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -42,8 +43,28 @@ KEEP[0] = 13; KEEP[4] = 12; KEEP[7] = 14;
 KEEP[112] = 7; KEEP[116] = 3; KEEP[119] = 11;
 
 export class Game {
-  constructor(fen = START) {
+  /* `ice` is the pieces that start frozen: they cannot move or give check until they thaw, though they can be taken.
+     Each is { sq: 'd1', after: n } to thaw once its side has made n moves, or { sq: 'd1', crossed: true } to thaw
+     once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
+     gives is always one the other side can answer. */
+  constructor(fen = START, ice = null) {
+    this.ice = ice;
     this.load(fen);
+  }
+
+  freeze(sq, on) {
+    if (this.frozen[sq] === on) return;
+    this.frozen[sq] = on;
+    this.iced += on ? 1 : -1;
+    this.lo ^= Z_ICE[0][sq];
+    this.hi ^= Z_ICE[1][sq];
+  }
+
+  // The squares with a frozen piece on them.
+  frozenSquares() {
+    const out = [];
+    if (this.iced) for (let sq = 0; sq < 120; sq++) if (this.frozen[sq]) out.push(sq);
+    return out;
   }
 
   load(fen) {
@@ -53,6 +74,9 @@ export class Game {
     this.history = [];
     this.lo = 0;
     this.hi = 0;
+    this.frozen = new Uint8Array(128);
+    this.iced = 0;
+    this.made = [0, 0]; // moves made by each side
     rows.split('/').forEach((row, i) => {
       let file = 0;
       for (const ch of row) {
@@ -74,6 +98,19 @@ export class Game {
     this.lo ^= Z_CASTLE[0][this.castling];
     this.hi ^= Z_CASTLE[1][this.castling];
     this.hashEp();
+    this.thaws = [];
+    for (const each of this.ice || []) {
+      const sq = sqFrom(each.sq);
+      if (!this.board[sq]) continue;
+      this.freeze(sq, 1);
+      this.thaws.push({ ...each, at: sq, color: this.board[sq] >> 3 });
+    }
+  }
+
+  crossed(color) {
+    const pawn = PAWN | (color << 3);
+    for (let sq = 0; sq < 120; sq++) if (!(sq & 0x88) && this.board[sq] === pawn && (color === WHITE ? sq >> 4 >= 4 : sq >> 4 <= 3)) return true;
+    return false;
   }
 
   // Put a piece (or 0) on a square, keeping the position hash up to date.
@@ -99,14 +136,15 @@ export class Game {
     const board = this.board;
     const color = by << 3;
     const back = by === WHITE ? -16 : 16;
-    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color)) return true;
-    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color)) return true; }
-    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color)) return true; }
+    const frozen = this.frozen;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) return true;
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) return true; }
+    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) return true; }
     for (const d of DIAGONALS) {
       for (let s = sq + d; !(s & 0x88); s += d) {
         const p = board[s];
         if (!p) continue;
-        if (p === (BISHOP | color) || p === (QUEEN | color)) return true;
+        if ((p === (BISHOP | color) || p === (QUEEN | color)) && !frozen[s]) return true;
         break;
       }
     }
@@ -114,7 +152,7 @@ export class Game {
       for (let s = sq + d; !(s & 0x88); s += d) {
         const p = board[s];
         if (!p) continue;
-        if (p === (ROOK | color) || p === (QUEEN | color)) return true;
+        if ((p === (ROOK | color) || p === (QUEEN | color)) && !frozen[s]) return true;
         break;
       }
     }
@@ -141,7 +179,7 @@ export class Game {
     for (let sq = 0; sq < 120; sq++) {
       if (sq & 0x88) { sq += 7; continue; }
       const piece = board[sq];
-      if (!piece || piece >> 3 !== us) continue;
+      if (!piece || piece >> 3 !== us || this.frozen[sq]) continue;
       const type = piece & 7;
 
       if (type === PAWN) {
@@ -186,12 +224,12 @@ export class Game {
     const long = us === WHITE ? 2 : 8;
     const board = this.board;
     const rook = ROOK | (us << 3);
-    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.attacked(home, them)) return;
-    if (this.castling & short && board[home + 3] === rook && !board[home + 1] && !board[home + 2]
+    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || this.attacked(home, them)) return;
+    if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && !board[home + 1] && !board[home + 2]
       && !this.attacked(home + 1, them) && !this.attacked(home + 2, them)) {
       out.push(pack(home, home + 2, 0, CASTLE));
     }
-    if (this.castling & long && board[home - 4] === rook && !board[home - 1] && !board[home - 2] && !board[home - 3]
+    if (this.castling & long && board[home - 4] === rook && !this.frozen[home - 4] && !board[home - 1] && !board[home - 2] && !board[home - 3]
       && !this.attacked(home - 1, them) && !this.attacked(home - 2, them)) {
       out.push(pack(home, home - 2, 0, CASTLE));
     }
@@ -204,11 +242,17 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    this.history.push({ m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi });
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null };
+    this.history.push(entry);
+    this.made[us]++;
 
     this.hashEp();
     this.ep = -1;
     if (captured) this.set(capturedAt, 0);
+    if (this.frozen[capturedAt]) {
+      this.freeze(capturedAt, 0);
+      entry.thawed = [capturedAt];
+    }
     this.set(from, 0);
     this.set(to, promo ? promo | (us << 3) : piece);
     if (flags & CASTLE) {
@@ -239,6 +283,15 @@ export class Game {
     this.turn = us ^ 1;
     this.flipSideHash();
 
+    if (this.iced) {
+      for (const each of this.thaws) {
+        if (each.color !== us || !this.frozen[each.at]) continue;
+        if (each.crossed ? !this.crossed(us) : this.made[us] < each.after) continue;
+        this.freeze(each.at, 0);
+        (entry.thawed ||= []).push(each.at);
+      }
+    }
+
     if (this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
     return true;
   }
@@ -261,6 +314,8 @@ export class Game {
     this.castling = h.castling;
     this.ep = h.ep;
     this.half = h.half;
+    this.made[us]--;
+    if (h.thawed) for (const sq of h.thawed) this.freeze(sq, 1);
     this.lo = h.lo;
     this.hi = h.hi;
   }
@@ -324,15 +379,16 @@ export class Game {
     const board = this.board;
     const color = by << 3;
     const back = by === WHITE ? -16 : 16;
-    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color)) out.push(s);
-    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color)) out.push(s); }
-    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color)) out.push(s); }
+    const frozen = this.frozen;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) out.push(s);
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) out.push(s); }
+    for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) out.push(s); }
     for (const [steps, type] of [[DIAGONALS, BISHOP], [STRAIGHTS, ROOK]]) {
       for (const d of steps) {
         for (let s = sq + d; !(s & 0x88); s += d) {
           const p = board[s];
           if (!p) continue;
-          if (p === (type | color) || p === (QUEEN | color)) out.push(s);
+          if ((p === (type | color) || p === (QUEEN | color)) && !frozen[s]) out.push(s);
           break;
         }
       }

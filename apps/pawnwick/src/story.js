@@ -3,10 +3,10 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=90';
-import { PUZZLES } from './puzzle-data.js?v=90';
-import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=90';
-import { AVATARS } from './avatars.js?v=90';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=91';
+import { PUZZLES } from './puzzle-data.js?v=91';
+import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=91';
+import { AVATARS } from './avatars.js?v=91';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
@@ -97,7 +97,7 @@ const taken = (log, player) => log.filter((entry, i) => i % 2 === player && entr
 export function opponent(id, start, log, player) {
   const { switches } = chapterOf(id);
   if (!switches || start !== switches.from) return start;
-  return taken(log, player) >= 2 || log.length >= switches.afterPlies ? switches.to : switches.from;
+  return taken(log, player) >= (switches.taken ?? 2) || log.length >= switches.afterPlies ? switches.to : switches.from;
 }
 
 const count = (board, type, color) => board.reduce((n, piece, sq) => n + (!(sq & 0x88) && piece === (type | (color << 3)) ? 1 : 0), 0);

@@ -3,13 +3,13 @@
 // Every other bot, hints and the score bar use the engine in ai.js, which also stands in wherever Stockfish
 // cannot run.
 
-import { Game, START, uci } from './rules.js?v=90';
-import { chooseMove, analyse, explore } from './ai.js?v=90';
-import { BOTS, setLevel } from './bots.js?v=90';
-import { search, stop } from './stockfish.js?v=90';
+import { Game, START, uci } from './rules.js?v=91';
+import { chooseMove, analyse, explore } from './ai.js?v=91';
+import { BOTS, setLevel } from './bots.js?v=91';
+import { search, stop } from './stockfish.js?v=91';
 
-function replay(moves, fen) {
-  const game = new Game(fen);
+function replay(moves, fen, ice) {
+  const game = new Game(fen, ice);
   for (const text of moves) game.make(game.findUci(text));
   return game;
 }
@@ -33,7 +33,7 @@ onmessage = async ({ data }) => {
     stop();
   } else if (data.type === 'move') {
     if (data.level) setLevel(data.level);
-    const game = replay(data.moves, data.fen);
+    const game = replay(data.moves, data.fen, data.ice);
     const bot = BOTS[data.bot];
     if (bot.reveal && game.legal().length) {
       const time = Math.min(bot.time, data.budget || bot.time);
@@ -43,7 +43,7 @@ onmessage = async ({ data }) => {
     const move = chooseMove(game, data.bot, data.budget);
     postMessage({ id, move: move ? uci(move) : null });
   } else if (data.type === 'analyse') {
-    const { score, move, line = [] } = analyse(replay(data.moves, data.fen), data.time);
+    const { score, move, line = [] } = analyse(replay(data.moves, data.fen, data.ice), data.time);
     postMessage({ id, score, best: move ? uci(move) : null, line: line.map(uci) });
   } else if (data.type === 'explore') {
     const game = replay(data.moves, data.fen);

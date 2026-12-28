@@ -3,29 +3,29 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=90';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=90';
-import { createAnalysis } from './analysis.js?v=90';
-import { createLessons } from './lessons.js?v=90';
-import { createPuzzles } from './puzzles.js?v=90';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=90';
-import { STORIES } from './story-data.js?v=90';
-import { createAccounts } from './account.js?v=90';
-import { serverBackend } from './cloud.js?v=90';
-import { SERVER } from './account-config.js?v=90';
-import { BoardView } from './board.js?v=90';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=90';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=90';
-import { AVATARS, FLAGS } from './avatars.js?v=90';
-import { createStats } from './stats.js?v=90';
-import { explain } from './explain.js?v=90';
-import { play, setMuted } from './sound.js?v=90';
-import { openLink, newCode, newToken } from './online.js?v=90';
-import { findMatch } from './match.js?v=90';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=90';
-import { ICONS } from './icons.js?v=90';
-import { openingName, bookLength } from './openings.js?v=90';
-import { KINDS, winChance, judge } from './review.js?v=90';
+} from './rules.js?v=91';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=91';
+import { createAnalysis } from './analysis.js?v=91';
+import { createLessons } from './lessons.js?v=91';
+import { createPuzzles } from './puzzles.js?v=91';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=91';
+import { STORIES } from './story-data.js?v=91';
+import { createAccounts } from './account.js?v=91';
+import { serverBackend } from './cloud.js?v=91';
+import { SERVER } from './account-config.js?v=91';
+import { BoardView } from './board.js?v=91';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=91';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=91';
+import { AVATARS, FLAGS } from './avatars.js?v=91';
+import { createStats } from './stats.js?v=91';
+import { explain } from './explain.js?v=91';
+import { play, setMuted } from './sound.js?v=91';
+import { openLink, newCode, newToken } from './online.js?v=91';
+import { findMatch } from './match.js?v=91';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=91';
+import { ICONS } from './icons.js?v=91';
+import { openingName, bookLength } from './openings.js?v=91';
+import { KINDS, winChance, judge } from './review.js?v=91';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -91,6 +91,7 @@ let match = null; // the game being played; this is what gets saved
 let game = null;
 let log = []; // one entry per move: notation, squares and what was taken
 let boards = []; // the board after 0, 1, 2... moves
+let ices = []; // and the squares that were still frozen then, in a story game with ice
 let screen = 'home';
 let browsing = null; // the move being looked back at, or null for the live position
 let premoves = [];
@@ -118,12 +119,14 @@ function record(m) {
   if (!game.make(m)) throw new Error('illegal move');
   log.push({ san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured: game.history[game.history.length - 1].captured });
   boards.push(game.board.slice());
+  ices.push(game.frozenSquares());
 }
 
 function rebuild() {
-  game = new Game(match.start);
+  game = new Game(match.start, match.ice);
   log = [];
   boards = [game.board.slice()];
+  ices = [game.frozenSquares()];
   for (const text of match.moves) record(game.findUci(text));
   if (match.story) match.bot = storyOpponent();
 }
@@ -162,7 +165,7 @@ function newMatch({ mode, bot, side, tc, help, level, random, story: tale }) {
     clock: TIMES[tc] ? { left: [TIMES[tc][0] * 60000, TIMES[tc][0] * 60000], spent: 0 } : null,
   };
   // A chapter of the story: a bot game with its own opponent, and sometimes its own starting position.
-  if (tale) Object.assign(match, { story: { id: tale.id, bot: tale.bot }, start: tale.fen });
+  if (tale) Object.assign(match, { story: { id: tale.id, bot: tale.bot }, start: tale.fen, ice: chapterOf(tale.id).ice });
   if (mode === 'online') match.online = { role: 'host', code: random?.code || newCode(), token: newToken(), friend: null, game: 1 };
   if (random) Object.assign(match.online, { random: true, rated: random.rated, friendName: cleanName(random.them.name), friendElo: random.them.elo });
   if (mode === 'bot') match.said = BOTS[match.bot].lines.start;
@@ -203,9 +206,11 @@ function playMove(m, animate, fromFriend = false) {
   if (match.story && !status) {
     const next = storyOpponent();
     if (next !== match.bot) {
-      match.said = chapterOf(match.story.id).switches.line;
       const { who, switches } = chapterOf(match.story.id);
-      story.cutIn(who, match.said, switches.shout);
+      match.said = switches.line;
+      // Somebody else may be the one to say what changed it.
+      const [speaker, words] = switches.cut || [who, switches.line];
+      story.cutIn(speaker, words, switches.shout);
     } else story.react(match.story.id, { entry, mover, player: playerColor(), check: game.inCheck(), plies: log.length }, match.heard ??= []);
     match.bot = next;
     // Partway through, with your move to make, they have something to ask you.
@@ -457,7 +462,7 @@ function premoveTargets(board) {
   for (let sq = 0; sq < 120; sq++) {
     if (sq & 0x88) { sq += 7; continue; }
     const piece = board[sq];
-    if (!piece || piece >> 3 !== color) continue;
+    if (!piece || piece >> 3 !== color || game.frozen[sq]) continue;
     const type = piece & 7;
     const list = new Map();
     const add = (to) => { if (!(to & 0x88) && to >= 0) list.set(to, !!board[to]); };
@@ -584,7 +589,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=90', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=91', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -595,7 +600,7 @@ function askBot() {
     }, Math.max(0, Math.min(BOTS[match.bot].pause, rush) - (performance.now() - started), REVEAL - revealAge()));
   };
   const budget = match.clock ? Math.max(80, timeLeft(game.turn) / 30 + TIMES[match.tc][1] * 700) : 0;
-  worker.postMessage({ type: 'move', id, moves: match.moves, fen: match.start, bot: match.bot, level: match.level, budget });
+  worker.postMessage({ type: 'move', id, moves: match.moves, fen: match.start, ice: match.ice, bot: match.bot, level: match.level, budget });
 }
 
 function stopBot() {
@@ -615,7 +620,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=90', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=91', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -639,7 +644,7 @@ function resetBrain() {
 function consider() {
   if (!active() || match.mode !== 'bot' || match.help !== 'assisted') return;
   const n = match.moves.length;
-  consult({ type: 'analyse', moves: match.moves, fen: match.start, time: 500 }, ({ score }) => {
+  consult({ type: 'analyse', moves: match.moves, fen: match.start, ice: match.ice, time: 500 }, ({ score }) => {
     if (!match || match.moves.length !== n || screen !== 'game') return;
     evaluation = score;
     renderEval(evaluation);
@@ -657,7 +662,7 @@ function askHint(button) {
   if (match.story && !story.hints(match.story.id)) return;
   button.disabled = true;
   const n = match.moves.length;
-  consult({ type: 'analyse', moves: match.moves, fen: match.start, time: 900 }, ({ best }) => {
+  consult({ type: 'analyse', moves: match.moves, fen: match.start, ice: match.ice, time: 900 }, ({ best }) => {
     if (match.moves.length !== n || !best || screen !== 'game') return;
     if (match.story && !story.spendHint(match.story.id)) return;
     hint = { from: sqFrom(best), to: sqFrom(best.slice(2)), shown: false };
@@ -1137,6 +1142,7 @@ function render() {
   }
 
   view.show({
+    frozen: live ? game.frozenSquares() : ices[ply],
     board, targets, marks, arrows, dots, flipped: match.flipped, key: `${match.id}:${ply}:${log.length}`,
     last: pending ? [moveFrom(pending), moveTo(pending)] : last ? [last.from, last.to] : [],
     slide: slideNext || [],
@@ -1673,7 +1679,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=90', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=91', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1796,7 +1802,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=90', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=91', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -1985,7 +1991,7 @@ const actions = {
     const n = match.moves.length;
     match.asked_at = n + 10;
     render();
-    consult({ type: 'analyse', moves: match.moves, fen: match.start, time: 500 }, ({ score }) => {
+    consult({ type: 'analyse', moves: match.moves, fen: match.start, ice: match.ice, time: 500 }, ({ score }) => {
       if (match.over || match.moves.length !== n) return;
       const lead = playerColor() === WHITE ? -score : score; // the bot's own point of view
       if (lead < -150 || (n >= 60 && lead < 30)) endNow({ type: 'agreement', winner: null });
