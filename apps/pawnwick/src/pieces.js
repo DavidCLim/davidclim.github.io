@@ -275,8 +275,14 @@ const FROST = [
     ],
     marks: '<path class="cut" d="M55 55H95M75 55V66"/>',
   },
-  { // knight: icicles down its mane
-    parts: ['M94 42L120 58L104 58Z', 'M108 62L130 88L112 80Z', 'M112 84L126 116L110 100Z', ...KNIGHT_ART.parts],
+  { // knight: two horns where the ears were, and icicles down its mane
+    parts: [
+      'M94 42L120 58L104 58Z', 'M108 62L130 88L112 80Z', 'M112 84L126 116L110 100Z',
+      'M68 34C69 19 82 9 103 9C91 15 85 23 86 36Z', // the far horn, sweeping back
+      'M49 41C36 33 33 19 39 7C43 20 54 27 68 29Z', // the near horn, curling forward
+      'M51 37Q58 27 70 27Q79 28 83 32C104 40 115 61 114 84C113 98 107 102 106 112H49C49 98 59 92 69 85C77 79 80 74 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L42 49Q45 41 51 37Z',
+      STEP, BASE,
+    ],
     marks: KNIGHT_ART.marks,
   },
   { // bishop: one tall icicle
