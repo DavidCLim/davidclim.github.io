@@ -320,57 +320,53 @@ const FROST = [
 ];
 
 // The Impossible set, for the Impossible Board (the prize for beating Fish): the same bases, with the classic shapes
-// drawn out into blades, horns and points.
+// streamlined into clean points and long curves.
 const IMPOSSIBLE = [
   null,
-  { // pawn: a pointed head over a winged collar
+  { // pawn: a pointed head on a slim collar
     parts: [
-      'M66 78C66 97 56 109 44 122H106C94 109 84 97 84 78Z',
-      'M43 65L60 74Q75 70 90 74L107 65L97 84Q75 78 53 84Z',
-      'M75 14C80 29 97 36 97 53C97 67 87 75 75 75C63 75 53 67 53 53C53 36 70 29 75 14Z',
+      'M64 76C64 96 54 110 44 122H106C96 110 86 96 86 76Z',
+      'M50 75Q75 63 100 75Q75 85 50 75Z',
+      'M75 19C81 32 96 38 96 53C96 66 86 74 75 74C64 74 54 66 54 53C54 38 69 32 75 19Z',
       BASE,
     ],
   },
-  { // knight: a war horse, its mane swept back in blades
+  { // knight: the mane swept back to two points
     parts: [
-      'M88 30L136 24L106 50Z', 'M104 48L144 59L114 72Z', 'M111 71L141 93L113 93Z', 'M112 93L130 119L106 110Z',
-      'M57 36L53 5Q68 14 73 28L89 7Q95 21 89 33C106 43 117 62 115 85C114 98 108 103 107 112H49C50 96 62 90 71 83C78 77 80 70 77 64C69 72 60 72 52 74L40 87Q29 93 24 84L20 71L40 51Q45 41 57 36Z',
+      'M57 36L53 9Q68 17 73 29Q84 26 130 20Q117 36 106 43Q120 46 138 56Q124 63 112 66C116 72 116 78 115 85C114 98 108 103 107 112H49C50 96 62 90 71 83C78 77 80 70 77 64C69 72 60 72 52 74L40 87Q29 93 24 84L20 71L40 51Q45 41 57 36Z',
       STEP, BASE,
     ],
-    marks: `<path class="mark" d="M45 49L68 45Q63 58 51 54Z"/><path class="mark" d="${circle(30, 74, 3)}"/><path class="cut" d="M24 84L45 74M83 39C101 50 108 69 102 92"/>`,
+    marks: '<path class="mark" d="M45 49L68 45Q63 58 51 54Z"/><path class="cut" d="M83 39C101 50 108 69 102 92"/>',
   },
-  { // bishop: a blade of a mitre between two horns
+  { // bishop: a tall point between two slender horns
     parts: [
-      'M58 98C31 91 17 67 26 34C33 58 45 69 64 74Z', 'M92 98C119 91 133 67 124 34C117 58 105 69 86 74Z',
-      'M75 20C87 38 104 55 104 74C104 88 96 96 90 102H60C54 96 46 88 46 74C46 55 63 38 75 20Z',
-      'M75 3L85 16L75 30L65 16Z',
-      BISHOP_ART.parts[2], STEP, BASE,
-    ],
-    marks: '<path class="cut" d="M91 49L68 76"/>',
-  },
-  { // rook: a fortress with buttresses and horned battlements
-    parts: [
-      'M58 66L30 118H62Z', 'M92 66L120 118H88Z',
-      'M52 54H98C94 76 96 93 103 112H47C54 93 56 76 52 54Z',
-      'M30 13L58 27V38H65V21L75 9L85 21V38H92V27L120 13L110 51Q108 61 98 61H52Q42 61 40 51Z',
+      'M62 100C34 94 22 70 30 42C36 66 48 80 66 82Z', 'M88 100C116 94 128 70 120 42C114 66 102 80 84 82Z',
+      'M75 9C83 30 104 52 104 74C104 88 96 96 90 102H60C54 96 46 88 46 74C46 52 67 30 75 9Z',
       STEP, BASE,
     ],
-    marks: '<path class="cut" d="M47 49H103"/><path class="mark" d="M75 68L81 77V96H69V77Z"/>',
+    marks: '<path class="cut" d="M91 51L68 76"/>',
   },
-  { // queen: five curved blades for a crown, with a jewel
+  { // rook: a flaring tower with horned battlements
     parts: [
-      'M48 110C40 90 27 66 13 38C32 48 45 60 52 72C52 52 46 36 33 17C54 29 63 46 68 64C67 44 69 24 75 3C81 24 83 44 82 64C87 46 96 29 117 17C104 36 98 52 98 72C105 60 118 48 137 38C123 66 110 90 102 110Z',
+      'M55 54H95C92 80 98 98 112 118H38C52 98 58 80 55 54Z',
+      'M32 16L58 27V38H65V22L75 13L85 22V38H92V27L118 16L109 51Q107 60 98 60H52Q43 60 41 51Z',
+      STEP, BASE,
+    ],
+  },
+  { // queen: five clean blades for a crown, with a jewel
+    parts: [
+      'M48 110Q36 74 17 40Q40 54 54 70Q54 44 44 22Q62 40 68 62Q70 34 75 8Q80 34 82 62Q88 40 106 22Q96 44 96 70Q110 54 133 40Q114 74 102 110Z',
       QUEEN_ART.parts.at(-2), BASE,
     ],
-    marks: '<path class="mark" d="M75 75L85 89L75 103L65 89Z"/>',
+    marks: '<path class="mark" d="M75 77L84 90L75 103L66 90Z"/>',
   },
   { // king: a winged crown under a pointed cross
     parts: [
-      'M75 1L84 12L80 19L93 15L103 25L93 35L80 31V50H70V31L57 35L47 25L57 15L70 19L66 12Z',
-      'M75 48C83 39 97 39 108 47L137 27C137 56 119 71 107 112H43C31 71 13 56 13 27L42 47C53 39 67 39 75 48Z',
+      'M70 7L75 2L80 7V19H91L97 25L91 31H80V50H70V31H59L53 25L59 19H70Z',
+      'M75 49C83 39 99 39 108 49L133 30C133 58 117 80 106 112H44C33 80 17 58 17 30L42 49C51 39 67 39 75 49Z',
       KING_ART.parts[2], BASE,
     ],
-    marks: '<path class="cut" d="M75 55V88M47 68L75 90L103 68"/>',
+    marks: '<path class="cut" d="M75 57V92"/>',
   },
 ];
 
