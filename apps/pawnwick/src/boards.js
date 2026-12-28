@@ -1,14 +1,13 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=87';
+import { BOTS } from './bots.js?v=88';
 
 const ALL = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
   { id: 'ancient', name: 'Ancient Board', about: 'Light and dark brown, with a prehistoric touch.', beat: 'dino', goal: 'Beat the dino bots', gift: ['david'] },
   { id: 'alien', name: 'Alien Board', about: 'Deep space blue, with pieces from the mothership.', story: 'misunderstanding', last: 'Beat Admiral Pickering', goal: 'Finish Otherworldly' },
-  // Switched off too, along with its story.
-  { off: true, id: 'pirate', name: 'Pirate Board', about: 'Sail red and old parchment, with pieces off the ship.', story: 'allaboard', last: 'Beat Captain Maud', goal: 'Finish Overboard' },
+  { id: 'pirate', name: 'Pirate Board', about: 'Sail red and old parchment, with pieces off the ship.', story: 'allaboard', last: 'Beat Captain Maud', goal: 'Finish Overboard' },
   // Switched off for now: take `off` away to bring it back. Its pieces and squares are still in place.
   { off: true, id: 'mechanical', name: 'Mechanical Board', about: 'Brass and slate, straight from the workshop.', beat: 'robot', goal: 'Beat the robot bots', gift: ['david'] },
 ];
