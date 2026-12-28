@@ -3,9 +3,10 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=80';
-import { PUZZLES } from './puzzle-data.js?v=80';
-import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=80';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=81';
+import { PUZZLES } from './puzzle-data.js?v=81';
+import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=81';
+import { AVATARS } from './avatars.js?v=81';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
@@ -332,9 +333,9 @@ export function createStory(host) {
     const box = $('#cutin');
     box.hidden = true;
     void box.offsetWidth; // so that it slides in again
-    box.style.setProperty('--who', COLOURS[who]);
+    box.querySelector('.avatar').innerHTML = AVATARS[who];
     box.querySelector('b').textContent = shout || NAMES[who];
-    box.querySelector('p span').textContent = words;
+    box.querySelector('.bubble span').textContent = words;
     box.querySelector('.cutin-answers').innerHTML = answers.map((answer, i) => `<button type="button" data-answer="${i}">${answer.say}</button>`).join('');
     box.classList.toggle('shout', !!shout);
     box.hidden = false;

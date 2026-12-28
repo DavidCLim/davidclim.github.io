@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=80';
+import { pieceSVG } from './pieces.js?v=81';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;
@@ -182,6 +182,9 @@ const PLAIN = Object.fromEntries([
   ['stockfish', STOCKFISH],
   ...['bolt', 'rivet', 'cog', 'gizmo', 'servo', 'mainframe'].map((id) => [id, tile('Robot', '#6b5b8f')]),
   ...['zorp', 'blip', 'mimi', 'quasar', 'vexa', 'xyl'].map((id) => [id, tile('Alien', '#2c7d86')]),
+  // The story's people, for what they say during a game.
+  ...['clive', 'gary', 'marjorie', 'dennis', 'bev', 'admiral', 'mum'].map((id) => [id, tile('Alien', '#2c7d86')]),
+  ['priya', tile('Human', '#4666ad')],
 ]);
 
 // Your own picture: nothing (the plain figure), 'piece:1' to 'piece:6', or a photo from your device.

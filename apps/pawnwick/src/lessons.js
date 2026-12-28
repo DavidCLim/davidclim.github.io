@@ -1,9 +1,9 @@
 // Short lessons played on the board: first how each piece moves (stars to reach, pawns to take),
 // then check, checkmate and the special moves, which use the real rules of chess.
 
-import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags, movePromo, uci } from './rules.js?v=80';
-import { toFen } from './notation.js?v=80';
-import { pieceSVG } from './pieces.js?v=80';
+import { Game, WHITE, BLACK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, CASTLE, EP, moveFrom, moveTo, moveFlags, movePromo, uci } from './rules.js?v=81';
+import { toFen } from './notation.js?v=81';
+import { pieceSVG } from './pieces.js?v=81';
 
 const LETTERS = { P: PAWN, N: KNIGHT, B: BISHOP, R: ROOK, Q: QUEEN, K: KING };
 

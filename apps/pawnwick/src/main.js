@@ -3,29 +3,28 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom,
-} from './rules.js?v=80';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=80';
-import { createAnalysis } from './analysis.js?v=80';
-import { createLessons } from './lessons.js?v=80';
-import { createPuzzles } from './puzzles.js?v=80';
-import { createStory, chapterOf, manner, opponent, progress, ruling } from './story.js?v=80';
-import { NAMES, COLOURS } from './story-data.js?v=80';
-import { createAccounts } from './account.js?v=80';
-import { serverBackend } from './cloud.js?v=80';
-import { SERVER } from './account-config.js?v=80';
-import { BoardView } from './board.js?v=80';
-import { pieceSVG, pieceName, setPieces } from './pieces.js?v=80';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=80';
-import { AVATARS, FLAGS } from './avatars.js?v=80';
-import { createStats } from './stats.js?v=80';
-import { explain } from './explain.js?v=80';
-import { play, setMuted } from './sound.js?v=80';
-import { openLink, newCode, newToken } from './online.js?v=80';
-import { findMatch } from './match.js?v=80';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=80';
-import { ICONS } from './icons.js?v=80';
-import { openingName, bookLength } from './openings.js?v=80';
-import { KINDS, winChance, judge } from './review.js?v=80';
+} from './rules.js?v=81';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=81';
+import { createAnalysis } from './analysis.js?v=81';
+import { createLessons } from './lessons.js?v=81';
+import { createPuzzles } from './puzzles.js?v=81';
+import { createStory, chapterOf, manner, opponent, progress, ruling } from './story.js?v=81';
+import { createAccounts } from './account.js?v=81';
+import { serverBackend } from './cloud.js?v=81';
+import { SERVER } from './account-config.js?v=81';
+import { BoardView } from './board.js?v=81';
+import { pieceSVG, pieceName, setPieces } from './pieces.js?v=81';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=81';
+import { AVATARS, FLAGS } from './avatars.js?v=81';
+import { createStats } from './stats.js?v=81';
+import { explain } from './explain.js?v=81';
+import { play, setMuted } from './sound.js?v=81';
+import { openLink, newCode, newToken } from './online.js?v=81';
+import { findMatch } from './match.js?v=81';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=81';
+import { ICONS } from './icons.js?v=81';
+import { openingName, bookLength } from './openings.js?v=81';
+import { KINDS, winChance, judge } from './review.js?v=81';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -577,7 +576,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=80', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=81', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -608,7 +607,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=80', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=81', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1147,14 +1146,7 @@ function render() {
   $('#game-title').textContent = `${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
-  if (!chat.hidden && match.story) {
-    // The people in a story have no pictures: just who is talking, and what they say.
-    chat.innerHTML = '<p class="story-chat"><b></b><span></span></p>';
-    const { who: speaker } = chapterOf(match.story.id);
-    chat.querySelector('b').textContent = NAMES[speaker];
-    chat.querySelector('b').style.color = COLOURS[speaker];
-    chat.querySelector('span').textContent = match.said;
-  } else if (!chat.hidden) {
+  if (!chat.hidden) {
     chat.innerHTML = `<div ${frameAttributes(revealAge() < REVEAL ? revealAge() : undefined)}>${faceOf()}</div><div class="bubble"></div>`;
     for (const word of chat.querySelectorAll('.reveal .t-fish')) word.textContent = revealAge() < LANDED ? 'Fish' : 'fish';
     chat.lastChild.textContent = match.said;
@@ -1185,7 +1177,7 @@ function who(color) {
     const bot = botOf();
     if (color === playerColor()) return { name: myName(), avatar: AVATARS.you };
     const reveal = screen === 'game' && revealAge() < REVEAL ? revealAge() : undefined;
-    return { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: match.story ? '' : faceOf(), reveal };
+    return { name: bot.name, elo: bot.elo, flag: bot.flag, avatar: faceOf(), reveal };
   }
   if (match.mode === 'pass') return { name: color === WHITE ? 'White' : 'Black', avatar: color === WHITE ? AVATARS.you : AVATARS.black };
   const mine = color === playerColor();
@@ -1673,7 +1665,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=80', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=81', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1796,7 +1788,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=80', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=81', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2122,9 +2114,9 @@ document.addEventListener('click', (event) => {
   else if (ply) goTo(Number(ply));
 });
 
-/* The H key wins the game you are in (and solves a story puzzle, through `cheat` in story.js). It was for trying
-   things out, and is switched off: set H_KEY to true to have it back. It never works in online games. */
-const H_KEY = false;
+/* TEMPORARY: the H key wins the game you are in (and solves a story puzzle, through `cheat` in story.js). Set
+   H_KEY to false to switch it off. It never works in online games. */
+const H_KEY = true;
 function winNow() {
   if (screen === 'quest') return story.cheat();
   if (screen !== 'game' || !active() || online()) return;
