@@ -1,7 +1,7 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=103';
+import { BOTS } from './bots.js?v=104';
 
 const ALL = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },
@@ -22,7 +22,7 @@ export function boardProgress(board, { versus, account, stories } = {}) {
   const given = !!account && !!board.gift?.includes(account.toLowerCase());
   // `beat` asks for a whole group of bots, `bots` for the ones named.
   const need = Object.entries(BOTS).filter(([id, bot]) => (board.beat && bot.group === board.beat) || board.bots?.includes(id)).sort((a, b) => a[1].elo - b[1].elo);
-  const list = need.map(([id, bot]) => ({ name: bot.name, done: !!versus?.[id]?.w, note: versus?.[id]?.w ? 'Beaten' : `${bot.reveal?.elo ?? bot.elo}` }));
+  const list = need.map(([id, bot]) => ({ name: bot.name, done: !!versus?.[id]?.w, note: versus?.[id]?.w ? 'Beaten' : bot.reveal ? `${bot.elo} Elo` : `${bot.elo}` }));
   // Others are the prize for reaching the end of a story.
   if (board.story) {
     const done = !!stories?.includes(board.story);
