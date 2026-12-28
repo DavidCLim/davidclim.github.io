@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=93">
-    <link rel="stylesheet" href="src/pieces.css?v=93">
+    <link rel="stylesheet" href="styles.css?v=94">
+    <link rel="stylesheet" href="src/pieces.css?v=94">
   </head>
   <body>
     <div class="app">
@@ -20,6 +20,7 @@
         <button type="button" data-go="analysis"><span class="ico" data-icon="analysis"></span><span>Analysis</span></button>
         <button type="button" data-go="stats"><span class="ico" data-icon="stats"></span><span>Stats</span></button>
         <button type="button" data-go="boards"><span class="ico" data-icon="boards"></span><span>Boards</span></button>
+        <button type="button" data-go="variants"><span class="ico" data-icon="variants"></span><span>Variants</span></button>
         <span class="spacer"></span>
         <button type="button" data-go="login"><span class="ico" data-icon="user"></span><span id="login-label">Log in</span></button>
         <button type="button" data-act="settings"><span class="ico" data-icon="settings"></span><span>Settings</span></button>
@@ -36,6 +37,8 @@
             <div id="board"></div>
           </div>
           <div class="player" id="player-bottom"></div>
+          <div class="react" id="react-top" role="status" hidden></div>
+          <div class="react" id="react-bottom" role="status" hidden></div>
         </section>
 
         <aside class="side">
@@ -47,6 +50,7 @@
               </button>
               <button type="button" class="choice primary" data-go="online"><span class="ico" data-icon="online"></span><span><strong>Play Online</strong><small>Play someone new</small></span></button>
               <button type="button" class="choice" data-go="bots"><span class="ico" data-icon="bot"></span><span><strong>Play Bots</strong><small>Rated 200 to 2800</small></span></button>
+              <button type="button" class="choice" data-go="gauntlet"><span class="ico" data-icon="gauntlet"></span><span><strong>Gauntlet</strong><small id="gauntlet-note">Ten bots in a row</small></span></button>
               <button type="button" class="choice" data-go="challenge"><span class="ico" data-icon="link"></span><span><strong>Play a Friend</strong><small>Send a link or a code</small></span></button>
               <button type="button" class="choice" data-go="friend"><span class="ico" data-icon="people"></span><span><strong>Pass &amp; Play</strong><small>Two players, one screen</small></span></button>
               <h3>Learn</h3>
@@ -349,6 +353,78 @@
             </form>
           </section>
 
+          <section class="view" id="view-gauntlet">
+            <header class="side-head"><button type="button" class="plain" data-go="home" title="Back" aria-label="Back"><span class="ico" data-icon="back"></span></button><h2><span class="ico" data-icon="gauntlet" data-tint="bot"></span>Gauntlet</h2><span class="head-space"></span></header>
+            <div class="view-body">
+              <p>Beat ten bots in a row, each stronger than the last. Lose once and you start again. After a draw you play that one again. No hints or takebacks.</p>
+              <ol class="gauntlet-list" id="gauntlet-list"></ol>
+            </div>
+            <div class="view-foot"><button type="button" class="primary big" data-act="gauntletPlay" id="gauntlet-play">Start</button></div>
+          </section>
+
+          <section class="view" id="view-variants">
+            <header class="side-head boards-head"><h2><span class="ico" data-icon="variants" data-tint="variants"></span>Variants</h2>
+              <p>Chess with a twist. Variant games are not counted in your record.</p></header>
+            <div class="boards-page">
+              <ul class="board-list">
+                <li><button type="button" class="board-tile picked" aria-pressed="true"><span class="variant-art" data-duck></span><span class="board-label"><b>Duck Chess</b><small>A rubber duck joins the game</small></span></button></li>
+              </ul>
+              <div class="board-detail variant-detail">
+                <header class="variant-head"><span class="variant-art big" data-duck></span><div><h3>Duck Chess</h3><p>Chess with one rubber duck that gets in everyone's way.</p></div></header>
+                <div class="variant-rules">
+                  <section>
+                    <h4>Each turn</h4>
+                    <ol>
+                      <li><b>Move a piece</b> as usual.</li>
+                      <li><b>Move the duck</b> to a different empty square.</li>
+                    </ol>
+                  </section>
+                  <section>
+                    <h4>The duck</h4>
+                    <ul>
+                      <li>Nothing can land on it or pass through it.</li>
+                      <li>Knights can jump over it.</li>
+                      <li>Both players move the same duck.</li>
+                      <li>It comes onto the board after White's first move.</li>
+                    </ul>
+                  </section>
+                  <section>
+                    <h4>Winning</h4>
+                    <ul>
+                      <li>There is no check. <b>Take the king</b> to win.</li>
+                      <li>Kings may move into attacked squares and castle through them, but not through the duck.</li>
+                      <li>If you have no move at all, <b>you win</b>.</li>
+                    </ul>
+                  </section>
+                </div>
+                <form id="duck-form" class="variant-play">
+                  <h4>Start a game</h4>
+                  <fieldset class="seg">
+                    <legend>Play against</legend>
+                    <label><input type="radio" name="against" value="bot" checked><span>Computer</span></label>
+                    <label><input type="radio" name="against" value="online"><span>A friend</span></label>
+                    <label><input type="radio" name="against" value="pass"><span>Pass &amp; Play</span></label>
+                  </fieldset>
+                  <fieldset class="seg" data-for="bot">
+                    <legend>Difficulty</legend>
+                    <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+                    <label><input type="radio" name="level" value="medium" checked><span>Medium</span></label>
+                    <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+                  </fieldset>
+                  <fieldset class="seg" data-for="bot online">
+                    <legend>I play as</legend>
+                    <label><input type="radio" name="side" value="w" checked><span>White</span></label>
+                    <label><input type="radio" name="side" value="r"><span>Random</span></label>
+                    <label><input type="radio" name="side" value="b"><span>Black</span></label>
+                  </fieldset>
+                  <label class="field">Time control<select name="tc" class="times"></select></label>
+                  <p class="fine" data-for="online">You get a code. Your friend types it in under Play a Friend.</p>
+                  <button type="submit" class="primary big">Play</button>
+                </form>
+              </div>
+            </div>
+          </section>
+
           <section class="view" id="view-game">
             <header class="side-head">
               <h2 id="game-title"></h2>
@@ -374,6 +450,7 @@
               <form id="chat-form"><input maxlength="200" placeholder="Send a message" autocomplete="off" aria-label="Message"><button type="submit" title="Send"><span class="ico" data-icon="send"></span></button></form>
             </div>
             <div class="bar" id="offer" hidden><span>Your opponent offers a draw.</span><button type="button" class="primary" data-act="acceptDraw">Accept</button><button type="button" data-act="declineDraw">Decline</button></div>
+            <div class="bar" id="duckbar" hidden><span>Now move the duck: drag it, or click an empty square.</span><button type="button" data-act="cancelDuck">Take the move back</button></div>
             <div class="bar" id="confirm" hidden><button type="button" class="primary" data-act="confirmMove">Confirm move</button><button type="button" data-act="cancelMove">Cancel</button></div>
             <div class="outcome" id="outcome" hidden><strong id="outcome-title"></strong><span id="outcome-sub"></span></div>
             <div class="navbar">
@@ -549,6 +626,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=93"></script>
+    <script type="module" src="src/main.js?v=94"></script>
   </body>
 </html>

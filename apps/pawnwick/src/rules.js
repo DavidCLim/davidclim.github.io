@@ -17,11 +17,14 @@ export const moveFrom = (m) => m & 127;
 export const moveTo = (m) => (m >>> 7) & 127;
 export const movePromo = (m) => (m >>> 14) & 7;
 export const moveFlags = (m) => (m >>> 17) & 15;
+// In Duck Chess a move also says where the duck goes, or -1 if it does not (yet).
+export const moveDuck = (m) => ((m >>> 21) & 127) - 1;
+export const withDuck = (m, sq) => (m & 0x1fffff) | ((sq + 1) << 21);
 const pack = (from, to, promo = 0, flags = 0) => from | (to << 7) | (promo << 14) | (flags << 17);
 
 export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
 export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
-export const uci = (m) => sqName(moveFrom(m)) + sqName(moveTo(m)) + (movePromo(m) ? LETTERS[movePromo(m)].toLowerCase() : '');
+export const uci = (m) => sqName(moveFrom(m)) + sqName(moveTo(m)) + (movePromo(m) ? LETTERS[movePromo(m)].toLowerCase() : '') + (moveDuck(m) < 0 ? '' : `@${sqName(moveDuck(m))}`);
 
 let seed = 0x2545f491;
 const random = () => {
@@ -36,6 +39,7 @@ const Z_SIDE = [random(), random()];
 const Z_CASTLE = [table(16), table(16)];
 const Z_EP = [table(8), table(8)];
 const Z_ICE = [table(128), table(128)];
+const Z_DUCK = [table(128), table(128)];
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -46,9 +50,13 @@ export class Game {
   /* `ice` is the pieces that start frozen: they cannot move or give check until they thaw, though they can be taken.
      Each is { sq: 'd1', after: n } to thaw once its side has made n moves, or { sq: 'd1', crossed: true } to thaw
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
-     gives is always one the other side can answer. */
-  constructor(fen = START, ice = null) {
+     gives is always one the other side can answer.
+
+     `ducky` is Duck Chess. After every move the duck goes to an empty square, where nothing can land or pass (knights
+     jump it). There is no check: a game is won by taking the king, and a side with no move at all wins. */
+  constructor(fen = START, ice = null, ducky = false) {
     this.ice = ice;
+    this.ducky = ducky;
     this.load(fen);
   }
 
@@ -77,6 +85,7 @@ export class Game {
     this.frozen = new Uint8Array(128);
     this.iced = 0;
     this.made = [0, 0]; // moves made by each side
+    this.duck = -1; // not on the board until White has moved
     rows.split('/').forEach((row, i) => {
       let file = 0;
       for (const ch of row) {
@@ -159,7 +168,14 @@ export class Game {
     return false;
   }
 
+  putDuck(sq) {
+    if (this.duck >= 0) { this.lo ^= Z_DUCK[0][this.duck]; this.hi ^= Z_DUCK[1][this.duck]; }
+    if (sq >= 0) { this.lo ^= Z_DUCK[0][sq]; this.hi ^= Z_DUCK[1][sq]; }
+    this.duck = sq;
+  }
+
   inCheck(color = this.turn) {
+    if (this.ducky) return false;
     return this.attacked(this.kings[color], color ^ 1);
   }
 
@@ -171,6 +187,7 @@ export class Game {
     const forward = us === WHITE ? 16 : -16;
     const startRank = us === WHITE ? 1 : 6;
     const lastRank = us === WHITE ? 7 : 0;
+    const duck = this.duck; // -1 outside Duck Chess, which no square is
     const addPawn = (from, to, flags) => {
       if (to >> 4 === lastRank) for (let promo = QUEEN; promo >= KNIGHT; promo--) out.push(pack(from, to, promo, flags));
       else out.push(pack(from, to, 0, flags));
@@ -184,14 +201,14 @@ export class Game {
 
       if (type === PAWN) {
         const one = sq + forward;
-        if (!board[one] && (!noisyOnly || one >> 4 === lastRank)) {
+        if (!board[one] && one !== duck && (!noisyOnly || one >> 4 === lastRank)) {
           addPawn(sq, one, 0);
-          if (sq >> 4 === startRank && !board[one + forward] && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
+          if (sq >> 4 === startRank && !board[one + forward] && one + forward !== duck && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
         }
         for (const to of [one - 1, one + 1]) {
           if (to & 0x88) continue;
           if (board[to] && board[to] >> 3 !== us) addPawn(sq, to, CAPTURE);
-          else if (to === this.ep) out.push(pack(sq, to, 0, CAPTURE | EP));
+          else if (to === this.ep && to !== duck) out.push(pack(sq, to, 0, CAPTURE | EP));
         }
         continue;
       }
@@ -200,6 +217,7 @@ export class Game {
       const steps = type === KNIGHT ? KNIGHT_STEPS : type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : KING_STEPS;
       for (const d of steps) {
         for (let to = sq + d; !(to & 0x88); to += d) {
+          if (to === duck) break;
           const target = board[to];
           if (!target) {
             if (!noisyOnly) out.push(pack(sq, to));
@@ -224,13 +242,16 @@ export class Game {
     const long = us === WHITE ? 2 : 8;
     const board = this.board;
     const rook = ROOK | (us << 3);
-    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || this.attacked(home, them)) return;
-    if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && !board[home + 1] && !board[home + 2]
-      && !this.attacked(home + 1, them) && !this.attacked(home + 2, them)) {
+    // In Duck Chess there is no check to castle out of or through, but the duck can stand in the way.
+    const unsafe = (sq) => !this.ducky && this.attacked(sq, them);
+    const free = (sq) => !board[sq] && sq !== this.duck;
+    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || unsafe(home)) return;
+    if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && free(home + 1) && free(home + 2)
+      && !unsafe(home + 1) && !unsafe(home + 2)) {
       out.push(pack(home, home + 2, 0, CASTLE));
     }
-    if (this.castling & long && board[home - 4] === rook && !this.frozen[home - 4] && !board[home - 1] && !board[home - 2] && !board[home - 3]
-      && !this.attacked(home - 1, them) && !this.attacked(home - 2, them)) {
+    if (this.castling & long && board[home - 4] === rook && !this.frozen[home - 4] && free(home - 1) && free(home - 2) && free(home - 3)
+      && !unsafe(home - 1) && !unsafe(home - 2)) {
       out.push(pack(home, home - 2, 0, CASTLE));
     }
   }
@@ -242,7 +263,7 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null };
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck };
     this.history.push(entry);
     this.made[us]++;
 
@@ -282,6 +303,7 @@ export class Game {
     if (us === BLACK) this.full++;
     this.turn = us ^ 1;
     this.flipSideHash();
+    if (moveDuck(m) >= 0) this.putDuck(moveDuck(m));
 
     if (this.iced) {
       for (const each of this.thaws) {
@@ -292,7 +314,7 @@ export class Game {
       }
     }
 
-    if (this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
+    if (!this.ducky && this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
     return true;
   }
 
@@ -316,6 +338,7 @@ export class Game {
     this.half = h.half;
     this.made[us]--;
     if (h.thawed) for (const sq of h.thawed) this.freeze(sq, 1);
+    this.duck = h.duck;
     this.lo = h.lo;
     this.hi = h.hi;
   }
@@ -339,8 +362,20 @@ export class Game {
     this.hi = h.hi;
   }
 
+  // Where the duck may go once `m` has been made: any empty square but the one it is on.
+  duckSquares(m) {
+    const was = this.duck;
+    const out = [];
+    this.make(withDuck(m, -1));
+    for (let sq = 0; sq < 120; sq++) if (!(sq & 0x88) && !this.board[sq] && sq !== was) out.push(sq);
+    this.undo();
+    return out;
+  }
+
+  // The piece moves. In Duck Chess a move is only whole once withDuck has said where the duck goes.
   legal() {
     const out = [];
+    if (this.ducky && this.board[this.kings[this.turn]] !== (KING | (this.turn << 3))) return out;
     for (const m of this.pseudo()) {
       if (this.make(m)) { out.push(m); this.undo(); }
     }
@@ -430,6 +465,12 @@ export class Game {
 
   // null while the game goes on, otherwise { type, winner }.
   status() {
+    if (this.ducky) {
+      if (this.board[this.kings[this.turn]] !== (KING | (this.turn << 3))) return { type: 'duckking', winner: this.turn ^ 1 };
+      if (!this.legal().length) return { type: 'duckstuck', winner: this.turn };
+      if (this.repeats() >= 3) return { type: 'threefold', winner: null };
+      return this.half >= 100 ? { type: 'fifty', winner: null } : null;
+    }
     if (!this.legal().length) {
       return this.inCheck() ? { type: 'checkmate', winner: this.turn ^ 1 } : { type: 'stalemate', winner: null };
     }
@@ -458,6 +499,7 @@ export class Game {
       }
       text = LETTERS[type] + which + (flags & CAPTURE ? 'x' : '') + sqName(to);
     }
+    if (this.ducky) return moveDuck(m) < 0 ? text : `${text}@${sqName(moveDuck(m))}`;
     if (this.make(m)) {
       if (this.inCheck()) text += this.legal().length ? '+' : '#';
       this.undo();
@@ -466,7 +508,12 @@ export class Game {
   }
 
   findUci(text) {
-    return this.legal().find((m) => uci(m) === text);
+    if (!this.ducky) return this.legal().find((m) => uci(m) === text);
+    const [head, duck = ''] = String(text).split('@');
+    const m = this.legal().find((o) => uci(o) === head);
+    if (m === undefined || !duck) return m;
+    const sq = /^[a-h][1-8]$/.test(duck) ? sqFrom(duck) : -1;
+    return this.duckSquares(m).includes(sq) ? withDuck(m, sq) : undefined;
   }
 
   findSan(text) {

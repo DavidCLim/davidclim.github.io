@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName } from './pieces.js?v=93';
-import { sqName } from './rules.js?v=93';
+import { pieceSVG, pieceName, duckSVG } from './pieces.js?v=94';
+import { sqName } from './rules.js?v=94';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -81,6 +81,16 @@ export class BoardView {
         this.pieces.append(el);
         this.sprites.set(sq, el);
       }
+    }
+
+    if (position.duck >= 0) {
+      const el = document.createElement('div');
+      el.className = 'sprite duck';
+      el.title = `Duck on ${sqName(position.duck)}`;
+      el.innerHTML = duckSVG();
+      this.moveSprite(el, position.duck);
+      this.pieces.append(el);
+      this.sprites.set(position.duck, el);
     }
 
     for (const [from, to] of position.slide || []) {

@@ -3,13 +3,14 @@
 // Every other bot, hints and the score bar use the engine in ai.js, which also stands in wherever Stockfish
 // cannot run.
 
-import { Game, START, uci } from './rules.js?v=93';
-import { chooseMove, analyse, explore } from './ai.js?v=93';
-import { BOTS, setLevel } from './bots.js?v=93';
-import { search, stop } from './stockfish.js?v=93';
+import { Game, START, uci } from './rules.js?v=94';
+import { chooseMove, analyse, explore } from './ai.js?v=94';
+import { BOTS, setLevel } from './bots.js?v=94';
+import { search, stop } from './stockfish.js?v=94';
+import { duckMove } from './duck.js?v=94';
 
-function replay(moves, fen, ice) {
-  const game = new Game(fen, ice);
+function replay(moves, fen, ice, ducky) {
+  const game = new Game(fen, ice, ducky);
   for (const text of moves) game.make(game.findUci(text));
   return game;
 }
@@ -33,8 +34,12 @@ onmessage = async ({ data }) => {
     stop();
   } else if (data.type === 'move') {
     if (data.level) setLevel(data.level);
-    const game = replay(data.moves, data.fen, data.ice);
+    const game = replay(data.moves, data.fen, data.ice, data.duck);
     const bot = BOTS[data.bot];
+    if (data.duck) {
+      const played = duckMove(game, bot.duck, data.budget);
+      return postMessage({ id, move: played ? uci(played) : null });
+    }
     if (bot.reveal && game.legal().length) {
       const time = Math.min(bot.time, data.budget || bot.time);
       const found = await search({ fen: START, moves: data.moves, time, elo: bot.reveal.elo });

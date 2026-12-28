@@ -4,6 +4,9 @@ const icon = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 export const ICONS = {
   puzzles: icon('<path d="M4 7h5a2.5 2.5 0 1 1 5 0h5v4.5a2.5 2.5 0 1 0 0 5V21H4v-4.5a2.5 2.5 0 1 0 0-5z"/>'),
+  gauntlet: icon('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>'),
+  duck: icon('<path d="M4 13h7c0-2-2-2.500-2-5a4 4 0 0 1 8 0l4 1.500-4 1.500c3 2 4 3 3 6-1 2.500-3 3-6 3H9c-3 0-5-3-5-7z"/>'),
+  variants: icon('<path d="M3 7h4c5 0 5 10 10 10h4M3 17h4c2 0 3-1.500 4-3M13 10c1-1.500 2-3 4-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
   boards: icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="currentColor" stroke="none"/>'),
   play: icon('<path d="M8 5l11 7-11 7z"/>'),
   online: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),

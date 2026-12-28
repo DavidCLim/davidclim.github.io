@@ -9,7 +9,7 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-import { OPPONENTS } from './story-data.js?v=93';
+import { OPPONENTS } from './story-data.js?v=94';
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
@@ -544,6 +544,20 @@ export const BOTS = {
 
 // The story's opponents are found by name like any bot, but are kept out of every list of bots.
 for (const [id, bot] of Object.entries(OPPONENTS)) Object.defineProperty(BOTS, id, { value: bot });
+
+// The computer's three strengths at Duck Chess (see duck.js). Like the story's characters, they are not in the lists.
+for (const [duck, label] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) {
+  Object.defineProperty(BOTS, `duck${duck}`, {
+    value: {
+      group: 'duck', duck, flag: 'world', name: `Computer (${label})`, pause: 500, time: 1000,
+      names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
+      lines: {
+        start: 'Watch out for the duck.', capture: 'I took your {piece}.', lost: 'There goes my {piece}.',
+        check: 'Watch your {king}.', win: 'Got your king.', lose: 'You got my king. Well played.',
+      },
+    },
+  });
+}
 
 // The aliens are switched off for now. Set this to true to bring them back.
 export const ALIENS_ON = false;

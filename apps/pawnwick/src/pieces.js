@@ -319,6 +319,12 @@ const FROST = [
   },
 ];
 
+// The duck of Duck Chess: a golden rubber duck standing on the same base as the pieces. It belongs to neither side,
+// so it looks the same on every board.
+const DUCK_BODY = 'M50 72C40 80 36 90 42 98C50 108 64 111 78 111C102 111 118 102 122 86C124 75 122 63 116 52C110 66 100 72 88 72C76 71 66 66 50 72Z';
+const DUCK_HEAD = circle(63, 54, 21);
+const DUCK_BILL = 'M46 52C39 56 31 55 24 52C23 62 33 69 48 66Z';
+
 const SETS = { frost: FROST, default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
 let chosen = 'default';
 export function setPieces(id) {
@@ -343,4 +349,18 @@ export function pieceSVG(piece, set = chosen) {
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   }).join('');
   return `<svg class="piece-art set-${set} ${piece >> 3 ? 'pc-b' : 'pc-w'}" viewBox="0 0 150 150" aria-hidden="true">${outline}${faces}${art.marks || ''}</svg>`;
+}
+
+export function duckSVG() {
+  const groups = [[DUCK_BODY, DUCK_HEAD], [DUCK_BILL], [STEP, BASE]];
+  const outline = groups.flat().map((d) => `<path class="edge" d="${d}"/>`).join('');
+  const face = (d) => {
+    const id = `pc${++clips}`;
+    return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
+      <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
+  };
+  const [body, bill, base] = groups.map((group) => group.map(face).join(''));
+  return `<svg class="piece-art set-duck" viewBox="0 0 150 150" aria-hidden="true">${outline}${body}<g class="bill">${bill}</g>${base}
+    <path class="mark" d="${circle(59, 49, 4.8)}"/>
+    <path class="glint" d="${circle(60.6, 47.2, 1.6)}"/><path class="glint" d="M68 37Q77 41 79 50Q73 44 66 41Z"/></svg>`;
 }
