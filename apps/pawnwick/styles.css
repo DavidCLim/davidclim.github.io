@@ -191,6 +191,9 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 /* The Frost Board's: a snowflake where a piece may go, and a ring of frost round one it may take. */
 [data-board="frost"] .sq.dot::after, .board-marks[data-board="frost"] .sq.dot::after { inset: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.55'%3E%3Cpath d='M50 50L50 28M50 37L44.6 32.5M50 37L55.4 32.5M50 50L69.1 39M61.3 43.5L62.5 36.6M61.3 43.5L67.8 45.9M50 50L69.1 61M61.3 56.5L67.8 54.1M61.3 56.5L62.5 63.4M50 50L50 72M50 63L55.4 67.5M50 63L44.6 67.5M50 50L30.9 61M38.7 56.5L37.5 63.4M38.7 56.5L32.2 54.1M50 50L30.9 39M38.7 43.5L32.2 45.9M38.7 43.5L37.5 36.6' fill='none' stroke='%2312304d' stroke-width='4.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 [data-board="frost"] .sq.ring::after, .board-marks[data-board="frost"] .sq.ring::after { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.55'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%2312304d' stroke-width='4.5'/%3E%3Cpath d='M50 10L50 1.5M50 6.5L45.4 2.6M50 6.5L54.6 2.6M84.6 30L92 25.8M87.7 28.3L88.7 22.3M87.7 28.3L93.3 30.3M84.6 70L92 74.2M87.7 71.8L93.3 69.7M87.7 71.8L88.7 77.7M50 90L50 98.5M50 93.5L54.6 97.4M50 93.5L45.4 97.4M15.4 70L8 74.2M12.3 71.8L11.3 77.7M12.3 71.8L6.7 69.7M15.4 30L8 25.7M12.3 28.2L6.7 30.3M12.3 28.2L11.3 22.3' fill='none' stroke='%2312304d' stroke-width='3.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+/* The Impossible Board: the dot and the ring are sliced through and slid apart, like its bishop. */
+[data-board="impossible"] .sq.dot::after, .board-marks[data-board="impossible"] .sq.dot::after { inset: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23000' opacity='.22' transform='rotate%28-30 50 50%29'%3E%3Cpath d='M33 48.5a16 16 0 0 1 32 0z' transform='translate%284 0%29'/%3E%3Cpath d='M33 51.5a16 16 0 0 0 32 0z' transform='translate%28-2 0%29'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+[data-board="impossible"] .sq.ring::after, .board-marks[data-board="impossible"] .sq.ring::after { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='8' opacity='.22' transform='rotate%28-30 50 50%29'%3E%3Cpath d='M9 48a41 41 0 0 1 82 0' transform='translate%283.5 0%29'/%3E%3Cpath d='M9 52a41 41 0 0 0 82 0' transform='translate%28-3.5 0%29'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 
 /* A board looked at in the Boards tab does not take the squares of the one equipped. */
 .board-marks:is([data-board="default"], [data-board="impossible"], [data-board="ancient"], [data-board="mechanical"], [data-board="frost"]) .sq.ring { background-image: none; }
@@ -873,8 +876,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks:is([data-board="default"], [data-board="impossible"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks:is([data-board="default"], [data-board="impossible"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side, .stage.in-variants .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }
