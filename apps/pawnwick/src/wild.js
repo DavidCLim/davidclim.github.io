@@ -1,9 +1,9 @@
 // The computer's King of the Hill and Immortal Snail Chess. Game already knows both sets of rules, so this is an
 // ordinary search with a sense of the hill and of the snails.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=99';
-import { evaluate } from './ai.js?v=99';
-import { playing } from './strength.js?v=99';
+import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=100';
+import { evaluate } from './ai.js?v=100';
+import { playing } from './strength.js?v=100';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100];
 const WIN = 100000;

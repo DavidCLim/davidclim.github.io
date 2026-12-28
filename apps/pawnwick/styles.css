@@ -15,7 +15,7 @@
 }
 
 /* Boards. The same attribute also colours the little previews on the Boards tab. */
-:root, [data-board="default"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
+:root, [data-board="default"], [data-board="impossible"] { --light: #e7e1cf; --dark: #4f8687; --last: rgba(245, 224, 92, 0.55); }
 [data-board="ancient"] { --light: #d9bb8d; --dark: #74492a; --last: rgba(255, 211, 66, 0.55); }
 [data-board="alien"] { --light: #d3dcf2; --dark: #565fa3; --last: rgba(122, 240, 170, 0.55); }
 [data-board="frost"] { --light: #dcebf2; --dark: #5b7487; --last: rgba(255, 214, 90, 0.55); }
@@ -193,7 +193,7 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 [data-board="frost"] .sq.ring::after, .board-marks[data-board="frost"] .sq.ring::after { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg opacity='.55'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%2312304d' stroke-width='4.5'/%3E%3Cpath d='M50 10L50 1.5M50 6.5L45.4 2.6M50 6.5L54.6 2.6M84.6 30L92 25.8M87.7 28.3L88.7 22.3M87.7 28.3L93.3 30.3M84.6 70L92 74.2M87.7 71.8L93.3 69.7M87.7 71.8L88.7 77.7M50 90L50 98.5M50 93.5L54.6 97.4M50 93.5L45.4 97.4M15.4 70L8 74.2M12.3 71.8L11.3 77.7M12.3 71.8L6.7 69.7M15.4 30L8 25.7M12.3 28.2L6.7 30.3M12.3 28.2L11.3 22.3' fill='none' stroke='%2312304d' stroke-width='3.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* A board looked at in the Boards tab does not take the squares of the one equipped. */
-.board-marks:is([data-board="default"], [data-board="ancient"], [data-board="mechanical"], [data-board="frost"]) .sq.ring { background-image: none; }
+.board-marks:is([data-board="default"], [data-board="impossible"], [data-board="ancient"], [data-board="mechanical"], [data-board="frost"]) .sq.ring { background-image: none; }
 
 .ranks, .files { position: absolute; display: grid; pointer-events: none; font-size: 12px; font-weight: 800; line-height: 1; }
 .no-coords .ranks, .no-coords .files { display: none; }
@@ -867,8 +867,8 @@ dialog[open] { animation: pop 160ms ease; }
 .board-marks .sq { cursor: default; }
 .board-marks .sq svg { position: relative; z-index: 1; }
 .board-marks .sq.ring::after { border-width: 5px; }
-.board-marks[data-board="default"] .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
-.board-marks[data-board="default"] .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
+.board-marks:is([data-board="default"], [data-board="impossible"]) .sq.dot::after { inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
+.board-marks:is([data-board="default"], [data-board="impossible"]) .sq.ring::after { inset: 0; border: 5px solid rgba(0, 0, 0, 0.16); border-radius: 50%; background: none; }
 @media (max-width: 900px) {
   .stage.in-boards .side, .stage.in-variants .side { width: min(640px, 100%); flex: none; }
   .boards-page { grid-template-columns: minmax(0, 1fr); }

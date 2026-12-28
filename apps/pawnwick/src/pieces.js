@@ -319,13 +319,68 @@ const FROST = [
   },
 ];
 
+// The Impossible set, for the Impossible Board (the prize for beating Fish): the same bases, with the classic shapes
+// drawn out into blades, horns and points.
+const IMPOSSIBLE = [
+  null,
+  { // pawn: a pointed head over a winged collar
+    parts: [
+      'M66 78C66 97 56 109 44 122H106C94 109 84 97 84 78Z',
+      'M43 65L60 74Q75 70 90 74L107 65L97 84Q75 78 53 84Z',
+      'M75 14C80 29 97 36 97 53C97 67 87 75 75 75C63 75 53 67 53 53C53 36 70 29 75 14Z',
+      BASE,
+    ],
+  },
+  { // knight: a war horse, its mane swept back in blades
+    parts: [
+      'M88 30L136 24L106 50Z', 'M104 48L144 59L114 72Z', 'M111 71L141 93L113 93Z', 'M112 93L130 119L106 110Z',
+      'M57 36L53 5Q68 14 73 28L89 7Q95 21 89 33C106 43 117 62 115 85C114 98 108 103 107 112H49C50 96 62 90 71 83C78 77 80 70 77 64C69 72 60 72 52 74L40 87Q29 93 24 84L20 71L40 51Q45 41 57 36Z',
+      STEP, BASE,
+    ],
+    marks: `<path class="mark" d="M45 49L68 45Q63 58 51 54Z"/><path class="mark" d="${circle(30, 74, 3)}"/><path class="cut" d="M24 84L45 74M83 39C101 50 108 69 102 92"/>`,
+  },
+  { // bishop: a blade of a mitre between two horns
+    parts: [
+      'M58 98C31 91 17 67 26 34C33 58 45 69 64 74Z', 'M92 98C119 91 133 67 124 34C117 58 105 69 86 74Z',
+      'M75 20C87 38 104 55 104 74C104 88 96 96 90 102H60C54 96 46 88 46 74C46 55 63 38 75 20Z',
+      'M75 3L85 16L75 30L65 16Z',
+      BISHOP_ART.parts[2], STEP, BASE,
+    ],
+    marks: '<path class="cut" d="M91 49L68 76"/>',
+  },
+  { // rook: a fortress with buttresses and horned battlements
+    parts: [
+      'M58 66L30 118H62Z', 'M92 66L120 118H88Z',
+      'M52 54H98C94 76 96 93 103 112H47C54 93 56 76 52 54Z',
+      'M30 13L58 27V38H65V21L75 9L85 21V38H92V27L120 13L110 51Q108 61 98 61H52Q42 61 40 51Z',
+      STEP, BASE,
+    ],
+    marks: '<path class="cut" d="M47 49H103"/><path class="mark" d="M75 68L81 77V96H69V77Z"/>',
+  },
+  { // queen: five curved blades for a crown, with a jewel
+    parts: [
+      'M48 110C40 90 27 66 13 38C32 48 45 60 52 72C52 52 46 36 33 17C54 29 63 46 68 64C67 44 69 24 75 3C81 24 83 44 82 64C87 46 96 29 117 17C104 36 98 52 98 72C105 60 118 48 137 38C123 66 110 90 102 110Z',
+      QUEEN_ART.parts.at(-2), BASE,
+    ],
+    marks: '<path class="mark" d="M75 75L85 89L75 103L65 89Z"/>',
+  },
+  { // king: a winged crown under a pointed cross
+    parts: [
+      'M75 1L84 12L80 19L93 15L103 25L93 35L80 31V50H70V31L57 35L47 25L57 15L70 19L66 12Z',
+      'M75 48C83 39 97 39 108 47L137 27C137 56 119 71 107 112H43C31 71 13 56 13 27L42 47C53 39 67 39 75 48Z',
+      KING_ART.parts[2], BASE,
+    ],
+    marks: '<path class="cut" d="M75 55V88M47 68L75 90L103 68"/>',
+  },
+];
+
 // The duck of Duck Chess: a golden rubber duck standing on the same base as the pieces. It belongs to neither side,
 // so it looks the same on every board.
 const DUCK_BODY = 'M50 72C40 80 36 90 42 98C50 108 64 111 78 111C102 111 118 102 122 86C124 75 122 63 116 52C110 66 100 72 88 72C76 71 66 66 50 72Z';
 const DUCK_HEAD = circle(63, 54, 21);
 const DUCK_BILL = 'M46 52C39 56 31 55 24 52C23 62 33 69 48 66Z';
 
-const SETS = { frost: FROST, default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
+const SETS = { impossible: IMPOSSIBLE, frost: FROST, default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
 let chosen = 'default';
 export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';
