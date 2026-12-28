@@ -3,10 +3,10 @@
 // set-ups are in story-data.js. Progress is a list of ids ('story:done:clive'), kept with the finished lessons so
 // that an account remembers it too.
 
-import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=82';
-import { PUZZLES } from './puzzle-data.js?v=82';
-import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=82';
-import { AVATARS } from './avatars.js?v=82';
+import { Game, BLACK, WHITE, PAWN, KNIGHT, ROOK, QUEEN, CASTLE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=83';
+import { PUZZLES } from './puzzle-data.js?v=83';
+import { BEATS, COLOURS, GOAL_TEXT, HINTS, NAMES, STORIES } from './story-data.js?v=83';
+import { AVATARS } from './avatars.js?v=83';
 
 const REPLY_AFTER = 420; // ms before the other side answers in a puzzle
 const LETTER = 16; // ms for each letter of somebody talking
@@ -29,7 +29,7 @@ export const chapterOf = (id) => chaptersOf(storyOf(id)).find((chapter) => chapt
    that an account which has not heard of the new start does not bring the old chapters back. */
 
 const notesOf = (story) => chaptersOf(story).flatMap((chapter) => [
-  ...(chapter.choices || []), ...(chapter.ask?.answers || []), ...chapter.intro.flatMap((line) => line.choose || []),
+  ...(chapter.choices || []), ...(chapter.ask?.answers || []), ...[...chapter.intro, ...(chapter.win || [])].flatMap((line) => line.choose || []),
 ]).map((answer) => answer.note).filter(Boolean);
 
 export const runOf = (ids, story) => Math.max(0, ...ids.filter((id) => id.startsWith(`story:run:${story.id}:`)).map((id) => Number(id.split(':')[3]) || 0));
@@ -101,6 +101,9 @@ export function opponent(id, start, log, player) {
 }
 
 const count = (board, type, color) => board.reduce((n, piece, sq) => n + (!(sq & 0x88) && piece === (type | (color << 3)) ? 1 : 0), 0);
+
+// What the clocks read after a wave: each loses `ms`, but a wave never takes anybody below five seconds.
+export const washed = (left, ms) => left.map((time) => Math.max(Math.min(time, 5000), time - ms));
 
 // A chapter's own way of ending a game, asked after every move. Big Dennis sits down once he has had his turn and
 // is still a queen short, so an even swap of queens does not count.
@@ -177,6 +180,7 @@ export function createStory(host) {
   const { view } = host;
   const dialog = $('#dlg-story');
   const state = (story) => progress(host.done(), story);
+  const helperOf = (chapter) => NAMES[storyOf(chapter.id).helper];
   const keep = (note) => {
     const id = `story:note:${note}`;
     if (note && !host.done().includes(id)) host.add([id]); // remembered for later chapters
@@ -439,7 +443,7 @@ export function createStory(host) {
     const unlocked = fresh.includes(`story:done:${story.reward.chapter}`) && !host.done().includes(`story:won:${story.reward.chapter}`);
     if (unlocked) lines.push(['', `The ${story.reward.name} is yours. It’s under Boards.`]);
     const secret = story.secret?.id;
-    if (fresh.length && secret && now.open(secret) && !now.done(secret)) lines.push(['priya', story.secretCall]);
+    if (fresh.length && secret && now.open(secret) && !now.done(secret)) lines.push([story.helper, story.secretCall]);
     const got = now.stars(id);
     openPage(lines, () => ({
       stars: won && chapter.goal ? [['Win the game', got[0]], ['No takebacks', got[1]], [GOAL_TEXT[chapter.goal], got[2]]] : [],
@@ -494,7 +498,7 @@ export function createStory(host) {
     const told = [...read, ...(secret && now.done(secret.id) ? [secret] : [])].map((chapter) => chapter.recap).join(' ');
     $('#story-detail').innerHTML = `
       <header><h3>${story.title}</h3><p>${story.blurb}</p>
-        <p class="story-facts"><span>Chapter ${Math.min(read.length + 1, of)} of ${of}</span><span>★ ${now.total} of ${now.most}</span><span>Priya’s hints: ${now.hints} of ${now.hintsGiven}</span><span>Reward: ${story.reward.name}${now.finished ? ' ✓' : ''}</span></p>
+        <p class="story-facts"><span>Chapter ${Math.min(read.length + 1, of)} of ${of}</span><span>★ ${now.total} of ${now.most}</span><span>${NAMES[story.helper]}’s hints: ${now.hints} of ${now.hintsGiven}</span><span>Reward: ${story.reward.name}${now.finished ? ' ✓' : ''}</span></p>
         ${next ? `<button type="button" class="primary big" data-chapter="${next.id}">${label}</button>` : ''}
         ${now.finished && read.length && !playing ? `<div class="restart">${sure
           ? '<p>Start again from chapter 1? Your stars and rewards stay.</p><button type="button" data-restart="yes">Yes, start over</button><button type="button" data-restart="no">Cancel</button>'
@@ -574,7 +578,7 @@ export function createStory(host) {
     $('#quest-goal').textContent = `${solver === WHITE ? 'White' : 'Black'} to move. Checkmate in ${puzzle.theme.split(' ').at(-1)}.`;
     $('#quest-feedback').textContent = quest.feedback[0];
     $('#quest-feedback').className = `cheer${quest.feedback[1] ? ` ${quest.feedback[1]}` : ''}`;
-    $('#quest-hint').textContent = `Priya’s hint (${hints} left)`;
+    $('#quest-hint').textContent = `${helperOf(chapter)}’s hint (${hints} left)`;
     $('#quest-hint').hidden = solved;
     $('#quest-hint').disabled = busy || quest.hint || !hints;
     $('#quest-next').hidden = !solved;
@@ -631,7 +635,7 @@ export function createStory(host) {
     quest.game.make(m);
     quest.last = [from, to];
     if (!dragged) quest.slide = [[from, to]];
-    quest.feedback = [`Priya: ${NOT_THAT[Math.floor(Math.random() * NOT_THAT.length)]}`, 'stuck'];
+    quest.feedback = [`${helperOf(quest.chapter)}: ${NOT_THAT[Math.floor(Math.random() * NOT_THAT.length)]}`, 'stuck'];
     quest.busy = true;
     renderQuest();
     setTimeout(() => {
@@ -673,7 +677,7 @@ export function createStory(host) {
     host.replace(restart(host.done(), story));
   }
 
-  // Uses up one of Priya's hints in a story, if there is one left.
+  // Uses up one of the hints in a story, if there is one left.
   function spendHint(id) {
     const story = storyOf(id);
     const { hints, hintsGiven } = state(story);
@@ -695,7 +699,7 @@ export function createStory(host) {
     questHint() {
       if (!quest || quest.busy || quest.solved || quest.hint || !spendHint(quest.chapter.id)) return;
       quest.hint = true;
-      quest.feedback = ['Priya: that one. The lit up one.', 'hint'];
+      quest.feedback = [`${helperOf(quest.chapter)}: that one. The lit up one.`, 'hint'];
       renderQuest();
     },
     questNext() {

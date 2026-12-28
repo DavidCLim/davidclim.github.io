@@ -212,7 +212,58 @@ const MECHANICAL = [
   },
 ];
 
-const SETS = { default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL };
+// The Pirate set, for the Pirate Board: the same bases, with shapes off a ship and out of the sea above them.
+const PIRATE = [
+  null,
+  { // pawn: its head is a little barrel
+    parts: [PAWN_ART.parts[0], PAWN_ART.parts[1], 'M63 27H87Q99 38 99 49Q99 60 87 71H63Q51 60 51 49Q51 38 63 27Z', BASE],
+    marks: '<path class="cut" d="M55 39Q75 44 95 39M55 58Q75 63 95 58"/>',
+  },
+  { // knight: a sea horse, with a fin crest and a long snout
+    parts: [
+      'M50 40L47 20L58 30L65 13L72 27L85 17L84 34C97 36 103 43 101 51C112 51 117 63 108 69C118 74 118 87 107 89C115 97 109 108 99 108L103 116H51C49 98 59 91 69 83C76 77 78 70 72 65C66 70 60 69 55 67L33 84Q24 90 19 83Q15 74 24 71L44 54Q43 45 50 40Z',
+      STEP, BASE,
+    ],
+    marks: `<path class="mark" d="M48 49Q55 41 63 45Q59 53 48 49Z"/><path class="mark" d="${circle(25, 77, 2.8)}"/><path class="cut" d="M80 39C96 52 102 72 96 100"/>`,
+  },
+  { // bishop: a corked bottle, with the usual slit
+    parts: [
+      'M68 7H82Q85 7 84 11L81 22H69L66 11Q65 7 68 7Z',
+      'M66 27H84V45C85 54 105 60 105 76V95Q105 102 97 102H53Q45 102 45 95V76C45 60 65 54 66 45Z',
+      'M62 19H88Q92 19 92 24Q92 29 88 29H62Q58 29 58 24Q58 19 62 19Z',
+      BISHOP_ART.parts[2], STEP, BASE,
+    ],
+    marks: '<path class="cut" d="M87 66L66 90"/>',
+  },
+  { // rook: a crow's nest on its mast
+    parts: [
+      'M64 62H86L95 112H55Z',
+      'M35 29Q35 25 39 25H49Q52 25 52 29V39H65V23Q65 19 69 19H81Q85 19 85 23V39H98V29Q98 25 101 25H111Q115 25 115 29L108 63Q107 68 102 68H48Q43 68 42 63Z',
+      STEP, BASE,
+    ],
+    marks: '<path class="cut" d="M42 49Q75 56 108 49"/>',
+  },
+  { // queen: a scallop shell for a crown
+    parts: [
+      'M62 90H88L94 112H56Z', // the hinge the shell stands on
+      'M60 96L31 54Q24 41 38 39Q37 24 53 28Q58 14 68 23Q75 12 82 23Q92 14 97 28Q113 24 112 39Q126 41 119 54L90 96Z',
+      circle(75, 12, 7.5),
+      QUEEN_ART.parts.at(-2), BASE,
+    ],
+    marks: '<path class="cut" d="M75 90V31M68 90L47 46M82 90L103 46M71 90L60 34M79 90L90 34"/>',
+  },
+  { // king: a three-cornered hat, with the cross on top
+    parts: [
+      'M51 58H99C101 80 91 95 98 110H52C59 95 49 80 51 58Z',
+      'M70 4H80V13H90V23H80V34H70V23H60V13H70Z',
+      'M19 38Q35 47 47 40Q56 25 75 25Q94 25 103 40Q115 47 131 38Q130 63 108 68Q92 73 75 73Q58 73 42 68Q20 63 19 38Z',
+      KING_ART.parts[2], BASE,
+    ],
+    marks: '<path class="cut" d="M33 52Q75 70 117 52"/>',
+  },
+];
+
+const SETS = { default: PIECES, ancient: ANCIENT, alien: ALIEN, mechanical: MECHANICAL, pirate: PIRATE };
 let chosen = 'default';
 export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';

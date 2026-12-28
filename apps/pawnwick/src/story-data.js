@@ -2,17 +2,20 @@
 // which bot, which colour and from what position), a few `puzzles`, or just the story itself. Ids are saved as
 // progress, so they stay as they are.
 
-export const HINTS = 3; // Priya's, for a whole story
+import * as PIRATES from './story-pirates.js?v=83';
 
-export const NAMES = { priya: 'Priya', clive: 'Clive', gary: 'Gary', marjorie: 'Marjorie', dennis: 'Big Dennis', bev: 'Bev', admiral: 'Admiral Pickering', mum: "The Admiral's Mum" };
+export const HINTS = 3; // for a whole story, from whoever is helping you through it
+
+export const NAMES = { priya: 'Priya', clive: 'Clive', gary: 'Gary', marjorie: 'Marjorie', dennis: 'Big Dennis', bev: 'Bev', admiral: 'Admiral Pickering', mum: "The Admiral's Mum", ...PIRATES.NAMES };
 
 // The colour each name is written in.
-export const COLOURS = { priya: '#8fb4ff', clive: '#6fd3b4', gary: '#f5b56a', marjorie: '#c3a5ff', dennis: '#84c5f5', bev: '#a9d977', admiral: '#ff96a2', mum: '#f2a6d6' };
+export const COLOURS = { priya: '#8fb4ff', clive: '#6fd3b4', gary: '#f5b56a', marjorie: '#c3a5ff', dennis: '#84c5f5', bev: '#a9d977', admiral: '#ff96a2', mum: '#f2a6d6', ...PIRATES.COLOURS };
 
 // Things said in the middle of a game, each once a game, when the moment first comes: you take a piece (`took`) or
 // lose one (`lost`), give check, castle, take their queen (`queen`), lose yours (`oops`), take a move back (`undo`),
 // sit thinking (`slow`), or the game runs long. Who says it, then the ways of putting it.
 export const BEATS = {
+  ...PIRATES.BEATS,
   clive: {
     took: ['clive', 'Did you get a receipt for that?', "Hey! I hadn't finished with him."],
     check: ['priya', "That's check! Look at his face.", "He's in check. He doesn't have a form for this."],
@@ -162,6 +165,7 @@ const DESPERATE = {
 const admiral = (elo, how, lines) => alien('admiral', 'Admiral Pickering', elo, how, PROPER, lines);
 
 export const OPPONENTS = {
+  ...PIRATES.OPPONENTS,
   clive: alien('clive', 'Clive', 400, { depth: 1, skill: skill(0.37, 0.355, 185, 0.43, 0.35), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
   clivecross: alien('clive', 'Clive', 550, { depth: 2, skill: skill(0.32, 0.34, 160, 0.38, 0.45), style: 'castle' }, CLIVE_WORDS, CLIVE_LINES),
   marjorie: alien('marjorie', 'Marjorie', 800, { depth: 2, skill: skill(0.16, 0.29, 85, 0.19, 0.74), style: 'push' }, MARJORIE_WORDS, MARJORIE_LINES),
@@ -457,7 +461,7 @@ export const CHAPTERS = [
       { say: 'Why do YOU care?', reply: '...Nobody’s asked me that. Move.', note: 'asked' },
     ] },
     // The calm Admiral loses that calm when you take a piece, or when the game goes on too long.
-    switches: { from: 'pickering', to: 'desperate', afterPlies: 40, line: "Right. That's IT." },
+    switches: { from: 'pickering', to: 'desperate', afterPlies: 40, line: "Right. That's IT.", shout: 'The Admiral has had enough!' },
     how: { quick: "That was... no. That was a practice one. No?", noqueen: 'Without a queen. You beat me without a QUEEN.', long: "My legs have gone to sleep and I've LOST." },
     win: [
       ['admiral', '...'],
@@ -526,7 +530,8 @@ export const STORIES = [
     acts: ['Act 1 · The Landing', 'Act 2 · The Mothership', 'Act 3 · The Admiral'],
     chapters: CHAPTERS, secret: SECRET,
     reward: { chapter: 'admiral', board: 'alien', name: 'Alien Board' },
-    hintKey: 'story:hint:', bonus: 'studied',
+    hintKey: 'story:hint:', bonus: 'studied', helper: 'priya',
     secretCall: 'Every star?! ...Radio’s going again. It says it’s his mum.',
   },
+  PIRATES.STORY,
 ];

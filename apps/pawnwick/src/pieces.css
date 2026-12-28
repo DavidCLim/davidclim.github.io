@@ -16,5 +16,8 @@
 /* The Mechanical set: pale brass against gunmetal. */
 .piece-art.set-mechanical.pc-w { --fill: #f7eed3; --shade: #d8c28d; --edge: #3b3322; --detail: #3b3322; }
 .piece-art.set-mechanical.pc-b { --fill: #3b3f47; --shade: #292c33; --edge: #0b0c0f; --detail: #0b0c0f; }
+/* The Pirate set: old bone against tarred black. */
+.piece-art.set-pirate.pc-w { --fill: #f8f0da; --shade: #dcc79c; --edge: #3f2a24; --detail: #3f2a24; }
+.piece-art.set-pirate.pc-b { --fill: #43373b; --shade: #2f2629; --edge: #100b0d; --detail: #100b0d; }
 /* Small black pieces straight on a dark panel need a light outline, or they are lost in it. */
 .taken .piece-art.pc-b, .lesson-piece .piece-art.pc-b, #lab-palette .piece-art.pc-b { --edge: #8d8996; }
