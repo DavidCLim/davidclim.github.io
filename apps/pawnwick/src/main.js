@@ -3,31 +3,31 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL, snailStep,
-} from './rules.js?v=97';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=97';
-import { createAnalysis } from './analysis.js?v=97';
-import { createLessons } from './lessons.js?v=97';
-import { createPuzzles } from './puzzles.js?v=97';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=97';
-import { STORIES } from './story-data.js?v=97';
-import { createAccounts } from './account.js?v=97';
-import { serverBackend } from './cloud.js?v=97';
-import { createFriends } from './friends.js?v=97';
-import { SERVER } from './account-config.js?v=97';
-import { BoardView } from './board.js?v=97';
-import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=97';
-import { VARIANTS } from './variants.js?v=97';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=97';
-import { AVATARS, FLAGS } from './avatars.js?v=97';
-import { createStats } from './stats.js?v=97';
-import { explain } from './explain.js?v=97';
-import { play, setMuted } from './sound.js?v=97';
-import { openLink, newCode, newToken } from './online.js?v=97';
-import { findMatch } from './match.js?v=97';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=97';
-import { ICONS } from './icons.js?v=97';
-import { openingName, bookLength } from './openings.js?v=97';
-import { KINDS, winChance, judge } from './review.js?v=97';
+} from './rules.js?v=98';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=98';
+import { createAnalysis } from './analysis.js?v=98';
+import { createLessons } from './lessons.js?v=98';
+import { createPuzzles } from './puzzles.js?v=98';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=98';
+import { STORIES } from './story-data.js?v=98';
+import { createAccounts } from './account.js?v=98';
+import { serverBackend } from './cloud.js?v=98';
+import { createFriends } from './friends.js?v=98';
+import { SERVER } from './account-config.js?v=98';
+import { BoardView } from './board.js?v=98';
+import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=98';
+import { VARIANTS } from './variants.js?v=98';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=98';
+import { AVATARS, FLAGS } from './avatars.js?v=98';
+import { createStats } from './stats.js?v=98';
+import { explain } from './explain.js?v=98';
+import { play, setMuted } from './sound.js?v=98';
+import { openLink, newCode, newToken } from './online.js?v=98';
+import { findMatch } from './match.js?v=98';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=98';
+import { ICONS } from './icons.js?v=98';
+import { openingName, bookLength } from './openings.js?v=98';
+import { KINDS, winChance, judge } from './review.js?v=98';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
@@ -628,7 +628,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=97', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=98', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -659,7 +659,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=97', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=98', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1247,7 +1247,7 @@ function render() {
 
   const bot = revealAge() < REVEAL ? BOTS[match.bot] : match.mode === 'bot' && botOf();
   // The opponent's name is on their strip too, so these two titles leave it out.
-  const short = match.gauntlet !== undefined ? `Gauntlet ${match.gauntlet + 1} of ${GAUNTLET.length}` : match.variant && match.mode === 'bot' ? `${VARIANTS[match.variant].title} · ${botOf().strength[0].toUpperCase()}${botOf().strength.slice(1)}` : '';
+  const short = match.gauntlet !== undefined ? `Gauntlet ${match.gauntlet + 1} of ${GAUNTLET.length}` : match.variant && match.mode === 'bot' ? `${VARIANTS[match.variant].title} · ${bot.name}` : '';
   $('#game-title').textContent = short || `${match.variant ? `${VARIANTS[match.variant].tag} · ` : ''}${match.mode === 'bot' ? `vs ${bot.name}` : randomGame() ? (match.online.rated ? 'Rated' : 'Casual') : online() ? `Online ${spaced(match.online.code)}` : 'Pass & Play'}${match.clock ? ` · ${timeLabel(match.tc)}` : ''}`;
   const chat = $('#bot-chat');
   chat.hidden = match.mode !== 'bot';
@@ -1755,6 +1755,7 @@ $('#online-form').addEventListener('submit', (event) => {
   newMatch({ mode: 'online', side: side.value, tc: tc.value, help: 'challenge' });
 });
 let variantPick = 'duck'; // the variant on show
+let variantBot = settings.bot; // and the bot picked to play it
 const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE) };
 
 function showVariant() {
@@ -1763,6 +1764,20 @@ function showVariant() {
   const { name, about, rules } = VARIANTS[variantPick];
   $('#variant-head').innerHTML = `${art(variantPick, ' big')}<div><h3>${name}</h3><p>${about}</p></div>`;
   $('#variant-rules').innerHTML = rules.map(([heading, kind, lines]) => `<section><h4>${heading}</h4><${kind}>${lines.map((line) => `<li>${line}</li>`).join('')}</${kind}></section>`).join('');
+}
+function showVariantBots() {
+  if (!BOTS[variantBot]) variantBot = 'poppy';
+  $('#variant-bots').innerHTML = GROUPS.map(([group, title]) => {
+    const list = Object.entries(BOTS).filter(([, b]) => b.group === group).sort((a, b) => a[1].elo - b[1].elo);
+    return `<section><h5>${title}</h5><div class="bot-grid">${list.map(([id, bot]) => `<button type="button" class="bot-tile${id === variantBot ? ' picked' : ''}" data-bot="${id}" aria-pressed="${id === variantBot}" title="${id === 'engine' ? bot.name : `${bot.name} ${bot.elo}`}"><span class="avatar">${AVATARS[id]}</span></button>`).join('')}</div></section>`;
+  }).join('');
+  showChosenBot();
+}
+function showChosenBot() {
+  const bot = BOTS[variantBot];
+  $('#variant-chosen').innerHTML = `<b>${bot.name}</b>${variantBot === 'engine'
+    ? `<input type="range" id="variant-level" min="${LEVELS.min}" max="${LEVELS.max}" step="${LEVELS.step}" value="${settings.level}" aria-label="Engine strength"><span class="elo" id="variant-level-value">${settings.level}</span>`
+    : `<span class="elo">${bot.elo}</span>`} ${FLAGS[bot.flag]}`;
 }
 function showVariantChoices() {
   const form = $('#variant-form');
@@ -1775,12 +1790,28 @@ $('#variant-list').addEventListener('click', (event) => {
   variantPick = tile.dataset.variant;
   showVariant();
 });
+$('#variant-bots').addEventListener('click', (event) => {
+  const tile = event.target.closest('[data-bot]');
+  if (!tile) return;
+  variantBot = tile.dataset.bot;
+  for (const each of $('#variant-bots').querySelectorAll('[data-bot]')) {
+    each.classList.toggle('picked', each === tile);
+    each.setAttribute('aria-pressed', String(each === tile));
+  }
+  showChosenBot();
+});
+$('#variant-chosen').addEventListener('input', (event) => {
+  if (event.target.id !== 'variant-level') return;
+  settings.level = Number(event.target.value);
+  $('#variant-level-value').textContent = settings.level;
+  store('pawns-settings', settings);
+});
 $('#variant-form').addEventListener('change', showVariantChoices);
 $('#variant-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const { against, level, side, tc } = event.target.elements;
+  const { against, side, tc } = event.target.elements;
   newMatch({
-    mode: against.value, variant: variantPick, bot: `${variantPick}${level.value}`, tc: tc.value,
+    mode: against.value, variant: variantPick, bot: variantBot, level: settings.level, tc: tc.value,
     side: against.value === 'pass' ? 'w' : side.value, help: against.value === 'online' ? 'challenge' : 'friendly',
   });
 });
@@ -1855,7 +1886,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=97', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=98', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -1978,7 +2009,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=97', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=98', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
@@ -2098,6 +2129,7 @@ function showScreen(name) {
   if (name === 'gauntlet') renderGauntlet();
   if (name === 'variants') {
     showVariant();
+    showVariantBots();
     showVariantChoices();
   }
   if (name === 'challenge') friends?.show();

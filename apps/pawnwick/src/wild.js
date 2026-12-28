@@ -1,19 +1,12 @@
 // The computer's King of the Hill and Immortal Snail Chess. Game already knows both sets of rules, so this is an
 // ordinary search with a sense of the hill and of the snails.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=97';
-import { evaluate } from './ai.js?v=97';
+import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=98';
+import { evaluate } from './ai.js?v=98';
+import { playing } from './strength.js?v=98';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100];
 const WIN = 100000;
-
-/* depth: how many moves ahead it looks, at most. noise: how far off its judging can be, in hundredths of a pawn.
-   careless: how often it just plays something. */
-export const WILD_LEVELS = {
-  easy: { depth: 1, noise: 150, careless: 0.2, time: 600 },
-  medium: { depth: 3, noise: 30, careless: 0, time: 1500 },
-  hard: { depth: 6, noise: 4, careless: 0, time: 3500 },
-};
 
 const climb = (game, color) => 3 - Math.min(...HILL.map((sq) => kingSteps(sq, game.kings[color])));
 
@@ -86,8 +79,8 @@ function look(game, depth, alpha, beta, ply, deadline) {
 }
 
 // The move to play, or undefined if there is none.
-export function wildMove(game, level = 'medium', budget = 0) {
-  const how = WILD_LEVELS[level] || WILD_LEVELS.medium;
+export function wildMove(game, elo = 1200, budget = 0) {
+  const how = playing(elo);
   const moves = game.legal().sort(order(game));
   if (!moves.length) return undefined;
   // A move that wins there and then is never missed.

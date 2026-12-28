@@ -28,3 +28,7 @@ export const VARIANTS = {
     ],
   },
 };
+
+// King of the Hill is off for now. Set this to true to bring it back.
+export const HILL_ON = false;
+if (!HILL_ON) delete VARIANTS.hill;

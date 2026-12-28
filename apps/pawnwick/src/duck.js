@@ -1,19 +1,12 @@
 // The computer's Duck Chess. It looks at its own piece move together with a handful of useful places for the duck,
 // then at what you could do about it. Deeper than that it leaves the duck where it is.
 
-import { PAWN, KING, BISHOP, ROOK, QUEEN, CAPTURE, moveFrom, moveTo, withDuck, sqFrom } from './rules.js?v=97';
-import { evaluate } from './ai.js?v=97';
+import { PAWN, KING, BISHOP, ROOK, QUEEN, CAPTURE, moveFrom, moveTo, withDuck, sqFrom } from './rules.js?v=98';
+import { evaluate } from './ai.js?v=98';
+import { playing } from './strength.js?v=98';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100];
 const WIN = 100000;
-
-/* reply: how far it looks at your answer. noise: how far off its judging can be, in hundredths of a pawn.
-   ducks: how many places it tries the duck. careless: how often it just plays something. */
-export const DUCK_LEVELS = {
-  easy: { reply: 0, noise: 160, ducks: 2, careless: 0.2, time: 600 },
-  medium: { reply: 1, noise: 40, ducks: 5, careless: 0, time: 1200 },
-  hard: { reply: 2, noise: 4, ducks: 8, careless: 0, time: 3500 },
-};
 
 const takesKing = (game, m) => (game.board[moveTo(m)] & 7) === KING;
 const byPrize = (game) => (a, b) => (WORTH[game.board[moveTo(b)] & 7] - WORTH[game.board[moveTo(a)] & 7]) || (WORTH[game.board[moveFrom(a)] & 7] - WORTH[game.board[moveFrom(b)] & 7]);
@@ -97,8 +90,8 @@ function duckIdeas(game, was, count) {
 }
 
 // The move to play, duck and all, or undefined if there is none.
-export function duckMove(game, level = 'medium', budget = 0) {
-  const how = DUCK_LEVELS[level] || DUCK_LEVELS.medium;
+export function duckMove(game, elo = 1200, budget = 0) {
+  const how = playing(elo);
   const moves = game.legal().sort(byPrize(game));
   if (!moves.length) return undefined;
   const win = moves.find((m) => takesKing(game, m));

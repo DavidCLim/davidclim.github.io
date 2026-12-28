@@ -6,8 +6,8 @@
     <title>Pawnwick</title>
     <meta name="description" content="Pawnwick: play chess bots, play online with a friend, or pass and play on one screen.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234f8ff7'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='30' r='15'/%3E%3Cpath d='M36 44h28v8h-7c1 14 5 22 13 30H30c8-8 12-16 13-30h-7z'/%3E%3Crect x='24' y='80' width='52' height='11' rx='4'/%3E%3C/g%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=97">
-    <link rel="stylesheet" href="src/pieces.css?v=97">
+    <link rel="stylesheet" href="styles.css?v=98">
+    <link rel="stylesheet" href="src/pieces.css?v=98">
   </head>
   <body>
     <div class="app">
@@ -385,16 +385,14 @@
                   <h4>Start a game</h4>
                   <fieldset class="seg">
                     <legend>Play against</legend>
-                    <label><input type="radio" name="against" value="bot" checked><span>Computer</span></label>
+                    <label><input type="radio" name="against" value="bot" checked><span>A bot</span></label>
                     <label><input type="radio" name="against" value="online"><span>A friend</span></label>
                     <label><input type="radio" name="against" value="pass"><span>Pass &amp; Play</span></label>
                   </fieldset>
-                  <fieldset class="seg" data-for="bot">
-                    <legend>Difficulty</legend>
-                    <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
-                    <label><input type="radio" name="level" value="medium" checked><span>Medium</span></label>
-                    <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
-                  </fieldset>
+                  <div class="variant-opponent" data-for="bot">
+                    <p class="variant-chosen" id="variant-chosen"></p>
+                    <div class="variant-bots" id="variant-bots"></div>
+                  </div>
                   <fieldset class="seg" data-for="bot online">
                     <legend>I play as</legend>
                     <label><input type="radio" name="side" value="w" checked><span>White</span></label>
@@ -615,6 +613,6 @@
       </div>
     </dialog>
 
-    <script type="module" src="src/main.js?v=97"></script>
+    <script type="module" src="src/main.js?v=98"></script>
   </body>
 </html>

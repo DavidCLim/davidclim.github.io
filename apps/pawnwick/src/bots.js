@@ -9,7 +9,7 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-import { OPPONENTS } from './story-data.js?v=97';
+import { OPPONENTS } from './story-data.js?v=98';
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
@@ -544,25 +544,6 @@ export const BOTS = {
 
 // The story's opponents are found by name like any bot, but are kept out of every list of bots.
 for (const [id, bot] of Object.entries(OPPONENTS)) Object.defineProperty(BOTS, id, { value: bot });
-
-// The computer's three strengths at each variant (see duck.js and wild.js). Like the story's characters, they are not
-// in the lists.
-const VARIANT_LINES = {
-  duck: { start: 'Watch out for the duck.', win: 'Got your king.', lose: 'You got my king. Well played.' },
-  hill: { start: 'First one to the middle wins.', win: 'That is my game.', lose: 'You win. Well played.' },
-  snail: { start: 'Mind the snail.', win: 'That is my game.', lose: 'You win. Well played.' },
-};
-for (const [variant, lines] of Object.entries(VARIANT_LINES)) {
-  for (const [strength, label] of [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']]) {
-    Object.defineProperty(BOTS, `${variant}${strength}`, {
-      value: {
-        group: 'variant', strength, flag: 'world', name: `Computer (${label})`, pause: 500, time: 1000,
-        names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
-        lines: { capture: 'I took your {piece}.', lost: 'There goes my {piece}.', check: 'Watch your {king}.', ...lines },
-      },
-    });
-  }
-}
 
 // The aliens are switched off for now. Set this to true to bring them back.
 export const ALIENS_ON = false;
