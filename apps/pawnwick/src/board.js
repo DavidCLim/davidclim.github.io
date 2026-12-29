@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG } from './pieces.js?v=109';
-import { sqName } from './rules.js?v=109';
+import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG } from './pieces.js?v=110';
+import { sqName } from './rules.js?v=110';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -80,6 +80,11 @@ export class BoardView {
           el.innerHTML += `<span class="mimic">${pieceSVG(copied)}</span>`;
           el.title += `, moving like a ${pieceName(copied).split(' ')[1]}`;
         }
+        if (position.potato?.sq === sq) {
+          const { left } = position.potato;
+          el.innerHTML += `<span class="spud">${potatoSVG()}<b class="${left <= 2 ? 'now' : ''}">${left}</b></span>`;
+          el.title += `, holding the potato: ${left} ${left === 1 ? 'move' : 'moves'} left`;
+        }
         if (position.frozen?.includes(sq)) {
           el.classList.add('frozen');
           el.title += ', frozen';
@@ -116,6 +121,15 @@ export class BoardView {
       el.getBoundingClientRect();
       el.classList.add('sliding');
       this.moveSprite(el, snail.sq);
+    }
+
+    // A potato going off: one burst over the squares it took.
+    if (position.boom >= 0) {
+      const el = document.createElement('div');
+      el.className = 'sprite boom';
+      el.innerHTML = '<i></i>';
+      this.moveSprite(el, position.boom);
+      this.pieces.append(el);
     }
 
     for (const [from, to] of position.slide || []) {

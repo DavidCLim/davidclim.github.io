@@ -27,6 +27,16 @@ export const VARIANTS = {
       ['Winning', 'ul', ['If a snail touches a king, that king <b>dies instantly</b> and the game is over.', 'Checkmate still wins too.']],
     ],
   },
+  potato: {
+    name: 'Hot Potato', title: 'Hot Potato', tag: 'Potato', card: 'Pass it on before it blows',
+    about: 'Somebody is going to be left holding it.',
+    rules: [
+      ['Lighting it', 'ul', ['There is no potato at the start.', 'The first piece to take something <b>picks it up</b>. After it goes off, the next take lights a new one.']],
+      ['Passing it', 'ul', ['Move the potato piece <b>next to an enemy piece</b> and it jumps across. Beside more than one, the most valuable gets it.', 'Take the potato piece and yours is holding it.', 'Kings never hold it. A king that takes the potato piece puts it out.']],
+      ['Boom', 'ul', ['It counts down 8 moves, 4 each. Passing it does not reset it.', 'At 0 the holder and <b>everything next to it</b> are destroyed, yours and theirs.']],
+      ['Winning', 'ul', ['Catch their king in the blast, or checkmate. A blast can get your own king too.']],
+    ],
+  },
   jester: {
     name: 'Jester Chess', title: 'Jester Chess', tag: 'Jester', card: 'It copies the other side',
     about: 'Each side gets a jester that moves like whatever the other side last moved.',

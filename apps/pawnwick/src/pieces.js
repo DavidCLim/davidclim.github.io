@@ -445,6 +445,16 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
+// Hot Potato: a lumpy potato with a lit fuse. It belongs to neither side.
+const SPUD = 'M38 92C30 68 48 48 72 50C86 51 92 42 108 48C128 56 134 82 120 100C108 116 90 112 74 116C56 120 44 110 38 92Z';
+const spudMarks = `<path fill="none" stroke="#3d2a12" stroke-width="7" stroke-linecap="round" d="M104 50Q104 30 122 26"/>
+  <path fill="#ffd23f" stroke="#c0481a" stroke-width="4" stroke-linejoin="round" d="M126 6L131 19L144 21L133 29L136 42L125 34L114 40L118 27L110 18L122 19Z"/>
+  <path fill="#7d5527" d="${circle(63, 72, 4.5)}${circle(92, 96, 4)}${circle(106, 72, 3.5)}${circle(62, 100, 3)}"/>`;
+
+export function potatoSVG() {
+  return `<svg class="piece-art" viewBox="0 0 150 150" aria-hidden="true"><path fill="#cf9f5f" stroke="#4a3015" stroke-width="7" stroke-linejoin="round" d="${SPUD}"/>${spudMarks}</svg>`;
+}
+
 // King of the Hill: a flag on a mound.
 export function hillSVG() {
   return `<svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#2f5a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">

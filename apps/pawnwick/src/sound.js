@@ -57,6 +57,10 @@ const SOUNDS = {
     knock(ctx, { pitch: 2600, length: 0.09, volume: 0.85 });
     tone(ctx, { type: 'triangle', from: 150, to: 70, length: 0.14, volume: 0.45 });
   },
+  boom(ctx) {
+    knock(ctx, { pitch: 900, length: 0.5, volume: 0.9 });
+    tone(ctx, { type: 'triangle', from: 110, to: 35, length: 0.45, volume: 0.5 });
+  },
   check(ctx) {
     tone(ctx, { type: 'triangle', from: 880, length: 0.12, volume: 0.25 });
     tone(ctx, { type: 'triangle', from: 1320, at: 0.1, length: 0.28, volume: 0.22 });

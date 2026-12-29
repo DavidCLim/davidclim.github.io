@@ -1,9 +1,9 @@
 // The computer's King of the Hill and Immortal Snail Chess. Game already knows both sets of rules, so this is an
 // ordinary search with a sense of the hill and of the snails.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags } from './rules.js?v=109';
-import { evaluate } from './ai.js?v=109';
-import { playing } from './strength.js?v=109';
+import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=110';
+import { evaluate } from './ai.js?v=110';
+import { playing } from './strength.js?v=110';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100, 3];
 const WIN = 100000;
@@ -22,6 +22,11 @@ function judge(game) {
   let score = evaluate(game);
   if (game.hill) score += (climb(game, us) - climb(game, them)) * 22;
   if (game.snaily) score += safety(game, us) - safety(game, them);
+  // Holding the potato is bad, and worse the less time is left on it.
+  if (game.spicy && game.potato >= 0) {
+    const holder = game.board[game.potato];
+    score += (holder >> 3 === us ? -1 : 1) * (WORTH[holder & 7] * 60 + 40) * ((FUSE + 1 - game.fuse) / FUSE);
+  }
   return score;
 }
 
@@ -35,7 +40,7 @@ const order = (game) => {
 function settle(game, alpha, beta, ply) {
   if (game.onHill()) return -WIN + ply;
   const dead = game.deadKing();
-  if (dead !== null) return dead === game.turn ? -WIN + ply : WIN - ply;
+  if (dead !== null) return game.bothDead() ? 0 : dead === game.turn ? -WIN + ply : WIN - ply;
   if (game.hill && climb(game, game.turn) === 2) {
     for (const m of game.pseudo()) {
       if (moveFrom(m) !== game.kings[game.turn] || !HILL.includes(moveTo(m)) || !game.make(m)) continue;
@@ -61,7 +66,7 @@ function settle(game, alpha, beta, ply) {
 function look(game, depth, alpha, beta, ply, deadline) {
   if (game.onHill()) return -WIN + ply;
   const dead = game.deadKing();
-  if (dead !== null) return dead === game.turn ? -WIN + ply : WIN - ply;
+  if (dead !== null) return game.bothDead() ? 0 : dead === game.turn ? -WIN + ply : WIN - ply;
   if (depth <= 0 || performance.now() > deadline) return settle(game, alpha, beta, ply);
   let best = -WIN;
   let any = false;
@@ -92,10 +97,10 @@ export function wildMove(game, elo = 1200, budget = 0) {
   });
   if (wins !== undefined) return wins;
   if (Math.random() < how.careless) {
-    // Careless, but not so careless as to walk into a snail.
+    // Careless, but not so careless as to walk into a snail or blow up its own king.
     const alive = moves.filter((m) => {
       game.make(m);
-      const lost = game.deadKing() === (game.turn ^ 1);
+      const lost = game.bothDead() || game.deadKing() === (game.turn ^ 1);
       game.undo();
       return !lost;
     });

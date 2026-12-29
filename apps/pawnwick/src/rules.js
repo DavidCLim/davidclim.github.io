@@ -26,6 +26,9 @@ export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
 export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
 // King of the Hill's four middle squares.
 export const HILL = ['d4', 'e4', 'd5', 'e5'].map(sqFrom);
+// Hot Potato: how many moves (both sides' together) it has once lit, and which piece it would sooner jump to.
+export const FUSE = 8;
+const SPUD_WORTH = [0, 1, 3, 3, 5, 9, 0];
 // Jester Chess: the home squares of the knights and bishops, for White then Black. The first of them to move leaves
 // its side's jester behind.
 export const JESTER_HOMES = [['b1', 'c1', 'f1', 'g1'], ['b8', 'c8', 'f8', 'g8']].map((list) => list.map(sqFrom));
@@ -53,6 +56,8 @@ const Z_DUCK = [table(128), table(128)];
 const Z_SNAIL = [[table(128), table(128)], [table(128), table(128)]]; // by whose snail it is
 const Z_PHASE = [[table(3), table(3)], [table(3), table(3)]]; // how far each side is from its next crawl
 const Z_MIMIC = [table(8), table(8)]; // what the jester of the side to move is copying
+const Z_POTATO = [table(128), table(128)];
+const Z_FUSE = [table(16), table(16)];
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -65,7 +70,7 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `variant` is '', 'duck', 'hill', 'snail' or 'jester'.
+     `variant` is '', 'duck', 'hill', 'snail', 'jester' or 'potato'.
      Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
      There is no check: a game is won by taking the king, and a side with no move at all wins.
      King of the Hill: chess as usual, and a king that reaches a middle square wins too.
@@ -74,13 +79,17 @@ export class Game {
      cannot be taken, and nothing moves onto it or through it, though knights jump past.
      Jester Chess: when a side first moves a knight or bishop from home, its jester appears on the square left behind.
      A jester moves like the piece the other side moved last (`mimic`), so a move may not be made if their jester,
-     copying it, could then reach your king. A jester that moves passes on the shape it was using. */
+     copying it, could then reach your king. A jester that moves passes on the shape it was using.
+     Hot Potato: the first piece to take something picks the potato up. When its holder moves next to an enemy piece
+     it jumps to that piece, and whoever takes the holder gets it (a king puts it out). After FUSE moves the holder and
+     everything next to it are destroyed, and the next take lights another. Kings never hold it. */
   constructor(fen = START, ice = null, variant = '') {
     this.ice = ice;
     this.ducky = variant === 'duck';
     this.hill = variant === 'hill';
     this.snaily = variant === 'snail';
     this.jesty = variant === 'jester';
+    this.spicy = variant === 'potato';
     this.load(fen);
   }
 
@@ -112,6 +121,8 @@ export class Game {
     this.mimic = 0; // the kind of piece the jester of the side to move is copying
     this.jesters = [-1, -1]; // where each jester is, or -1
     this.spawned = [false, false]; // whether each side's jester has arrived yet
+    this.potato = -1; // the square of the piece holding it, or -1
+    this.fuse = 0; // and how many moves it has left
     this.duck = -1; // not on the board until White has moved
     this.snails = this.snaily ? [...SNAIL_HOMES] : null;
     if (this.snaily) for (const color of [WHITE, BLACK]) { this.hashSnail(color, this.snails[color]); this.hashPhase(color, 0); }
@@ -271,9 +282,9 @@ export class Game {
     return this.snaily && this.crawlsIn() === 1 && kingSteps(this.snails[this.turn], this.kings[this.turn]) === 1;
   }
 
-  // Whose king a snail has got to: WHITE, BLACK or null.
+  // Whose king a snail or a potato has got to: WHITE, BLACK or null.
   deadKing() {
-    if (!this.snaily) return null;
+    if (!this.snaily && !this.spicy) return null;
     for (const color of [WHITE, BLACK]) if (this.board[this.kings[color]] !== (KING | (color << 3))) return color;
     return null;
   }
@@ -305,6 +316,79 @@ export class Game {
       }
     }
     return { color, from, to, eaten };
+  }
+
+  // Whether one blast took both kings, which is a draw.
+  bothDead() {
+    return this.spicy && [WHITE, BLACK].every((color) => this.board[this.kings[color]] !== (KING | (color << 3)));
+  }
+
+  setPotato(sq, fuse) {
+    if (this.potato >= 0) { this.lo ^= Z_POTATO[0][this.potato] ^ Z_FUSE[0][this.fuse]; this.hi ^= Z_POTATO[1][this.potato] ^ Z_FUSE[1][this.fuse]; }
+    if (sq >= 0) { this.lo ^= Z_POTATO[0][sq] ^ Z_FUSE[0][fuse]; this.hi ^= Z_POTATO[1][sq] ^ Z_FUSE[1][fuse]; }
+    this.potato = sq;
+    this.fuse = sq >= 0 ? fuse : 0;
+  }
+
+  // The most valuable piece of `color` next to a square that can be handed the potato, or -1.
+  nextHand(sq, color) {
+    let best = -1;
+    for (const d of KING_STEPS) {
+      const s = sq + d;
+      const p = s & 0x88 ? 0 : this.board[s];
+      if (!p || p >> 3 !== color || (p & 7) === KING) continue;
+      if (best < 0 || SPUD_WORTH[p & 7] > SPUD_WORTH[this.board[best] & 7]) best = s;
+    }
+    return best;
+  }
+
+  // Hot Potato, once a piece has moved: the potato may be lit or change hands, then it ticks and may go off.
+  toss(entry, from, to, flags, capturedAt) {
+    const mover = this.turn ^ 1; // the turn has already passed
+    let at = this.potato;
+    let left = this.fuse;
+    if (at >= 0) {
+      const rook = flags & CASTLE ? (to > from ? from + 3 : from - 4) : -1;
+      if (at === from || at === rook) {
+        // It goes with its holder, and jumps to whatever enemy the holder has ended up beside.
+        at = at === from ? to : (to > from ? from + 1 : from - 1);
+        const hand = this.nextHand(at, mover ^ 1);
+        if (hand >= 0) at = hand;
+      } else if (at === capturedAt) {
+        at = (this.board[to] & 7) === KING ? -1 : to;
+      }
+      left--;
+    } else if (entry.captured && (this.board[to] & 7) !== KING) {
+      at = to;
+      left = FUSE;
+    }
+    if (at >= 0 && left === 0) {
+      this.explode(entry, at);
+      at = -1;
+    }
+    this.setPotato(at, left);
+  }
+
+  // The holder and everything next to it go. Records them for undo.
+  explode(entry, at) {
+    entry.blast = [];
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    for (const d of [0, ...KING_STEPS]) {
+      const sq = at + d;
+      if (sq & 0x88 || !this.board[sq]) continue;
+      entry.blast.push([sq, this.board[sq]]);
+      this.set(sq, 0);
+      this.castling &= KEEP[sq];
+    }
+    this.lo ^= Z_CASTLE[0][this.castling];
+    this.hi ^= Z_CASTLE[1][this.castling];
+    // A pawn that has been blown up cannot be taken in passing.
+    if (this.ep >= 0 && !this.board[this.ep + (this.ep >> 4 === 2 ? 16 : -16)]) {
+      this.hashEp();
+      this.ep = -1;
+    }
+    this.half = 0;
   }
 
   inCheck(color = this.turn) {
@@ -407,7 +491,7 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false };
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false, potato: this.potato, fuse: this.fuse, blast: null };
     this.history.push(entry);
     this.made[us]++;
 
@@ -449,6 +533,7 @@ export class Game {
     this.turn = us ^ 1;
     this.flipSideHash();
     if (moveDuck(m) >= 0) this.putDuck(moveDuck(m));
+    if (this.spicy) this.toss(entry, from, to, flags, capturedAt);
     if (this.snaily) {
       this.hashPhase(us, this.made[us] - 1);
       this.hashPhase(us, this.made[us]);
@@ -498,6 +583,8 @@ export class Game {
       this.board[h.crawled.to] = h.crawled.eaten;
       this.snails[h.crawled.color] = h.crawled.from;
     }
+    // What a potato destroyed comes back first, before the move itself is taken back.
+    if (h.blast) for (const [sq, piece] of h.blast) this.board[sq] = piece;
     this.board[to] = 0;
     this.board[from] = h.piece;
     if (h.captured) this.board[h.capturedAt] = h.captured;
@@ -514,6 +601,8 @@ export class Game {
     if (h.thawed) for (const sq of h.thawed) this.freeze(sq, 1);
     this.duck = h.duck;
     this.mimic = h.mimic;
+    this.potato = h.potato;
+    this.fuse = h.fuse;
     if (h.jesters) this.jesters = h.jesters;
     if (h.spawned) this.spawned[us] = false;
     this.lo = h.lo;
@@ -583,6 +672,8 @@ export class Game {
     const total = knights + bishops[0] + bishops[1];
     // A jester cannot give check, but it can help a knight or bishop to mate.
     if (this.jesty) return total === 0;
+    // With a potato, any take can lead to a blast that wins.
+    if (this.spicy) return this.potato < 0 && total <= 1;
     if (total <= 1) return true;
     // Any number of bishops that all sit on one square colour can never give mate.
     return knights === 0 && (bishops[0] === 0 || bishops[1] === 0);
@@ -653,7 +744,8 @@ export class Game {
     }
     if (this.onHill()) return { type: 'hill', winner: this.turn ^ 1 };
     const dead = this.deadKing();
-    if (dead !== null) return { type: 'snail', winner: dead ^ 1 };
+    if (this.bothDead()) return { type: 'boomboth', winner: null };
+    if (dead !== null) return { type: this.spicy ? 'boom' : 'snail', winner: dead ^ 1 };
     if (!this.legal().length) {
       return this.inCheck() ? { type: 'checkmate', winner: this.turn ^ 1 } : { type: 'stalemate', winner: null };
     }
