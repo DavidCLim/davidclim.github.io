@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG } from './pieces.js?v=108';
-import { sqName } from './rules.js?v=108';
+import { pieceSVG, pieceName, duckSVG, snailSVG } from './pieces.js?v=109';
+import { sqName } from './rules.js?v=109';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -73,6 +73,13 @@ export class BoardView {
         el.className = 'sprite';
         el.title = `${pieceName(piece)} on ${sqName(sq)}`;
         el.innerHTML = pieceSVG(piece);
+        // The jester about to move wears a small picture of what it is copying.
+        const { mimic } = position;
+        if (mimic?.type && (piece & 7) === 7 && piece >> 3 === mimic.color) {
+          const copied = mimic.type | (mimic.color << 3);
+          el.innerHTML += `<span class="mimic">${pieceSVG(copied)}</span>`;
+          el.title += `, moving like a ${pieceName(copied).split(' ')[1]}`;
+        }
         if (position.frozen?.includes(sq)) {
           el.classList.add('frozen');
           el.title += ', frozen';

@@ -61,6 +61,20 @@ const PIECES = [
   },
 ];
 
+// The jester of Jester Chess: a three-belled cap, a ruff and a round face, on the pieces' own base. There is one
+// drawing for every board, in that board's colours.
+const JESTER_ART = {
+  parts: [
+    'M57 62C52 48 42 45 33 57L23 52C30 30 55 27 66 44C67 33 70 25 75 19C80 25 83 33 84 44C95 27 120 30 127 52L117 57C108 45 98 48 93 62Z',
+    circle(28, 58, 9), circle(75, 18, 9), circle(122, 58, 9),
+    circle(75, 66, 19),
+    'M66 90C65 105 52 109 47 122H103C98 109 85 105 84 90Z',
+    'M49 84Q75 75 101 84Q104 97 91 96Q84 105 75 97Q66 105 59 96Q46 97 49 84Z',
+    BASE,
+  ],
+  marks: `<path class="mark" d="${circle(68, 64, 3)}${circle(82, 64, 3)}"/><path class="cut" d="M67 73Q75 79 83 73"/>`,
+};
+
 // The Ancient set, for the Ancient Board: the classic pieces, each with one small prehistoric touch. They stay chess
 // pieces first, so what is what never needs a second look.
 const [, PAWN_ART, KNIGHT_ART, BISHOP_ART, ROOK_ART, QUEEN_ART, KING_ART] = PIECES;
@@ -379,7 +393,7 @@ export function setPieces(id) {
   chosen = SETS[id] ? id : 'default';
 }
 
-const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'jester'];
 
 export function pieceName(piece) {
   return `${piece >> 3 ? 'Black' : 'White'} ${NAMES[piece & 7]}`;
@@ -389,7 +403,7 @@ let clips = 0; // every drawing needs its own names for its clipping shapes
 
 // `set` is the one in use unless asked otherwise: profile pictures and the logo always keep the classic pieces.
 export function pieceSVG(piece, set = chosen) {
-  const art = SETS[set][piece & 7];
+  const art = (piece & 7) === 7 ? JESTER_ART : SETS[set][piece & 7];
   const outline = art.parts.map((d) => `<path class="edge" d="${d}"/>`).join('');
   const faces = art.parts.map((d) => {
     const id = `pc${++clips}`;

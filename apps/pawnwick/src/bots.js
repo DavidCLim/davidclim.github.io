@@ -9,7 +9,7 @@
 // noPassant: does not believe in en passant: never takes that way, and objects when you do (lines.passant).
 // copies: how many of your moves it mirrors at the start. pause: shortest wait before moving (ms). time: thinking limit (ms).
 
-import { OPPONENTS } from './story-data.js?v=108';
+import { OPPONENTS } from './story-data.js?v=109';
 
 // Set this to false to hide everything about the bots.
 export const BOTS_ON = true;
@@ -32,10 +32,10 @@ export const BOTS = {
     },
   },
   ollie: {
-    group: 'beginner', flag: 'ca', name: 'Ollie', elo: 500,
+    group: 'intermediate', flag: 'ca', name: 'Ollie', elo: 1201,
     blurb: "Twelve years old, moves fast and loves the Fried Liver.",
-    depth: 2, skill: { blunder: 0.36, slip: 0.35, loose: 175, miss: 0.42, mate: 0.4 }, style: 'attack', favourite: 'friedLiver', book: 0, pause: 300, time: 900,
-    names: ['pawn', 'horse', 'bishop', 'castle', 'queen', 'king'],
+    depth: 2, skill: { blunder: 0.076, slip: 0.217, loose: 47, miss: 0.082, mate: 0.93 }, style: 'attack', favourite: 'friedLiver', book: 6, pause: 300, time: 1600,
+    names: ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'],
     lines: {
       start: "Do you know the Fried Liver? I love the Fried Liver!",
       capture: "Ha! Your {piece} is mine!",

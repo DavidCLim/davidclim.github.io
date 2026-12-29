@@ -27,6 +27,15 @@ export const VARIANTS = {
       ['Winning', 'ul', ['If a snail touches a king, that king <b>dies instantly</b> and the game is over.', 'Checkmate still wins too.']],
     ],
   },
+  jester: {
+    name: 'Jester Chess', title: 'Jester Chess', tag: 'Jester', card: 'It copies the other side',
+    about: 'Each side gets a jester that moves like whatever the other side last moved.',
+    rules: [
+      ['Joining', 'ul', ['The jesters are not on the board at first.', 'When you first move a knight or bishop from home, <b>your jester pops up</b> on the square it left.']],
+      ['Moving', 'ul', ['Your jester moves like <b>the piece your opponent just moved</b>. The small picture on it shows which.', 'Copying a pawn, it steps one square forward or takes one square diagonally. It never promotes.', 'If they move their jester, yours becomes whatever theirs was: a jester that moved like a knight makes yours a knight.']],
+      ['Kings', 'ul', ["You can't make a move that would let their jester copy it and reach your king.", "A jester can't check you just by standing there, but it can help with checkmate.", 'A jester can be taken like any other piece.']],
+    ],
+  },
 };
 
 // King of the Hill is off for now. Set this to true to bring it back.

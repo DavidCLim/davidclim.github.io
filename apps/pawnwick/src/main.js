@@ -1,36 +1,36 @@
 // Screens, turns, clocks, premoves, saving, online games and game review.
 
 import {
-  Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING,
+  Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, JESTER,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL, snailStep,
-} from './rules.js?v=108';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=108';
-import { createAnalysis } from './analysis.js?v=108';
-import { createLessons, LESSONS } from './lessons.js?v=108';
-import { createPuzzles } from './puzzles.js?v=108';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=108';
-import { STORIES } from './story-data.js?v=108';
-import { createAccounts } from './account.js?v=108';
-import { serverBackend } from './cloud.js?v=108';
-import { createFriends } from './friends.js?v=108';
-import { SERVER } from './account-config.js?v=108';
-import { BoardView } from './board.js?v=108';
-import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=108';
-import { VARIANTS } from './variants.js?v=108';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=108';
-import { AVATARS, FLAGS } from './avatars.js?v=108';
-import { createStats } from './stats.js?v=108';
-import { explain } from './explain.js?v=108';
-import { play, setMuted } from './sound.js?v=108';
-import { openLink, newCode, newToken } from './online.js?v=108';
-import { findMatch } from './match.js?v=108';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=108';
-import { ICONS } from './icons.js?v=108';
-import { openingName, bookLength } from './openings.js?v=108';
-import { KINDS, winChance, judge } from './review.js?v=108';
+} from './rules.js?v=109';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=109';
+import { createAnalysis } from './analysis.js?v=109';
+import { createLessons, LESSONS } from './lessons.js?v=109';
+import { createPuzzles } from './puzzles.js?v=109';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=109';
+import { STORIES } from './story-data.js?v=109';
+import { createAccounts } from './account.js?v=109';
+import { serverBackend } from './cloud.js?v=109';
+import { createFriends } from './friends.js?v=109';
+import { SERVER } from './account-config.js?v=109';
+import { BoardView } from './board.js?v=109';
+import { pieceSVG, duckSVG, hillSVG, snailSVG, pieceName, setPieces } from './pieces.js?v=109';
+import { VARIANTS } from './variants.js?v=109';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=109';
+import { AVATARS, FLAGS } from './avatars.js?v=109';
+import { createStats } from './stats.js?v=109';
+import { explain } from './explain.js?v=109';
+import { play, setMuted } from './sound.js?v=109';
+import { openLink, newCode, newToken } from './online.js?v=109';
+import { findMatch } from './match.js?v=109';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=109';
+import { ICONS } from './icons.js?v=109';
+import { openingName, bookLength } from './openings.js?v=109';
+import { KINDS, winChance, judge } from './review.js?v=109';
 
 const $ = (selector) => document.querySelector(selector);
-const WORTH = [0, 1, 3, 3, 5, 9, 0];
+const WORTH = [0, 1, 3, 3, 5, 9, 0, 3];
 const TOGGLES = [
   ['Board', [['coords', 'Coordinates'], ['dots', 'Show legal moves'], ['lastMove', 'Highlight last move'], ['animate', 'Animations']]],
   ['Moves', [['premove', 'Premoves'], ['autoQueen', 'Always promote to queen'], ['confirmMove', 'Confirm each move'], ['confirmResign', 'Confirm resign and draw']]],
@@ -95,6 +95,7 @@ let log = []; // one entry per move: notation, squares and what was taken
 let boards = []; // the board after 0, 1, 2... moves
 let ices = []; // and the squares that were still frozen then, in a story game with ice
 let ducks = []; // and where the duck stood then, in Duck Chess
+let mimics = []; // and what the jester about to move was copying then, in Jester Chess
 let snailsAt = []; // and where the snails were, with their countdowns, in Immortal Snail Chess
 let snailSeen = ''; // the position last drawn, so that a snail only crawls when the game has just moved on
 let quack = 0; // your Duck Chess move, shown but not played until you say where the duck goes
@@ -130,6 +131,7 @@ function record(m) {
   boards.push(game.board.slice());
   ices.push(game.frozenSquares());
   ducks.push(game.duck);
+  mimics.push(game.mimic);
   snailsAt.push(snailState());
 }
 
@@ -142,6 +144,7 @@ function rebuild() {
   boards = [game.board.slice()];
   ices = [game.frozenSquares()];
   ducks = [game.duck];
+  mimics = [game.mimic];
   snailsAt = [snailState()];
   for (const text of match.moves) record(game.findUci(text));
   if (match.story) match.bot = storyOpponent();
@@ -350,7 +353,7 @@ function chatter(mover, entry, status) {
     const lost = log.filter((each, i) => i % 2 === playerColor() && each.captured).length;
     if (bot.flustered) line = bot.flustered[Math.min(lost, bot.flustered.length) - 1];
   }
-  if (entry.captured) line = line.replace('{piece}', bot.names[(entry.captured & 7) - 1]);
+  if (entry.captured) line = line.replace('{piece}', bot.names[(entry.captured & 7) - 1] ?? 'jester');
   line = line.replace('{king}', bot.names[KING - 1]);
   if (line) match.said = line;
 }
@@ -457,6 +460,18 @@ function illegal(hadSelection, sq) {
   if (quack) return placeDuck(sq);
   // Trying to move a piece that cannot help, or to a square that leaves the king in check, flashes the king.
   const tried = hadSelection || (game.board[sq] && game.board[sq] >> 3 === game.turn);
+  // Say why, when it is the other side's jester that stops a move.
+  if (match.variant === 'jester' && tried && myTurn()) {
+    const own = game.board[sq] && game.board[sq] >> 3 === game.turn;
+    const from = own ? sq : view.selected;
+    if (from >= 0 && game.barred(from, own ? -1 : sq)) {
+      const king = game.kings[game.turn];
+      play('illegal');
+      notice('Their jester would copy that and reach your king.');
+      setTimeout(() => view.flash(king), 0);
+      return;
+    }
+  }
   if (premoves.length && !hadSelection) {
     cancelPremoves();
   } else if (tried && myTurn() && game.inCheck()) {
@@ -628,7 +643,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=108', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=109', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -659,7 +674,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=108', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=109', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1232,6 +1247,7 @@ function render() {
     snails,
     frozen: live ? game.frozenSquares() : ices[ply],
     duck: live ? game.duck : ducks[ply],
+    mimic: match.variant === 'jester' && !(live && match.over) ? { color: ply % 2, type: live ? game.mimic : mimics[ply] } : null,
     board, targets, marks, arrows, dots, flipped: match.flipped, key: `${match.id}:${ply}:${log.length}`,
     last: quack ? [moveFrom(quack), moveTo(quack)] : pending ? [moveFrom(pending), moveTo(pending)] : last ? [last.from, last.to] : [],
     slide: slideNext || [],
@@ -1559,7 +1575,7 @@ function showStill() {
 
 /* ---------- the gauntlet ---------- */
 
-const GAUNTLET = ['poppy', 'ollie', 'rivet', 'theo', 'mikael', 'lucia', 'ank', 'ines', 'rex', 'astrid'];
+const GAUNTLET = ['poppy', 'rivet', 'theo', 'mikael', 'ollie', 'lucia', 'ank', 'ines', 'rex', 'astrid'];
 
 // How far the current run has got, and the furthest any run has.
 function gauntletRun() {
@@ -1756,7 +1772,7 @@ $('#online-form').addEventListener('submit', (event) => {
 });
 let variantPick = 'duck'; // the variant on show
 let variantBot = settings.bot; // and the bot picked to play it
-const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE) };
+const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE), jester: () => pieceSVG(JESTER) };
 
 function showVariant() {
   const art = (id, size = '') => `<span class="variant-art${size}">${VARIANT_ART[id]()}</span>`;
@@ -1886,7 +1902,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=108', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=109', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -2009,7 +2025,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=108', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=109', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

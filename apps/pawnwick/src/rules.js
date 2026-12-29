@@ -3,7 +3,7 @@
 // A piece is type | colour << 3, and 0 is an empty square.
 
 export const WHITE = 0, BLACK = 1;
-export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6, JESTER = 7;
 export const CAPTURE = 1, EP = 2, CASTLE = 4, DOUBLE = 8;
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -11,7 +11,7 @@ export const KNIGHT_STEPS = [31, 33, 14, 18, -31, -33, -14, -18];
 export const KING_STEPS = [1, -1, 16, -16, 15, 17, -15, -17];
 export const DIAGONALS = [15, 17, -15, -17];
 export const STRAIGHTS = [1, -1, 16, -16];
-const LETTERS = ['', '', 'N', 'B', 'R', 'Q', 'K'];
+const LETTERS = ['', '', 'N', 'B', 'R', 'Q', 'K', 'J'];
 
 export const moveFrom = (m) => m & 127;
 export const moveTo = (m) => (m >>> 7) & 127;
@@ -26,6 +26,9 @@ export const sqName = (s) => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
 export const sqFrom = (n) => (n.charCodeAt(1) - 49) * 16 + n.charCodeAt(0) - 97;
 // King of the Hill's four middle squares.
 export const HILL = ['d4', 'e4', 'd5', 'e5'].map(sqFrom);
+// Jester Chess: the home squares of the knights and bishops, for White then Black. The first of them to move leaves
+// its side's jester behind.
+export const JESTER_HOMES = [['b1', 'c1', 'f1', 'g1'], ['b8', 'c8', 'f8', 'g8']].map((list) => list.map(sqFrom));
 // Immortal Snail Chess: where White's snail and Black's start, how often they crawl, and how (a king's step).
 export const SNAIL_HOMES = [sqFrom('a5'), sqFrom('a4')];
 export const CRAWL = 3;
@@ -49,6 +52,7 @@ const Z_ICE = [table(128), table(128)];
 const Z_DUCK = [table(128), table(128)];
 const Z_SNAIL = [[table(128), table(128)], [table(128), table(128)]]; // by whose snail it is
 const Z_PHASE = [[table(3), table(3)], [table(3), table(3)]]; // how far each side is from its next crawl
+const Z_MIMIC = [table(8), table(8)]; // what the jester of the side to move is copying
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -61,18 +65,22 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `variant` is '', 'duck', 'hill' or 'snail'.
+     `variant` is '', 'duck', 'hill', 'snail' or 'jester'.
      Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
      There is no check: a game is won by taking the king, and a side with no move at all wins.
      King of the Hill: chess as usual, and a king that reaches a middle square wins too.
      Immortal Snail Chess: each side has a snail after its king. After every third move that side makes, its snail
      crawls one square closer. Whatever is in the way is destroyed, and a king it reaches dies there and then. A snail
-     cannot be taken, and nothing moves onto it or through it, though knights jump past. */
+     cannot be taken, and nothing moves onto it or through it, though knights jump past.
+     Jester Chess: when a side first moves a knight or bishop from home, its jester appears on the square left behind.
+     A jester moves like the piece the other side moved last (`mimic`), so a move may not be made if their jester,
+     copying it, could then reach your king. A jester that moves passes on the shape it was using. */
   constructor(fen = START, ice = null, variant = '') {
     this.ice = ice;
     this.ducky = variant === 'duck';
     this.hill = variant === 'hill';
     this.snaily = variant === 'snail';
+    this.jesty = variant === 'jester';
     this.load(fen);
   }
 
@@ -101,6 +109,9 @@ export class Game {
     this.frozen = new Uint8Array(128);
     this.iced = 0;
     this.made = [0, 0]; // moves made by each side
+    this.mimic = 0; // the kind of piece the jester of the side to move is copying
+    this.jesters = [-1, -1]; // where each jester is, or -1
+    this.spawned = [false, false]; // whether each side's jester has arrived yet
     this.duck = -1; // not on the board until White has moved
     this.snails = this.snaily ? [...SNAIL_HOMES] : null;
     if (this.snaily) for (const color of [WHITE, BLACK]) { this.hashSnail(color, this.snails[color]); this.hashPhase(color, 0); }
@@ -108,11 +119,12 @@ export class Game {
       let file = 0;
       for (const ch of row) {
         if (ch >= '1' && ch <= '8') { file += Number(ch); continue; }
-        const type = ' pnbrqk'.indexOf(ch.toLowerCase());
+        const type = ' pnbrqkj'.indexOf(ch.toLowerCase());
         const color = ch === ch.toLowerCase() ? BLACK : WHITE;
         const sq = (7 - i) * 16 + file++;
         this.set(sq, type | (color << 3));
         if (type === KING) this.kings[color] = sq;
+        if (type === JESTER) { this.jesters[color] = sq; this.spawned[color] = true; }
       }
     });
     this.turn = turn === 'b' ? BLACK : WHITE;
@@ -159,7 +171,8 @@ export class Game {
     this.hi ^= Z_EP[1][this.ep & 7];
   }
 
-  attacked(sq, by) {
+  attacked(sq, by, as = 0) {
+    if (as && this.jesterReaches(sq, by, as)) return true;
     const board = this.board;
     const color = by << 3;
     const back = by === WHITE ? -16 : 16;
@@ -185,6 +198,46 @@ export class Game {
       }
     }
     return false;
+  }
+
+  // Whether the `by` jester, moving like a piece of type `as`, could take on a square.
+  jesterReaches(sq, by, as) {
+    const from = this.jesters[by];
+    if (from < 0 || this.board[from] !== (JESTER | (by << 3))) return false;
+    const gap = sq - from;
+    if (as === PAWN) {
+      const ahead = by === WHITE ? 16 : -16;
+      return gap === ahead - 1 || gap === ahead + 1;
+    }
+    if (as === KNIGHT) return KNIGHT_STEPS.includes(gap);
+    if (as === KING) return KING_STEPS.includes(gap);
+    const steps = as === BISHOP ? DIAGONALS : as === ROOK ? STRAIGHTS : KING_STEPS;
+    return steps.some((d) => {
+      for (let s = from + d; !(s & 0x88); s += d) {
+        if (s === sq) return true;
+        if (this.board[s]) break;
+      }
+      return false;
+    });
+  }
+
+  // Whether a piece has a move (to `to`, if given) that is refused only because of the other side's jester.
+  barred(from, to = -1) {
+    if (!this.jesty) return false;
+    const them = this.turn ^ 1;
+    return this.pseudo().some((m) => {
+      if (moveFrom(m) !== from || (to >= 0 && moveTo(m) !== to)) return false;
+      if (this.make(m)) {
+        this.undo();
+        return false;
+      }
+      const at = this.jesters[them];
+      this.jesters[them] = -1;
+      const fine = this.make(m);
+      if (fine) this.undo();
+      this.jesters[them] = at;
+      return fine;
+    });
   }
 
   putDuck(sq) {
@@ -279,10 +332,19 @@ export class Game {
       if (sq & 0x88) { sq += 7; continue; }
       const piece = board[sq];
       if (!piece || piece >> 3 !== us || this.frozen[sq]) continue;
-      const type = piece & 7;
+      // A jester is whatever it is copying, and nothing at all before there is something to copy.
+      const fool = (piece & 7) === JESTER;
+      const type = fool ? this.mimic : piece & 7;
+      if (!type) continue;
 
       if (type === PAWN) {
         const one = sq + forward;
+        if (fool) {
+          // Playing pawn, it steps on by one or takes diagonally. It never promotes.
+          if (!noisyOnly && !(one & 0x88) && !board[one]) out.push(pack(sq, one));
+          for (const to of [one - 1, one + 1]) if (!(to & 0x88) && board[to] && board[to] >> 3 !== us) out.push(pack(sq, to, 0, CAPTURE));
+          continue;
+        }
         if (!board[one] && !wall(one) && (!noisyOnly || one >> 4 === lastRank)) {
           addPawn(sq, one, 0);
           if (sq >> 4 === startRank && !board[one + forward] && !wall(one + forward) && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
@@ -325,9 +387,9 @@ export class Game {
     const board = this.board;
     const rook = ROOK | (us << 3);
     // In Duck Chess there is no check to castle out of or through, but the duck can stand in the way.
-    const unsafe = (sq) => !this.ducky && this.attacked(sq, them);
+    const unsafe = (sq, as = this.jesty ? KING : 0) => !this.ducky && this.attacked(sq, them, as);
     const free = (sq) => !board[sq] && sq !== this.duck && !this.snails?.includes(sq);
-    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || unsafe(home)) return;
+    if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || unsafe(home, 0)) return;
     if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && free(home + 1) && free(home + 2)
       && !unsafe(home + 1) && !unsafe(home + 2)) {
       out.push(pack(home, home + 2, 0, CASTLE));
@@ -345,7 +407,7 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null };
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false };
     this.history.push(entry);
     this.made[us]++;
 
@@ -365,6 +427,7 @@ export class Game {
       this.set(b, rook);
     }
     if ((piece & 7) === KING) this.kings[us] = to;
+    if (this.jesty) this.jest(entry, piece & 7, from, to);
 
     this.lo ^= Z_CASTLE[0][this.castling];
     this.hi ^= Z_CASTLE[1][this.castling];
@@ -381,7 +444,7 @@ export class Game {
       }
     }
 
-    this.half = (piece & 7) === PAWN || captured ? 0 : this.half + 1;
+    this.half = (piece & 7) === PAWN || captured || entry.spawned ? 0 : this.half + 1;
     if (us === BLACK) this.full++;
     this.turn = us ^ 1;
     this.flipSideHash();
@@ -402,8 +465,26 @@ export class Game {
     }
 
     // Once a snail has a king the game is over, so there is no check left to worry about.
-    if (!this.ducky && this.deadKing() === null && this.attacked(this.kings[us], us ^ 1)) { this.undo(); return false; }
+    if (!this.ducky && this.deadKing() === null && this.attacked(this.kings[us], us ^ 1, this.mimic)) { this.undo(); return false; }
     return true;
+  }
+
+  // What a move does to the jesters: one may move, be taken or arrive, and the other side's learns something new.
+  jest(entry, type, from, to) {
+    const us = this.turn;
+    if (type === JESTER) this.jesters[us] = to;
+    if ((entry.captured & 7) === JESTER) this.jesters[us ^ 1] = -1;
+    if ((type === KNIGHT || type === BISHOP) && !this.spawned[us] && JESTER_HOMES[us].includes(from)) {
+      this.set(from, JESTER | (us << 3));
+      this.jesters[us] = from;
+      this.spawned[us] = true;
+      entry.spawned = true;
+    }
+    // When a jester moves, the other one takes on the same shape it was using.
+    const mimic = type === JESTER ? this.mimic : type;
+    this.lo ^= Z_MIMIC[0][this.mimic] ^ Z_MIMIC[0][mimic];
+    this.hi ^= Z_MIMIC[1][this.mimic] ^ Z_MIMIC[1][mimic];
+    this.mimic = mimic;
   }
 
   undo() {
@@ -432,6 +513,9 @@ export class Game {
     this.made[us]--;
     if (h.thawed) for (const sq of h.thawed) this.freeze(sq, 1);
     this.duck = h.duck;
+    this.mimic = h.mimic;
+    if (h.jesters) this.jesters = h.jesters;
+    if (h.spawned) this.spawned[us] = false;
     this.lo = h.lo;
     this.hi = h.hi;
   }
@@ -497,6 +581,8 @@ export class Game {
       if (type === BISHOP) bishops[((sq >> 4) + (sq & 7)) & 1]++;
     }
     const total = knights + bishops[0] + bishops[1];
+    // A jester cannot give check, but it can help a knight or bishop to mate.
+    if (this.jesty) return total === 0;
     if (total <= 1) return true;
     // Any number of bishops that all sit on one square colour can never give mate.
     return knights === 0 && (bishops[0] === 0 || bishops[1] === 0);
