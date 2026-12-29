@@ -445,13 +445,13 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
-// Hot Potato: a perfectly round potato with a lit fuse, drawn the way the pieces are (the same dark outline and a soft
+// Hot Potato: a round, very slightly uneven potato with a lit fuse, drawn the way the pieces are (the same dark outline and a soft
 // shade down the right side), but with no base: it is not a piece. It belongs to neither side.
-const SPUD = circle(73, 87, 52);
+const SPUD = 'M76 37C103 36 128 56 127 84C126 114 104 133 77 137C47 142 19 122 20 93C20 72 32 62 44 51C54 41 63 37 76 37Z';
 const FLAME = 'M122 1C131 10 137 23 126 31C114 37 105 26 111 16C114 10 119 6 122 1Z';
 const SPECKLES = [[46, 78, 5], [58, 113, 3.6], [68, 66, 3], [84, 100, 5.5], [98, 70, 3.4], [103, 110, 3], [40, 101, 2.6], [75, 125, 2.8]]
   .map(([x, y, r]) => circle(x, y, r)).join('');
-const FUSE_LINE = 'M73 34Q73 11 111 17';
+const FUSE_LINE = 'M74 37Q73 11 111 17';
 
 export function potatoSVG() {
   const face = (d) => {
