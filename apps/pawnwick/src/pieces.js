@@ -445,13 +445,13 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
-// Hot Potato: a potato with a lit fuse, drawn the way the pieces are (the same dark outline, a soft shade down the
-// right side, parts stacked like a piece's collar), but with no base: it is not a piece. It belongs to neither side.
-const SPUD = 'M94 43C122 38 141 60 136 87C131 111 110 118 90 127C68 138 45 143 28 130C11 116 11 93 26 80C38 70 52 69 65 60C74 52 81 46 94 43Z';
-const CAP = 'M85 40Q83 34 89 32L112 28Q118 27 119 33L123 46Q124 52 118 53L97 58Q91 59 89 53Z';
-const FLAME = 'M137 0C146 9 151 22 141 29C129 34 121 23 127 14C130 8 135 5 137 0Z';
-const SPECKLES = [[40, 102, 5], [62, 120, 3.4], [69, 89, 3], [88, 106, 5.5], [97, 77, 3.4], [116, 91, 4], [118, 66, 2.8], [42, 122, 2.4]]
+// Hot Potato: a perfectly round potato with a lit fuse, drawn the way the pieces are (the same dark outline and a soft
+// shade down the right side), but with no base: it is not a piece. It belongs to neither side.
+const SPUD = circle(73, 87, 52);
+const FLAME = 'M122 1C131 10 137 23 126 31C114 37 105 26 111 16C114 10 119 6 122 1Z';
+const SPECKLES = [[46, 78, 5], [58, 113, 3.6], [68, 66, 3], [84, 100, 5.5], [98, 70, 3.4], [103, 110, 3], [40, 101, 2.6], [75, 125, 2.8]]
   .map(([x, y, r]) => circle(x, y, r)).join('');
+const FUSE_LINE = 'M73 34Q73 11 111 17';
 
 export function potatoSVG() {
   const face = (d) => {
@@ -459,10 +459,10 @@ export function potatoSVG() {
     return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   };
-  const outline = [SPUD, CAP, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  const outline = [SPUD, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
   return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">
-    <path class="fuse" d="M104 32Q103 12 128 15"/><path class="wick" d="M104 32Q103 12 128 15"/>${outline}${face(SPUD)}
-    <path class="mark" d="${SPECKLES}"/><g class="cap">${face(CAP)}<path class="band" d="M92 46L117 40"/></g><g class="flame">${face(FLAME)}</g></svg>`;
+    <path class="fuse" d="${FUSE_LINE}"/><path class="wick" d="${FUSE_LINE}"/>${outline}${face(SPUD)}
+    <path class="mark" d="${SPECKLES}"/><g class="flame">${face(FLAME)}</g></svg>`;
 }
 
 // King of the Hill: a flag on a mound.

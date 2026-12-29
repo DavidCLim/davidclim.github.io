@@ -23,14 +23,12 @@
 .taken .piece-art.pc-b, .lesson-piece .piece-art.pc-b, #lab-palette .piece-art.pc-b { --edge: #8d8996; }
 .piece-art.set-frost.pc-w { --fill: #f6fbff; --shade: #c3d9e8; --edge: #2c4152; }
 .piece-art.set-frost.pc-b { --fill: #3b4a59; --shade: #27333f; --edge: #0c131a; }
-/* The potato of Hot Potato: a dark cap like a black piece's, and a lit fuse. */
+/* The potato of Hot Potato, with its lit fuse. */
 .piece-art.set-spud { --fill: #d9bd82; --shade: #b7945a; --edge: #454349; --detail: #7c5c30; }
-.piece-art.set-spud .cap { --fill: #5a5763; --shade: #3d3b43; --edge: #454349; }
 .piece-art.set-spud .flame { --fill: #ffd23f; --shade: #ff8a1f; }
 .piece-art .fuse, .piece-art .wick { fill: none; stroke-linecap: round; }
 .piece-art .fuse { stroke: #454349; stroke-width: 13; }
 .piece-art .wick { stroke: #c9a46b; stroke-width: 6; }
-.piece-art .band { fill: none; stroke: #c9c6d2; stroke-width: 3.4; stroke-linecap: round; }
 /* The duck: gold, with an orange bill. */
 .piece-art.set-duck { --fill: #ffc62e; --shade: #e2a00c; --edge: #5b3f04; --detail: #5b3f04; }
 .piece-art.set-duck .bill { --fill: #ff8a1f; --shade: #d96608; }
