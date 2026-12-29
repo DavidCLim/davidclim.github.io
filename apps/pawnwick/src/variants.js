@@ -27,6 +27,16 @@ export const VARIANTS = {
       ['Winning', 'ul', ['If a snail touches a king, that king <b>dies instantly</b> and the game is over.', 'Checkmate still wins too.']],
     ],
   },
+  raccoon: {
+    name: 'Raccoon Chess', title: 'Raccoon Chess', tag: 'Raccoon', card: 'Catch it, get a piece back',
+    about: 'A raccoon has been going through the taken pieces.',
+    rules: [
+      ['Turning up', 'ul', ['There is no raccoon at the start.', 'After the first take it appears on the empty <b>middle square</b> nearest to where that happened.']],
+      ['In the way', 'ul', ['Nothing can move through it. Only <b>knights</b> can jump past.', 'It never sits down where it would block a check.']],
+      ['Catching it', 'ul', ['<b>Take it</b> as you would a piece (a pawn takes it diagonally). That is your turn, and it only works if you have lost something.', 'Your <b>best lost piece comes back</b> to where it started, or the nearest free square in that row. A promoted piece comes back as a pawn.', 'The raccoon runs off, and turns up again after the next take.']],
+      ['Winning', 'ul', ['Checkmate, as usual. The one who has just lost a piece gets the first go at the raccoon.']],
+    ],
+  },
   potato: {
     name: 'Hot Potato', title: 'Hot Potato', tag: 'Potato', card: 'Pass it on before it blows',
     about: 'Somebody is going to be left holding it.',
@@ -51,3 +61,7 @@ export const VARIANTS = {
 // King of the Hill is off for now. Set this to true to bring it back.
 export const HILL_ON = false;
 if (!HILL_ON) delete VARIANTS.hill;
+
+// Hot Potato is off too, with Raccoon Chess in its place. Set this to true to bring it back.
+export const POTATO_ON = false;
+if (!POTATO_ON) delete VARIANTS.potato;

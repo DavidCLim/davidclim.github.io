@@ -29,6 +29,12 @@
 .piece-art .fuse, .piece-art .wick { fill: none; stroke-linecap: round; }
 .piece-art .fuse { stroke: #454349; stroke-width: 13; }
 .piece-art .wick { stroke: #c9a46b; stroke-width: 6; }
+/* The raccoon: grey, with a dark mask and rings round its tail. */
+.piece-art.set-coon { --fill: #b4b8c2; --shade: #8b8f9b; --edge: #454349; --detail: #232228; }
+.piece-art .stripe { fill: none; stroke: #46444d; stroke-width: 11; }
+.piece-art .mask { fill: #46444d; }
+.piece-art .muzzle { fill: #f4f2ec; }
+.piece-art .eye { fill: #fff; }
 /* The duck: gold, with an orange bill. */
 .piece-art.set-duck { --fill: #ffc62e; --shade: #e2a00c; --edge: #5b3f04; --detail: #5b3f04; }
 .piece-art.set-duck .bill { --fill: #ff8a1f; --shade: #d96608; }

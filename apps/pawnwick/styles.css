@@ -214,6 +214,12 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .sprite.frozen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='7' y='7' width='86' height='86' rx='17' fill='%23a9dcff' fill-opacity='.45' stroke='%23eaf7ff' stroke-opacity='.95' stroke-width='3'/%3E%3Cpath d='M16 36V28Q16 16 28 16H40' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M17 46V49' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sprite.sliding { transition: transform 180ms ease; z-index: 2; }
 .sprite.duck svg { width: 100%; height: 100%; display: block; }
+/* The raccoon, and the pop it (or what it gives back) turns up with. */
+.sprite.raccoon { pointer-events: none; }
+.sprite.raccoon svg { width: 100%; height: 100%; display: block; }
+.sprite.popping > svg { animation: coon-pop 0.4s ease-out backwards; transform-origin: 50% 90%; }
+.no-animate .sprite.popping > svg { animation: none; }
+@keyframes coon-pop { 0% { transform: scale(0.2); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .sprite .mimic { position: absolute; top: 2%; right: 2%; width: 42%; height: 42%; padding: 2%; box-sizing: border-box; border-radius: 50%; background: #8a6fd6; box-shadow: 0 0 0 2px #fff; }
 .sprite .mimic svg { width: 100%; height: 100%; display: block; }
 /* Hot Potato: the potato and its count on whoever holds it, the squares about to go, and the burst. */

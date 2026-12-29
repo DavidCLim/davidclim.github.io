@@ -465,6 +465,33 @@ export function potatoSVG() {
     <path class="mark" d="${SPECKLES}"/><g class="flame">${face(FLAME)}</g></svg>`;
 }
 
+// The raccoon of Raccoon Chess, sitting with its ringed tail curled up beside it. Drawn the way the pieces are (the
+// same dark outline and soft shade), but with no base: it is not a piece. It belongs to neither side.
+const COON_TAIL = 'M92 140C128 142 146 118 138 90C134 74 114 73 111 87C110 96 121 98 119 107C116 118 104 116 92 114Z';
+const COON_BODY = 'M44 140C32 140 30 128 35 117C39 94 52 80 72 80C92 80 105 94 109 117C114 128 112 140 100 140Z';
+const COON_EARS = ['M30 50L25 17Q25 9 33 13L62 30Z', 'M114 50L119 17Q119 9 111 13L82 30Z'];
+const COON_HEAD = 'M72 24C95 24 111 37 115 55L130 70Q117 72 110 79C101 92 88 98 72 98C56 98 43 92 34 79Q27 72 14 70L29 55C33 37 49 24 72 24Z';
+const COON_MASK = 'M70 56C62 46 46 45 36 56C31 66 37 76 48 76C60 76 68 68 70 56ZM74 56C82 46 98 45 108 56C113 66 107 76 96 76C84 76 76 68 74 56Z';
+const COON_MUZZLE = 'M55 80C58 68 64 63 72 63C80 63 86 68 89 80C86 92 58 92 55 80Z';
+
+export function raccoonSVG() {
+  const clip = (d) => {
+    const id = `pc${++clips}`;
+    return [id, `<clipPath id="${id}"><path d="${d}"/></clipPath>`];
+  };
+  const face = (d, extra = '') => {
+    const [id, shape] = clip(d);
+    return `${shape}<path class="shade" d="${d}"/><g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/>${extra}</g><path class="seam" d="${d}"/>`;
+  };
+  const outline = [COON_TAIL, COON_BODY, ...COON_EARS, COON_HEAD].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  const rings = '<path class="stripe" d="M100 135L150 135M104 104L150 122M108 80L142 92"/>';
+  return `<svg class="piece-art set-coon" viewBox="0 0 150 150" aria-hidden="true">${outline}${face(COON_TAIL, rings)}${face(COON_BODY)}
+    <path class="cut" d="M58 139V126M86 139V126"/>${COON_EARS.map((d) => face(d)).join('')}<path class="mark" d="M35 40L33 22L49 31ZM109 40L111 22L95 31Z"/>${face(COON_HEAD)}
+    <path class="mask" d="${COON_MASK}"/><path class="muzzle" d="${COON_MUZZLE}"/>
+    <path class="eye" d="${circle(52, 60, 6.5)}${circle(92, 60, 6.5)}"/><path class="mark" d="${circle(53.5, 61, 3.6)}${circle(90.5, 61, 3.6)}M64 70Q72 66 80 70Q78 79 72 79Q66 79 64 70Z"/>
+    <path class="cut" d="M72 79V83M65 84Q72 89 79 84"/></svg>`;
+}
+
 // King of the Hill: a flag on a mound.
 export function hillSVG() {
   return `<svg viewBox="0 0 150 150" aria-hidden="true"><g stroke="#2f5a2a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">

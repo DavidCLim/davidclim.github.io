@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG } from './pieces.js?v=115';
-import { sqName } from './rules.js?v=115';
+import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG, raccoonSVG } from './pieces.js?v=116';
+import { sqName } from './rules.js?v=116';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -90,10 +90,21 @@ export class BoardView {
           el.classList.add('frozen');
           el.title += ', frozen';
         }
+        // What the raccoon has just given back pops up where it lands.
+        if (position.back === sq) el.classList.add('popping');
         this.moveSprite(el, sq);
         this.pieces.append(el);
         this.sprites.set(sq, el);
       }
+    }
+
+    if (position.raccoon?.sq >= 0) {
+      const el = document.createElement('div');
+      el.className = `sprite raccoon${position.raccoon.fresh ? ' popping' : ''}`;
+      el.title = `Raccoon on ${sqName(position.raccoon.sq)}`;
+      el.innerHTML = raccoonSVG();
+      this.moveSprite(el, position.raccoon.sq);
+      this.pieces.append(el);
     }
 
     if (position.duck >= 0) {

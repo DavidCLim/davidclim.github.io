@@ -1,12 +1,14 @@
-// The computer's King of the Hill and Immortal Snail Chess. Game already knows both sets of rules, so this is an
-// ordinary search with a sense of the hill and of the snails.
+// The computer's variants, all but Duck Chess. Game already knows their rules, so this is an ordinary search with a
+// sense of the hill, the snails, the potato and the raccoon.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=115';
-import { evaluate } from './ai.js?v=115';
-import { playing } from './strength.js?v=115';
+import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=116';
+import { evaluate } from './ai.js?v=116';
+import { playing } from './strength.js?v=116';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100, 3];
 const WIN = 100000;
+// A little extra for catching the raccoon at once: a search that sees it can do so later would put it off for ever.
+const NOW = 90;
 
 const climb = (game, color) => 3 - Math.min(...HILL.map((sq) => kingSteps(sq, game.kings[color])));
 
@@ -30,8 +32,13 @@ function judge(game) {
   return score;
 }
 
+// What catching the raccoon would bring back to the side to move, or null.
+const treat = (game) => (game.raccoony && game.raccoon >= 0 ? game.prize() : null);
+
 const order = (game) => {
+  const prize = treat(game);
   const worth = (m) => (moveFlags(m) & CAPTURE ? 100 + WORTH[game.board[moveTo(m)] & 7] * 10 - WORTH[game.board[moveFrom(m)] & 7] : 0)
+    + (prize && moveTo(m) === game.raccoon ? 100 + WORTH[prize.type] * 10 : 0)
     + (game.hill && (game.board[moveFrom(m)] & 7) === KING && HILL.includes(moveTo(m)) ? 1000 : 0);
   return (a, b) => worth(b) - worth(a);
 };
@@ -52,7 +59,8 @@ function settle(game, alpha, beta, ply) {
   if (stand >= beta || ply > 10) return stand;
   alpha = Math.max(alpha, stand);
   let best = stand;
-  for (const m of game.pseudo(true).filter((o) => moveFlags(o) & CAPTURE).sort(order(game))) {
+  const coon = treat(game) ? game.raccoon : -1;
+  for (const m of game.pseudo(true).filter((o) => moveFlags(o) & CAPTURE || moveTo(o) === coon).sort(order(game))) {
     if (!game.make(m)) continue;
     const score = -settle(game, -beta, -alpha, ply + 1);
     game.undo();
@@ -110,13 +118,15 @@ export function wildMove(game, elo = 1200, budget = 0) {
 
   const deadline = performance.now() + (budget ? Math.min(budget, how.time) : how.time);
   let best = moves[0];
+  const coon = treat(game) ? game.raccoon : -1;
   for (let depth = 1; depth <= how.depth; depth++) {
     let found = null;
     // The best from the shallower look goes first, so a look cut short is still worth something.
     for (const m of [best, ...moves.filter((o) => o !== best)]) {
       game.make(m);
-      const floor = found ? found.score - how.noise : -WIN;
-      const score = -look(game, depth - 1, -WIN, -floor, 1, deadline) + (Math.random() - 0.5) * how.noise;
+      const keen = moveTo(m) === coon ? NOW : 0;
+      const floor = found ? found.score - how.noise - keen : -WIN;
+      const score = -look(game, depth - 1, -WIN, -floor, 1, deadline) + keen + (Math.random() - 0.5) * how.noise;
       game.undo();
       if (depth > 1 && performance.now() > deadline) break;
       if (!found || score > found.score) found = { score, move: m };

@@ -29,6 +29,8 @@ export const HILL = ['d4', 'e4', 'd5', 'e5'].map(sqFrom);
 // Hot Potato: how many moves (both sides' together) it has once lit, and which piece it would sooner jump to.
 export const FUSE = 8;
 const SPUD_WORTH = [0, 1, 3, 3, 5, 9, 0];
+// Raccoon Chess: which lost piece the raccoon gives back first, by kind (a bishop before a knight).
+const PRIZED = [0, 1, 3, 4, 5, 9, 0, 0];
 // Jester Chess: the home squares of the knights and bishops, for White then Black. The first of them to move leaves
 // its side's jester behind.
 export const JESTER_HOMES = [['b1', 'c1', 'f1', 'g1'], ['b8', 'c8', 'f8', 'g8']].map((list) => list.map(sqFrom));
@@ -58,6 +60,7 @@ const Z_PHASE = [[table(3), table(3)], [table(3), table(3)]]; // how far each si
 const Z_MIMIC = [table(8), table(8)]; // what the jester of the side to move is copying
 const Z_POTATO = [table(128), table(128)];
 const Z_FUSE = [table(16), table(16)];
+const Z_COON = [table(128), table(128)];
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -70,7 +73,7 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `variant` is '', 'duck', 'hill', 'snail', 'jester' or 'potato'.
+     `variant` is '', 'duck', 'hill', 'snail', 'jester', 'potato' or 'raccoon'.
      Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
      There is no check: a game is won by taking the king, and a side with no move at all wins.
      King of the Hill: chess as usual, and a king that reaches a middle square wins too.
@@ -82,7 +85,10 @@ export class Game {
      copying it, could then reach your king. A jester that moves passes on the shape it was using.
      Hot Potato: the first piece to take something picks the potato up. When its holder moves next to an enemy piece
      it jumps to that piece, and whoever takes the holder gets it (a king puts it out). After FUSE moves the holder and
-     everything next to it are destroyed, and the next take lights another. Kings never hold it. */
+     everything next to it are destroyed, and the next take lights another. Kings never hold it.
+     Raccoon Chess: after a take, a raccoon turns up on the empty middle square nearest to it (never where it would
+     block a check). It is in the way like a duck. Taking it, which only a side that has lost something can do, brings
+     that side's best lost piece back to where it started, and sends the raccoon off until the next take. */
   constructor(fen = START, ice = null, variant = '') {
     this.ice = ice;
     this.ducky = variant === 'duck';
@@ -90,6 +96,7 @@ export class Game {
     this.snaily = variant === 'snail';
     this.jesty = variant === 'jester';
     this.spicy = variant === 'potato';
+    this.raccoony = variant === 'raccoon';
     this.load(fen);
   }
 
@@ -123,6 +130,10 @@ export class Game {
     this.spawned = [false, false]; // whether each side's jester has arrived yet
     this.potato = -1; // the square of the piece holding it, or -1
     this.fuse = 0; // and how many moves it has left
+    this.raccoon = -1; // where the raccoon is sitting, or -1
+    this.lost = [[], []]; // what each side has lost and the raccoon can give back, as { type, home }
+    this.home = new Uint8Array(128); // for the piece on a square: the square it started on
+    this.born = new Uint8Array(128); // and what it started as, so a promoted piece comes back a pawn
     this.duck = -1; // not on the board until White has moved
     this.snails = this.snaily ? [...SNAIL_HOMES] : null;
     if (this.snaily) for (const color of [WHITE, BLACK]) { this.hashSnail(color, this.snails[color]); this.hashPhase(color, 0); }
@@ -134,6 +145,8 @@ export class Game {
         const color = ch === ch.toLowerCase() ? BLACK : WHITE;
         const sq = (7 - i) * 16 + file++;
         this.set(sq, type | (color << 3));
+        this.home[sq] = sq;
+        this.born[sq] = type;
         if (type === KING) this.kings[color] = sq;
         if (type === JESTER) { this.jesters[color] = sq; this.spawned[color] = true; }
       }
@@ -189,11 +202,12 @@ export class Game {
     const back = by === WHITE ? -16 : 16;
     const frozen = this.frozen;
     const [a = -1, b = -1] = this.snails || []; // a snail is a wall
+    const coon = this.raccoon; // and so is a raccoon
     for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) return true;
     for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) return true; }
     for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) return true; }
     for (const d of DIAGONALS) {
-      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b; s += d) {
+      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b && s !== coon; s += d) {
         const p = board[s];
         if (!p) continue;
         if ((p === (BISHOP | color) || p === (QUEEN | color)) && !frozen[s]) return true;
@@ -201,7 +215,7 @@ export class Game {
       }
     }
     for (const d of STRAIGHTS) {
-      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b; s += d) {
+      for (let s = sq + d; !(s & 0x88) && s !== a && s !== b && s !== coon; s += d) {
         const p = board[s];
         if (!p) continue;
         if ((p === (ROOK | color) || p === (QUEEN | color)) && !frozen[s]) return true;
@@ -255,6 +269,52 @@ export class Game {
     if (this.duck >= 0) { this.lo ^= Z_DUCK[0][this.duck]; this.hi ^= Z_DUCK[1][this.duck]; }
     if (sq >= 0) { this.lo ^= Z_DUCK[0][sq]; this.hi ^= Z_DUCK[1][sq]; }
     this.duck = sq;
+  }
+
+  setRaccoon(sq) {
+    if (this.raccoon >= 0) { this.lo ^= Z_COON[0][this.raccoon]; this.hi ^= Z_COON[1][this.raccoon]; }
+    if (sq >= 0) { this.lo ^= Z_COON[0][sq]; this.hi ^= Z_COON[1][sq]; }
+    this.raccoon = sq;
+  }
+
+  // Where a lost piece can come back to: the square it started on, or the nearest free one in that row (or, if the
+  // whole row is full, in the row in front). -1 if there is none.
+  seat(color, home) {
+    const file = home & 7;
+    for (const row of [home - file, home - file + (color === WHITE ? 16 : -16)]) {
+      for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7]) {
+        const sq = row + file + d;
+        if (file + d >= 0 && file + d <= 7 && !(sq & 0x88) && !this.board[sq] && sq !== this.raccoon) return sq;
+      }
+    }
+    return -1;
+  }
+
+  // What a side would get back by catching the raccoon, as { type, home, sq, index }, or null.
+  prize(color = this.turn) {
+    let best = null;
+    for (let i = this.lost[color].length - 1; i >= 0; i--) {
+      const each = this.lost[color][i];
+      if (best && PRIZED[each.type] <= PRIZED[best.type]) continue;
+      const sq = this.seat(color, each.home);
+      if (sq >= 0) best = { type: each.type, home: each.home, sq, index: i };
+    }
+    return best;
+  }
+
+  // A take has just been made, so the raccoon turns up, for whoever lost the piece to have the first go at.
+  arrive(at) {
+    const loser = this.turn; // the turn has already passed
+    const away = (sq) => Math.abs((sq >> 4) - (at >> 4)) + Math.abs((sq & 7) - (at & 7));
+    const near = (sq) => (loser === WHITE ? sq >> 4 : 7 - (sq >> 4));
+    const checked = this.attacked(this.kings[loser], loser ^ 1);
+    for (const sq of [...HILL].sort((a, b) => away(a) - away(b) || near(a) - near(b))) {
+      if (this.board[sq]) continue;
+      this.raccoon = sq;
+      const same = this.attacked(this.kings[loser], loser ^ 1) === checked;
+      this.raccoon = -1;
+      if (same) return this.setRaccoon(sq);
+    }
   }
 
   // Whether the side that has just moved has walked its king up the hill.
@@ -406,7 +466,10 @@ export class Game {
     const lastRank = us === WHITE ? 7 : 0;
     const duck = this.duck; // -1 outside Duck Chess, which no square is
     const [a = -1, b = -1] = this.snails || [];
-    const wall = (sq) => sq === duck || sq === a || sq === b;
+    // A raccoon is in the way too, but a side that has lost something may take it.
+    const coon = this.raccoon;
+    const catching = coon >= 0 && !!this.prize(us);
+    const wall = (sq) => sq === duck || sq === a || sq === b || sq === coon;
     const addPawn = (from, to, flags) => {
       if (to >> 4 === lastRank) for (let promo = QUEEN; promo >= KNIGHT; promo--) out.push(pack(from, to, promo, flags));
       else out.push(pack(from, to, 0, flags));
@@ -437,6 +500,7 @@ export class Game {
           if (to & 0x88) continue;
           if (board[to] && board[to] >> 3 !== us) addPawn(sq, to, CAPTURE);
           else if (to === this.ep && !wall(to)) out.push(pack(sq, to, 0, CAPTURE | EP));
+          else if (catching && to === coon) out.push(pack(sq, to));
         }
         continue;
       }
@@ -445,6 +509,7 @@ export class Game {
       const steps = type === KNIGHT ? KNIGHT_STEPS : type === BISHOP ? DIAGONALS : type === ROOK ? STRAIGHTS : KING_STEPS;
       for (const d of steps) {
         for (let to = sq + d; !(to & 0x88); to += d) {
+          if (catching && to === coon) out.push(pack(sq, to));
           if (wall(to)) break;
           const target = board[to];
           if (!target) {
@@ -472,7 +537,7 @@ export class Game {
     const rook = ROOK | (us << 3);
     // In Duck Chess there is no check to castle out of or through, but the duck can stand in the way.
     const unsafe = (sq, as = this.jesty ? KING : 0) => !this.ducky && this.attacked(sq, them, as);
-    const free = (sq) => !board[sq] && sq !== this.duck && !this.snails?.includes(sq);
+    const free = (sq) => !board[sq] && sq !== this.duck && sq !== this.raccoon && !this.snails?.includes(sq);
     if (!(this.castling & (short | long)) || board[home] !== (KING | (us << 3)) || this.frozen[home] || unsafe(home, 0)) return;
     if (this.castling & short && board[home + 3] === rook && !this.frozen[home + 3] && free(home + 1) && free(home + 2)
       && !unsafe(home + 1) && !unsafe(home + 2)) {
@@ -491,12 +556,20 @@ export class Game {
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
     const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false, potato: this.potato, fuse: this.fuse, blast: null };
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false, potato: this.potato, fuse: this.fuse, blast: null, raccoon: this.raccoon, kin: null, back: null };
     this.history.push(entry);
     this.made[us]++;
 
     this.hashEp();
     this.ep = -1;
+    const caught = this.raccoony && to === this.raccoon;
+    if (this.raccoony) {
+      // Who started where goes along with each piece, and what is taken is remembered.
+      entry.kin = [this.home[from], this.born[from], this.home[capturedAt], this.born[capturedAt]];
+      if (captured) this.lost[us ^ 1].push({ type: this.born[capturedAt], home: this.home[capturedAt] });
+      this.home[to] = entry.kin[0];
+      this.born[to] = entry.kin[1];
+    }
     if (captured) this.set(capturedAt, 0);
     if (this.frozen[capturedAt]) {
       this.freeze(capturedAt, 0);
@@ -509,8 +582,21 @@ export class Game {
       const rook = this.board[a];
       this.set(a, 0);
       this.set(b, rook);
+      this.home[b] = this.home[a];
+      this.born[b] = this.born[a];
     }
     if ((piece & 7) === KING) this.kings[us] = to;
+    if (caught) {
+      this.setRaccoon(-1);
+      const prize = this.prize(us);
+      if (prize) {
+        this.lost[us].splice(prize.index, 1);
+        this.set(prize.sq, prize.type | (us << 3));
+        this.home[prize.sq] = prize.home;
+        this.born[prize.sq] = prize.type;
+        entry.back = prize;
+      }
+    }
     if (this.jesty) this.jest(entry, piece & 7, from, to);
 
     this.lo ^= Z_CASTLE[0][this.castling];
@@ -528,7 +614,7 @@ export class Game {
       }
     }
 
-    this.half = (piece & 7) === PAWN || captured || entry.spawned ? 0 : this.half + 1;
+    this.half = (piece & 7) === PAWN || captured || entry.spawned || entry.back ? 0 : this.half + 1;
     if (us === BLACK) this.full++;
     this.turn = us ^ 1;
     this.flipSideHash();
@@ -551,6 +637,8 @@ export class Game {
 
     // Once a snail has a king the game is over, so there is no check left to worry about.
     if (!this.ducky && this.deadKing() === null && this.attacked(this.kings[us], us ^ 1, this.mimic)) { this.undo(); return false; }
+    // Only now, so that a raccoon turning up can never be what saves your own king.
+    if (this.raccoony && captured && this.raccoon < 0) this.arrive(capturedAt);
     return true;
   }
 
@@ -585,6 +673,12 @@ export class Game {
     }
     // What a potato destroyed comes back first, before the move itself is taken back.
     if (h.blast) for (const [sq, piece] of h.blast) this.board[sq] = piece;
+    this.raccoon = h.raccoon;
+    // What the raccoon gave back goes first: it may be standing where the move came from.
+    if (h.back) {
+      this.board[h.back.sq] = 0;
+      this.lost[us].splice(h.back.index, 0, { type: h.back.type, home: h.back.home });
+    }
     this.board[to] = 0;
     this.board[from] = h.piece;
     if (h.captured) this.board[h.capturedAt] = h.captured;
@@ -592,8 +686,14 @@ export class Game {
       const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
       this.board[a] = this.board[b];
       this.board[b] = 0;
+      this.home[a] = this.home[b];
+      this.born[a] = this.born[b];
     }
     if ((h.piece & 7) === KING) this.kings[us] = from;
+    if (h.kin) {
+      if (h.captured) this.lost[us ^ 1].pop();
+      [this.home[from], this.born[from], this.home[h.capturedAt], this.born[h.capturedAt]] = h.kin;
+    }
     this.castling = h.castling;
     this.ep = h.ep;
     this.half = h.half;
@@ -674,6 +774,8 @@ export class Game {
     if (this.jesty) return total === 0;
     // With a potato, any take can lead to a blast that wins.
     if (this.spicy) return this.potato < 0 && total <= 1;
+    // With a raccoon, what was lost can come back.
+    if (this.raccoony) return this.raccoon < 0 && total === 0;
     if (total <= 1) return true;
     // Any number of bishops that all sit on one square colour can never give mate.
     return knights === 0 && (bishops[0] === 0 || bishops[1] === 0);
@@ -760,11 +862,14 @@ export class Game {
   san(m) {
     const from = moveFrom(m), to = moveTo(m), flags = moveFlags(m), promo = movePromo(m);
     const type = this.board[from] & 7;
+    // Catching the raccoon is written as a take, with what it gives back after.
+    const catching = this.raccoony && to === this.raccoon;
+    const takes = flags & CAPTURE || catching;
     let text;
     if (flags & CASTLE) {
       text = to > from ? 'O-O' : 'O-O-O';
     } else if (type === PAWN) {
-      text = (flags & CAPTURE ? 'abcdefgh'[from & 7] + 'x' : '') + sqName(to) + (promo ? '=' + LETTERS[promo] : '');
+      text = (takes ? 'abcdefgh'[from & 7] + 'x' : '') + sqName(to) + (promo ? '=' + LETTERS[promo] : '');
     } else {
       const rivals = this.legal().filter((o) => moveTo(o) === to && moveFrom(o) !== from && (this.board[moveFrom(o)] & 7) === type);
       let which = '';
@@ -773,10 +878,12 @@ export class Game {
         else if (!rivals.some((o) => moveFrom(o) >> 4 === from >> 4)) which = String((from >> 4) + 1);
         else which = sqName(from);
       }
-      text = LETTERS[type] + which + (flags & CAPTURE ? 'x' : '') + sqName(to);
+      text = LETTERS[type] + which + (takes ? 'x' : '') + sqName(to);
     }
     if (this.ducky) return moveDuck(m) < 0 ? text : `${text}@${sqName(moveDuck(m))}`;
     if (this.make(m)) {
+      const { back } = this.history[this.history.length - 1];
+      if (back) text += `(+${' PNBRQ'[back.type]})`;
       if (this.deadKing() !== null) text += '#';
       else if (this.inCheck()) text += this.legal().length ? '+' : '#';
       this.undo();

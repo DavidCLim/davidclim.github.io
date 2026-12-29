@@ -3,31 +3,31 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, JESTER,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL, snailStep,
-} from './rules.js?v=115';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=115';
-import { createAnalysis } from './analysis.js?v=115';
-import { createLessons, LESSONS } from './lessons.js?v=115';
-import { createPuzzles } from './puzzles.js?v=115';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=115';
-import { STORIES } from './story-data.js?v=115';
-import { createAccounts } from './account.js?v=115';
-import { serverBackend } from './cloud.js?v=115';
-import { createFriends } from './friends.js?v=115';
-import { SERVER } from './account-config.js?v=115';
-import { BoardView } from './board.js?v=115';
-import { pieceSVG, duckSVG, hillSVG, snailSVG, potatoSVG, pieceName, setPieces } from './pieces.js?v=115';
-import { VARIANTS } from './variants.js?v=115';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=115';
-import { AVATARS, FLAGS } from './avatars.js?v=115';
-import { createStats } from './stats.js?v=115';
-import { explain } from './explain.js?v=115';
-import { play, setMuted } from './sound.js?v=115';
-import { openLink, newCode, newToken } from './online.js?v=115';
-import { findMatch } from './match.js?v=115';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=115';
-import { ICONS } from './icons.js?v=115';
-import { openingName, bookLength } from './openings.js?v=115';
-import { KINDS, winChance, judge } from './review.js?v=115';
+} from './rules.js?v=116';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=116';
+import { createAnalysis } from './analysis.js?v=116';
+import { createLessons, LESSONS } from './lessons.js?v=116';
+import { createPuzzles } from './puzzles.js?v=116';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=116';
+import { STORIES } from './story-data.js?v=116';
+import { createAccounts } from './account.js?v=116';
+import { serverBackend } from './cloud.js?v=116';
+import { createFriends } from './friends.js?v=116';
+import { SERVER } from './account-config.js?v=116';
+import { BoardView } from './board.js?v=116';
+import { pieceSVG, duckSVG, hillSVG, snailSVG, potatoSVG, raccoonSVG, pieceName, setPieces } from './pieces.js?v=116';
+import { VARIANTS } from './variants.js?v=116';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=116';
+import { AVATARS, FLAGS } from './avatars.js?v=116';
+import { createStats } from './stats.js?v=116';
+import { explain } from './explain.js?v=116';
+import { play, setMuted } from './sound.js?v=116';
+import { openLink, newCode, newToken } from './online.js?v=116';
+import { findMatch } from './match.js?v=116';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=116';
+import { ICONS } from './icons.js?v=116';
+import { openingName, bookLength } from './openings.js?v=116';
+import { KINDS, winChance, judge } from './review.js?v=116';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0, 3];
@@ -98,6 +98,8 @@ let ducks = []; // and where the duck stood then, in Duck Chess
 let mimics = []; // and what the jester about to move was copying then, in Jester Chess
 let spuds = []; // and where the potato was and how long it had, in Hot Potato
 let boomSeen = ''; // the position last drawn, so that a potato only bursts when the game has just moved on
+let coons = []; // and where the raccoon was sitting, in Raccoon Chess
+let coonSeen = ''; // the position last drawn, so that things only pop up when the game has just moved on
 let snailsAt = []; // and where the snails were, with their countdowns, in Immortal Snail Chess
 let snailSeen = ''; // the position last drawn, so that a snail only crawls when the game has just moved on
 let quack = 0; // your Duck Chess move, shown but not played until you say where the duck goes
@@ -128,13 +130,16 @@ function record(m) {
   const san = game.san(m);
   const lastDuck = game.duck;
   if (!game.make(m)) throw new Error('illegal move');
-  const { captured, crawled, blast } = game.history[game.history.length - 1];
-  log.push({ san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured, duck: game.duck, lastDuck, crawled, eaten: crawled?.eaten || 0, blast });
+  const { captured, crawled, blast, kin, back } = game.history[game.history.length - 1];
+  // In Raccoon Chess: what was taken started life as (a promoted piece goes back a pawn), and what was given back.
+  const gone = kin && captured ? kin[3] | (captured & 8) : captured;
+  log.push({ gone, back: back && { sq: back.sq, piece: game.board[back.sq] }, san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured, duck: game.duck, lastDuck, crawled, eaten: crawled?.eaten || 0, blast });
   boards.push(game.board.slice());
   ices.push(game.frozenSquares());
   ducks.push(game.duck);
   mimics.push(game.mimic);
   spuds.push(spudState());
+  coons.push(game.raccoon);
   snailsAt.push(snailState());
 }
 
@@ -151,6 +156,7 @@ function rebuild() {
   ducks = [game.duck];
   mimics = [game.mimic];
   spuds = [spudState()];
+  coons = [game.raccoon];
   snailsAt = [snailState()];
   for (const text of match.moves) record(game.findUci(text));
   if (match.story) match.bot = storyOpponent();
@@ -258,7 +264,7 @@ function playMove(m, animate, fromFriend = false) {
   if (entry.blast) play('boom');
   else if (status) play('chime');
   else if (game.inCheck()) play('check');
-  else if (movePromo(m)) play('promote');
+  else if (movePromo(m) || entry.back) play('promote');
   else if (entry.flags & CASTLE) play('chime');
   else play(entry.captured || entry.eaten ? 'capture' : 'move');
 
@@ -479,6 +485,11 @@ function illegal(hadSelection, sq) {
       return;
     }
   }
+  // And when it is the raccoon that will not budge.
+  if (match.variant === 'raccoon' && sq === game.raccoon && hadSelection && myTurn() && !game.prize()) {
+    notice('You have not lost a piece, so the raccoon stays put.');
+    return;
+  }
   if (premoves.length && !hadSelection) {
     cancelPremoves();
   } else if (tried && myTurn() && game.inCheck()) {
@@ -650,7 +661,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=115', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=116', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -681,7 +692,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=115', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=116', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1168,7 +1179,7 @@ function legalTargets() {
   for (const m of game.legal()) {
     const from = moveFrom(m);
     if (!targets.has(from)) targets.set(from, new Map());
-    targets.get(from).set(moveTo(m), !!game.board[moveTo(m)] || (moveFlags(m) & EP) !== 0);
+    targets.get(from).set(moveTo(m), !!game.board[moveTo(m)] || (moveFlags(m) & EP) !== 0 || moveTo(m) === game.raccoon);
   }
   return targets;
 }
@@ -1253,6 +1264,18 @@ function render() {
     boomSeen = `${match.id}:${ply}`;
   }
 
+  // The raccoon, and whatever it has just given back.
+  let raccoon;
+  let back = -1;
+  if (match.variant === 'raccoon') {
+    let sq = coons[ply];
+    if (live && pending && moveTo(pending) === sq) sq = -1;
+    const moved = coonSeen === `${match.id}:${ply - 1}`;
+    coonSeen = `${match.id}:${ply}`;
+    raccoon = { sq, fresh: moved && coons[ply - 1] !== sq };
+    if (moved && last?.back) back = last.back.sq;
+  }
+
   // A snail about to crawl shows where to, and a king it is about to reach is marked like a check.
   let snails;
   if (match.variant === 'snail') {
@@ -1271,6 +1294,8 @@ function render() {
     frozen: live ? game.frozenSquares() : ices[ply],
     potato,
     boom,
+    raccoon,
+    back,
     duck: live ? game.duck : ducks[ply],
     mimic: match.variant === 'jester' && !(live && match.over) ? { color: ply % 2, type: live ? game.mimic : mimics[ply] } : null,
     board, targets, marks, arrows, dots, flipped: match.flipped, key: `${match.id}:${ply}:${log.length}`,
@@ -1348,7 +1373,13 @@ function renderPlayers() {
   const ply = shownPly();
   for (const [id, color] of [['#player-top', bottom ^ 1], ['#player-bottom', bottom]]) {
     // What this side is up: pieces it took, and pieces of the other side that a snail destroyed.
-    const taken = log.slice(0, ply).flatMap((e) => [e.captured, e.eaten, ...(e.blast || []).map(([, piece]) => piece)]).filter((piece) => piece && piece >> 3 !== color);
+    const gone = [];
+    for (const e of log.slice(0, ply)) {
+      for (const [shown, was] of [[e.captured, e.gone ?? e.captured], [e.eaten], ...(e.blast || []).map(([, piece]) => [piece])]) if (shown) gone.push({ shown, was: was ?? shown });
+      const given = e.back ? gone.findLastIndex((each) => each.was === e.back.piece) : -1;
+      if (given >= 0) gone.splice(given, 1);
+    }
+    const taken = gone.map((each) => each.shown).filter((piece) => piece >> 3 !== color);
     taken.sort((a, b) => WORTH[a & 7] - WORTH[b & 7] || (a & 7) - (b & 7));
     const icons = taken.map((p, i) => `<span class="taken${i && (taken[i - 1] & 7) === (p & 7) ? ' same' : ''}" title="${pieceName(p)}">${pieceSVG(p)}</span>`).join('');
     const lead = material(boards[ply], color) - material(boards[ply], color ^ 1);
@@ -1798,7 +1829,7 @@ $('#online-form').addEventListener('submit', (event) => {
 });
 let variantPick = 'duck'; // the variant on show
 let variantBot = settings.bot; // and the bot picked to play it
-const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE), jester: () => pieceSVG(JESTER), potato: potatoSVG };
+const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE), jester: () => pieceSVG(JESTER), potato: potatoSVG, raccoon: raccoonSVG };
 
 function showVariant() {
   const art = (id, size = '') => `<span class="variant-art${size}">${VARIANT_ART[id]()}</span>`;
@@ -1928,7 +1959,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=115', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=116', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -2051,7 +2082,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=115', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=116', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });
