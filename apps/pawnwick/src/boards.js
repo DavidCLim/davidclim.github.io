@@ -1,7 +1,7 @@
 // The boards you can play on. A board is its squares (see [data-board] in styles.css) and its set of pieces (see
 // pieces.js). Which one you use is only how the game looks to you: whoever you play sees their own.
 
-import { BOTS } from './bots.js?v=112';
+import { BOTS } from './bots.js?v=113';
 
 const ALL = [
   { id: 'default', name: 'Default', about: 'Teal and cream, with the classic pieces.' },

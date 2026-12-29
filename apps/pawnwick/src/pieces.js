@@ -445,11 +445,13 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
-// Hot Potato: a potato with a lit fuse, drawn the way the pieces are (one smooth outline, a soft shade down the
-// right side, very little detail), but with no base: it is not a piece. It belongs to neither side.
-const SPUD = 'M72 40C92 36 108 46 120 60C134 76 136 102 120 118C106 132 86 128 66 132C42 136 18 122 18 98C18 78 32 72 44 58C52 48 60 42 72 40Z';
-const WICK = 'M86 46C86 30 96 20 112 21L113 32C104 31 98 36 98 47Z';
-const FLAME = 'M123 3C134 14 138 30 123 37C108 37 106 21 123 3Z';
+// Hot Potato: a potato with a lit fuse, drawn the way the pieces are (the same dark outline, a soft shade down the
+// right side, parts stacked like a piece's collar), but with no base: it is not a piece. It belongs to neither side.
+const SPUD = 'M94 43C122 38 141 60 136 87C131 111 110 118 90 127C68 138 45 143 28 130C11 116 11 93 26 80C38 70 52 69 65 60C74 52 81 46 94 43Z';
+const CAP = 'M85 40Q83 34 89 32L112 28Q118 27 119 33L123 46Q124 52 118 53L97 58Q91 59 89 53Z';
+const FLAME = 'M137 0C146 9 151 22 141 29C129 34 121 23 127 14C130 8 135 5 137 0Z';
+const SPECKLES = [[40, 102, 5], [62, 120, 3.4], [69, 89, 3], [88, 106, 5.5], [97, 77, 3.4], [116, 91, 4], [118, 66, 2.8], [42, 122, 2.4]]
+  .map(([x, y, r]) => circle(x, y, r)).join('');
 
 export function potatoSVG() {
   const face = (d) => {
@@ -457,9 +459,10 @@ export function potatoSVG() {
     return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   };
-  const outline = [WICK, SPUD, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
-  return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">${outline}<g class="wick">${face(WICK)}</g>${face(SPUD)}
-    <path class="cut" d="M42 84Q46 72 58 66M88 104Q96 103 101 97"/><g class="flame">${face(FLAME)}</g></svg>`;
+  const outline = [SPUD, CAP, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">
+    <path class="fuse" d="M104 32Q103 12 128 15"/><path class="wick" d="M104 32Q103 12 128 15"/>${outline}${face(SPUD)}
+    <path class="mark" d="${SPECKLES}"/><g class="cap">${face(CAP)}<path class="band" d="M92 46L117 40"/></g><g class="flame">${face(FLAME)}</g></svg>`;
 }
 
 // King of the Hill: a flag on a mound.
