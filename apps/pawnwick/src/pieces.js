@@ -465,8 +465,8 @@ export function potatoSVG() {
     <path class="mark" d="${SPECKLES}"/><g class="flame">${face(FLAME)}</g></svg>`;
 }
 
-// The raccoon of Raccoon Chess, sitting with its ringed tail curled up beside it. Drawn the way the pieces are (the
-// same dark outline and soft shade), but with no base: it is not a piece. It belongs to neither side.
+// The raccoon of Raccoon Chess, sitting with its ringed tail curled up beside it, on the same base as the pieces and
+// drawn the way they are. It belongs to neither side.
 const COON_TAIL = 'M92 140C128 142 146 118 138 90C134 74 114 73 111 87C110 96 121 98 119 107C116 118 104 116 92 114Z';
 const COON_BODY = 'M44 140C32 140 30 128 35 117C39 94 52 80 72 80C92 80 105 94 109 117C114 128 112 140 100 140Z';
 const COON_EARS = ['M30 50L25 17Q25 9 33 13L62 30Z', 'M114 50L119 17Q119 9 111 13L82 30Z'];
@@ -483,13 +483,15 @@ export function raccoonSVG() {
     const [id, shape] = clip(d);
     return `${shape}<path class="shade" d="${d}"/><g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/>${extra}</g><path class="seam" d="${d}"/>`;
   };
-  const outline = [COON_TAIL, COON_BODY, ...COON_EARS, COON_HEAD].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  const edges = (list) => list.map((d) => `<path class="edge" d="${d}"/>`).join('');
+  // It is drawn a size down, to leave room for the base under it.
+  const sit = (art) => `<g class="sitter" transform="translate(14.5 -3.6) scale(0.84)">${art}</g>`;
   const rings = '<path class="stripe" d="M100 135L150 135M104 104L150 122M108 80L142 92"/>';
-  return `<svg class="piece-art set-coon" viewBox="0 0 150 150" aria-hidden="true">${outline}${face(COON_TAIL, rings)}${face(COON_BODY)}
-    <path class="cut" d="M58 139V126M86 139V126"/>${COON_EARS.map((d) => face(d)).join('')}<path class="mark" d="M35 40L33 22L49 31ZM109 40L111 22L95 31Z"/>${face(COON_HEAD)}
+  return `<svg class="piece-art set-coon" viewBox="0 0 150 150" aria-hidden="true">${sit(edges([COON_TAIL, COON_BODY, ...COON_EARS, COON_HEAD]))}${edges([STEP, BASE])}${sit(`${face(COON_TAIL, rings)}${face(COON_BODY)}
+    <path class="cut" d="M58 130V116M86 130V116"/>${COON_EARS.map((d) => face(d)).join('')}<path class="mark" d="M35 40L33 22L49 31ZM109 40L111 22L95 31Z"/>${face(COON_HEAD)}
     <path class="mask" d="${COON_MASK}"/><path class="muzzle" d="${COON_MUZZLE}"/>
     <path class="eye" d="${circle(52, 60, 6.5)}${circle(92, 60, 6.5)}"/><path class="mark" d="${circle(53.5, 61, 3.6)}${circle(90.5, 61, 3.6)}M64 70Q72 66 80 70Q78 79 72 79Q66 79 64 70Z"/>
-    <path class="cut" d="M72 79V83M65 84Q72 89 79 84"/></svg>`;
+    <path class="cut" d="M72 79V83M65 84Q72 89 79 84"/>`)}${face(STEP)}${face(BASE)}</svg>`;
 }
 
 // King of the Hill: a flag on a mound.

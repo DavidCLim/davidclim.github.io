@@ -35,6 +35,10 @@
 .piece-art .mask { fill: #46444d; }
 .piece-art .muzzle { fill: #f4f2ec; }
 .piece-art .eye { fill: #fff; }
+/* Drawn a size down, so its lines are made up to the thickness everyone else's are. */
+.piece-art .sitter .edge { stroke-width: 8.3; }
+.piece-art .sitter .seam { stroke-width: 2.4; }
+.piece-art .sitter .cut { stroke-width: 4; }
 /* The duck: gold, with an orange bill. */
 .piece-art.set-duck { --fill: #ffc62e; --shade: #e2a00c; --edge: #5b3f04; --detail: #5b3f04; }
 .piece-art.set-duck .bill { --fill: #ff8a1f; --shade: #d96608; }
