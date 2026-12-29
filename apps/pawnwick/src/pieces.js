@@ -445,14 +445,22 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
-// Hot Potato: a lumpy potato with a lit fuse. It belongs to neither side.
-const SPUD = 'M38 92C30 68 48 48 72 50C86 51 92 42 108 48C128 56 134 82 120 100C108 116 90 112 74 116C56 120 44 110 38 92Z';
-const spudMarks = `<path fill="none" stroke="#3d2a12" stroke-width="7" stroke-linecap="round" d="M104 50Q104 30 122 26"/>
-  <path fill="#ffd23f" stroke="#c0481a" stroke-width="4" stroke-linejoin="round" d="M126 6L131 19L144 21L133 29L136 42L125 34L114 40L118 27L110 18L122 19Z"/>
-  <path fill="#7d5527" d="${circle(63, 72, 4.5)}${circle(92, 96, 4)}${circle(106, 72, 3.5)}${circle(62, 100, 3)}"/>`;
+// Hot Potato: a potato with a lit fuse, built like a piece: the same outline, shading and base. It belongs to neither
+// side. Without the base it is the badge on whoever holds it, and the bits that fly when it goes off.
+const SPUD = 'M74 34C92 31 111 47 111 67C111 79 118 90 109 101C99 114 80 108 66 112C49 115 36 101 39 86C41 75 36 63 45 49C52 38 63 36 74 34Z';
+const FLAME = 'M115 1C128 12 132 27 118 32C104 33 101 19 115 1Z';
+const SPUD_MARKS = `<path class="mark" d="${circle(59, 63, 4.2)}${circle(90, 85, 3.8)}${circle(62, 95, 3)}${circle(94, 56, 2.8)}"/>`;
 
-export function potatoSVG() {
-  return `<svg class="piece-art" viewBox="0 0 150 150" aria-hidden="true"><path fill="#cf9f5f" stroke="#4a3015" stroke-width="7" stroke-linejoin="round" d="${SPUD}"/>${spudMarks}</svg>`;
+export function potatoSVG(onBase = true) {
+  const face = (d) => {
+    const id = `pc${++clips}`;
+    return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
+      <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
+  };
+  const parts = onBase ? [SPUD, STEP, BASE] : [SPUD];
+  const outline = [...parts, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">
+    <path class="fuse" d="M84 36Q86 18 112 20"/>${outline}${parts.map(face).join('')}${SPUD_MARKS}<g class="flame">${face(FLAME)}</g></svg>`;
 }
 
 // King of the Hill: a flag on a mound.

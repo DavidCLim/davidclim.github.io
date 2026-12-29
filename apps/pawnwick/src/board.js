@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG } from './pieces.js?v=110';
-import { sqName } from './rules.js?v=110';
+import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG } from './pieces.js?v=111';
+import { sqName } from './rules.js?v=111';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -17,7 +17,7 @@ export class BoardView {
     this.sprites = new Map();
 
     root.classList.add('board-wrap');
-    root.innerHTML = '<div class="board"><div class="squares"></div><div class="ranks"></div><div class="files"></div><div class="pieces"></div><svg class="arrows" viewBox="0 0 8 8"></svg><div class="badge" hidden></div></div>';
+    root.innerHTML = '<div class="board"><div class="squares"></div><div class="ranks"></div><div class="files"></div><div class="pieces"></div><svg class="arrows" viewBox="0 0 8 8"></svg><div class="fx"></div><div class="badge" hidden></div></div>';
     this.root = root;
     this.board = root.querySelector('.board');
     this.ranks = root.querySelector('.ranks');
@@ -25,6 +25,7 @@ export class BoardView {
     this.pieces = root.querySelector('.pieces');
     this.arrows = root.querySelector('.arrows');
     this.badge = root.querySelector('.badge');
+    this.fx = root.querySelector('.fx');
     this.cells = [];
     const squares = root.querySelector('.squares');
     for (let i = 0; i < 64; i++) {
@@ -82,7 +83,7 @@ export class BoardView {
         }
         if (position.potato?.sq === sq) {
           const { left } = position.potato;
-          el.innerHTML += `<span class="spud">${potatoSVG()}<b class="${left <= 2 ? 'now' : ''}">${left}</b></span>`;
+          el.innerHTML += `<span class="spud">${potatoSVG(false)}<b class="${left <= 2 ? 'now' : ''}">${left}</b></span>`;
           el.title += `, holding the potato: ${left} ${left === 1 ? 'move' : 'moves'} left`;
         }
         if (position.frozen?.includes(sq)) {
@@ -123,14 +124,7 @@ export class BoardView {
       this.moveSprite(el, snail.sq);
     }
 
-    // A potato going off: one burst over the squares it took.
-    if (position.boom >= 0) {
-      const el = document.createElement('div');
-      el.className = 'sprite boom';
-      el.innerHTML = '<i></i>';
-      this.moveSprite(el, position.boom);
-      this.pieces.append(el);
-    }
+    if (position.boom) this.burst(position.boom);
 
     for (const [from, to] of position.slide || []) {
       const el = this.sprites.get(to);
@@ -155,6 +149,41 @@ export class BoardView {
       this.badge.style.background = badge.color;
       this.badge.textContent = badge.sign;
     }
+  }
+
+  /* A potato going off over `blast`, a list of [square, piece] with its holder first: a flash and a ring, a cartoon
+     cloud, bits of potato, and every piece it caught thrown clear. It has its own layer, so a redraw does not cut it
+     short. Everything is placed in squares from the middle of the blast. */
+  burst(blast) {
+    const [col, row] = this.place(blast[0][0]);
+    const el = document.createElement('div');
+    el.className = 'boom';
+    el.style.left = `${col * 12.5}%`;
+    el.style.top = `${row * 12.5}%`;
+    const fly = (name, art, x, y, dx, dy, spin) => `<span class="${name}" style="--x: ${x * 100}%; --y: ${y * 100}%; --dx: ${dx * 100}%; --dy: ${dy * 100}%; --spin: ${spin}deg">${art}</span>`;
+    const caught = blast.map(([sq, piece], i) => {
+      const [c, r] = this.place(sq);
+      const x = c - col, y = r - row;
+      // The holder goes straight up; the rest are thrown away from it.
+      return i ? fly('flung', pieceSVG(piece), x, y, x * 2.4, y * 2.4 - 0.4, (x || y) > 0 ? 540 : -540)
+        : fly('flung', pieceSVG(piece), 0, 0, 0.3, -3.4, 720);
+    }).join('');
+    const bits = [[0, 3], [47, 2.4], [92, 3.2], [133, 2.6], [181, 2.9], [228, 3.3], [271, 2.3], [318, 3]].map(([angle, reach], i) => {
+      const turn = (angle * Math.PI) / 180;
+      return fly('bit', potatoSVG(false), 0, 0, Math.cos(turn) * reach, Math.sin(turn) * reach, i % 2 ? 620 : -620);
+    }).join('');
+    // The cloud is drawn like the pieces are: all the outlines first, so the puffs melt into one shape.
+    const puffs = (list) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+    const outer = [[50, 50, 27], [27, 40, 16], [48, 23, 17], [73, 34, 18], [78, 60, 16], [60, 77, 17], [33, 72, 16], [22, 58, 13]];
+    const inner = [[50, 51, 19], [37, 42, 11], [55, 35, 11], [65, 52, 12], [53, 66, 11], [38, 62, 10]];
+    const cloud = `<svg class="cloud" viewBox="0 0 100 100"><g class="rim">${puffs(outer)}</g><g class="heat">${puffs(outer)}</g><g class="core">${puffs(inner)}</g></svg>`;
+    el.innerHTML = `<i class="scorch"></i><i class="flash"></i><i class="ring"></i><i class="ring late"></i>${cloud}${bits}${caught}<b class="word">BOOM!</b>`;
+    this.fx.append(el);
+    setTimeout(() => el.remove(), 2200);
+    this.board.classList.remove('jolt');
+    this.board.getBoundingClientRect();
+    this.board.classList.add('jolt');
+    setTimeout(() => this.board.classList.remove('jolt'), 500);
   }
 
   moveSprite(el, sq) {
