@@ -445,22 +445,21 @@ export function snailSVG(color, set = chosen) {
     <path class="mark" d="${circle(99, 32, 3.4)}${circle(128, 34, 3.4)}"/></svg>`;
 }
 
-// Hot Potato: a potato with a lit fuse, built like a piece: the same outline, shading and base. It belongs to neither
-// side. Without the base it is the badge on whoever holds it, and the bits that fly when it goes off.
-const SPUD = 'M74 34C92 31 111 47 111 67C111 79 118 90 109 101C99 114 80 108 66 112C49 115 36 101 39 86C41 75 36 63 45 49C52 38 63 36 74 34Z';
-const FLAME = 'M115 1C128 12 132 27 118 32C104 33 101 19 115 1Z';
-const SPUD_MARKS = `<path class="mark" d="${circle(59, 63, 4.2)}${circle(90, 85, 3.8)}${circle(62, 95, 3)}${circle(94, 56, 2.8)}"/>`;
+// Hot Potato: a potato with a lit fuse, drawn the way the pieces are (one smooth outline, a soft shade down the
+// right side, very little detail), but with no base: it is not a piece. It belongs to neither side.
+const SPUD = 'M72 40C92 36 108 46 120 60C134 76 136 102 120 118C106 132 86 128 66 132C42 136 18 122 18 98C18 78 32 72 44 58C52 48 60 42 72 40Z';
+const WICK = 'M86 46C86 30 96 20 112 21L113 32C104 31 98 36 98 47Z';
+const FLAME = 'M123 3C134 14 138 30 123 37C108 37 106 21 123 3Z';
 
-export function potatoSVG(onBase = true) {
+export function potatoSVG() {
   const face = (d) => {
     const id = `pc${++clips}`;
     return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   };
-  const parts = onBase ? [SPUD, STEP, BASE] : [SPUD];
-  const outline = [...parts, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
-  return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">
-    <path class="fuse" d="M84 36Q86 18 112 20"/>${outline}${parts.map(face).join('')}${SPUD_MARKS}<g class="flame">${face(FLAME)}</g></svg>`;
+  const outline = [WICK, SPUD, FLAME].map((d) => `<path class="edge" d="${d}"/>`).join('');
+  return `<svg class="piece-art set-spud" viewBox="0 0 150 150" aria-hidden="true">${outline}<g class="wick">${face(WICK)}</g>${face(SPUD)}
+    <path class="cut" d="M42 84Q46 72 58 66M88 104Q96 103 101 97"/><g class="flame">${face(FLAME)}</g></svg>`;
 }
 
 // King of the Hill: a flag on a mound.

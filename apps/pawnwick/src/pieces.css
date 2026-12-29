@@ -24,9 +24,9 @@
 .piece-art.set-frost.pc-w { --fill: #f6fbff; --shade: #c3d9e8; --edge: #2c4152; }
 .piece-art.set-frost.pc-b { --fill: #3b4a59; --shade: #27333f; --edge: #0c131a; }
 /* The potato of Hot Potato, with its lit fuse. */
-.piece-art.set-spud { --fill: #dcab68; --shade: #bb8443; --edge: #4a3015; --detail: #7d5527; }
+.piece-art.set-spud { --fill: #e3b574; --shade: #c08c4a; --edge: #4a3015; --detail: #7d5527; }
+.piece-art.set-spud .wick { --fill: #8a6a45; --shade: #6d5134; }
 .piece-art.set-spud .flame { --fill: #ffd23f; --shade: #ff8a1f; }
-.piece-art .fuse { fill: none; stroke: #4a3015; stroke-width: 7; stroke-linecap: round; }
 /* The duck: gold, with an orange bill. */
 .piece-art.set-duck { --fill: #ffc62e; --shade: #e2a00c; --edge: #5b3f04; --detail: #5b3f04; }
 .piece-art.set-duck .bill { --fill: #ff8a1f; --shade: #d96608; }
