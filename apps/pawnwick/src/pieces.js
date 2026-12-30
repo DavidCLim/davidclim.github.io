@@ -137,13 +137,15 @@ const ALIEN = [
     ],
     marks: KNIGHT_ART.marks,
   },
-  { // bishop: a rocket, nose up, with the usual slit
+  { // bishop: the mitre is the dome of a little flying saucer, with the usual slit
     parts: [
-      circle(75, 15, 8),
-      'M75 19C92.7 32 101.7 52.8 99.6 75L115 94Q117 97 117 101V116L92.6 104.3Q91.4 107.2 90 110H60Q58.6 107.2 57.4 104.3L33 116V101Q33 97 35 94L50.4 75C48.3 52.8 57.3 32 75 19Z', // the body and its two fins, as one shape
+      'M62 84H88L94 112H56Z',
+      'M75 24C90 36 101 51 101 68V76H49V68C49 51 60 36 75 24Z',
+      circle(75, 17, 8),
+      'M24 79C24 68 48 66 75 66S126 68 126 79C126 90 100 95 75 95S24 90 24 79Z',
       STEP, BASE,
     ],
-    marks: BISHOP_ART.marks,
+    marks: `<path class="cut" d="M87 39L72 55"/><path class="mark" d="${circle(46, 80, 3.6)}${circle(75, 84, 3.6)}${circle(104, 80, 3.6)}"/>`,
   },
   { // rook: the classic tower, a little waisted, its battlements domed
     parts: [
