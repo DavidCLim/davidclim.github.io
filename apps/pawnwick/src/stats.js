@@ -1,10 +1,10 @@
 // The Stats page: your picture and name, your record, the bots you have played and your lessons.
 
-import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=129';
-import { ICONS } from './icons.js?v=129';
-import { BOTS, BOTS_ON } from './bots.js?v=129';
-import { LESSONS } from './lessons.js?v=129';
-import { pieceName, pieceSVG } from './pieces.js?v=129';
+import { AVATARS, FLAGS, pictureSVG, setPicture, goodPicture } from './avatars.js?v=130';
+import { ICONS } from './icons.js?v=130';
+import { BOTS, BOTS_ON } from './bots.js?v=130';
+import { LESSONS } from './lessons.js?v=130';
+import { pieceName, pieceSVG } from './pieces.js?v=130';
 
 const SIZE = 200; // a photo is kept as a small square
 
