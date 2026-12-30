@@ -139,9 +139,8 @@ const ALIEN = [
   },
   { // bishop: a rocket, nose up, with the usual slit
     parts: [
-      'M56 68L35 94Q33 97 33 101V116L60 103Z', 'M94 68L115 94Q117 97 117 101V116L90 103Z',
       circle(75, 15, 8),
-      'M75 19C94 33 103 56 99 80Q97 96 90 110H60Q53 96 51 80C47 56 56 33 75 19Z',
+      'M75 19C92.7 32 101.7 52.8 99.6 75L115 94Q117 97 117 101V116L92.6 104.3Q91.4 107.2 90 110H60Q58.6 107.2 57.4 104.3L33 116V101Q33 97 35 94L50.4 75C48.3 52.8 57.3 32 75 19Z', // the body and its two fins, as one shape
       STEP, BASE,
     ],
     marks: BISHOP_ART.marks,
@@ -287,11 +286,9 @@ const FROST = [
       'M53 58C53 40 62 28 75 28C88 28 97 40 97 58V62Q97 68 91 68H59Q53 68 53 62Z',
       BASE,
     ],
-    marks: '<path class="cut" d="M55 55H95M75 55V66"/>',
   },
-  { // knight: two horns where the ears were, and icicles down its mane
+  { // knight: two horns where the ears were
     parts: [
-      'M94 42L120 58L104 58Z', 'M108 62L130 88L112 80Z', 'M112 84L126 116L110 100Z',
       'M68 34C69 19 82 9 103 9C91 15 85 23 86 36Z', // the far horn, sweeping back
       'M49 41C36 33 33 19 39 7C43 20 54 27 68 29Z', // the near horn, curling forward
       'M51 37Q58 27 70 27Q79 28 83 32C104 40 115 61 114 84C113 98 107 102 106 112H49C49 98 59 92 69 85C77 79 80 74 78 65C70 73 61 72 53 74C49 82 41 89 32 85C25 82 21 75 25 68L42 49Q45 41 51 37Z',
