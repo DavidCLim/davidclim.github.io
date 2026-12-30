@@ -488,7 +488,7 @@ export function raccoonSVG() {
   const sit = (art) => `<g class="sitter" transform="translate(14.5 -3.6) scale(0.84)">${art}</g>`;
   const rings = '<path class="stripe" d="M100 135L150 135M104 104L150 122M108 80L142 92"/>';
   return `<svg class="piece-art set-coon" viewBox="0 0 150 150" aria-hidden="true">${sit(edges([COON_TAIL, COON_BODY, ...COON_EARS, COON_HEAD]))}${edges([STEP, BASE])}${sit(`${face(COON_TAIL, rings)}${face(COON_BODY)}
-    <path class="cut" d="M58 130V116M86 130V116"/>${COON_EARS.map((d) => face(d)).join('')}<path class="mark" d="M35 40L33 22L49 31ZM109 40L111 22L95 31Z"/>${face(COON_HEAD)}
+    ${COON_EARS.map((d) => face(d)).join('')}<path class="mark" d="M35 40L33 22L49 31ZM109 40L111 22L95 31Z"/>${face(COON_HEAD)}
     <path class="mask" d="${COON_MASK}"/><path class="muzzle" d="${COON_MUZZLE}"/>
     <path class="eye" d="${circle(52, 60, 6.5)}${circle(92, 60, 6.5)}"/><path class="mark" d="${circle(53.5, 61, 3.6)}${circle(90.5, 61, 3.6)}M64 70Q72 66 80 70Q78 79 72 79Q66 79 64 70Z"/>
     <path class="cut" d="M72 79V83M65 84Q72 89 79 84"/>`)}${face(STEP)}${face(BASE)}</svg>`;

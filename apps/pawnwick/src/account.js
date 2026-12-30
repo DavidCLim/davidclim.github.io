@@ -1,6 +1,6 @@
-import { ICONS } from './icons.js?v=117';
-import { freshRating, tidyRating } from './rating.js?v=117';
-import { joinIds } from './story.js?v=117';
+import { ICONS } from './icons.js?v=118';
+import { freshRating, tidyRating } from './rating.js?v=118';
+import { joinIds } from './story.js?v=118';
 
 // Optional accounts. Everyone can play as a guest; an account gives you a name nobody else can have,
 // and makes your record and lessons follow you from one device to another.
