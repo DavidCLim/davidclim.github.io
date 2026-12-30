@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG, raccoonSVG } from './pieces.js?v=127';
-import { sqName } from './rules.js?v=127';
+import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG, raccoonSVG } from './pieces.js?v=128';
+import { sqName } from './rules.js?v=128';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -15,6 +15,8 @@ export class BoardView {
     this.drawnArrows = new Set();
     this.drawnSquares = new Set();
     this.sprites = new Map();
+    this.motions = []; // slides and fades under way, see runMotions
+    this.dropped = null; // where a dragged piece was let go
 
     root.classList.add('board-wrap');
     root.innerHTML = '<div class="board"><div class="squares"></div><div class="ranks"></div><div class="files"></div><div class="pieces"></div><svg class="arrows" viewBox="0 0 8 8"></svg><div class="fx"></div><div class="badge" hidden></div></div>';
@@ -63,6 +65,7 @@ export class BoardView {
     this.ranks.innerHTML = [...Array(8).keys()].map((row) => `<span>${this.flipped ? row + 1 : 8 - row}</span>`).join('');
     this.files.innerHTML = [...Array(8).keys()].map((col) => `<span>${'abcdefgh'[this.flipped ? 7 - col : col]}</span>`).join('');
 
+    const before = this.sprites;
     this.pieces.textContent = '';
     this.sprites = new Map();
     for (let rank = 0; rank < 8; rank++) {
@@ -72,6 +75,7 @@ export class BoardView {
         if (!piece) continue;
         const el = document.createElement('div');
         el.className = 'sprite';
+        el.dataset.piece = piece;
         el.title = `${pieceName(piece)} on ${sqName(sq)}`;
         el.innerHTML = pieceSVG(piece);
         // The jester about to move wears a small picture of what it is copying.
@@ -137,17 +141,80 @@ export class BoardView {
 
     if (position.boom) this.burst(position.boom);
 
-    for (const [from, to] of position.slide || []) {
-      const el = this.sprites.get(to);
-      if (!el) continue;
-      this.moveSprite(el, from);
-      el.getBoundingClientRect(); // make the browser register the start point
-      el.classList.add('sliding');
-      this.moveSprite(el, to);
-    }
+    if (position.slide?.length) this.startSlides(position, before);
+    this.runMotions();
+    this.settle();
     this.mark();
     this.drawArrows();
     this.drawBadge();
+  }
+
+  // Pieces glide unless animations are switched off, here or on the device.
+  animates() {
+    return !document.body.classList.contains('no-animate') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // A new move: note what has to glide, and keep hold of whatever it takes so that it can fade out underneath.
+  startSlides(position, before) {
+    this.motions = [];
+    if (!this.animates()) return;
+    const now = performance.now(), { slide, key } = position;
+    for (const [from, to] of slide) {
+      const [a, b] = this.place(from), [c, d] = this.place(to);
+      // A longer journey takes a little longer.
+      const time = Math.round(Math.min(360, 210 + 26 * Math.hypot(c - a, d - b)));
+      this.motions.push({ from, to, start: now, time, key });
+    }
+    // Only a board that carries on from the last one has anything to take away: not a new game or puzzle.
+    const squares = new Set([...before.keys(), ...this.sprites.keys()]);
+    const changed = [...squares].filter((sq) => before.get(sq)?.dataset.piece !== this.sprites.get(sq)?.dataset.piece);
+    if (changed.length > 4 || position.boom) return;
+    const origins = new Set(slide.map(([from]) => from));
+    const time = Math.max(...this.motions.map((m) => m.time));
+    for (const [sq, el] of before) {
+      const landedOn = slide.some(([, to]) => to === sq);
+      if (!el.dataset.piece || origins.has(sq) || (this.sprites.has(sq) && !landedOn)) continue;
+      el.className = 'sprite leaving';
+      this.motions.push({ ghost: el, to: sq, start: now, time, key });
+    }
+  }
+
+  // The board is often drawn again while a piece is still on its way. Each glide is picked up where it had got to,
+  // so nothing jumps to the end.
+  runMotions() {
+    const now = performance.now();
+    this.motions = this.motions.filter((m) => now - m.start < m.time && m.key === this.position.key);
+    for (const m of this.motions) {
+      let el, frames;
+      if (m.ghost) {
+        el = m.ghost;
+        el.getAnimations().forEach((a) => a.cancel());
+        this.moveSprite(el, m.to);
+        this.pieces.prepend(el);
+        // It stays put until the other piece is nearly there.
+        frames = [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }];
+      } else {
+        el = this.sprites.get(m.to);
+        if (!el) continue;
+        el.classList.add('sliding');
+        frames = [{ transform: this.spot(m.from) }, { transform: this.spot(m.to) }];
+      }
+      const run = el.animate(frames, { duration: m.time, easing: m.ghost ? 'linear' : 'cubic-bezier(0.4, 0, 0.2, 1)', fill: m.ghost ? 'forwards' : 'none' });
+      run.currentTime = now - m.start;
+      run.onfinish = () => (m.ghost ? el.remove() : el.classList.remove('sliding'));
+    }
+  }
+
+  // A piece let go on its new square eases into the middle of it.
+  settle() {
+    const { dropped } = this;
+    this.dropped = null;
+    const el = dropped && !this.position.slide?.length && this.sprites.get(dropped.sq);
+    if (el) this.glide(el, dropped.at, dropped.sq, 100);
+  }
+
+  glide(el, start, sq, time) {
+    if (this.animates()) el.animate([{ transform: start }, { transform: this.spot(sq) }], { duration: time, easing: 'ease-out' });
   }
 
   drawBadge() {
@@ -188,9 +255,13 @@ export class BoardView {
     setTimeout(() => this.board.classList.remove('jolt'), 500);
   }
 
-  moveSprite(el, sq) {
+  spot(sq) {
     const [col, row] = this.place(sq);
-    el.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
+    return `translate(${col * 100}%, ${row * 100}%)`;
+  }
+
+  moveSprite(el, sq) {
+    el.style.transform = this.spot(sq);
   }
 
   mark() {
@@ -293,6 +364,9 @@ export class BoardView {
       this.mark();
       const el = this.sprites.get(sq);
       if (!el) return;
+      // Picked up mid-glide: it goes with the pointer from here.
+      el.getAnimations().forEach((a) => a.cancel());
+      this.motions = this.motions.filter((m) => m.to !== sq);
       el.classList.remove('sliding');
       this.drag = { from: sq, el, again, x: event.clientX, y: event.clientY, moved: false };
       try {
@@ -328,14 +402,18 @@ export class BoardView {
       this.drag = null;
       drag.el.classList.remove('dragging');
       const sq = cancelled ? -1 : squareAt(event);
+      const at = drag.el.style.transform;
       if (drag.moved && canGo(drag.from, sq)) {
         this.selected = -1;
+        this.dropped = { sq, at };
         this.moveSprite(drag.el, sq);
+        this.glide(drag.el, at, sq, 100);
         this.mark();
         this.onMove(drag.from, sq, true);
         return;
       }
       this.moveSprite(drag.el, drag.from);
+      if (drag.moved) this.glide(drag.el, at, drag.from, 180);
       if (drag.moved && sq >= 0 && sq !== drag.from) this.onIllegal(true, sq);
       if (!drag.moved && drag.again) this.selected = -1;
       this.mark();
