@@ -1,9 +1,9 @@
 // The computer's Duck Chess. It looks at its own piece move together with a handful of useful places for the duck,
 // then at what you could do about it. Deeper than that it leaves the duck where it is.
 
-import { PAWN, KING, BISHOP, ROOK, QUEEN, CAPTURE, moveFrom, moveTo, withDuck, sqFrom } from './rules.js?v=122';
-import { evaluate } from './ai.js?v=122';
-import { playing } from './strength.js?v=122';
+import { PAWN, KING, BISHOP, ROOK, QUEEN, CAPTURE, moveFrom, moveTo, withDuck, sqFrom } from './rules.js?v=123';
+import { evaluate } from './ai.js?v=123';
+import { playing } from './strength.js?v=123';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100];
 const WIN = 100000;
