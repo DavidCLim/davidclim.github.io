@@ -3,8 +3,8 @@
 // for everybody and builds a streak of days; Rush gives one after another until the clock or three mistakes end
 // it. All of it is kept on this device only.
 
-import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=130';
-import { PUZZLES } from './puzzle-data.js?v=130';
+import { Game, WHITE, moveFrom, moveTo, movePromo, sqFrom, uci } from './rules.js?v=131';
+import { PUZZLES } from './puzzle-data.js?v=131';
 
 const REPLY_AFTER = 420; // ms before the other side answers
 const BACK_AFTER = 650; // ms a wrong move stays on the board

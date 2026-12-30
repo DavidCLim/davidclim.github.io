@@ -137,9 +137,9 @@ const ALIEN = [
     ],
     marks: KNIGHT_ART.marks,
   },
-  { // bishop: the classic mitre and slit, with the set's own slanted eyes
+  { // bishop: the classic mitre, with the set's own slanted eyes
     parts: BISHOP_ART.parts,
-    marks: '<path class="cut" d="M84 46L72 58"/><path class="mark" d="M53 68Q68 68 72 85Q56 85 53 68ZM97 68Q82 68 78 85Q94 85 97 68Z"/>',
+    marks: '<path class="mark" d="M53 68Q68 68 72 85Q56 85 53 68ZM97 68Q82 68 78 85Q94 85 97 68Z"/>',
   },
   { // rook: the classic tower, a little waisted, its battlements domed
     parts: [
