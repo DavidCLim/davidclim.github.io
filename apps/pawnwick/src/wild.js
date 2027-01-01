@@ -1,9 +1,9 @@
 // The computer's variants, all but Duck Chess. Game already knows their rules, so this is an ordinary search with a
 // sense of the hill, the snails, the potato and the raccoon.
 
-import { KING, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=131';
-import { evaluate } from './ai.js?v=131';
-import { playing } from './strength.js?v=131';
+import { KING, KNIGHT, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=132';
+import { evaluate } from './ai.js?v=132';
+import { playing } from './strength.js?v=132';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100, 3];
 const WIN = 100000;
@@ -22,6 +22,8 @@ function safety(game, color) {
 function judge(game) {
   const us = game.turn, them = us ^ 1;
   let score = evaluate(game);
+  // The other half of a fused piece is material too, and a little more for being handy.
+  if (game.fusey) for (let sq = 0; sq < 120; sq++) if (game.extra[sq]) score += (game.board[sq] >> 3 === us ? 1 : -1) * (game.extra[sq] === KNIGHT ? 345 : 120);
   if (game.hill) score += (climb(game, us) - climb(game, them)) * 22;
   if (game.snaily) score += safety(game, us) - safety(game, them);
   // Holding the potato is bad, and worse the less time is left on it.
@@ -37,7 +39,7 @@ const treat = (game) => (game.raccoony && game.raccoon >= 0 ? game.prize() : nul
 
 const order = (game) => {
   const prize = treat(game);
-  const worth = (m) => (moveFlags(m) & CAPTURE ? 100 + WORTH[game.board[moveTo(m)] & 7] * 10 - WORTH[game.board[moveFrom(m)] & 7] : 0)
+  const worth = (m) => (moveFlags(m) & CAPTURE ? 100 + (WORTH[game.board[moveTo(m)] & 7] + WORTH[game.extra[moveTo(m)]]) * 10 - WORTH[game.board[moveFrom(m)] & 7] : 0)
     + (prize && moveTo(m) === game.raccoon ? 100 + WORTH[prize.type] * 10 : 0)
     + (game.hill && (game.board[moveFrom(m)] & 7) === KING && HILL.includes(moveTo(m)) ? 1000 : 0);
   return (a, b) => worth(b) - worth(a);

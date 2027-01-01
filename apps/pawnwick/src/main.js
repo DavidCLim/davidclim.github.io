@@ -3,31 +3,31 @@
 import {
   Game, START, WHITE, BLACK, CASTLE, EP, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, JESTER,
   KNIGHT_STEPS, KING_STEPS, DIAGONALS, STRAIGHTS, moveFrom, moveTo, movePromo, moveFlags, uci, sqFrom, withDuck, HILL, snailStep,
-} from './rules.js?v=131';
-import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=131';
-import { createAnalysis } from './analysis.js?v=131';
-import { createLessons, LESSONS } from './lessons.js?v=131';
-import { createPuzzles } from './puzzles.js?v=131';
-import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=131';
-import { STORIES } from './story-data.js?v=131';
-import { createAccounts } from './account.js?v=131';
-import { serverBackend } from './cloud.js?v=131';
-import { createFriends } from './friends.js?v=131';
-import { SERVER } from './account-config.js?v=131';
-import { BoardView } from './board.js?v=131';
-import { pieceSVG, duckSVG, hillSVG, snailSVG, potatoSVG, raccoonSVG, pieceName, setPieces } from './pieces.js?v=131';
-import { VARIANTS } from './variants.js?v=131';
-import { BOARDS, boardProgress, boardInUse } from './boards.js?v=131';
-import { AVATARS, FLAGS } from './avatars.js?v=131';
-import { createStats } from './stats.js?v=131';
-import { explain } from './explain.js?v=131';
-import { play, setMuted } from './sound.js?v=131';
-import { openLink, newCode, newToken } from './online.js?v=131';
-import { findMatch } from './match.js?v=131';
-import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=131';
-import { ICONS } from './icons.js?v=131';
-import { openingName, bookLength } from './openings.js?v=131';
-import { KINDS, winChance, judge } from './review.js?v=131';
+} from './rules.js?v=132';
+import { BOTS, BOTS_ON, GROUPS, LEVELS, goodLevel } from './bots.js?v=132';
+import { createAnalysis } from './analysis.js?v=132';
+import { createLessons, LESSONS } from './lessons.js?v=132';
+import { createPuzzles } from './puzzles.js?v=132';
+import { createStory, chapterOf, manner, opponent, progress, ruling, washed } from './story.js?v=132';
+import { STORIES } from './story-data.js?v=132';
+import { createAccounts } from './account.js?v=132';
+import { serverBackend } from './cloud.js?v=132';
+import { createFriends } from './friends.js?v=132';
+import { SERVER } from './account-config.js?v=132';
+import { BoardView } from './board.js?v=132';
+import { pieceSVG, duckSVG, hillSVG, snailSVG, potatoSVG, raccoonSVG, pieceName, setPieces } from './pieces.js?v=132';
+import { VARIANTS } from './variants.js?v=132';
+import { BOARDS, boardProgress, boardInUse } from './boards.js?v=132';
+import { AVATARS, FLAGS } from './avatars.js?v=132';
+import { createStats } from './stats.js?v=132';
+import { explain } from './explain.js?v=132';
+import { play, setMuted } from './sound.js?v=132';
+import { openLink, newCode, newToken } from './online.js?v=132';
+import { findMatch } from './match.js?v=132';
+import { rate, tidyRating, goodElo, START_ELO } from './rating.js?v=132';
+import { ICONS } from './icons.js?v=132';
+import { openingName, bookLength } from './openings.js?v=132';
+import { KINDS, winChance, judge } from './review.js?v=132';
 
 const $ = (selector) => document.querySelector(selector);
 const WORTH = [0, 1, 3, 3, 5, 9, 0, 3];
@@ -129,12 +129,15 @@ function record(m) {
   const piece = game.board[moveFrom(m)];
   const san = game.san(m);
   const lastDuck = game.duck;
+  // In Fuse Chess: whether two pieces are being joined, and the other half of whatever is taken.
+  const fuse = game.merges(m);
+  const half = fuse ? 0 : game.extra[moveTo(m)];
   if (!game.make(m)) throw new Error('illegal move');
   const { captured, crawled, blast, kin, back } = game.history[game.history.length - 1];
   // In Raccoon Chess: what was taken started life as (a promoted piece goes back a pawn), and what was given back.
   const gone = kin && captured ? kin[3] | (captured & 8) : captured;
-  log.push({ gone, back: back && { sq: back.sq, piece: game.board[back.sq] }, san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured, duck: game.duck, lastDuck, crawled, eaten: crawled?.eaten || 0, blast });
-  boards.push(game.board.slice());
+  log.push({ fuse, also: half && captured ? half | (captured & 8) : 0, gone, back: back && { sq: back.sq, piece: game.board[back.sq] }, san, piece, from: moveFrom(m), to: moveTo(m), flags: moveFlags(m), captured, duck: game.duck, lastDuck, crawled, eaten: crawled?.eaten || 0, blast });
+  boards.push(game.pieces());
   ices.push(game.frozenSquares());
   ducks.push(game.duck);
   mimics.push(game.mimic);
@@ -151,7 +154,7 @@ function rebuild() {
   game = new Game(match.start, match.ice, match.variant || '');
   log = [];
   quack = 0;
-  boards = [game.board.slice()];
+  boards = [game.pieces()];
   ices = [game.frozenSquares()];
   ducks = [game.duck];
   mimics = [game.mimic];
@@ -264,7 +267,7 @@ function playMove(m, animate, fromFriend = false) {
   if (entry.blast) play('boom');
   else if (status) play('chime');
   else if (game.inCheck()) play('check');
-  else if (movePromo(m) || entry.back) play('promote');
+  else if (movePromo(m) || entry.back || entry.fuse) play('promote');
   else if (entry.flags & CASTLE) play('chime');
   else play(entry.captured || entry.eaten ? 'capture' : 'move');
 
@@ -447,6 +450,8 @@ function playerMove(from, to, dragged) {
     if (!settings.autoQueen) return askPromotion(options, to, (chosen) => commit(chosen, false));
     return commit(options.find((m) => movePromo(m) === QUEEN), !dragged);
   }
+  // Tapping one of your own pieces might only mean picking that one up instead, so a tap asks first. A drag does not.
+  if (!dragged && game.merges(options[0])) return askFuse(options[0], to);
   commit(options[0], !dragged);
 }
 
@@ -661,7 +666,7 @@ function askBot() {
   thinking = true;
   const id = ++request;
   const started = performance.now();
-  if (!worker) worker = new Worker(new URL('./worker.js?v=131', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./worker.js?v=132', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.id !== id) return;
     const rush = match.clock ? Math.max(0, timeLeft(game.turn) / 60) : Infinity;
@@ -692,7 +697,7 @@ const answers = new Map();
 
 function consult(message, reply) {
   if (!brain) {
-    brain = new Worker(new URL('./worker.js?v=131', import.meta.url), { type: 'module' });
+    brain = new Worker(new URL('./worker.js?v=132', import.meta.url), { type: 'module' });
     brain.onmessage = ({ data }) => {
       answers.get(data.id)?.(data);
       if (data.ply === undefined) answers.delete(data.id);
@@ -1179,7 +1184,7 @@ function legalTargets() {
   for (const m of game.legal()) {
     const from = moveFrom(m);
     if (!targets.has(from)) targets.set(from, new Map());
-    targets.get(from).set(moveTo(m), !!game.board[moveTo(m)] || (moveFlags(m) & EP) !== 0 || moveTo(m) === game.raccoon);
+    targets.get(from).set(moveTo(m), game.merges(m) ? 'fuse' : !!game.board[moveTo(m)] || (moveFlags(m) & EP) !== 0 || moveTo(m) === game.raccoon);
   }
   return targets;
 }
@@ -1210,7 +1215,7 @@ function render() {
   const last = log[ply - 1];
   const marks = {};
   const arrows = [];
-  let board = live ? game.board : boards[ply];
+  let board = live ? game.pieces() : boards[ply];
   let targets = new Map();
   let dots = settings.dots;
 
@@ -1226,6 +1231,10 @@ function render() {
       marks[game.duck] = 'duckwait';
       dots = false;
     }
+  } else if (live && pending && match.variant === 'fuse') {
+    game.make(pending);
+    board = game.pieces();
+    game.undo();
   } else if (live && pending) {
     board = game.board.slice();
     board[moveTo(pending)] = board[moveFrom(pending)];
@@ -1339,7 +1348,7 @@ function material(board, color) {
   let total = 0;
   for (let sq = 0; sq < 120; sq++) {
     const piece = board[sq];
-    if (!(sq & 0x88) && piece && piece >> 3 === color) total += WORTH[piece & 7];
+    if (!(sq & 0x88) && piece && ((piece >> 3) & 1) === color) total += WORTH[piece & 7] + (piece >> 4 ? WORTH[piece >> 4] : 0);
   }
   return total;
 }
@@ -1375,7 +1384,7 @@ function renderPlayers() {
     // What this side is up: pieces it took, and pieces of the other side that a snail destroyed.
     const gone = [];
     for (const e of log.slice(0, ply)) {
-      for (const [shown, was] of [[e.captured, e.gone ?? e.captured], [e.eaten], ...(e.blast || []).map(([, piece]) => [piece])]) if (shown) gone.push({ shown, was: was ?? shown });
+      for (const [shown, was] of [[e.captured, e.gone ?? e.captured], [e.also], [e.eaten], ...(e.blast || []).map(([, piece]) => [piece])]) if (shown) gone.push({ shown, was: was ?? shown });
       const given = e.back ? gone.findLastIndex((each) => each.was === e.back.piece) : -1;
       if (given >= 0) gone.splice(given, 1);
     }
@@ -1544,6 +1553,49 @@ function askPromotion(options, to, pick, on = game, cancelled = render) {
     view.sprites.get(to)?.classList.add('hidden');
     view.moveSprite(pawn, to);
   }
+}
+
+// Before two pieces are joined: what they will make, with a way out that picks up the other piece instead.
+function askFuse(m, to) {
+  closePromotion();
+  const [col, row] = view.place(to);
+  game.make(m);
+  const made = game.pieces()[to];
+  game.undo();
+  const overlay = document.createElement('div');
+  overlay.className = 'promo';
+  const picker = document.createElement('div');
+  picker.className = 'promo-picker fuse-picker';
+  picker.style.left = `${col * 12.5}%`;
+  if (row < 6) picker.style.top = `${row * 12.5}%`;
+  else picker.style.bottom = `${(7 - row) * 12.5}%`;
+  const join = document.createElement('button');
+  join.type = 'button';
+  join.title = `Fuse into ${pieceName(made).replace(/^\w+ /, '')}`;
+  join.setAttribute('aria-label', join.title);
+  join.innerHTML = `${pieceSVG(made)}<b>Fuse</b>`;
+  join.addEventListener('click', () => {
+    closePromotion();
+    commit(m, false);
+  });
+  const leave = () => {
+    closePromotion();
+    view.selected = view.targets.has(to) ? to : -1;
+    view.mark();
+  };
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'cancel';
+  cancel.textContent = '×';
+  cancel.setAttribute('aria-label', 'Cancel');
+  cancel.addEventListener('click', leave);
+  picker.append(join, cancel);
+  overlay.append(picker);
+  overlay.addEventListener('pointerdown', (event) => {
+    event.stopPropagation();
+    if (event.target === overlay) leave();
+  });
+  view.board.append(overlay);
 }
 
 /* ---------- popups ---------- */
@@ -1829,7 +1881,7 @@ $('#online-form').addEventListener('submit', (event) => {
 });
 let variantPick = 'duck'; // the variant on show
 let variantBot = settings.bot; // and the bot picked to play it
-const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE), jester: () => pieceSVG(JESTER), potato: potatoSVG, raccoon: raccoonSVG };
+const VARIANT_ART = { duck: duckSVG, hill: hillSVG, snail: () => snailSVG(WHITE), fuse: () => pieceSVG(BISHOP | (KNIGHT << 4)), jester: () => pieceSVG(JESTER), potato: potatoSVG, raccoon: raccoonSVG };
 
 function showVariant() {
   const art = (id, size = '') => `<span class="variant-art${size}">${VARIANT_ART[id]()}</span>`;
@@ -1959,7 +2011,7 @@ function startReview() {
     const step = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
     const time = Math.round(Math.max(200, Math.min(500, (step * 30000) / (log.length + 1))));
     reviewers = Array.from({ length: step }, (_, offset) => {
-      const each = new Worker(new URL('./worker.js?v=131', import.meta.url), { type: 'module' });
+      const each = new Worker(new URL('./worker.js?v=132', import.meta.url), { type: 'module' });
       each.onmessage = ({ data }) => {
         if (review.id !== id) return;
         review.evals[data.ply] = { score: data.score, best: data.best, line: data.line };
@@ -2082,7 +2134,7 @@ let demo = null;
 
 function startPreview() {
   if (demo || document.hidden || screen !== 'home') return;
-  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=131', import.meta.url), { type: 'module' }) };
+  const state = { game: new Game(), moves: [], worker: new Worker(new URL('./worker.js?v=132', import.meta.url), { type: 'module' }) };
   demo = state;
   const draw = (slide = [], last = []) => view.show({ board: state.game.board, last, slide, key: 'demo', dots: false });
   const ask = () => state.worker.postMessage({ type: 'move', id: 0, moves: state.moves, bot: state.moves.length % 2 ? 'sam' : 'maya' });

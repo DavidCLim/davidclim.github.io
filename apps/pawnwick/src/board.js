@@ -1,7 +1,7 @@
 // Draws the board and lets a player pick pieces up (click or drag) and scribble arrows with the right button.
 
-import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG, raccoonSVG } from './pieces.js?v=131';
-import { sqName } from './rules.js?v=131';
+import { pieceSVG, pieceName, duckSVG, snailSVG, potatoSVG, raccoonSVG } from './pieces.js?v=132';
+import { sqName } from './rules.js?v=132';
 
 export class BoardView {
   constructor(root, { onMove, onIllegal, onRightClick }) {
@@ -80,7 +80,7 @@ export class BoardView {
         el.innerHTML = pieceSVG(piece);
         // The jester about to move wears a small picture of what it is copying.
         const { mimic } = position;
-        if (mimic?.type && (piece & 7) === 7 && piece >> 3 === mimic.color) {
+        if (mimic?.type && (piece & 7) === 7 && ((piece >> 3) & 1) === mimic.color) {
           const copied = mimic.type | (mimic.color << 3);
           el.innerHTML += `<span class="mimic">${pieceSVG(copied)}</span>`;
           el.title += `, moving like a ${pieceName(copied).split(' ')[1]}`;
@@ -275,7 +275,7 @@ export class BoardView {
         if (this.drawnSquares.has(sq)) name += ' drawn';
         if (sq === this.selected) name += ' selected';
         const to = this.targets.get(this.selected);
-        if (dots && to && to.has(sq)) name += to.get(sq) ? ' ring' : ' dot';
+        if (dots && to && to.has(sq)) name += to.get(sq) === 'fuse' ? ' fuse' : to.get(sq) ? ' ring' : ' dot';
         if (this.targets.has(sq)) name += ' movable';
         this.cells[row * 8 + col].className = name;
       }

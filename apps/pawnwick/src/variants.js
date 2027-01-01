@@ -47,6 +47,15 @@ export const VARIANTS = {
       ['Winning', 'ul', ['Catch their king in the blast, or checkmate. A blast can get your own king too.']],
     ],
   },
+  fuse: {
+    name: 'Fuse Chess', title: 'Fuse Chess', tag: 'Fuse', card: 'Two pieces become one',
+    about: 'Put two of your pieces together to make one that moves like both.',
+    rules: [
+      ['Fusing', 'ul', ['Move a piece <b>onto another of your own</b> and they fuse. That is your turn.', 'Tap where you want it and then confirm, or drag one onto the other.', 'Any two pieces <b>but the king</b>. A fused piece cannot fuse again.', 'It has to add something, so two knights, or a queen and a rook, cannot fuse.']],
+      ['The fused piece', 'ul', ['It moves and takes like <b>either half</b>.', 'A bishop and a rook make an ordinary queen.', 'A pawn half steps one square forward or takes diagonally. It <b>never promotes</b>.']],
+      ['Winning', 'ul', ['Checkmate, as usual.', 'Take a fused piece and <b>both halves are gone</b>.']],
+    ],
+  },
   jester: {
     name: 'Jester Chess', title: 'Jester Chess', tag: 'Jester', card: 'It copies the other side',
     about: 'Each side gets a jester that moves like whatever the other side last moved.',

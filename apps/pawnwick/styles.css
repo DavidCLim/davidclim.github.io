@@ -155,6 +155,12 @@ button.plain:hover:not(:disabled) { background: var(--button); color: var(--text
 .sq.dot, .sq.ring { cursor: pointer; }
 .sq.dot::after { content: ""; position: absolute; inset: 35%; border-radius: 50%; background: rgba(0, 0, 0, 0.16); }
 .sq.ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: calc(var(--size) / 100) solid rgba(0, 0, 0, 0.16); }
+/* Fuse Chess: one of your own that the picked-up piece can join. */
+.sq.fuse { cursor: pointer; }
+.sq.fuse::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; border: 3px dashed #ffc62e; }
+.promo-picker.fuse-picker button:first-child { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; aspect-ratio: auto; padding: 2% 2% 4px; }
+.promo-picker.fuse-picker .piece-art { width: 100%; height: auto; aspect-ratio: 1; }
+.promo-picker.fuse-picker b { font-size: 12px; line-height: 1.2; color: #2b2f55; }
 
 /* The Ancient Board's own touches: claw marks across the middle, footprints where a piece may go, a jaw round one it may take, bone lettering.
    The claw marks are laid over the whole board, so they run across squares and stay put when it is turned round. */

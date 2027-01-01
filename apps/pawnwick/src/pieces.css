@@ -7,6 +7,7 @@
 .piece-art .shade { fill: var(--shade); }
 .piece-art .seam { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
 .piece-art .mark { fill: var(--detail); }
+.piece-art .join { fill: none; stroke: var(--edge); stroke-width: 3; }
 .piece-art .cut { fill: none; stroke: var(--detail); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 /* The Ancient set: warm ivory against dark fossil brown. */
 .piece-art.set-ancient.pc-w { --fill: #f8f0dc; --shade: #dac79f; --edge: #4a3826; --detail: #4a3826; }

@@ -13,6 +13,17 @@ export const DIAGONALS = [15, 17, -15, -17];
 export const STRAIGHTS = [1, -1, 16, -16];
 const LETTERS = ['', '', 'N', 'B', 'R', 'Q', 'K', 'J'];
 
+/* Fuse Chess: what two kinds of piece make together, as [main, other half], or null if they cannot be fused. A king
+   never fuses, and a fusion has to add a move neither had alone. A bishop and a rook make a plain queen. So the other
+   half is only ever a pawn or a knight. */
+export function fuseOf(a, b) {
+  if (!a || !b || a === b || a === KING || b === KING) return null;
+  const main = Math.max(a, b), other = Math.min(a, b);
+  if (main === QUEEN) return other === KNIGHT ? [QUEEN, KNIGHT] : null;
+  if (main === ROOK && other === BISHOP) return [QUEEN, 0];
+  return [main, other];
+}
+
 export const moveFrom = (m) => m & 127;
 export const moveTo = (m) => (m >>> 7) & 127;
 export const movePromo = (m) => (m >>> 14) & 7;
@@ -61,6 +72,7 @@ const Z_MIMIC = [table(8), table(8)]; // what the jester of the side to move is 
 const Z_POTATO = [table(128), table(128)];
 const Z_FUSE = [table(16), table(16)];
 const Z_COON = [table(128), table(128)];
+const Z_EXTRA = [table(8 * 128), table(8 * 128)]; // the other half of a fused piece
 
 // Which castling rights survive a move touching each square.
 const KEEP = new Uint8Array(128).fill(15);
@@ -73,7 +85,10 @@ export class Game {
      once one of its side's pawns is over the middle. A piece thaws straight after its own side's move, so a check it
      gives is always one the other side can answer.
 
-     `variant` is '', 'duck', 'hill', 'snail', 'jester', 'potato' or 'raccoon'.
+     `variant` is '', 'duck', 'hill', 'snail', 'jester', 'potato', 'raccoon' or 'fuse'.
+     Fuse Chess: a piece moved onto another of its own (neither a king, nor already fused) becomes one with it, and
+     moves as either. `board` holds the main half and `extra` the other, which is a pawn or a knight. A pawn half steps
+     one square on or takes diagonally; it never promotes, and has no double step or en passant.
      Duck Chess: after every move the duck goes to an empty square, where nothing can land or pass (knights jump it).
      There is no check: a game is won by taking the king, and a side with no move at all wins.
      King of the Hill: chess as usual, and a king that reaches a middle square wins too.
@@ -97,6 +112,7 @@ export class Game {
     this.jesty = variant === 'jester';
     this.spicy = variant === 'potato';
     this.raccoony = variant === 'raccoon';
+    this.fusey = variant === 'fuse';
     this.load(fen);
   }
 
@@ -118,6 +134,7 @@ export class Game {
   load(fen) {
     const [rows, turn, castling, ep, half, full] = fen.split(' ');
     this.board = new Uint8Array(128);
+    this.extra = new Uint8Array(128); // the other half of a fused piece on a square, or 0
     this.kings = [0, 0];
     this.history = [];
     this.lo = 0;
@@ -184,6 +201,27 @@ export class Game {
     this.board[sq] = piece;
   }
 
+  // The other half of a fused piece (or 0), keeping the hash up to date.
+  setExtra(sq, type) {
+    const old = this.extra[sq];
+    if (old) { this.lo ^= Z_EXTRA[0][old * 128 + sq]; this.hi ^= Z_EXTRA[1][old * 128 + sq]; }
+    if (type) { this.lo ^= Z_EXTRA[0][type * 128 + sq]; this.hi ^= Z_EXTRA[1][type * 128 + sq]; }
+    this.extra[sq] = type;
+  }
+
+  // The board as it is drawn and counted: a fused piece carries its other half in the higher bits.
+  pieces() {
+    const out = this.board.slice();
+    if (this.fusey) for (let sq = 0; sq < 120; sq++) if (this.extra[sq]) out[sq] |= this.extra[sq] << 4;
+    return out;
+  }
+
+  // Whether the side to move would be fusing two of its own pieces with this move.
+  merges(m) {
+    const target = this.board[moveTo(m)];
+    return this.fusey && !!target && target >> 3 === this.turn;
+  }
+
   flipSideHash() {
     this.lo ^= Z_SIDE[0];
     this.hi ^= Z_SIDE[1];
@@ -203,8 +241,9 @@ export class Game {
     const frozen = this.frozen;
     const [a = -1, b = -1] = this.snails || []; // a snail is a wall
     const coon = this.raccoon; // and so is a raccoon
-    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) return true;
-    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) return true; }
+    const extra = this.extra;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && (board[s] === (PAWN | color) || (extra[s] === PAWN && board[s] >> 3 === by)) && !frozen[s]) return true;
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && (board[s] === (KNIGHT | color) || (extra[s] === KNIGHT && board[s] >> 3 === by)) && !frozen[s]) return true; }
     for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) return true; }
     for (const d of DIAGONALS) {
       for (let s = sq + d; !(s & 0x88) && s !== a && s !== b && s !== coon; s += d) {
@@ -483,6 +522,10 @@ export class Game {
       const fool = (piece & 7) === JESTER;
       const type = fool ? this.mimic : piece & 7;
       if (!type) continue;
+      const other = this.extra[sq];
+      const first = out.length;
+      // Moving onto this square would fuse the two.
+      const joins = (to) => this.fusey && !noisyOnly && !other && !this.extra[to] && board[to] && board[to] >> 3 === us && !!fuseOf(type, board[to] & 7);
 
       if (type === PAWN) {
         const one = sq + forward;
@@ -492,6 +535,7 @@ export class Game {
           for (const to of [one - 1, one + 1]) if (!(to & 0x88) && board[to] && board[to] >> 3 !== us) out.push(pack(sq, to, 0, CAPTURE));
           continue;
         }
+        if (!(one & 0x88) && joins(one)) out.push(pack(sq, one));
         if (!board[one] && !wall(one) && (!noisyOnly || one >> 4 === lastRank)) {
           addPawn(sq, one, 0);
           if (sq >> 4 === startRank && !board[one + forward] && !wall(one + forward) && !noisyOnly) out.push(pack(sq, one + forward, 0, DOUBLE));
@@ -501,6 +545,7 @@ export class Game {
           if (board[to] && board[to] >> 3 !== us) addPawn(sq, to, CAPTURE);
           else if (to === this.ep && !wall(to)) out.push(pack(sq, to, 0, CAPTURE | EP));
           else if (catching && to === coon) out.push(pack(sq, to));
+          else if (joins(to)) out.push(pack(sq, to));
         }
         continue;
       }
@@ -516,10 +561,27 @@ export class Game {
             if (!noisyOnly) out.push(pack(sq, to));
           } else {
             if (target >> 3 !== us) out.push(pack(sq, to, 0, CAPTURE));
+            else if (joins(to)) out.push(pack(sq, to));
             break;
           }
           if (!slides) break;
         }
+      }
+
+      if (!other) continue;
+      // The other half of a fused piece adds whatever the main one could not do.
+      const had = new Set(out.slice(first).map(moveTo));
+      const add = (to, flags = 0) => { if (!had.has(to)) out.push(pack(sq, to, 0, flags)); };
+      if (other === KNIGHT) {
+        for (const d of KNIGHT_STEPS) {
+          const to = sq + d;
+          if (to & 0x88 || wall(to)) continue;
+          if (!board[to]) { if (!noisyOnly) add(to); } else if (board[to] >> 3 !== us) add(to, CAPTURE);
+        }
+      } else {
+        const one = sq + forward;
+        if (!noisyOnly && !(one & 0x88) && !board[one] && !wall(one)) add(one);
+        for (const to of [one - 1, one + 1]) if (!(to & 0x88) && board[to] && board[to] >> 3 !== us) add(to, CAPTURE);
       }
     }
 
@@ -555,8 +617,11 @@ export class Game {
     const us = this.turn;
     const piece = this.board[from];
     const capturedAt = flags & EP ? to + (us === WHITE ? -16 : 16) : to;
-    const captured = this.board[capturedAt];
-    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false, potato: this.potato, fuse: this.fuse, blast: null, raccoon: this.raccoon, kin: null, back: null };
+    // In Fuse Chess, what is on the square may be your own piece, which is joined rather than taken.
+    const fused = this.merges(m) ? this.board[to] : 0;
+    const captured = fused ? 0 : this.board[capturedAt];
+    const halves = this.fusey ? [this.extra[from], this.extra[to], this.extra[capturedAt]] : null;
+    const entry = { m, piece, captured, capturedAt, castling: this.castling, ep: this.ep, half: this.half, lo: this.lo, hi: this.hi, thawed: null, duck: this.duck, crawled: null, mimic: this.mimic, jesters: this.jesty ? [...this.jesters] : null, spawned: false, potato: this.potato, fuse: this.fuse, blast: null, raccoon: this.raccoon, kin: null, back: null, fused, halves };
     this.history.push(entry);
     this.made[us]++;
 
@@ -575,8 +640,16 @@ export class Game {
       this.freeze(capturedAt, 0);
       entry.thawed = [capturedAt];
     }
+    if (halves) { this.setExtra(capturedAt, 0); this.setExtra(from, 0); }
     this.set(from, 0);
-    this.set(to, promo ? promo | (us << 3) : piece);
+    if (fused) {
+      const [main, other] = fuseOf(piece & 7, fused & 7);
+      this.set(to, main | (us << 3));
+      this.setExtra(to, other);
+    } else {
+      this.set(to, promo ? promo | (us << 3) : piece);
+      if (halves) this.setExtra(to, halves[0]);
+    }
     if (flags & CASTLE) {
       const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
       const rook = this.board[a];
@@ -614,7 +687,7 @@ export class Game {
       }
     }
 
-    this.half = (piece & 7) === PAWN || captured || entry.spawned || entry.back ? 0 : this.half + 1;
+    this.half = (piece & 7) === PAWN || captured || fused || entry.spawned || entry.back ? 0 : this.half + 1;
     if (us === BLACK) this.full++;
     this.turn = us ^ 1;
     this.flipSideHash();
@@ -679,9 +752,10 @@ export class Game {
       this.board[h.back.sq] = 0;
       this.lost[us].splice(h.back.index, 0, { type: h.back.type, home: h.back.home });
     }
-    this.board[to] = 0;
+    this.board[to] = h.fused;
     this.board[from] = h.piece;
     if (h.captured) this.board[h.capturedAt] = h.captured;
+    if (h.halves) [this.extra[from], this.extra[to], this.extra[h.capturedAt]] = [h.halves[0], h.halves[1], h.halves[2]];
     if (flags & CASTLE) {
       const [a, b] = to > from ? [from + 3, from + 1] : [from - 4, from - 1];
       this.board[a] = this.board[b];
@@ -760,6 +834,7 @@ export class Game {
   }
 
   insufficient() {
+    if (this.fusey && this.extra.some(Boolean)) return false;
     let knights = 0;
     const bishops = [0, 0];
     for (let sq = 0; sq < 120; sq++) {
@@ -788,15 +863,18 @@ export class Game {
     const color = by << 3;
     const back = by === WHITE ? -16 : 16;
     const frozen = this.frozen;
-    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && board[s] === (PAWN | color) && !frozen[s]) out.push(s);
-    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KNIGHT | color) && !frozen[s]) out.push(s); }
+    const extra = this.extra;
+    for (const s of [sq + back - 1, sq + back + 1]) if (!(s & 0x88) && (board[s] === (PAWN | color) || (extra[s] === PAWN && board[s] >> 3 === by)) && !frozen[s]) out.push(s);
+    for (const d of KNIGHT_STEPS) { const s = sq + d; if (!(s & 0x88) && (board[s] === (KNIGHT | color) || (extra[s] === KNIGHT && board[s] >> 3 === by)) && !frozen[s]) out.push(s); }
     for (const d of KING_STEPS) { const s = sq + d; if (!(s & 0x88) && board[s] === (KING | color) && !frozen[s]) out.push(s); }
+    // A fused piece may reach it both ways round; it is still one attacker.
+    const seen = new Set(out);
     for (const [steps, type] of [[DIAGONALS, BISHOP], [STRAIGHTS, ROOK]]) {
       for (const d of steps) {
         for (let s = sq + d; !(s & 0x88); s += d) {
           const p = board[s];
           if (!p) continue;
-          if ((p === (type | color) || p === (QUEEN | color)) && !frozen[s]) out.push(s);
+          if ((p === (type | color) || p === (QUEEN | color)) && !frozen[s] && !seen.has(s)) out.push(s);
           break;
         }
       }
@@ -812,16 +890,18 @@ export class Game {
       if (sq & 0x88) { sq += 7; continue; }
       const p = this.board[sq];
       if (!p || p >> 3 !== color || (p & 7) === KING) continue;
+      const value = worth[p & 7] + worth[this.extra[sq]];
       const enemies = this.attackers(sq, color ^ 1);
       if (!enemies.length) continue;
       enemies.sort((a, b) => worth[this.board[a] & 7] - worth[this.board[b] & 7]);
-      if (worth[this.board[enemies[0]] & 7] < worth[p & 7] || !this.attackers(sq, color).length) out.push({ from: enemies[0], to: sq });
+      if (worth[this.board[enemies[0]] & 7] < value || !this.attackers(sq, color).length) out.push({ from: enemies[0], to: sq });
     }
     return out;
   }
 
   // Whether a side still has enough to win on the clock: more than a lone king, one minor piece or two knights.
   canMate(color) {
+    if (this.fusey && this.extra.some((other, sq) => other && this.board[sq] >> 3 === color)) return true;
     let knights = 0;
     let bishops = 0;
     for (let sq = 0; sq < 120; sq++) {
@@ -868,6 +948,11 @@ export class Game {
     let text;
     if (flags & CASTLE) {
       text = to > from ? 'O-O' : 'O-O-O';
+    } else if (this.merges(m)) {
+      // Fusing is written with an &, as in N&d2 or e&d3.
+      const alike = this.legal().filter((o) => moveTo(o) === to && moveFrom(o) !== from && (this.board[moveFrom(o)] & 7) === type);
+      const which = !alike.length ? '' : !alike.some((o) => (moveFrom(o) & 7) === (from & 7)) ? 'abcdefgh'[from & 7] : sqName(from);
+      text = (type === PAWN ? 'abcdefgh'[from & 7] : LETTERS[type] + which) + '&' + sqName(to);
     } else if (type === PAWN) {
       text = (takes ? 'abcdefgh'[from & 7] + 'x' : '') + sqName(to) + (promo ? '=' + LETTERS[promo] : '');
     } else {
@@ -878,7 +963,8 @@ export class Game {
         else if (!rivals.some((o) => moveFrom(o) >> 4 === from >> 4)) which = String((from >> 4) + 1);
         else which = sqName(from);
       }
-      text = LETTERS[type] + which + (takes ? 'x' : '') + sqName(to);
+      const other = this.extra[from];
+      text = LETTERS[type] + (other ? (other === PAWN ? 'P' : LETTERS[other]) : '') + which + (takes ? 'x' : '') + sqName(to);
     }
     if (this.ducky) return moveDuck(m) < 0 ? text : `${text}@${sqName(moveDuck(m))}`;
     if (this.make(m)) {

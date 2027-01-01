@@ -388,21 +388,46 @@ export function setPieces(id) {
 const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king', 'jester'];
 
 export function pieceName(piece) {
-  return `${piece >> 3 ? 'Black' : 'White'} ${NAMES[piece & 7]}`;
+  const other = piece >> 4 ? ` + ${NAMES[piece >> 4]}` : '';
+  return `${(piece >> 3) & 1 ? 'Black' : 'White'} ${NAMES[piece & 7]}${other}`;
 }
 
 let clips = 0; // every drawing needs its own names for its clipping shapes
 
-// `set` is the one in use unless asked otherwise: profile pictures and the logo always keep the classic pieces.
-export function pieceSVG(piece, set = chosen) {
-  const art = (piece & 7) === 7 ? JESTER_ART : SETS[set][piece & 7];
+// The outlines, shaded faces and details of one drawing.
+function layers(art) {
   const outline = art.parts.map((d) => `<path class="edge" d="${d}"/>`).join('');
   const faces = art.parts.map((d) => {
     const id = `pc${++clips}`;
     return `<clipPath id="${id}"><path d="${d}"/></clipPath><path class="shade" d="${d}"/>
       <g clip-path="url(#${id})"><path class="lit" d="${d}" transform="translate(-10 -2)"/></g><path class="seam" d="${d}"/>`;
   }).join('');
-  return `<svg class="piece-art set-${set} ${piece >> 3 ? 'pc-b' : 'pc-w'}" viewBox="0 0 150 150" aria-hidden="true">${outline}${faces}${art.marks || ''}</svg>`;
+  return `${outline}${faces}${art.marks || ''}`;
+}
+
+/* A fused piece of Fuse Chess is half of one drawing and half of the other, joined down the middle, so that it works
+   on every board. A knight always takes the left half, where its face is. */
+function halves(piece, set) {
+  const main = piece & 7, other = piece >> 4;
+  const [left, right] = (other === 2 ? [other, main] : [main, other]).map((type) => SETS[set][type]);
+  const clip = (inner) => {
+    const id = `pc${++clips}`;
+    return { url: `url(#${id})`, def: `<clipPath id="${id}">${inner}</clipPath>` };
+  };
+  const sides = [[left, clip('<rect x="-20" y="-20" width="95" height="190"/>')], [right, clip('<rect x="75" y="-20" width="95" height="190"/>')]];
+  const drawn = sides.map(([art, side]) => `${side.def}<g clip-path="${side.url}">${layers(art)}</g>`).join('');
+  // The join runs down the middle, only as far as there is piece on either side of it.
+  const join = sides.map(([art]) => {
+    const shape = clip(art.parts.map((d) => `<path d="${d}"/>`).join(''));
+    return `${shape.def}<path class="join" d="M75 0V150" clip-path="${shape.url}"/>`;
+  }).join('');
+  return drawn + join;
+}
+
+// `set` is the one in use unless asked otherwise: profile pictures and the logo always keep the classic pieces.
+export function pieceSVG(piece, set = chosen) {
+  const inner = piece >> 4 ? halves(piece, set) : layers((piece & 7) === 7 ? JESTER_ART : SETS[set][piece & 7]);
+  return `<svg class="piece-art set-${set} ${(piece >> 3) & 1 ? 'pc-b' : 'pc-w'}" viewBox="0 0 150 150" aria-hidden="true">${inner}</svg>`;
 }
 
 export function duckSVG() {
