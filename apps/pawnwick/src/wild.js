@@ -1,9 +1,9 @@
 // The computer's variants, all but Duck Chess. Game already knows their rules, so this is an ordinary search with a
 // sense of the hill, the snails, the potato and the raccoon.
 
-import { KING, KNIGHT, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=132';
-import { evaluate } from './ai.js?v=132';
-import { playing } from './strength.js?v=132';
+import { KING, KNIGHT, CAPTURE, HILL, kingSteps, moveFrom, moveTo, moveFlags, FUSE } from './rules.js?v=133';
+import { evaluate } from './ai.js?v=133';
+import { playing } from './strength.js?v=133';
 
 const WORTH = [0, 1, 3, 3, 5, 9, 100, 3];
 const WIN = 100000;

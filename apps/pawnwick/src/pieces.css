@@ -7,7 +7,11 @@
 .piece-art .shade { fill: var(--shade); }
 .piece-art .seam { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
 .piece-art .mark { fill: var(--detail); }
-.piece-art .join { fill: none; stroke: var(--edge); stroke-width: 3; }
+/* What a fused piece wears is drawn at 0.72 of the size, so its lines are made wider to match the rest. */
+.piece-art .join { fill: none; stroke: var(--edge); stroke-width: 6; }
+.piece-art .hat .edge { stroke-width: 9.5; }
+.piece-art .hat .seam { stroke-width: 2.8; }
+.piece-art .hat .cut { stroke-width: 4.7; }
 .piece-art .cut { fill: none; stroke: var(--detail); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 /* The Ancient set: warm ivory against dark fossil brown. */
 .piece-art.set-ancient.pc-w { --fill: #f8f0dc; --shade: #dac79f; --edge: #4a3826; --detail: #4a3826; }

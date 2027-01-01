@@ -52,7 +52,7 @@ export const VARIANTS = {
     about: 'Put two of your pieces together to make one that moves like both.',
     rules: [
       ['Fusing', 'ul', ['Move a piece <b>onto another of your own</b> and they fuse. That is your turn.', 'Tap where you want it and then confirm, or drag one onto the other.', 'Any two pieces <b>but the king</b>. A fused piece cannot fuse again.', 'It has to add something, so two knights, or a queen and a rook, cannot fuse.']],
-      ['The fused piece', 'ul', ['It moves and takes like <b>either half</b>.', 'A bishop and a rook make an ordinary queen.', 'A pawn half steps one square forward or takes diagonally. It <b>never promotes</b>.']],
+      ['The fused piece', 'ul', ['It moves and takes like <b>either half</b>.', 'The smaller piece <b>wears the bigger one\'s top</b>: a crown, a mitre, battlements or horse ears.', 'A bishop and a rook make an ordinary queen.', 'A pawn half steps one square forward or takes diagonally. It <b>never promotes</b>.']],
       ['Winning', 'ul', ['Checkmate, as usual.', 'Take a fused piece and <b>both halves are gone</b>.']],
     ],
   },

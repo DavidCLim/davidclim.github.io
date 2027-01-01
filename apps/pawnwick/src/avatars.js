@@ -1,6 +1,6 @@
 // Original artwork: a portrait for every bot and player, in flat shaded shapes, and small flags.
 
-import { pieceSVG } from './pieces.js?v=132';
+import { pieceSVG } from './pieces.js?v=133';
 
 const art = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const fill = (d, color) => `<path d="${d}" fill="${color}"/>`;

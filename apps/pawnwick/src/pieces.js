@@ -405,28 +405,45 @@ function layers(art) {
   return `${outline}${faces}${art.marks || ''}`;
 }
 
-/* A fused piece of Fuse Chess is half of one drawing and half of the other, joined down the middle, so that it works
-   on every board. A knight always takes the left half, where its face is. */
-function halves(piece, set) {
-  const main = piece & 7, other = piece >> 4;
-  const [left, right] = (other === 2 ? [other, main] : [main, other]).map((type) => SETS[set][type]);
+/* A fused piece of Fuse Chess: the smaller of the two is the body, and it wears the top of the bigger one. So a knight
+   wears the queen's crown, the bishop's mitre or the rook's battlements, and a pawn the mitre, the battlements or a
+   pair of the knight's ears. The tops are cut from that board's own pieces, at these heights (bishop, rook, queen). */
+const BRIMS = { 3: 68, 4: 59, 5: 80 };
+// The top of each board's pawn head, where a hat has to sit.
+const CROWNS = { default: 29, ancient: 24, alien: 19 };
+// The knight's ears as a pawn wears them: pricked ears, or whatever that board's knight has instead.
+const EARS = {
+  default: ['M60 44L49 10Q68 15 73 32Z', 'M90 44L101 10Q82 15 77 32Z'],
+  frost: ['M62 44C44 36 40 20 48 6C50 22 62 28 74 32Z', 'M88 44C106 36 110 20 102 6C100 22 88 28 76 32Z'],
+  alien: ['M64 38L47 14L53 10L72 32Z', circle(48, 11, 7), 'M86 38L103 14L97 10L78 32Z', circle(102, 11, 7)],
+};
+
+// Everything stands a touch shorter, to leave room for what is on its head.
+const stoop = (scale, inner) => `<g transform="translate(75 137) scale(${scale}) translate(-75 -137)">${inner}</g>`;
+
+function wearing(piece, set) {
+  const body = piece >> 4, top = piece & 7;
+  const pawn = body === 1;
+  const head = CROWNS[set] ?? CROWNS.default;
+  // Ears go behind the head, so that they grow out of it.
+  if (pawn && top === 2) return stoop(0.9, layers({ parts: EARS[set] || EARS.default }) + layers(SETS[set][body]));
+  const donor = SETS[set][top];
+  const brim = BRIMS[top];
   const clip = (inner) => {
     const id = `pc${++clips}`;
     return { url: `url(#${id})`, def: `<clipPath id="${id}">${inner}</clipPath>` };
   };
-  const sides = [[left, clip('<rect x="-20" y="-20" width="95" height="190"/>')], [right, clip('<rect x="75" y="-20" width="95" height="190"/>')]];
-  const drawn = sides.map(([art, side]) => `${side.def}<g clip-path="${side.url}">${layers(art)}</g>`).join('');
-  // The join runs down the middle, only as far as there is piece on either side of it.
-  const join = sides.map(([art]) => {
-    const shape = clip(art.parts.map((d) => `<path d="${d}"/>`).join(''));
-    return `${shape.def}<path class="join" d="M75 0V150" clip-path="${shape.url}"/>`;
-  }).join('');
-  return drawn + join;
+  const above = clip(`<rect x="-40" y="-40" width="230" height="${brim + 40}"/>`);
+  const shape = clip(donor.parts.map((d) => `<path d="${d}"/>`).join(''));
+  const [x, y, lean] = pawn ? [75, head + 11, 0] : [69, 40, 10];
+  const hat = `<g class="hat" transform="translate(${x} ${y}) rotate(${lean}) scale(0.72) translate(-75 ${-brim})">${above.def}${shape.def}
+    <g clip-path="${above.url}">${layers(donor)}</g><path class="join" d="M-20 ${brim}H170" clip-path="${shape.url}"/></g>`;
+  return stoop(pawn ? 0.86 : 0.88, layers(SETS[set][body]) + hat);
 }
 
 // `set` is the one in use unless asked otherwise: profile pictures and the logo always keep the classic pieces.
 export function pieceSVG(piece, set = chosen) {
-  const inner = piece >> 4 ? halves(piece, set) : layers((piece & 7) === 7 ? JESTER_ART : SETS[set][piece & 7]);
+  const inner = piece >> 4 ? wearing(piece, set) : layers((piece & 7) === 7 ? JESTER_ART : SETS[set][piece & 7]);
   return `<svg class="piece-art set-${set} ${(piece >> 3) & 1 ? 'pc-b' : 'pc-w'}" viewBox="0 0 150 150" aria-hidden="true">${inner}</svg>`;
 }
 
