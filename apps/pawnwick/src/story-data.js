@@ -2,8 +2,8 @@
 // which bot, which colour and from what position), a few `puzzles`, or just the story itself. Ids are saved as
 // progress, so they stay as they are.
 
-import * as PIRATES from './story-pirates.js?v=133';
-import * as VIKINGS from './story-vikings.js?v=133';
+import * as PIRATES from './story-pirates.js?v=134';
+import * as VIKINGS from './story-vikings.js?v=134';
 
 export const HINTS = 3; // for a whole story, from whoever is helping you through it
 
